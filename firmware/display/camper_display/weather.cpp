@@ -4,6 +4,7 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 #include "weather.h"
+#include "cerbo.h"
 #include "alerts.h"
 #include "config.h"
 #include "settings.h"
@@ -44,7 +45,7 @@ float placeLat = NAN, placeLon = NAN;   // position gpsPlace belongs to
 
 bool position(float& lat, float& lon, bool& gps) {
   gps = false;
-  if (settings.wxTopic.length() && !isnan(gpsLat)) { lat = gpsLat; lon = gpsLon; gps = true; return true; }
+  if ((settings.wxTopic.length() || cerbo::active()) && !isnan(gpsLat)) { lat = gpsLat; lon = gpsLon; gps = true; return true; }
   if (settings.wxLat.length() && settings.wxLon.length()) {
     lat = settings.wxLat.toFloat();
     lon = settings.wxLon.toFloat();
@@ -192,7 +193,7 @@ void run(void*) {
     float lat, lon;
     bool gps;
     if (!position(lat, lon, gps)) {
-      setStatus(settings.wxTopic.length() ? "Warte auf Position (MQTT)" : "Kein Standort eingestellt");
+      setStatus(cerbo::active() ? "Warte auf Position (Cerbo GX)" : settings.wxTopic.length() ? "Warte auf Position (MQTT)" : "Kein Standort eingestellt");
       continue;
     }
     Data d = get();
@@ -275,7 +276,19 @@ bool findPos(JsonObjectConst o, float& lat, float& lon, int depth) {
 }
 }  // namespace
 
+void setPosition(float lat, float lon, const char* from) {
+  if (isnan(lat) || isnan(lon) || (lat == 0 && lon == 0) || fabsf(lat) > 90 || fabsf(lon) > 180) return;
+  bool first = isnan(gpsLat);
+  gpsLat = lat;
+  gpsLon = lon;
+  if (first) {
+    Serial.printf("[wx] position from %s: %.4f, %.4f\n", from, lat, lon);
+    wakeUp = true;
+  }
+}
+
 bool onMessage(const char* topic, const char* payload, unsigned int len) {
+  if (cerbo::active()) return false;   // GPS strictly from the GX device (cerbo.*)
   if (settings.wxTopic.isEmpty() || settings.wxTopic != topic) return false;
   String p;
   p.reserve(len);
@@ -289,14 +302,7 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
     int c = p.indexOf(',');   // "52.52,13.40"
     if (c > 0) { lat = p.substring(0, c).toFloat(); lon = p.substring(c + 1).toFloat(); }
   }
-  if (isnan(lat) || isnan(lon) || (lat == 0 && lon == 0) || fabsf(lat) > 90 || fabsf(lon) > 180) return true;
-  bool first = isnan(gpsLat);
-  gpsLat = lat;
-  gpsLon = lon;
-  if (first) {
-    Serial.printf("[wx] position from %s: %.4f, %.4f\n", topic, lat, lon);
-    wakeUp = true;
-  }
+  setPosition(lat, lon, topic);
   return true;
 }
 

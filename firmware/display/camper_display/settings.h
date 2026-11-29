@@ -58,6 +58,7 @@ struct Tile {
 enum TileWarn : uint8_t { WARN_NONE = 0, WARN_BELOW = 1, WARN_ABOVE = 2, WARN_EQUAL = 3 };
 
 enum HeaterSrc : uint8_t { HEAT_SRC_OWN = 0, HEAT_SRC_CAMPMATIC = 1 };
+enum GpsSrc : uint8_t { GPS_SRC_ROUTER = 0, GPS_SRC_CERBO = 1 };
 const int NAV_FREE = 6;
 
 struct Page {
@@ -105,6 +106,10 @@ struct Settings {
   String   wxName;              // shown on the weather page, e.g. the place
   String   wxTopic;             // MQTT topic with the position (GPS); empty = fixed position
   String   rtTopic;             // MQTT topic with the mobile signal of the router; empty = off
+  // GPS source for weather position and driving detection (cerbo.*): GPS_SRC_ROUTER = wxTopic / dpTopic,
+  // GPS_SRC_CERBO = Victron GX (Cerbo) topics N/<cerboId>/gps/0/..., no fallback to the other one
+  uint8_t  gpsSrc = 0;
+  String   cerboId;             // portal id of the GX device (12 hex digits)
   uint8_t  wxGust = 60;         // warn from these gusts in km/h, 0 = off
   uint8_t  wxEvery = 60;        // update interval in minutes
   uint8_t  wxGustHyst = 10;     // gust warning ends below wxGust - this (km/h)

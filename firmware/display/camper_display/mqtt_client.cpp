@@ -9,6 +9,7 @@
 #include "netdev.h"
 #include "alerts.h"
 #include "depart.h"
+#include "cerbo.h"
 #include "weather.h"
 #include "router.h"
 #include "rules.h"
@@ -118,6 +119,7 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
   rules::onMessage(topic, (const char*)payload, len);
   sensors::onMessage(topic, (const char*)payload, len);
   rt::onMessage(topic, (const char*)payload, len);
+  if (cerbo::onMessage(topic, (const char*)payload, len)) return;   // GPS of the GX device
   depart::onMessage(topic, (const char*)payload, len);   // before wx: the router JSON also carries the position
   netdev::onMessage(topic, (const char*)payload, len);
   if (wx::onMessage(topic, (const char*)payload, len)) return;
@@ -170,7 +172,8 @@ void subscribeAll() {
     tileSubs.push_back(t.topic);
   }
   if (finderOn) mqtt.subscribe(finderSub.c_str());
-  if (settings.wxTopic.length()) mqtt.subscribe(settings.wxTopic.c_str());
+  if (settings.wxTopic.length() && !cerbo::active()) mqtt.subscribe(settings.wxTopic.c_str());
+  for (auto& t : cerbo::topics()) mqtt.subscribe(t.c_str());   // GPS of the GX device
   if (settings.rtTopic.length() && settings.rtTopic != settings.wxTopic) mqtt.subscribe(settings.rtTopic.c_str());
   for (auto& t : sensors::topics()) mqtt.subscribe(t.c_str());
   for (auto& t : depart::topics())   // departure check: router GPS and door
@@ -210,6 +213,7 @@ void connect() {
     Serial.println("[mqtt] connected");
     publish(will, "online", true);
     subscribeAll();
+    cerbo::connected();   // the GX device publishes again after the next keepalive
     mqttc::publishSelfState();
   } else {
     Serial.printf("[mqtt] connect failed, rc=%d\n", mqtt.state());
@@ -245,6 +249,8 @@ void loop() {
   mqtt.loop();
   if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
   if (devinfoDue(true)) mqtt.publish(self("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+  // GX device: publishes its N/... topics only while it gets a keepalive (not logged, every 30 s)
+  if (cerbo::keepaliveDue()) mqtt.publish(cerbo::keepaliveTopic().c_str(), "");
 
   if (depart::changed() || millis() - lastSelf > SELF_PUBLISH_MS) publishSelfState();
   if (finderOn && millis() - finderStarted > FINDER_TIMEOUT_MS) finderStop();
@@ -388,10 +394,11 @@ bool fan(const String& key, const String& value) {
   return false;
 }
 
-bool heki(const String& key, const String& value) {
-  const String& node = store::blePrefix();   // the BLE node the roof hatch reports from
+bool heki(const String& key, const String& value, uint8_t inst) {
+  // the BLE node the roof hatch reports from
+  const String& node = inst ? store::heki2Prefix() : store::blePrefix();
   if (node.isEmpty()) return false;
-  String base = node + "/cmd/rvtech/";   // plugin id of the roof hatch
+  String base = node + (inst ? "/cmd/rvtech2/" : "/cmd/rvtech/");   // plugin instance of the roof hatch
   if (key == "position") {
     int p = value.toInt();
     if (value.isEmpty() || p < 0 || p > 100) return false;

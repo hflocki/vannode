@@ -32,7 +32,8 @@ namespace cmd {
   bool heater(const String& key, const String& value);
   bool fan(const String& key, const String& value = "");
   // roof hatch on the ble-node: position (0..100), open, close, or a preset auf / zu / regen / lueften
-  bool heki(const String& key, const String& value = "");
+  // inst 0 = plugin rvtech (first hatch), 1 = rvtech2 (second hatch, on the node it reports from)
+  bool heki(const String& key, const String& value = "", uint8_t inst = 0);
   bool level(const String& key);
   bool tile(size_t index, const String& action);   // on / off / toggle / press / <number>
   bool light(size_t device, const String& key, const String& value);   // own Zigbee light, see sensors::lightCommand

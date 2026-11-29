@@ -141,6 +141,9 @@ void load() {
   settings.wxName       = prefs.getString("wxname", DEFAULT_WX_NAME);
   settings.wxTopic      = prefs.getString("wxtop",  DEFAULT_WX_TOPIC);
   settings.rtTopic      = prefs.getString("rttop",  DEFAULT_RT_TOPIC);
+  settings.gpsSrc       = prefs.getUChar ("gpssrc", GPS_SRC_ROUTER);
+  if (settings.gpsSrc > GPS_SRC_CERBO) settings.gpsSrc = GPS_SRC_ROUTER;
+  settings.cerboId      = prefs.getString("cerbid", "");
   settings.wxGust       = prefs.getUChar ("wxgust", DEFAULT_WX_GUST);
   settings.wxEvery      = prefs.getUChar ("wxevery", 60);
   settings.wxGustHyst   = prefs.getUChar ("wxghys", 10);
@@ -276,6 +279,8 @@ void save() {
   prefs.putString("wxname", settings.wxName);
   prefs.putString("wxtop",  settings.wxTopic);
   prefs.putString("rttop",  settings.rtTopic);
+  prefs.putUChar ("gpssrc", settings.gpsSrc);
+  prefs.putString("cerbid", settings.cerboId);
   prefs.putUChar ("wxgust", settings.wxGust);
   prefs.putUChar ("wxevery", settings.wxEvery);
   prefs.putUChar ("wxghys", settings.wxGustHyst);

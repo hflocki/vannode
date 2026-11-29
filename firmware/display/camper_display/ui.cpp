@@ -140,7 +140,13 @@ lv_obj_t *hRoom, *hWater, *hSet, *hPower, *hPowerLbl, *hFanBm, *hWaterBm, *hStat
 lv_obj_t *fStatus, *fSpeed, *fSpeedLbl;
 // roof hatch (ble-node, plugin rvtech): page and overview tile
 lv_obj_t *kState, *kSub, *kPos, *kPosLbl, *kPreset[4];
+lv_obj_t *kSel[2] = {nullptr, nullptr};   // choice of the hatch on the page, only with a second one (rvtech2)
 lv_obj_t *ovHekiVal = nullptr, *ovHekiSub = nullptr, *ovHekiIcon = nullptr;
+lv_obj_t *ovHeki2Val = nullptr, *ovHeki2Sub = nullptr, *ovHeki2Icon = nullptr;
+uint8_t kInst = 0;   // hatch shown on the page: 0 = rvtech, 1 = rvtech2
+// datapoints per hatch: cover, position, reported, Bluetooth link, status of the BLE node
+const DpId HEKI_DP[2][5] = {{DP_HEKI_COVER, DP_HEKI_POS, DP_HEKI_REP, DP_HEKI_CONN, DP_TB_STATUS},
+                            {DP_HEKI2_COVER, DP_HEKI2_POS, DP_HEKI2_REP, DP_HEKI2_CONN, DP_TB2_STATUS}};
 // home tiles of further BLE plugins (alarm, fridge, pump, Shelly, tyre pressure, vehicle)
 struct BleTileW { lv_obj_t *val = nullptr, *sub = nullptr, *icon = nullptr; };
 BleTileW ovAlarm, ovFridge, ovPump, ovShelly, ovTpms, ovCar;
@@ -475,21 +481,28 @@ void onFanSpeedDrag(lv_event_t*) { lv_label_set_text_fmt(fSpeedLbl, "Stufe %d", 
 void onTare(lv_event_t*) { cmd::level("tare"); }
 
 // roof hatch: preset buttons and position slider
-void onHekiBtn(lv_event_t* e) { cmd::heki((const char*)lv_event_get_user_data(e)); }
+void refreshValues();
+void onHekiBtn(lv_event_t* e) { cmd::heki((const char*)lv_event_get_user_data(e), "", kInst); }
+void onHekiSel(lv_event_t* e) {
+  kInst = (uint8_t)(intptr_t)lv_event_get_user_data(e);
+  kPosHold = 0;   // show the position of the other hatch at once
+  refreshValues();
+}
 void onHekiPos(lv_event_t*) {
   int v = lv_slider_get_value(kPos);
   lv_label_set_text_fmt(kPosLbl, "Position %d %%", v);
-  cmd::heki("position", String(v));
+  cmd::heki("position", String(v), kInst);
   kPosHold = millis();
 }
 void onHekiPosDrag(lv_event_t*) { lv_label_set_text_fmt(kPosLbl, "Position %d %%", (int)lv_slider_get_value(kPos)); }
 
 // State of the roof hatch in words, shared by the page and the overview tile.
 // preset: index of the matching preset button (0 auf, 1 zu, 2 regen, 3 lueften), -1 = none
-String hekiState(int& preset, bool& moving, bool& known) {
-  String c = store::get(DP_HEKI_COVER);
-  int rep = store::has(DP_HEKI_REP) ? store::get(DP_HEKI_REP).toInt() : -1;
-  int pos = store::has(DP_HEKI_POS) ? store::get(DP_HEKI_POS).toInt() : rep;
+String hekiState(uint8_t inst, int& preset, bool& moving, bool& known) {
+  const DpId* d = HEKI_DP[inst ? 1 : 0];
+  String c = store::get(d[0]);
+  int rep = store::has(d[2]) ? store::get(d[2]).toInt() : -1;
+  int pos = store::has(d[1]) ? store::get(d[1]).toInt() : rep;
   preset = -1;
   moving = c == "opening" || c == "closing";
   known = c == "open" || c == "closed" || moving;
@@ -1025,6 +1038,12 @@ void buildOverview(lv_obj_t* tab) {
     else if (t == "heki") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_EJECT, pageTitle(BP_HEKI).c_str(), ovHekiVal, ovHekiSub, BP_HEKI, C_SLATE);
       ovHekiIcon = badge(c, LV_SYMBOL_EJECT, C_SLATE);
+      lv_obj_add_event_cb(c, onHekiSel, LV_EVENT_CLICKED, (void*)(intptr_t)0);
+    }
+    else if (t == "heki2") {   // second roof hatch: opens the same page with this hatch chosen
+      lv_obj_t* c = infoCard(tab, LV_SYMBOL_EJECT, (pageTitle(BP_HEKI) + " 2").c_str(), ovHeki2Val, ovHeki2Sub, BP_HEKI, C_SLATE);
+      ovHeki2Icon = badge(c, LV_SYMBOL_EJECT, C_SLATE);
+      lv_obj_add_event_cb(c, onHekiSel, LV_EVENT_CLICKED, (void*)(intptr_t)1);
     }
     else if (t == "alarm") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_WARNING, "Alarm", ovAlarm.val, ovAlarm.sub, -1, C_SLATE);
@@ -1492,6 +1511,11 @@ void buildFan(lv_obj_t* tab) {
 void buildHeki(lv_obj_t* tab) {
   pageContainer(tab);
   const int CW = PAGE_W - 20;
+  // choice of the hatch, only shown once a second hatch (rvtech2) reports
+  for (int i = 0; i < 2; i++) {
+    kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (CW - 10) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD, &font_de_18);
+    lv_obj_add_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
+  }
   lv_obj_t* c = card(tab, CW, 96);
   kState = label(c, &font_de_28, C_TEXT, "--");
   lv_obj_align(kState, LV_ALIGN_TOP_LEFT, 0, 0);
@@ -2060,6 +2084,55 @@ void refreshBleTiles() {
   }
 }
 
+// One roof hatch: its overview tile (val, sub, icon may be nullptr) and, if it is the one chosen
+// on the page, the page.
+void refreshHeki(lv_obj_t* val, lv_obj_t* subL, lv_obj_t* icon, uint8_t inst) {
+  bool two = store::has(DP_HEKI2_COVER) || store::heki2Prefix().length();
+  if (!two) kInst = 0;
+  bool page = kState && inst == kInst;
+  if (inst == 0 && kSel[0]) {   // hatch choice on the page
+    for (int i = 0; i < 2; i++) {
+      if (two) lv_obj_remove_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
+      else lv_obj_add_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_style_bg_color(kSel[i], i == kInst ? C_ACCENT : C_CARD, 0);
+    }
+  }
+  if (!val && !page) return;
+  const DpId* d = HEKI_DP[inst ? 1 : 0];
+  bool tbOn = store::get(d[4]) == "online";
+  bool bt = store::get(d[3]) != "OFF";
+  int preset;
+  bool moving, known;
+  String st = hekiState(inst, preset, moving, known);
+  bool live = tbOn && known;
+  bool open = live && preset != 1;
+  String sub = !tbOn ? String("offline") : !known ? String("keine Daten") : !bt ? String("Bluetooth getrennt")
+             : moving ? String("f\xC3\xA4hrt ...") : st.startsWith("Offen ") ? String("offen") : String("Tippen zum Steuern");
+  if (val) {
+    // the value line is short: "Offen 40 %" -> "40 %"
+    String v = st.startsWith("Offen ") ? st.substring(6) : st;
+    lv_label_set_text(val, dispText(v).c_str());
+    lv_obj_set_style_text_color(val, !live ? C_MUTED : open ? C_YELLOW : C_TEXT, 0);
+    setBadge(icon, C_SLATE, open);
+    lv_label_set_text(subL, dispText(sub).c_str());
+  }
+  if (page) {
+    lv_label_set_text(kState, dispText(st).c_str());
+    lv_obj_set_style_text_color(kState, !live ? C_MUTED : open ? C_YELLOW : C_TEXT, 0);
+    String ps = !tbOn ? String("BLE-Node offline") : !bt ? String("Bluetooth zur Dachhaube getrennt")
+              : !known ? String("Noch keine Meldung der Dachhaube") : String("Bluetooth verbunden");
+    lv_label_set_text(kSub, dispText(ps).c_str());
+    for (int i = 0; i < 4; i++)
+      if (kPreset[i]) lv_obj_set_style_bg_color(kPreset[i], i == preset && !moving ? C_ACCENT : C_CARD, 0);
+    // slider follows the hatch, but not while touched or right after a command
+    if (store::has(d[1]) && !lv_obj_has_state(kPos, LV_STATE_PRESSED) && millis() - kPosHold > 8000) {
+      int pv = constrain(store::get(d[1]).toInt(), 0, 100);
+      lv_slider_set_value(kPos, pv, LV_ANIM_OFF);
+      lv_label_set_text_fmt(kPosLbl, "Position %d %%", pv);
+    }
+  }
+}
+
 void refreshValues() {
   bool tankOn = store::devOnline(DEV_TANK);
   bool heatOn = store::devOnline(DEV_HEATER);
@@ -2105,41 +2178,9 @@ void refreshValues() {
 
   refreshBleTiles();
 
-  // roof hatch (ble-node)
-  if (ovHekiVal || kState) {
-    bool tbOn = store::devOnline(DEV_BLE);
-    bool bt = store::get(DP_HEKI_CONN) != "OFF";
-    int preset;
-    bool moving, known;
-    String st = hekiState(preset, moving, known);
-    bool live = tbOn && known;
-    bool open = live && preset != 1;
-    String sub = !tbOn ? String("offline") : !known ? String("keine Daten") : !bt ? String("Bluetooth getrennt")
-               : moving ? String("f\xC3\xA4hrt ...") : st.startsWith("Offen ") ? String("offen") : String("Tippen zum Steuern");
-    if (ovHekiVal) {
-      // the value line is short: "Offen 40 %" -> "40 %"
-      String v = st.startsWith("Offen ") ? st.substring(6) : st;
-      lv_label_set_text(ovHekiVal, dispText(v).c_str());
-      lv_obj_set_style_text_color(ovHekiVal, !live ? C_MUTED : open ? C_YELLOW : C_TEXT, 0);
-      setBadge(ovHekiIcon, C_SLATE, open);
-      lv_label_set_text(ovHekiSub, dispText(sub).c_str());
-    }
-    if (kState) {
-      lv_label_set_text(kState, dispText(st).c_str());
-      lv_obj_set_style_text_color(kState, !live ? C_MUTED : open ? C_YELLOW : C_TEXT, 0);
-      String ps = !tbOn ? String("BLE-Node offline") : !bt ? String("Bluetooth zur Dachhaube getrennt")
-                : !known ? String("Noch keine Meldung der Dachhaube") : String("Bluetooth verbunden");
-      lv_label_set_text(kSub, dispText(ps).c_str());
-      for (int i = 0; i < 4; i++)
-        if (kPreset[i]) lv_obj_set_style_bg_color(kPreset[i], i == preset && !moving ? C_ACCENT : C_CARD, 0);
-      // slider follows the hatch, but not while touched or right after a command
-      if (store::has(DP_HEKI_POS) && !lv_obj_has_state(kPos, LV_STATE_PRESSED) && millis() - kPosHold > 8000) {
-        int pv = store::get(DP_HEKI_POS).toInt();
-        lv_slider_set_value(kPos, constrain(pv, 0, 100), LV_ANIM_OFF);
-        lv_label_set_text_fmt(kPosLbl, "Position %d %%", constrain(pv, 0, 100));
-      }
-    }
-  }
+  // roof hatches (ble-node, rvtech and rvtech2)
+  refreshHeki(ovHekiVal, ovHekiSub, ovHekiIcon, 0);
+  refreshHeki(ovHeki2Val, ovHeki2Sub, ovHeki2Icon, 1);
 
   // single batteries
   if (!ovOneBat.empty()) {
@@ -2822,7 +2863,9 @@ void clearHandles() {
   fStatus = fSpeed = fSpeedLbl = nullptr;
   kState = kSub = kPos = kPosLbl = nullptr;
   for (auto& b : kPreset) b = nullptr;
+  kSel[0] = kSel[1] = nullptr;
   ovHekiVal = ovHekiSub = ovHekiIcon = nullptr;
+  ovHeki2Val = ovHeki2Sub = ovHeki2Icon = nullptr;
   ovAlarm = ovFridge = ovPump = ovShelly = ovTpms = ovCar = BleTileW();
   lvVan = lvDot = lvRoll = lvPitch = lvState = lvHint = nullptr;
   for (auto& w : lvWedge) w = nullptr;

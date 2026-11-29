@@ -69,6 +69,12 @@ const DpDef DEFS[DP_COUNT] = {
   {"heki_pos",    DEV_BLE, "rvtech/cover_position"},   // 0 .. 100 %
   {"heki_rep",    DEV_BLE, "rvtech/reported"},         // raw value, 102 = ventilation
   {"heki_conn",   DEV_BLE, "rvtech/connected"},        // Bluetooth link ON / OFF
+  // second roof hatch: plugin instance rvtech2 on any BLE node; the node's status is set in onMessage
+  {"tb2_status",  DEV_BLE, "", true},
+  {"heki2_cover", DEV_BLE, "rvtech2/cover", true},
+  {"heki2_pos",   DEV_BLE, "rvtech2/cover_position", true},
+  {"heki2_rep",   DEV_BLE, "rvtech2/reported", true},
+  {"heki2_conn",  DEV_BLE, "rvtech2/connected", true},
 
   // home tiles of further BLE plugins (first instance of each plugin, docs/TOPICS.md)
   {"wp_armed",    DEV_BLE, "wipro/armed", true},         // alarm WiPro III: ON / OFF
@@ -150,6 +156,9 @@ const String EMPTY;
 // BLE node with the roof hatch: ble, ble2 or ble3 - the one an rvtech topic came from
 // (tool until then)
 String bleActive;
+// BLE node with the second roof hatch (rvtech2) and the last status of every BLE node
+String heki2Node;
+String bleStatus[3];
 const String& blePrefixNow() {
   const String* all[] = {&settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3};
   for (auto p : all) if (p->length() && *p == bleActive) return *p;
@@ -234,6 +243,8 @@ void rebuildTopics() {
   cmWaterModeTopic = cm && hp.length() ? hp + "/" + CM_WATER + "mode/state" : String("");
   cmWaterSetTopic  = cm && hp.length() ? hp + "/" + CM_WATER + "target_temperature/state" : String("");
   cmWaterMode = cmWaterSet = "";
+  heki2Node = "";   // found again from the (retained) rvtech2 topics after resubscribing
+  for (auto& b : bleStatus) b = "";
   size_t n = settings.tiles.size();
   tileVals.assign(n, String());
   tileSeen.assign(n, false);
@@ -270,6 +281,19 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
     for (auto p : all) {
       size_t n = p->length();
       if (n && strncmp(topic, p->c_str(), n) == 0 && topic[n] == '/') { bleRest = topic + n + 1; break; }
+    }
+  }
+  // second roof hatch: remember its node, its online state is that node's status
+  {
+    const String* all[] = {&settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3};
+    for (int k = 0; k < 3; k++) {
+      const String& p = *all[k];
+      size_t n = p.length();
+      if (!n || strncmp(topic, p.c_str(), n) != 0 || topic[n] != '/') continue;
+      if (!strcmp(topic + n + 1, "status")) bleStatus[k] = formatRaw(payload, len, -1);
+      if (!strncmp(topic + n + 1, "rvtech2/", 8)) heki2Node = p;
+      if (heki2Node.length() && heki2Node == p) setDp(DP_TB2_STATUS, bleStatus[k]);
+      break;
     }
   }
   for (int i = 0; i < DP_COUNT; i++) {
@@ -317,6 +341,7 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
 }
 
 const String& blePrefix()       { return blePrefixNow(); }
+const String& heki2Prefix()     { return heki2Node; }
 const String& get(DpId id)      { return values[id]; }
 bool has(DpId id)               { return values[id].length() > 0; }
 float lastHeaterSetpoint()      { return lastHeatSet; }

@@ -31,6 +31,8 @@ enum DpId : uint8_t {
   DP_BAT_STATUS, DP_BAT_LIST,
   // ble-node: roof hatch (plugin rvtech)
   DP_TB_STATUS, DP_HEKI_COVER, DP_HEKI_POS, DP_HEKI_REP, DP_HEKI_CONN,
+  // second roof hatch (plugin instance rvtech2, on any BLE node) + status of its node
+  DP_TB2_STATUS, DP_HEKI2_COVER, DP_HEKI2_POS, DP_HEKI2_REP, DP_HEKI2_CONN,
   // further plugins of the BLE nodes for home tiles (taken from ble, ble2 or ble3)
   DP_WP_ARMED, DP_WP_REASON, DP_WP_OPEN, DP_WP_CONN,
   DP_FR_T1, DP_FR_T2, DP_FR_S1, DP_FR_S2, DP_FR_ERR, DP_FR_CONN,
@@ -53,6 +55,7 @@ namespace store {
   bool          has(DpId id);
   bool          devOnline(Dev d);          // device status topic says "online"
   const String& blePrefix();               // BLE node with the roof hatch (ble, ble2 or ble3)
+  const String& heki2Prefix();             // BLE node with the second roof hatch (rvtech2), "" = none seen
   float         lastHeaterSetpoint();      // last setpoint >= 5 °C seen (NAN = none), kept while the heater is off
 
   size_t        tileCount();

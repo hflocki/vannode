@@ -38,6 +38,8 @@ String place();                 // place name of the GPS position (OpenStreetMap
 void requestUpdate();           // fetch as soon as possible (settings changed)
 // MQTT position topic, called by the MQTT client for every message
 bool onMessage(const char* topic, const char* payload, unsigned int len);
+// position from another source (GX device, cerbo.*); from = name for the log
+void setPosition(float lat, float lon, const char* from);
 
 // helpers for UI and web page
 const char* icon(int code, bool day);      // Font Awesome glyph (UTF-8)

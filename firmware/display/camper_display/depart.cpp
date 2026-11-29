@@ -4,6 +4,7 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 #include "depart.h"
+#include "cerbo.h"
 #include "settings.h"
 #include "sensors.h"
 #include "alerts.h"
@@ -92,7 +93,8 @@ namespace depart {
 
 bool onMessage(const char* topic, const char* payload, unsigned int len) {
   if (!settings.dpOn) return false;
-  bool isGps = settings.dpTopic.length() && settings.dpTopic == topic;
+  // with the GX device as GPS source the router topic is not read (cerbo.* calls feedGps)
+  bool isGps = !cerbo::active() && settings.dpTopic.length() && settings.dpTopic == topic;
   bool isDoor = settings.dpDoor.length() && settings.dpDoor == topic;
   if (!isGps && !isDoor) return false;
 
@@ -130,8 +132,9 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
 std::vector<String> topics() {
   std::vector<String> t;
   if (!settings.dpOn) return t;
-  if (settings.dpTopic.length()) t.push_back(settings.dpTopic);
-  if (settings.dpDoor.length() && settings.dpDoor != settings.dpTopic) t.push_back(settings.dpDoor);
+  bool gps = !cerbo::active() && settings.dpTopic.length();
+  if (gps) t.push_back(settings.dpTopic);
+  if (settings.dpDoor.length() && (!gps || settings.dpDoor != settings.dpTopic)) t.push_back(settings.dpDoor);
   return t;
 }
 
@@ -163,6 +166,16 @@ void loop() {
     Serial.printf("[depart] %s (%.1f km/h)\n", drv ? "driving" : "stopped", spd);
     dirty = true;
   }
+}
+
+void feedGps(float kmh, int fix) {
+  if (!settings.dpOn) return;
+  Lock lock;
+  bool first = !gpsAt;
+  spd = fix == 0 ? NAN : kmh;
+  gpsAt = millis();
+  if (gpsAt == 0) gpsAt = 1;
+  if (first) Serial.printf("[depart] GPS from the GX device: speed %.1f, fix %d\n", kmh, fix);
 }
 
 bool driving() { Lock lock; return drv; }

@@ -25,6 +25,7 @@ void loop();                    // driving state machine, call often
 bool   driving();
 float  speed();                 // km/h of the last GPS message, NAN = no fix / no data
 bool   gpsFresh();
+void   feedGps(float kmh, int fix);   // GPS from another source (GX device, cerbo.*), fix -1 = unknown
 int8_t door();                  // -1 unknown / no topic, 0 closed, 1 open
 
 // One line of the check list. ok: 1 fine, 0 problem, -1 unknown

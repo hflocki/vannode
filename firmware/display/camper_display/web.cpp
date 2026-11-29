@@ -42,7 +42,7 @@ namespace {
 
 // Home tiles shown on the panel and the web page (panel only in addition: status, clock, none)
 bool knownTile(const String& t) {
-  static const char* const known[] = {"water", "grey", "gas", "heater", "level", "fan", "heki", "temp", "bat",
+  static const char* const known[] = {"water", "grey", "gas", "heater", "level", "fan", "heki", "heki2", "temp", "bat",
                                       "bat1", "bat2", "bat3", "weather", "actors", "lights", "switches",
                                       "alarm", "fridge", "pump", "shelly", "tpms", "vehicle"};
   for (const char* k : known) if (t == k) return true;
@@ -273,6 +273,7 @@ void handleCmd(const Cmd& c) {
   else if (!strcmp(c.c, "heat"))   ok = cmd::heater(k, v);
   else if (!strcmp(c.c, "fan"))    ok = cmd::fan(k, v);
   else if (!strcmp(c.c, "heki"))   ok = cmd::heki(k, v);
+  else if (!strcmp(c.c, "heki2"))  ok = cmd::heki(k, v, 1);
   else if (!strcmp(c.c, "lvl"))    ok = cmd::level(k);
   else if (!strcmp(c.c, "tile"))   ok = c.i >= 0 && cmd::tile((size_t)c.i, v);
   else if (!strcmp(c.c, "light"))  ok = c.i >= 0 && cmd::light((size_t)c.i, k, v);
@@ -374,6 +375,8 @@ void getSettings(AsyncWebServerRequest* r) {
   d["wxName"] = settings.wxName;
   d["wxTopic"] = settings.wxTopic;
   d["rtTopic"] = settings.rtTopic;
+  d["gpsSrc"] = settings.gpsSrc;
+  d["cerboId"] = settings.cerboId;
   d["wxGust"] = settings.wxGust;
   d["wxEvery"] = settings.wxEvery;
   d["wxGustHyst"] = settings.wxGustHyst;
@@ -561,6 +564,20 @@ bool applySettings(JsonObject o, bool apply) {
   settings.wxTopic.trim();
   str("rtTopic", settings.rtTopic, false);
   settings.rtTopic.trim();
+  // GPS source: restart, so no position or speed of the old source is left over
+  if (o["gpsSrc"].is<int>()) {
+    uint8_t g = constrain(o["gpsSrc"].as<int>(), 0, (int)GPS_SRC_CERBO);
+    if (g != settings.gpsSrc) { if (apply) settings.gpsSrc = g; reboot = true; }
+  }
+  str("cerboId", settings.cerboId, true);
+  if (apply) {  // portal id: hex digits only, lower case (as in the N/<id>/... topics)
+    String id;
+    for (unsigned i = 0; i < settings.cerboId.length(); i++) {
+      char ch = settings.cerboId[i];
+      if (isxdigit((unsigned char)ch)) id += (char)tolower((unsigned char)ch);
+    }
+    settings.cerboId = id.substring(0, 16);
+  }
   if (o["wxGust"].is<int>()) settings.wxGust = constrain(o["wxGust"].as<int>(), 0, 200);
   if (o["wxEvery"].is<int>()) settings.wxEvery = constrain(o["wxEvery"].as<int>(), 10, 180);
   // built-in warnings

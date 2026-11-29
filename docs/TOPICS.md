@@ -33,6 +33,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste au
 | IO-Node (Relais, Eingänge, DS18B20, Analog) | `camper/io` | io | [firmware/io](../firmware/io/README.md) |
 | Muster-Gerät | `camper/example` | template | [firmware/_template](../firmware/_template/README.md) |
 | Router RUT956 | `camper/rut`, `camper/door` | Teltonika „Data to Server“ | – |
+| Victron Cerbo GX (GPS) | `N/<portal-id>/gps/0/…` | Venus OS | – |
 | Zigbee-Gateway (SMLIGHT) | `camper/zigbee/data`, `camper/zigbee/cmd` | Gateway | [firmware/display](../firmware/display/README.md#sensoren-zigbee--bluetooth) |
 | Bluetooth-Gateway (OpenMQTTGateway) | `camper/OMG` | omg | [firmware/omg](../firmware/omg/README.md) |
 
@@ -333,6 +334,7 @@ Das Display abonniert `<Basis-Topic>/#` jedes Geräts, die Router-Topics, die Ga
 | Heizung | `control_status/current_temp_room`, `room_setpoint`, `hvac_mode`, `fan_mode`, `water_mode`, `current_temp_water`, `operating_status_text`, `error_code`, `heater_error`, `decoke`, `decoke_remaining`, `alive`; `status` |
 | MaxxFan | `p<n>/auto_hold`, `p<n>/led`, `status` |
 | Dachhaube (BLE-Node) | `rvtech/cover`, `rvtech/cover_position`, `rvtech/reported` (102 = Lüften), `rvtech/connected`, `status` |
+| Zweite Dachhaube | dieselben Werte unter `rvtech2/…` (zweite Instanz des Plugins, von dem BLE-Node, der sie meldet); Auswahl *Dachhaube 1 / 2* auf der Seite, eigene Home-Kachel `heki2` |
 | Temperaturen | `sensors` (JSON-Liste aller Sensoren mit Name, Wert und Alarm), `alarm_text`, `status` |
 | Batterien | `batteries` (JSON-Liste aller Batterien mit Ladestand, Spannung, Leistung, Restlaufzeit, BM2-Zustand), `status`. Seite *Batterien*: je Batterie eine Karte mit Ladestand-Balken, Leistung (▲ lädt / ▼ entlädt), Restlaufzeit; beim BM2 Spannung und Zustand |
 
@@ -351,6 +353,8 @@ Das Display abonniert `<Basis-Topic>/#` jedes Geräts, die Router-Topics, die Ga
 | Tara | `<level>/cmd/tare/set` | `PRESS` (am Display lange drücken) |
 | Dachhaube Auf / Zu / Regen / Lüften | `<ble>/cmd/rvtech/<auf\|zu\|regen\|lueften>/set` | `PRESS` |
 | Dachhaube Position | `<ble>/cmd/rvtech/cover_position/set` | `0` … `100` (beim Loslassen des Reglers) |
+| Zweite Dachhaube | `<ble>/cmd/rvtech2/…` | wie oben |
+| Cerbo GX Keepalive | `R/<portal-id>/keepalive` | leer, alle 30 s (nur mit GPS-Quelle *Victron Cerbo GX*) |
 
 ## Pocket-Node `camper/pocket`
 
@@ -423,6 +427,16 @@ Kommt vom Router selbst („Data to Server“), nicht aus diesem Repo.
 | `camper/router/mobile` | Mobilfunk-Signal als JSON (`rsrp`, `rssi`, Netztyp) | Display (Balken in der Kopfzeile), Pocket-Node |
 
 `camper/router/mobile` ist die Vorgabe in Display und Pocket-Node. Ob und unter welchem Topic der Router die Mobilfunkdaten sendet, ist noch nicht bestätigt; bis dahin kommen sie nur vom Simulator.
+
+## Victron Cerbo GX (GPS)
+
+Kommt vom GX-Gerät (Venus OS, MQTT im Netz eingeschaltet), nicht aus diesem Repo. Das Display liest es nur mit *GPS-Quelle = Victron Cerbo GX* (Einstellungen → Wetter) und dann **statt** der GPS-Topics des Routers, ohne Rückfall. Das GX-Gerät sendet nur, solange es regelmäßig `R/<portal-id>/keepalive` bekommt; das schickt das Display alle 30 s.
+
+| Topic | Inhalt | Wer liest |
+| --- | --- | --- |
+| `N/<portal-id>/gps/0/Position/Latitude`, `…/Position/Longitude` | `{"value": 48.1}` (Grad), `null` = keine Daten | Display: Wetter-Position |
+| `N/<portal-id>/gps/0/Speed` | `{"value": 12.3}` in m/s | Display: Abfahrtscheck (rechnet in km/h um) |
+| `N/<portal-id>/gps/0/Fix` | `{"value": 1}`, `0` = kein Fix | Display: ohne Fix keine Position und keine Fahrt |
 
 ## Gateways
 

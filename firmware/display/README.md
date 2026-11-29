@@ -272,7 +272,7 @@ Für einen Camper ohne Router mit MQTT-Broker oder zum Testen kann das Display s
 
 Die Seite **Dachhaube** zeigt den Zustand („Zu“, „Offen 40 %“, „Regen“, „Lüften“, „Öffnet …“) und die Bluetooth-Verbindung des BLE-Node zur Haube. Darunter die vier Voreinstellungen des BLE-Node (**Auf** 100 %, **Zu**, **Regen** 12 %, **Lüften**), die aktive ist hervorgehoben, und ein Regler für die Position. Der Regler folgt der Haube, während sie fährt, aber nicht, solange man ihn anfasst.
 
-Einschalten: *Einstellungen → 🖥 Anzeige → Seiten & Symbolleiste*, Haken bei **Dachhaube** (ab Werk aus). Die kleine Kachel für die Übersicht gibt es unter *Kacheln der Übersicht* → **Dachhaube**; sie zeigt den Zustand bzw. die Öffnung in %, gelb, solange die Haube offen ist. Antippen öffnet die Seite, das geht nur, wenn die Seite eingeschaltet ist. Basis-Topic unter *Topics der Geräte → BLE-Node* (Standard `camper/ble`, bis 2.21.4 `camper/tool` – wird beim Start umgestellt; leer = kein BLE-Node). Eine zweite Haube (`rvtech2`) zeigt das Display noch nicht.
+Einschalten: *Einstellungen → 🖥 Anzeige → Seiten & Symbolleiste*, Haken bei **Dachhaube** (ab Werk aus). Die kleine Kachel für die Übersicht gibt es unter *Kacheln der Übersicht* → **Dachhaube**; sie zeigt den Zustand bzw. die Öffnung in %, gelb, solange die Haube offen ist. Antippen öffnet die Seite, das geht nur, wenn die Seite eingeschaltet ist. Basis-Topic unter *Topics der Geräte → BLE-Node* (Standard `camper/ble`, bis 2.21.4 `camper/tool` – wird beim Start umgestellt; leer = kein BLE-Node). **Zweite Haube:** Meldet ein BLE-Node die zweite Instanz des Plugins (`rvtech2`), erscheinen oben auf der Seite die Knöpfe **Dachhaube 1** / **Dachhaube 2**; Anzeige, Voreinstellungen und Regler gelten dann für die gewählte Haube. Für die Übersicht gibt es zusätzlich die Kachel **Dachhaube 2**, sie öffnet die Seite mit der zweiten Haube.
 
 ## Fernzugriff mit Tailscale
 
@@ -316,7 +316,7 @@ Warnungen von Geräten, die `offline` sind, werden nicht gezeigt (alte retained 
 
 **Markise:** Ohne Kontakt an der Markise setzt du den Zustand von Hand – Knopf auf der Wetter-Seite (Display und Webseite) oder per MQTT `camper/display/cmd/awning` = `ON`/`OFF`/`TOGGLE`. Der Zustand bleibt über einen Neustart erhalten. Gibt es später einen Kontakt (Zigbee-Tür-/Fensterkontakt an der Markise, offen = ausgefahren), wählst du ihn unter „Zustand kommt von“, dann verschwindet der Knopf. Die Böen kommen von Open-Meteo, also so aktuell wie das eingestellte Abrufintervall des Wetters.
 
-**Abfahrtscheck:** Das Display erkennt die Fahrt am GPS des Routers: Der RUT956 sendet per „Data to Server“ auf `camper/rut` ein JSON mit `GPS.speed` (km/h) und `GPS.fix_status`. Fährt der Camper länger als 10 s schneller als 5 km/h (beides einstellbar) mit GPS-Fix, gilt das als Fahrt. Sie endet nach 2 Minuten Stillstand oder wenn 3 Minuten keine GPS-Daten kommen. Geprüft werden:
+**Abfahrtscheck:** Das Display erkennt die Fahrt am GPS des Routers (oder am Cerbo GX, siehe *GPS-Quelle* unter [Wetter](#wetter)): Der RUT956 sendet per „Data to Server“ auf `camper/rut` ein JSON mit `GPS.speed` (km/h) und `GPS.fix_status`. Fährt der Camper länger als 10 s schneller als 5 km/h (beides einstellbar) mit GPS-Fix, gilt das als Fahrt. Sie endet nach 2 Minuten Stillstand oder wenn 3 Minuten keine GPS-Daten kommen. Geprüft werden:
 
 - **Tür** vom Topic `camper/door` (Digitaleingang des RUT956 `{"Door":{"state":"open"|"close",…}}` oder einfach `open`/`closed`/`ON`/`OFF`/`1`/`0`); meldet der Eingang verkehrt herum, Haken „umkehren“ setzen
 - **Markise** (Schalter oder Kontakt, siehe oben)
@@ -357,6 +357,8 @@ Unter *Einstellungen → 🌦 Wetter*:
 | Ort suchen | Ortsname eingeben, *Suchen*, Treffer antippen. Das füllt Breiten-, Längengrad und Ortsnamen aus (die Suche läuft im Browser über Open-Meteo) |
 | Breitengrad / Längengrad | fester Standort, z. B. `47.66` / `9.175`. Komma statt Punkt geht auch |
 | Ortsname | steht auf der Wetterseite, nur zur Anzeige |
+| GPS-Quelle | **Router (MQTT-Topic)** wie bisher oder **Victron Cerbo GX**. Mit Cerbo kommen Position (Wetter) und Geschwindigkeit (Abfahrtscheck) von `N/<Portal-ID>/gps/0/…`; die GPS-Topics des Routers werden dann nicht gelesen, auch nicht ohne Fix (kein Rückfall). Das Display schickt dafür alle 30 s `R/<Portal-ID>/keepalive`, sonst sendet der Cerbo nichts. Wechsel startet das Display neu |
+| Cerbo GX: Portal-ID | die 12-stellige ID des GX-Geräts (steht in den Topics `N/<ID>/…` und unter *Einstellungen → VRM-Onlineportal* am GX). Am GX muss *MQTT im LAN* eingeschaltet sein und der Cerbo am selben Broker hängen (z. B. per Bridge) |
 | GPS per MQTT | optional ein Topic mit der aktuellen Position, z. B. vom Router. Dann folgt das Wetter dem Fahrzeug; ohne Position gilt der feste Ort |
 | Warnung ab Böen | km/h, 0 = keine Wind-Warnung |
 | Aktualisieren | alle 15/30/60/120 Minuten, Standard stündlich. Fährt das Fahrzeug mehr als 5 km weiter, wird sofort neu abgefragt |

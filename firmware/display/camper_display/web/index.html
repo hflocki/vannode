@@ -305,7 +305,7 @@ const WEB_GROUPS=[['Tanks',4],['Klima',4],['Temperatur',2],['Energie',2],['Fahrz
 const webList=()=>{const l=((cfg&&cfg.webTiles)||WEB_DEFAULT).split(',').map(x=>x.trim());return Array.from({length:16},(x,i)=>l[i]||'none')};
 const webChoices=()=>ovChoices().filter(c=>c[0]!=='status'&&c[0]!=='clock');
 function ovChoices(){
-  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],
+  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
     ['temp',ptitle(4)],['bat',ptitle(5)+' (alle)'],['bat1','Batterie 1 (einzeln)'],['bat2','Batterie 2 (einzeln)'],['bat3','Batterie 3 (einzeln)'],
     ['status','Status / Warnungen'],['weather',ptitle(6)],['actors','Offene Fenster/Türen'],['lights',ptitle(9)+' (was an ist)'],['switches',ptitle(10)+' (was an ist)'],['clock','Uhr / Datum'],
     ['alarm','Alarm (WiPro)'],['fridge','Kühlschrank'],['pump','Wasserpumpe'],['shelly','Shelly (Bluetooth)'],['tpms','Reifendruck'],['vehicle','Fahrzeug (OBD2)'],['none','(leer)']];
@@ -429,7 +429,8 @@ function ovTile(t){
   if(t==='weather')return info('owx','cloud','var(--grey)',esc(ptitle(6)),'weather');
   if(t==='level')return info('ol','level','var(--grey)',esc(ptitle(3)),'level');
   if(t==='fan')return info('of','fan','var(--water)',esc(ptitle(2)),'fan');
-  if(t==='heki')return info('ok','hatch','var(--grey)',esc(ptitle(13)),'heki');
+  if(t==='heki')return info('ok','hatch','var(--grey)',esc(ptitle(13)),'heki').replace('data-go=','data-hk0="0" data-go=');
+  if(t==='heki2')return info('ok2','hatch','var(--grey)',esc(ptitle(13))+' 2','heki').replace('data-go=','data-hk0="1" data-go=');
   if(t==='temp')return `<div class="card tile click" data-go="temp">${th('therm','var(--klima)',esc(ptitle(4)),'','ot')}<div class="big" id="ot_v" style="font-size:22px">--</div><div class="mu" id="ot_s"></div></div>`;
   if(t==='bat')return `<div class="card tile click" data-go="bat">${th('bat','var(--ok)',esc(ptitle(5)),'','ob')}<div class="big" id="ob_v" style="font-size:22px">--</div><div class="mu" id="ob_s"></div></div>`;
   if(/^bat[123]$/.test(t)){const n=t[3];return `<div class="card tile click" data-go="bat"><h3 id="ob${n}_t">Batterie ${n}</h3><div class="big" id="ob${n}_v">--</div><div class="mu" id="ob${n}_s"></div></div>`}
@@ -774,13 +775,15 @@ function pgFan(){
 // roof hatch on the ble-node (plugin rvtech): presets like in the BLE node, slider for the position
 const HEKI_PRESETS=[['auf','▲ Auf'],['zu','▼ Zu'],['regen','Regen'],['lueften','Lüften']];
 function pgHeki(){
-  return `<div class="card" style="margin-bottom:12px"><h3>⏏ ${esc(ptitle(13))}</h3><div class="big" id="k_v">--</div><div class="mu" id="k_s"></div></div>
+  return `<div class="row" id="k_sel" hidden style="margin-bottom:12px">${[0,1].map(i=>`<button class="btn grow" data-hk="${i}">${esc(ptitle(13))} ${i+1}</button>`).join('')}</div>
+  <div class="card" style="margin-bottom:12px"><h3>⏏ ${esc(ptitle(13))}<span id="k_n"></span></h3><div class="big" id="k_v">--</div><div class="mu" id="k_s"></div></div>
   <div class="fanbtns">${HEKI_PRESETS.map(p=>`<button class="btn" data-heki="${p[0]}">${p[1]}</button>`).join('')}</div>
   <div class="card" style="margin:12px 0"><h3>Position <span id="k_pv">--</span> %</h3><input type="range" min="0" max="100" value="0" id="k_pos"></div>`;
 }
 // Same wording as the panel: [text, preset index (0 auf, 1 zu, 2 regen, 3 lueften, -1), moving, known]
-function hekiState(){
-  const c=V.heki_cover||'',rep=num(V.heki_rep),pos=num(V.heki_pos)??rep,mv=c==='opening'||c==='closing';
+// i: 0 = first hatch (rvtech), 1 = second hatch (rvtech2)
+function hekiState(i=0){
+  const p=i?'heki2_':'heki_',c=V[p+'cover']||'',rep=num(V[p+'rep']),pos=num(V[p+'pos'])??rep,mv=c==='opening'||c==='closing';
   if(!(c==='open'||c==='closed'||mv))return ['--',-1,false,false];
   if(c==='opening')return [`Öffnet ${pos} %`,-1,true,true];
   if(c==='closing')return [`Schließt ${pos} %`,-1,true,true];
@@ -789,7 +792,22 @@ function hekiState(){
   if(rep===12)return ['Regen',2,false,true];
   return [`Offen ${pos} %`,pos>=100?0:-1,false,true];
 }
-let hekiHold=0;
+let hekiHold=0,hekiInst=0;
+const heki2=()=>V.heki2_cover!==undefined&&V.heki2_cover!=='';
+// one hatch: home tile (id ok / ok2) and, if chosen, the page
+function updHeki(i){
+  const [st,pr,mv,kn]=hekiState(i),p=i?'heki2_':'heki_',on=online(i?'tb2':'tb'),bt=V[p+'conn']!=='OFF',live=on&&kn,open=live&&pr!==1,id=i?'ok2':'ok';
+  const col=s=>live&&open?`<span style="color:var(--gas)">${esc(s)}</span>`:esc(s);
+  set(id+'_v',col(st.startsWith('Offen ')?st.slice(6):st));
+  set(id+'_s',!on?'offline':!kn?'keine Daten':!bt?'Bluetooth getrennt':mv?'fährt …':st.startsWith('Offen ')?'offen':'Tippen zum Steuern');
+  if(!$('#k_v')||i!==hekiInst)return;
+  const two=heki2(),ks=$('#k_sel');if(ks)ks.hidden=!two;
+  document.querySelectorAll('[data-hk]').forEach(b=>b.classList.toggle('on',+b.dataset.hk===hekiInst));
+  set('k_n',two?' '+(hekiInst+1):'');
+  set('k_v',col(st));set('k_s',!on?'BLE-Node offline':!bt?'Bluetooth zur Dachhaube getrennt':!kn?'Noch keine Meldung der Dachhaube':'Bluetooth verbunden');
+  document.querySelectorAll('[data-heki]').forEach((b,j)=>b.classList.toggle('on',j===pr&&!mv));
+  const kp=$('#k_pos'),pv=V[p+'pos'];if(kp&&pv!==undefined&&document.activeElement!==kp&&Date.now()>hekiHold){kp.value=pv;set('k_pv',esc(pv))}
+}
 function pgLevel(){
   // van from above: wedge per wheel, dot in the middle moves to the low side (same as panel and Road Buddy)
   const wy=[66,170],wh=40;
@@ -820,7 +838,7 @@ function pgCustom(pi){
 }
 
 function bind(){
-  document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{if(pages().some(p=>p.id===e.dataset.go))go(e.dataset.go)});
+  document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{if(e.dataset.hk0!==undefined)hekiInst=+e.dataset.hk0;if(pages().some(p=>p.id===e.dataset.go))go(e.dataset.go)});
   document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>send({c:'heat',k:e.dataset.hk,v:e.dataset.hv}));
   const pow=$('#h_pow');if(pow)pow.onclick=()=>send({c:'heat',k:'hvac_mode',v:V.heat_hvac==='heat'?'off':'heat'});
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
@@ -829,8 +847,10 @@ function bind(){
     $('#h_set').textContent=pendingSet+' °C';clearTimeout(setTimer);
     setTimer=setTimeout(()=>{send({c:'heat',k:'room_setpoint',v:String(pendingSet)});setHold=Date.now()+6000;setTimer=null},1000)});
   document.querySelectorAll('[data-fan]').forEach(e=>e.onclick=()=>send({c:'fan',k:e.dataset.fan}));
-  document.querySelectorAll('[data-heki]').forEach(e=>e.onclick=()=>send({c:'heki',k:e.dataset.heki}));
-  const kp=$('#k_pos');if(kp){kp.oninput=()=>$('#k_pv').textContent=kp.value;kp.onchange=()=>{send({c:'heki',k:'position',v:kp.value});hekiHold=Date.now()+8000}}
+  const hc=()=>hekiInst&&heki2()?'heki2':'heki';
+  document.querySelectorAll('[data-heki]').forEach(e=>e.onclick=()=>send({c:hc(),k:e.dataset.heki}));
+  document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>{hekiInst=+e.dataset.hk;hekiHold=0;updHeki(hekiInst)});
+  const kp=$('#k_pos');if(kp){kp.oninput=()=>$('#k_pv').textContent=kp.value;kp.onchange=()=>{send({c:hc(),k:'position',v:kp.value});hekiHold=Date.now()+8000}}
   const sp=$('#f_speed');if(sp){sp.oninput=()=>$('#f_sv').textContent=sp.value;sp.onchange=()=>send({c:'fan',k:'speed',v:sp.value})}
   document.querySelectorAll('[data-lvl]').forEach(e=>e.onclick=()=>{if(confirm('Aktuelle Lage als eben speichern (Tara)?'))send({c:'lvl',k:e.dataset.lvl})});
   document.querySelectorAll('[data-tile]').forEach(e=>e.onclick=()=>send({c:'tile',i:+e.dataset.tile,v:e.dataset.a}));
@@ -863,13 +883,8 @@ function update(){
   const lvOk=V.lvl_ok==='ON';
   set('ol_v',V.lvl_ok?(lvOk?'<span class="okc">Eben</span>':'<span class="err">Schief</span>'):'--');
   set('ol_s',online('lvl')?`Nick ${fmt(V.lvl_pitch,1,'°')} · Roll ${fmt(V.lvl_roll,1,'°')}`:'offline');
-  {const [st,pr,mv,kn]=hekiState(),on=online('tb'),bt=V.heki_conn!=='OFF',live=on&&kn,open=live&&pr!==1;
-   const col=s=>live&&open?`<span style="color:var(--gas)">${esc(s)}</span>`:esc(s);
-   set('ok_v',col(st.startsWith('Offen ')?st.slice(6):st));
-   set('ok_s',!on?'offline':!kn?'keine Daten':!bt?'Bluetooth getrennt':mv?'fährt …':st.startsWith('Offen ')?'offen':'Tippen zum Steuern');
-   if($('#k_v')){set('k_v',col(st));set('k_s',!on?'BLE-Node offline':!bt?'Bluetooth zur Dachhaube getrennt':!kn?'Noch keine Meldung der Dachhaube':'Bluetooth verbunden');
-    document.querySelectorAll('[data-heki]').forEach((b,i)=>b.classList.toggle('on',i===pr&&!mv));
-    const kp=$('#k_pos');if(kp&&V.heki_pos!==undefined&&document.activeElement!==kp&&Date.now()>hekiHold){kp.value=V.heki_pos;set('k_pv',esc(V.heki_pos))}}}
+  if(!heki2())hekiInst=0;
+  updHeki(0);updHeki(1);
   updBleTiles();
   set('of_v',online('fan')?'Bereit':'--');set('of_s',online('fan')?(V.fan_hold==='ON'?'Auto-Hold aktiv':'Tippen zum Steuern'):'offline');
   // warnings + temperatures
@@ -877,8 +892,8 @@ function update(){
   ['warn','t_warn'].forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=!warn.length;const t=document.getElementById(id+'_t');(t||e).textContent=(t?'':'⚠ ')+warn.join('\n')}});
   {const w=$('#wpill');w.hidden=!warn.length;$('#wpill_t').textContent=warn.length+(warn.length===1?' Warnung':' Warnungen')}
   if($('#ost')){const c=$('#ost'),v=$('#ost_v');c.classList.toggle('alarm',!!warn.length);v.textContent=warn.length?warn.join('\n'):'OK';v.style.fontSize=warn.length?'17px':'';v.classList.toggle('okc',!warn.length);$('#ost_i').textContent=((S.open>0?S.open+' offen ':'')+(S.ind||[]).map(k=>(ICONS.find(x=>x[0]===k)||['','•'])[1]).join(' ')).trim()}
-  {const D={w:'tank',g:'tank',gas:'tank',oh:'heat',ol:'lvl',of:'fan',ok:'tb',ot:'temp',ob:'bat'};
-   const hint={ok:()=>V.heki_cover&&V.heki_cover!=='closed',ol:()=>V.lvl_ok==='OFF',ot:()=>allTemps().some(t=>t.alarm),ob:()=>bats().some(b=>batBad(b))};
+  {const D={w:'tank',g:'tank',gas:'tank',oh:'heat',ol:'lvl',of:'fan',ok:'tb',ok2:'tb2',ot:'temp',ob:'bat'};
+   const hint={ok:()=>V.heki_cover&&V.heki_cover!=='closed',ok2:()=>V.heki2_cover&&V.heki2_cover!=='closed',ol:()=>V.lvl_ok==='OFF',ot:()=>allTemps().some(t=>t.alarm),ob:()=>bats().some(b=>batBad(b))};
    Object.keys(D).forEach(k=>{const e=document.getElementById(k+'_d');if(!e)return;const on=online(D[k]);
      e.style.background=!on?'var(--line2)':hint[k]&&hint[k]()?'var(--gas)':'var(--ok)';e.title=on?'online':'offline'});
    const wd=$('#owx_d');if(wd)wd.style.background=WX.on&&WX.t!=null?'var(--ok)':'var(--line2)'}
@@ -981,6 +996,9 @@ const TYPES=['Wert','Schalter','Taster','Regler'];
 // Pushover priorities; with def also "like the default" (3) and "off" (-3), as in settings.h
 const PO_CATS=[['temp','Kühlschrank / Temperatur'],['heater','Heizung'],['bat','Batterie'],['water','Frischwasser'],['gas','Gas'],['frost','Frost'],['weather','Wetter / Markise'],['depart','Abfahrtscheck'],['tile','Eigene Kacheln'],['rule','Regeln'],['contact','Kontakte']];
 function prioOpts(def){return (def?'<option value="3">wie Standard</option>':'')+'<option value="-1">Leise</option><option value="0">Normal</option><option value="1">Hoch</option><option value="2">Notfall</option>'+(def?'<option value="-3">Aus</option>':'')}
+function gpsHint(){const c=$('#gpsSrc')&&$('#gpsSrc').value==='1',h=$('#gpsHintT');if(!h)return;
+  ['wxTopic','dpTopic'].forEach(f=>{const e=$('#'+f);if(e)e.disabled=c});
+  h.textContent=c?'Position, Geschwindigkeit und Fix kommen vom Cerbo GX (N/<Portal-ID>/gps/0/…). Das Display schickt dafür alle 30 s R/<Portal-ID>/keepalive. Die GPS-Topics des Routers werden dann nicht gelesen, auch nicht, wenn der Cerbo keinen Fix hat. Wechsel der Quelle startet das Display neu.':'Position aus dem Topic unten, Geschwindigkeit für den Abfahrtscheck aus „GPS des Routers“.'}
 function inp(id,lbl,type='text',ph=''){return `<div><label for="${id}">${lbl}</label><input type="${type}" id="${id}" placeholder="${esc(ph)}"></div>`}
 // Settings -> Info: logo, author, license. Part of the Appropriate Legal Notices of VanNode: under
 // the additional terms of its GNU GPL v3 license (section 7 b/c, see NOTICE.md) the author
@@ -1086,6 +1104,8 @@ function pgSettings(){
    <div id="wxres"></div>
    <div class="f2">${inp('wxLat','Breitengrad','text','52.52')}${inp('wxLon','Längengrad','text','13.40')}</div>
    ${inp('wxName','Ortsname (Anzeige)')}
+   <div class="f2"><div><label for="gpsSrc">GPS-Quelle</label><select id="gpsSrc" onchange="gpsHint()"><option value="0">Router (MQTT-Topic)</option><option value="1">Victron Cerbo GX</option></select></div>${inp('cerboId','Cerbo GX: Portal-ID','text','48e7da000000')}</div>
+   <p class="mu" style="margin-top:-4px" id="gpsHintT"></p>
    ${inp('wxTopic','GPS per MQTT (optional, z. B. Topic des Routers)','text','router/gps')}
    ${inp('rtTopic','Mobilfunk-Signal per MQTT (Balken in der Kopfzeile, leer = WLAN-Signal)','text','camper/router/mobile')}
    <p class="mu" style="margin-top:-4px">Mit Topic folgt das Wetter dem Fahrzeug. Inhalt: JSON mit <code>lat</code>/<code>lon</code> (auch <code>latitude</code>/<code>longitude</code>, auch verschachtelt wie beim RUT956) oder <code>52.52,13.40</code>. Ohne Position gilt der feste Ort oben.</p>
@@ -1171,7 +1191,7 @@ function showGroup(g,fromSec){setGroup=g;try{localStorage.setItem('setGroup',g)}
   const sb=$('.savebar');if(sb)sb.style.display=g==='rules'?'none':'';   // automations have their own save button
   if(g==='rules'){if(!rulesLoaded){rulesLoaded=true;loadRules()}else ruleState()}
   const sd=$('#snd');if(g==='dev'&&sd&&!sd.open){sd.open=true}}
-const FIELDS=['wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey'];
+const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey'];
 async function loadSettings(){
   rulesLoaded=false;
   try{
@@ -1179,6 +1199,7 @@ async function loadSettings(){
     FIELDS.forEach(f=>{const e=document.getElementById(f);if(e)e.value=ST[f]??''});
     $('#staticIp').checked=ST.staticIp;$('#fanPort').value=ST.fanPort;$('#brightness').value=ST.brightness;
     $('#heaterSrc').value=String(ST.heaterSrc||0);renderNavSel();
+    $('#gpsSrc').value=String(ST.gpsSrc||0);gpsHint();
     BUILTIN.forEach((b,i)=>$('#bp'+i).checked=ST.builtin[i]);
     for(let i=0;i<=BUILTIN.length;i++){const e=$('#pn'+i);if(e)e.value=(ST.pageNames||[])[i]||'';const ic=$('#pi'+i);if(ic)ic.value=(ST.pageIcons||[])[i]||''}
     {const l=(ST.ovTiles||OV_DEFAULT).split(',');for(let i=0;i<OVN();i++){const e=$('#ov'+i);if(e)e.value=(l[i]||'none').trim()}ovSel=-1;renderOvEd()}
@@ -1271,7 +1292,7 @@ function readLinks(){
 // builds each one once): choosing one that is already placed swaps the two.
 const OVN=()=>(cfg&&cfg.ovSlots)||9,OVC=()=>(cfg&&cfg.ovCols)||3;
 const OVI={water:['water','var(--water)'],grey:['grey','var(--grey)'],gas:['fire','#D9893A'],heater:['fire','var(--heat)'],
-  level:['level','var(--grey)'],fan:['fan','var(--water)'],heki:['hatch','var(--grey)'],temp:['therm','var(--klima)'],
+  level:['level','var(--grey)'],fan:['fan','var(--water)'],heki:['hatch','var(--grey)'],heki2:['hatch','var(--grey)'],temp:['therm','var(--klima)'],
   bat:['bat','var(--ok)'],bat1:['bat','var(--ok)'],bat2:['bat','var(--ok)'],bat3:['bat','var(--ok)'],status:['ok','var(--ok)'],
   weather:['cloud','#E5C24B'],actors:['door','var(--grey)'],lights:['light','#E5C24B'],switches:['plug','var(--grey)'],clock:['clock','var(--ac)'],
   alarm:['warn','var(--grey)'],fridge:['therm','var(--water)'],pump:['water','var(--water)'],shelly:['plug','#E5C24B'],tpms:['ok','var(--grey)'],vehicle:['fire','#D9893A']};
@@ -1492,6 +1513,7 @@ function saveSettings(){
   o.warnWake=$('#warnWake').checked;o.dimLogo=$('#dimLogo').checked;o.wxOn=$('#wxOn').checked;o.wxEvery=+$('#wxEvery').value;
   o.ovTempSel=readSlots('slt',SLOTS_T);o.ovBatSel=readSlots('slb',SLOTS_B);
   o.heaterSrc=+$('#heaterSrc').value;
+  o.gpsSrc=+$('#gpsSrc').value;o.cerboId=String(o.cerboId||'').toLowerCase().replace(/[^0-9a-f]/g,'');
   o.navSel=[...Array(NAV_FREE).keys()].map(i=>$('#nv'+i).value).filter(x=>x).filter((x,i,a)=>a.indexOf(x)===i).join(',');
   o.staticIp=$('#staticIp').checked;o.fanPort=+$('#fanPort').value;o.brightness=+$('#brightness').value;
   o.builtin=BUILTIN.map((b,i)=>$('#bp'+i).checked);
@@ -2018,6 +2040,11 @@ vnI18nAdd('en', {
   "Ort suchen": "Search place",
   "Breitengrad": "Latitude",
   "Längengrad": "Longitude",
+  "GPS-Quelle": "GPS source",
+  "Router (MQTT-Topic)": "Router (MQTT topic)",
+  "Cerbo GX: Portal-ID": "Cerbo GX: portal ID",
+  "Position, Geschwindigkeit und Fix kommen vom Cerbo GX (N/<Portal-ID>/gps/0/…). Das Display schickt dafür alle 30 s R/<Portal-ID>/keepalive. Die GPS-Topics des Routers werden dann nicht gelesen, auch nicht, wenn der Cerbo keinen Fix hat. Wechsel der Quelle startet das Display neu.": "Position, speed and fix come from the Cerbo GX (N/<portal ID>/gps/0/…). The display sends R/<portal ID>/keepalive every 30 s for that. The router's GPS topics are not read then, not even when the Cerbo has no fix. Changing the source restarts the display.",
+  "Position aus dem Topic unten, Geschwindigkeit für den Abfahrtscheck aus „GPS des Routers“.": "Position from the topic below, speed for the departure check from „Router GPS“.",
   "Ortsname (Anzeige)": "Place name (display)",
   "GPS per MQTT (optional, z. B. Topic des Routers)": "GPS over MQTT (optional, e.g. topic of the router)",
   "Mobilfunk-Signal per MQTT (Balken in der Kopfzeile, leer = WLAN-Signal)": "Mobile signal over MQTT (bars in the header, empty = WiFi signal)",

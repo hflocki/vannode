@@ -22,7 +22,7 @@
 #include "netdev.h"
 #include "broker.h"
 #include "mqttfb.h"
-#include <lvgl.h>
+#include "lvgl_check.h"   // lvgl.h plus version check (9.2.2)
 #include <vector>
 #include <algorithm>
 #include <time.h>

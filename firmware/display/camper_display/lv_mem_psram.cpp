@@ -6,7 +6,7 @@
 // LVGL memory in PSRAM (lv_conf.h: LV_USE_STDLIB_MALLOC = LV_STDLIB_CUSTOM).
 // With the C library malloc, small LVGL objects land in internal RAM, and a full UI leaves too
 // little of it for TLS (weather, Pushover) and WiFi. Falls back to internal RAM if PSRAM is full.
-#include <lvgl.h>
+#include "lvgl_check.h"   // lvgl.h plus version check (9.2.2)
 #include <esp_heap_caps.h>
 #include <stdlib.h>
 

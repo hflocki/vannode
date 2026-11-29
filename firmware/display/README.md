@@ -149,6 +149,8 @@ Das Display weicht von den anderen Geräten ab (16 MB Flash, PSRAM, eigenes Part
 
 Für das 7"-Panel: **USB CDC On Boot: Disabled** und `DISPLAY_BOARD 2`, siehe [7"-Panel](#7-panel-esp32-8048s070c).
 
+**Genau lvgl 9.2.2:** In der Bibliotheksverwaltung bei „lvgl“ die Version 9.2.2 auswählen und später nicht aktualisieren. Neuere Versionen (ab 9.3) haben eine geänderte API; der Build bricht dann mit `lvgl 9.2.2 needed` ab und nennt die installierte Version. Abhilfe: Ordner `libraries/lvgl` löschen und 9.2.2 neu installieren.
+
 **LVGL-Konfiguration:** `lv_conf.h` in den Arduino-Bibliotheksordner kopieren, **neben** den Ordner `lvgl` (nicht hinein):
 
 ```

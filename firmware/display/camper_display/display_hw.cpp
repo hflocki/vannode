@@ -8,7 +8,7 @@
 #include "settings.h"
 #include <Arduino_GFX_Library.h>
 #include <Wire.h>
-#include <lvgl.h>
+#include "lvgl_check.h"   // lvgl.h plus version check (9.2.2)
 #include <esp_heap_caps.h>
 
 namespace {

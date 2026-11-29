@@ -7,7 +7,9 @@
 # A tag "<device>-v<version>" (e.g. temp-v1.1.0) builds only that device and
 # creates a GitHub release with its .bin file; the release text comes from the device's
 # CHANGELOG.md (tools/release/notes.py). The file name carries the firmware version
-# (FW_VERSION), e.g. temp-node-esp32c3-v1.1.0.bin. A tag "bundle-v<version>" builds every
+# (FW_VERSION), e.g. temp-node-esp32c3-v1.1.0.bin; next to it ...-v1.1.0-full.bin for the
+# first install over USB (whole flash image from 0x0, tools/release/fullbin.py).
+# A tag "bundle-v<version>" builds every
 # device and creates one release with the files listed in .github/bundle.txt, also packed
 # as vannode-<version>.zip.
 name: Build
@@ -257,12 +259,21 @@ jobs:
             cp "${{ matrix.sketch }}/data/index.html.gz" "$web"
           fi
           echo "WEB=$web" >> "$GITHUB_ENV"
+          # First install over USB: one file for address 0x0 (bootloader, partitions, app and,
+          # where the device has one, the web page in LittleFS), see tools/release/fullbin.py
+          full="${{ matrix.device }}-node-${{ matrix.target }}-v$ver-full.bin"
+          data=()
+          if [[ -f "${{ matrix.sketch }}/data/index.html.gz" ]]; then data=(--data "${{ matrix.sketch }}/data"); fi
+          python3 tools/release/fullbin.py --build "$out" --target "${{ matrix.target }}" "${data[@]}" --out "$full"
+          echo "FULL=$full" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         if: steps.sel.outputs.skip != '1'
         with:
           name: ${{ matrix.device }}-node-${{ matrix.target }}
-          path: ${{ env.BIN }}
+          path: |
+            ${{ env.BIN }}
+            ${{ env.FULL }}
 
       # Release text = the version's row in firmware/<device>/CHANGELOG.md
       - name: Release notes
@@ -276,6 +287,7 @@ jobs:
           body_path: release-notes.md
           files: |
             ${{ env.BIN }}
+            ${{ env.FULL }}
             ${{ env.WEB }}
 
   # Tag bundle-v<version>: one release with the firmware files from .github/bundle.txt

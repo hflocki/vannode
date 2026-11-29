@@ -17,6 +17,7 @@
 #include <ESP8266WiFi.h>
 #else
 #include <WiFi.h>
+#include <driver/gpio.h>
 #endif
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
@@ -90,7 +91,18 @@ static void setDefaults() {
 
     config.interval_s = DEFAULT_INTERVAL_S;
     config.resolution = DEFAULT_RESOLUTION;
+    config.ow_pin = ONEWIRE_PIN;
     memset(config.sensors, 0, sizeof(config.sensors));
+}
+
+// GPIO usable for the 1-Wire bus (output + input). ESP8266: no GPIO15 / 16 (boot pin, no
+// open drain), ESP32: every output-capable GPIO of the chip.
+static bool owPinOk(int p) {
+#if defined(ESP8266)
+    return p == 0 || p == 2 || p == 4 || p == 5 || p == 12 || p == 13 || p == 14;
+#else
+    return p >= 0 && p < GPIO_NUM_MAX && GPIO_IS_VALID_OUTPUT_GPIO((gpio_num_t)p);
+#endif
 }
 
 static bool isNumber(JsonVariantConst v) {
@@ -476,7 +488,9 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
     doc["web_user"] = (const char*)config.web_user;
     doc["web_pass_set"] = strlen(config.web_pass) > 0;
     doc["version"] = FW_VERSION;
-    doc["pin"] = ONEWIRE_PIN;
+    doc["pin"] = config.ow_pin;
+    doc["ow_pin"] = config.ow_pin;
+    doc["ow_pin_def"] = ONEWIRE_PIN;
     doc["max_sensors"] = MAX_SENSORS;
 #if defined(ESP8266)
     doc["chip"] = "ESP8266";
@@ -538,6 +552,9 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     bool hasRes = doc["resolution"].is<int>();
     int newRes = hasRes ? doc["resolution"].as<int>() : 0;
     if (hasRes && (newRes < 9 || newRes > 12)) { sendError(request, "Resolution must be 9-12 bit"); return; }
+    bool hasPin = doc["ow_pin"].is<int>();
+    int newPin = hasPin ? doc["ow_pin"].as<int>() : -1;
+    if (hasPin && !owPinOk(newPin)) { sendError(request, "GPIO not usable for 1-Wire"); return; }
 
     // The login stays on: an empty user or password keeps the stored one (see apply below)
 
@@ -591,6 +608,10 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     }
 
     if (hasInterval) config.interval_s = (uint16_t)newInterval;
+    if (hasPin && newPin != config.ow_pin) {
+        config.ow_pin = (int8_t)newPin;   // takes effect after the restart the web UI triggers
+        evlog::add("1-Wire-Pin: GPIO%d (nach Neustart)", newPin);
+    }
     if (hasRes && newRes != config.resolution) {
         config.resolution = (uint8_t)newRes;
         resolutionChanged = true;
@@ -666,6 +687,8 @@ void loadConfig() {
     config.interval_s = (iv >= 5 && iv <= 600) ? (uint16_t)iv : DEFAULT_INTERVAL_S;
     int res = doc["resolution"] | DEFAULT_RESOLUTION;
     config.resolution = (res >= 9 && res <= 12) ? (uint8_t)res : DEFAULT_RESOLUTION;
+    int owp = doc["ow_pin"] | ONEWIRE_PIN;
+    config.ow_pin = owPinOk(owp) ? (int8_t)owp : (int8_t)ONEWIRE_PIN;
 
     static TempSensorConfig tmp[MAX_SENSORS];
     if (doc["sensors"].is<JsonArray>()) {
@@ -696,6 +719,7 @@ void saveConfig() {
 
     doc["interval"] = config.interval_s;
     doc["resolution"] = config.resolution;
+    doc["ow_pin"] = config.ow_pin;
     sensorsToJson(doc["sensors"].to<JsonArray>());
 
     // Write to a temp file first so a power loss cannot leave a half-written config

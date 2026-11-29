@@ -556,6 +556,31 @@ vnI18nAdd('en', {
       '<p style="' + small + '">' + TERMS + '</p>' +
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
+    // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
+    if (typeof vnLang !== 'undefined' && vnLang.choose) {
+      const NAMES = {de: 'Deutsch', en: 'English'};
+      const devName = NAMES[fw.lang || 'de'] || fw.lang;
+      const p = document.createElement('p');
+      p.style.margin = '10px 0 6px';
+      p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
+      const s = document.createElement('select');
+      s.id = 'vn-lang';
+      s.style.width = 'auto';
+      const opts = [['', 'wie am Gerät (' + devName + ')']].concat(vnLang.langs().map((l) => [l, NAMES[l] || l]));
+      for (const [v, n] of opts) {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = n;
+        s.append(o);
+      }
+      s.value = vnLang.user();
+      s.addEventListener('change', () => vnLang.choose(s.value));
+      p.append(s);
+      const h = document.createElement('p');
+      h.style.cssText = small;
+      h.textContent = 'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist ' + devName + '.';
+      c.append(p, h);
+    }
     upd.insertAdjacentElement('afterend', c);
   }
 
@@ -890,8 +915,8 @@ vnI18nAdd('en', {
     }
     if (cfg.fs && /littlefs|spiffs/.test(n)) return {ok: true, kind: 'fs', warn: true, msg: 'Dateisystem-Abbild (' + kb + ') – ersetzt die Web-Oberfläche, danach Neustart'};
     if (!n.endsWith('.bin')) return {ok: false, msg: cfg.web ? 'Nur .bin (Firmware) oder .gz (Web-Oberfläche)' : 'Nur .bin (Firmware)'};
-    const merged = 'Das ist die .merged.bin (komplettes Flash-Abbild für USB). Bitte die .bin ohne „merged“ nehmen.';
-    if (n.includes('merged')) return {ok: false, msg: merged};
+    const merged = 'Das ist ein komplettes Flash-Abbild für die Erstinstallation per USB (-full.bin / .merged.bin). Bitte die .bin ohne „full“ bzw. „merged“ nehmen.';
+    if (n.includes('merged') || /-full\.bin$/.test(n)) return {ok: false, msg: merged};
     const u = new Uint8Array(await file.arrayBuffer());
     if (u.length < 64 || u[0] !== 0xE9) return {ok: false, msg: 'Keine ESP-Firmware'};
     const esp32 = !FWI || FWI.chip_id >= 0;   // ESP8266 images have no chip id and no .merged.bin
@@ -1161,8 +1186,10 @@ vnI18nAdd('en', {
 // vannode-i18n:begin
 // Language of the device web pages (shared copy from firmware/_common/web, see sync_common.py).
 // The pages are written in German. When the firmware reports another language in
-// /api/system (fw.lang, set with UI_LANG in config_local.h), this block replaces the German
-// texts in the browser, also texts that arrive later (live values, messages from the device).
+// /api/system (fw.lang, factory default UI_LANG in config_local.h), or the language was
+// picked in the "Über VanNode" card (stored in this browser, vnLangUser), this block replaces
+// the German texts in the browser, also texts that arrive later (live values, messages from
+// the device).
 // Lookup: whole text, then each part around " · " / ": " / " – ", then longer phrases inside
 // the text, then patterns with * (any text). Not found = stays German. Nothing is sent back to
 // the device, so settings and MQTT stay as they are.
@@ -1174,8 +1201,11 @@ function vnI18nAdd(lang, words) {
   for (var k in words) d[k] = words[k];
 }
 var vnLang = (function () {
-  var lang = 'de', dict = null, phrases = [], patterns = [], busy = false;
-  try { lang = localStorage.getItem('vnLang') || 'de'; } catch (e) {}
+  var lang = 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
+  try {
+    user = localStorage.getItem('vnLangUser') || '';
+    lang = user || localStorage.getItem('vnLang') || 'de';
+  } catch (e) {}
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var ATTRS = ['placeholder', 'title', 'aria-label'];
 
@@ -1275,20 +1305,40 @@ var vnLang = (function () {
     try { localStorage.setItem('vnLang', l); } catch (e) {}
     if (l !== old) location.reload();   // back to German or another language: start clean
   }
-  // Language from the device (cached, so the next load translates right away)
+  // Language picked in this browser ('' = as the device: fw.lang); reloads the page
+  function choose(l) {
+    user = l || '';
+    try {
+      if (user) localStorage.setItem('vnLangUser', user);
+      else localStorage.removeItem('vnLangUser');
+      localStorage.setItem('vnLang', user || dev || 'de');
+    } catch (e) {}
+    location.reload();
+  }
+  // Language from the device (cached, so the next load translates right away); a language
+  // picked in this browser wins
   function init() {
     if (lang !== 'de') start();
     fetch('/api/system', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.fw) set(d.fw.lang || 'de'); }).catch(function () {});
+      .then(function (d) { if (d && d.fw) { dev = d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
   }
   // after all scripts of the page (their words are added further down)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else setTimeout(init, 0);
-  return {t: tr, lang: function () { return lang; }};
+  return {
+    t: tr,
+    lang: function () { return lang; },
+    user: function () { return user; },               // '' = as the device
+    langs: function () { return ['de'].concat(Object.keys(VN_I18N).filter(function (k) { return k !== 'de'; })); },
+    choose: choose
+  };
 })();
 // Shared cards: update, backup, events, device, clock, about (vannode-system.js, -backup.js, -about.js).
 // The license and liability texts of the about card stay German on purpose (original wording).
 vnI18nAdd('en', {
+  'Sprache dieser Seite': 'Language of this page', 'wie am Gerät (*)': 'as on the device (*)',
+  'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist *.': 'Only in this browser. The device default is *.',
+  'Deutsch': 'German',
   'Firmware- & Web-Update': 'Firmware & web update', 'Firmware': 'Firmware', 'Hochladen': 'Upload', 'Durchsuchen': 'Browse',
   'Datei wählen …': 'Choose file …', '.bin wählen …': 'Choose .bin …', '.bin oder .html.gz wählen …': 'Choose .bin or .html.gz …',
   'Die Datei wird vor dem Hochladen geprüft.': 'The file is checked before uploading.',
@@ -1298,7 +1348,7 @@ vnI18nAdd('en', {
   'Ohne Kennung hochladen': 'Upload without ID', 'Gerät beschäftigt': 'Device busy', 'Keine Verbindung zum Gerät': 'No connection to the device',
   'Keine Gerätekennung in der Datei: fremde Firmware oder eine Version vor der Kennung. Nur hochladen, wenn sicher ist, dass sie für dieses Gerät ist.':
     'No device ID in the file: foreign firmware or a version from before the ID. Only upload it if you are sure it is for this device.',
-  'Das ist die .merged.bin (komplettes Flash-Abbild für USB). Bitte die .bin ohne „merged“ nehmen.': 'This is the .merged.bin (complete flash image for USB). Please take the .bin without "merged".',
+  'Das ist ein komplettes Flash-Abbild für die Erstinstallation per USB (-full.bin / .merged.bin). Bitte die .bin ohne „full“ bzw. „merged“ nehmen.': 'This is a complete flash image for the first install over USB (-full.bin / .merged.bin). Please take the .bin without "full" or "merged".',
   'Die Web-Oberfläche steckt bei diesem Gerät in der Firmware – nur die .bin hochladen': 'On this device the web interface is part of the firmware – only upload the .bin',
   'Ein LittleFS-Abbild (Dateiname mit „littlefs“) wird ebenfalls erkannt.': 'A LittleFS image (file name with "littlefs") is recognized as well.',
   'gleiche Version wie installiert': 'same version as installed', 'ÄLTER als die installierte (Downgrade)': 'OLDER than the installed one (downgrade)',
@@ -1354,7 +1404,7 @@ vnI18nAdd('en', {
   "Die Zeit bleibt bei einem Neustart erhalten, nicht bei Stromausfall; ein späterer Abgleich über das Internet ersetzt sie.": "The time is kept across a restart, not across power loss; a later sync over the internet replaces it.",
   "Auch WLAN, IP und Gerätename sowie MQTT-Server übernehmen": "Also restore WiFi, IP, device name and MQTT server",
   "ohne Neustart. Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.": "no restart. The file is checked before uploading; the settings are kept.",
-  "das ist die .merged.bin (komplettes Flash-Abbild für USB) – bitte die .bin ohne „merged“ nehmen": "this is the .merged.bin (complete flash image for USB) – please take the .bin without \"merged\"",
+  "komplettes Flash-Abbild für USB (-full.bin / .merged.bin) – bitte die .bin ohne „full“ / „merged“ nehmen": "complete flash image for USB (-full.bin / .merged.bin) – please take the .bin without \"full\" / \"merged\"",
   "Update auf v* ok (* kB), Neustart": "Update to v* ok (* kB), restart",
   "Firmware-Upload gestartet (* kB)": "Firmware upload started (* kB)",
   "Einschalten": "Power on",

@@ -17,6 +17,7 @@
 #include "wsauth.h"
 
 #include <WiFi.h>
+#include <driver/gpio.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
@@ -80,6 +81,8 @@ static bool auth(AsyncWebServerRequest* request) {
 // Helpers
 // ============================================================
 
+static void pinsDefault();
+
 static void setDefaults() {
     strlcpy(config.ap_ssid, defaultApSsid(), sizeof(config.ap_ssid));
     strlcpy(config.ap_pass, DEFAULT_AP_PASSWORD, sizeof(config.ap_pass));
@@ -104,10 +107,56 @@ static void setDefaults() {
     config.el_max = DEFAULT_EL_MAX;
     config.debug = false;
     config.link = DEFAULT_LINK;
+    pinsDefault();
 }
 
 static bool isNumber(JsonVariantConst v) {
     return v.is<float>() || v.is<int>();
+}
+
+// ---- Bus pins ----
+// Order in the JSON object "bus_pins" ("pins" is skipped by the backup card) and in the web UI
+struct PinDef { const char* key; int8_t AppConfig::*field; int8_t def; bool out; bool optional; };
+static const PinDef PINS[] = {
+    {"lin_rx",  &AppConfig::lin_rx,  LIN_RX_PIN,  false, false},
+    {"lin_slp", &AppConfig::lin_slp, LIN_SLP_PIN, true,  true},
+    {"ci_rx",   &AppConfig::ci_rx,   CI_RX_PIN,   false, false},
+    {"ci_tx",   &AppConfig::ci_tx,   CI_TX_PIN,   true,  false},
+    {"ci_slp",  &AppConfig::ci_slp,  CI_SLP_PIN,  true,  true},
+};
+static const size_t PIN_COUNT = sizeof(PINS) / sizeof(PINS[0]);
+
+static void pinsDefault() {
+    for (size_t i = 0; i < PIN_COUNT; i++) config.*PINS[i].field = PINS[i].def;
+}
+
+static bool pinOk(const PinDef& d, int p) {
+    if (p < 0) return d.optional && p == -1;
+    if (p >= GPIO_NUM_MAX) return false;
+    return d.out ? GPIO_IS_VALID_OUTPUT_GPIO((gpio_num_t)p) : GPIO_IS_VALID_GPIO((gpio_num_t)p);
+}
+
+// Reads "bus_pins" into out[]; missing keys keep cur. Returns an error text or nullptr.
+static const char* pinsParse(JsonVariantConst v, const int8_t* cur, int8_t* out) {
+    for (size_t i = 0; i < PIN_COUNT; i++) {
+        out[i] = cur[i];
+        JsonVariantConst p = v[PINS[i].key];
+        if (p.isNull()) continue;
+        if (!p.is<int>() || !pinOk(PINS[i], p.as<int>())) return "Invalid GPIO";
+        out[i] = (int8_t)p.as<int>();
+    }
+    for (size_t i = 0; i < PIN_COUNT; i++)
+        for (size_t j = i + 1; j < PIN_COUNT; j++)
+            if (out[i] >= 0 && out[i] == out[j]) return "GPIO used twice";
+    return nullptr;
+}
+
+static void pinsGet(int8_t* out) {
+    for (size_t i = 0; i < PIN_COUNT; i++) out[i] = config.*PINS[i].field;
+}
+
+static void pinsToJson(JsonObject o, bool defaults) {
+    for (size_t i = 0; i < PIN_COUNT; i++) o[PINS[i].key] = defaults ? PINS[i].def : config.*PINS[i].field;
 }
 
 static void copyIfPresent(JsonDocument& doc, const char* key, char* dest, size_t size, bool skipEmpty) {
@@ -478,6 +527,8 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
     doc["link_active"] = sensorInetx() ? LINK_INETX : LINK_LIN;   // differs from link until the restart
     doc["ci_eff"] = sensorCiMode();
     doc["one_uart"] = SOC_UART_NUM <= 2;        // ESP32-C3: heater bus OR panel bus
+    pinsToJson(doc["bus_pins"].to<JsonObject>(), false);
+    pinsToJson(doc["bus_pins_def"].to<JsonObject>(), true);
 
     String response;
     serializeJson(doc, response);
@@ -538,6 +589,13 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     bool hasLink = isNumber(doc["link"]);
     int newLink = hasLink ? doc["link"].as<int>() : 0;
     if (hasLink && newLink != LINK_LIN && newLink != LINK_INETX) { sendError(request, "link must be 0 or 1"); return; }
+    int8_t curPins[PIN_COUNT], newPins[PIN_COUNT];
+    pinsGet(curPins);
+    bool hasPins = doc["bus_pins"].is<JsonObjectConst>();
+    if (hasPins) {
+        const char* pErr = pinsParse(doc["bus_pins"], curPins, newPins);
+        if (pErr) { sendError(request, pErr); return; }
+    }
 
     // ---- Apply ----
     // Empty values clear SSID/server/user; empty passwords are ignored (= keep the stored one)
@@ -599,6 +657,11 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
         evlog::add("Anschluss: %s", newLink == LINK_INETX ? "BLE (Truma iNet X)" : "LIN-Bus");
         linRestart = true;                        // LIN UARTs or BLE are set up at boot
         mqttRequestDiscovery();
+    }
+    if (hasPins && memcmp(curPins, newPins, sizeof(curPins)) != 0) {
+        for (size_t i = 0; i < PIN_COUNT; i++) config.*PINS[i].field = newPins[i];
+        evlog::add("Bus-Pins geändert (nach Neustart)");
+        linRestart = true;                        // UARTs are set up at boot
     }
     if (hasCiMode && newCiMode != config.ci_mode) {
         evlog::add("Bedienteil-Bus: Modus %d", newCiMode);
@@ -673,6 +736,12 @@ void loadConfig() {
     config.debug = doc["debug"] | false;
     int lk = doc["link"] | DEFAULT_LINK;
     config.link = (lk == LINK_INETX) ? LINK_INETX : LINK_LIN;
+    int8_t def[PIN_COUNT], got[PIN_COUNT];
+    for (size_t i = 0; i < PIN_COUNT; i++) def[i] = PINS[i].def;
+    if (doc["bus_pins"].is<JsonObjectConst>() && !pinsParse(doc["bus_pins"], def, got))
+        for (size_t i = 0; i < PIN_COUNT; i++) config.*PINS[i].field = got[i];
+    else
+        pinsDefault();
 }
 
 void saveConfig() {
@@ -700,6 +769,7 @@ void saveConfig() {
     doc["lin_enabled"] = config.lin_enabled;
     doc["el_max"] = config.el_max;
     doc["debug"] = config.debug;
+    pinsToJson(doc["bus_pins"].to<JsonObject>(), false);
     doc["link"] = config.link;
 
     // Write to a temp file first so a power loss cannot leave a half-written config

@@ -18,7 +18,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "2.6.0"
+#define FW_VERSION            "2.7.0"
 #define FW_DEVICE             "level"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -86,7 +86,8 @@
 // ============================================================
 // I2C - Adafruit BNO085 breakout
 // Default as wired in the reference build: SDA GPIO2, SCL GPIO1 (ESP32-S3), so the CI .bin works there.
-// Other wiring (e.g. SDA 1 / SCL 2, ESP32-C3 Super Mini GPIO4 / GPIO10): set it in config_local.h.
+// Other wiring (e.g. SDA 1 / SCL 2, ESP32-C3 Super Mini GPIO4 / GPIO10): set it in the web UI
+// (Einstellungen → Sensor, config.sda_pin / scl_pin); these are only the factory defaults.
 // ============================================================
 #ifndef PIN_I2C_SDA
 #define PIN_I2C_SDA           2
@@ -168,6 +169,8 @@ struct AppConfig {
     bool tare_active;
     bool filter_active;    // EMA smoothing on/off
     bool mqtt_fast;        // true = 5 Hz, false = 0.5 Hz
+    int8_t sda_pin;        // I2C pins of the BNO085 (web UI), default PIN_I2C_SDA / PIN_I2C_SCL;
+    int8_t scl_pin;        // take effect after a restart
 };
 
 // ============================================================

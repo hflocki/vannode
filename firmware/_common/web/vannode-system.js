@@ -80,8 +80,8 @@
     }
     if (cfg.fs && /littlefs|spiffs/.test(n)) return {ok: true, kind: 'fs', warn: true, msg: 'Dateisystem-Abbild (' + kb + ') – ersetzt die Web-Oberfläche, danach Neustart'};
     if (!n.endsWith('.bin')) return {ok: false, msg: cfg.web ? 'Nur .bin (Firmware) oder .gz (Web-Oberfläche)' : 'Nur .bin (Firmware)'};
-    const merged = 'Das ist die .merged.bin (komplettes Flash-Abbild für USB). Bitte die .bin ohne „merged“ nehmen.';
-    if (n.includes('merged')) return {ok: false, msg: merged};
+    const merged = 'Das ist ein komplettes Flash-Abbild für die Erstinstallation per USB (-full.bin / .merged.bin). Bitte die .bin ohne „full“ bzw. „merged“ nehmen.';
+    if (n.includes('merged') || /-full\.bin$/.test(n)) return {ok: false, msg: merged};
     const u = new Uint8Array(await file.arrayBuffer());
     if (u.length < 64 || u[0] !== 0xE9) return {ok: false, msg: 'Keine ESP-Firmware'};
     const esp32 = !FWI || FWI.chip_id >= 0;   // ESP8266 images have no chip id and no .merged.bin

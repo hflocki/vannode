@@ -19,7 +19,7 @@ ESP32-Firmware im Verbund [VanNode](../../README.md): Werte und Befehle per **MQ
 - **Pin-Belegung** in der Web-Oberfläche, mit Warnung bei doppelt belegten Pins und bei Boot-Pins
 - Web-Oberfläche: Live mit Schaltflächen, Kanäle, Hardware, MQTT, WLAN, Login (ab Werk `admin` / `admin`)
 - Setup-WLAN `IO-Node-XXXXXX` (192.168.4.1) beim ersten Start und wenn das WLAN 60 s fehlt
-- Ersatz-Broker, Englisch (`UI_LANG`), Updates im Web-UI, Ereignisse und Rückfall wie bei allen VanNode-Geräten
+- Ersatz-Broker, Englisch (Auswahl auf der Karte *Über VanNode*), Updates im Web-UI, Ereignisse und Rückfall wie bei allen VanNode-Geräten
 
 ## Hardware
 

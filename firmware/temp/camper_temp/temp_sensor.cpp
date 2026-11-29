@@ -8,7 +8,7 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 
-static OneWire oneWire(ONEWIRE_PIN);
+static OneWire oneWire;   // pin from the settings (config.ow_pin), set in tempInit()
 static DallasTemperature dallas(&oneWire);
 
 static unsigned long lastRequest = 0;
@@ -137,7 +137,9 @@ static void evalAlarm(int i) {
 }
 
 void tempInit() {
-    pinMode(ONEWIRE_PIN, INPUT_PULLUP);   // Internal pull-up only helps; the external 4.7 kOhm is still required
+    oneWire.begin(config.ow_pin);
+    pinMode(config.ow_pin, INPUT_PULLUP);   // Internal pull-up only helps; the external 4.7 kOhm is still required
+    Serial.printf("[Temp] 1-Wire bus on GPIO%d\n", config.ow_pin);
     for (int i = 0; i < MAX_SENSORS; i++) resetData(i);
     scanBus();
     tempPrintBus();

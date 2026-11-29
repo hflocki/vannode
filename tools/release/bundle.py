@@ -8,7 +8,8 @@
 Usage: bundle.py <artifact dir> <output dir> [<name>]
        bundle.py --version <device>      prints FW_VERSION of the device (used by the build)
 
-For every listed device it copies <device>-node-<target>-v<version>.bin from the build artifacts,
+For every listed device it copies <device>-node-<target>-v<version>.bin (and the -full.bin for the
+first install over USB, if built) from the build artifacts,
 adds the packed web page (data/index.html.gz) as <device>-node-web.html.gz where the
 device has one, and writes NOTES.md with the firmware versions. With <name> (the bundle tag,
 e.g. bundle-v2026.11.21) it also packs everything into vannode-<version>.zip, together with
@@ -60,23 +61,31 @@ def main():
             missing.append(name)
             continue
         shutil.copy2(found, out / name)
+        full_name = name[:-4] + "-full.bin"
+        full = next(src.rglob(full_name), None)
+        if full:
+            shutil.copy2(full, out / full_name)
         web = sorted((ROOT / "firmware" / FOLDER.get(device, device)).glob("*/data/index.html.gz"))
         web_name = ""
         if web:
             web_name = f"{device}-node-web.html.gz"
             shutil.copy2(web[0], out / web_name)
-        rows.append(f"| {device} | {version(device)} | `{name}` | {f'`{web_name}`' if web_name else '–'} |")
+        rows.append(f"| {device} | {version(device)} | `{name}` | {f'`{full_name}`' if full else '–'} | {f'`{web_name}`' if web_name else '–'} |")
     if missing:
         sys.exit("missing build artifacts: " + ", ".join(missing))
     notes = [
         "All firmware files in one place, built from the same commit.",
         "",
-        "| Device | Version | Firmware | Web page |",
-        "| --- | --- | --- | --- |",
+        "| Device | Version | Firmware (update) | First install over USB | Web page |",
+        "| --- | --- | --- | --- | --- |",
         *rows,
         "",
-        "Install the `.bin` through the device's web page (Pocket-Node: its update page). "
+        "Update: install the `.bin` through the device's web page (Pocket-Node: its update page). "
         "Where a web page is listed, upload the `.html.gz` afterwards as well.",
+        "",
+        "First install: write the `-full.bin` over USB at address 0x0 (erase the flash first), "
+        "e.g. with ESPHome Web, the esptool-js page of Espressif or esptool. It already contains the web page. "
+        "See docs/FLASHEN.md in the repository.",
     ]
     (out / "NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
     print("\n".join(rows))

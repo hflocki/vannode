@@ -27,6 +27,9 @@ const char* fwVersion = "";
 String webUser, webPass;
 StatusFn statusFn = nullptr;
 ProgressFn progressFn = nullptr;
+SetupGetFn setupGetFn = nullptr;
+SetupSaveFn setupSaveFn = nullptr;
+bool inSetup = false;
 
 bool mdnsStarted = false;
 bool uploading = false;
@@ -84,10 +87,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <header><h1><i class="vn" aria-hidden="true"></i><span>Pocket-Node</span></h1></header>
 <main>
 <div class="card" id="st"><div class="row"><span>Status</span><span>...</span></div></div>
+<div class="card"><b>Einstellungen</b><div class="hint">WLAN, MQTT, Login und welche Seiten der Pocket-Node zeigt.</div>
+<button onclick="location.href='/setup'" style="margin-top:10px">Einstellungen öffnen</button></div>
 <div class="card">
 <b>Firmware-Update</b>
 <div class="fwu-cur" id="fwu-cur" style="margin-top:6px">Installiert: …</div>
-<div class="hint">Die .bin aus dem Release (pocket-node-core2-v….bin) oder aus der Arduino IDE (pocket.ino.bin, nicht die .merged.bin). Die Datei wird vor dem Hochladen geprüft.</div>
+<div class="hint">Die .bin aus dem Release (pocket-node-core2-v….bin) oder aus der Arduino IDE (pocket.ino.bin, nicht die .merged.bin oder -full.bin). Die Datei wird vor dem Hochladen geprüft.</div>
 <input type="file" id="fwu-file" accept=".bin" onchange="fwChosen(false)">
 <div class="fwu-chk" id="fwu-chk"></div>
 <label class="fwu-force" id="fwu-force-row" style="display:none"><input type="checkbox" id="fwu-force" onchange="fwForce()">Ohne Kennung hochladen</label>
@@ -248,6 +253,31 @@ setInterval(fwLoad, 15000);
       '<p style="' + small + '">' + TERMS + '</p>' +
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
+    // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
+    if (typeof vnLang !== 'undefined' && vnLang.choose) {
+      const NAMES = {de: 'Deutsch', en: 'English'};
+      const devName = NAMES[fw.lang || 'de'] || fw.lang;
+      const p = document.createElement('p');
+      p.style.margin = '10px 0 6px';
+      p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
+      const s = document.createElement('select');
+      s.id = 'vn-lang';
+      s.style.width = 'auto';
+      const opts = [['', 'wie am Gerät (' + devName + ')']].concat(vnLang.langs().map((l) => [l, NAMES[l] || l]));
+      for (const [v, n] of opts) {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = n;
+        s.append(o);
+      }
+      s.value = vnLang.user();
+      s.addEventListener('change', () => vnLang.choose(s.value));
+      p.append(s);
+      const h = document.createElement('p');
+      h.style.cssText = small;
+      h.textContent = 'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist ' + devName + '.';
+      c.append(p, h);
+    }
     upd.insertAdjacentElement('afterend', c);
   }
 
@@ -270,6 +300,77 @@ setInterval(fwLoad, 15000);
 </script>
 </body></html>)HTML";
 
+// Setup page: WiFi, MQTT, login and pages (served on "/" while the setup hotspot runs)
+const char SETUP_PAGE[] PROGMEM = R"HTML(<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket-Node – Einrichtung</title>
+<style>
+:root{--bg:#0D1115;--card:#151B21;--line:#222B34;--line2:#2F3A45;--text:#E7ECF0;--text2:#B4BEC8;--muted:#8B98A5;--ok:#46B97C;--bad:#E5534B;--accent:#4DA3F0;--acx:#06131F;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:14px 16px;border-bottom:1px solid var(--line)}header h1{font-size:1.15rem;font-weight:600;margin:0}
+main{max-width:520px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card>b{display:block;font-size:.85rem;font-weight:600;color:var(--text2);margin-bottom:10px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password],input[type=number]{width:100%;padding:10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+.chk{display:flex;gap:8px;align-items:center;color:var(--text);margin:8px 0}
+button{min-height:44px;background:var(--accent);color:var(--acx);border:1px solid var(--accent);border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;width:100%;margin-top:6px}
+.hint{color:var(--muted);font-size:.85rem}#msg{margin-top:8px}
+</style></head><body>
+<header><h1>Pocket-Node – Einrichtung</h1></header>
+<main>
+<div class="card"><b>WLAN</b>
+<label for="ssid">WLAN-Name</label><input type="text" id="ssid" maxlength="32">
+<label for="pass">WLAN-Passwort</label><input type="password" id="pass" maxlength="64" placeholder="leer = bleibt">
+</div>
+<div class="card"><b>MQTT</b>
+<label for="broker">Broker (IP oder Name)</label><input type="text" id="broker" maxlength="63">
+<label for="port">Port</label><input type="number" id="port" min="1" max="65535">
+<label for="mfb">Ersatz-Broker (host[:port], leer = aus)</label><input type="text" id="mfb" maxlength="71">
+<label for="muser">Benutzer</label><input type="text" id="muser" maxlength="31">
+<label for="mpass">Passwort</label><input type="password" id="mpass" maxlength="63" placeholder="leer = bleibt">
+<label for="ltopic">Topic der Wasserwaage</label><input type="text" id="ltopic" maxlength="63">
+</div>
+<div class="card"><b>Seiten</b><div id="pages"></div><div class="hint">Logo und System-Seite sind immer da.</div></div>
+<div class="card"><b>Login dieser Seite</b>
+<label for="wuser">Benutzer</label><input type="text" id="wuser" maxlength="31">
+<label for="wpass">Passwort</label><input type="password" id="wpass" maxlength="63" placeholder="leer = bleibt">
+</div>
+<button onclick="save()">Speichern und neu starten</button>
+<div id="msg" class="hint"></div>
+<p class="hint" id="back"><a href="/" style="color:var(--accent)">Zurück zur Update-Seite</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let C={};
+async function load(){
+ C=await (await fetch('/api/setup',{cache:'no-store'})).json();
+ for(const k of ['ssid','broker','port','mfb','muser','ltopic','wuser'])$(k).value=C[k]??'';
+ if(!C.pass_set)$('pass').placeholder='';
+ if(!C.mpass_set)$('mpass').placeholder='';
+ $('pages').innerHTML=(C.pages||[]).map(p=>'<label class="chk"><input type="checkbox" data-bit="'+p.bit+'"'+(p.on?' checked':'')+'> '+p.name+'</label>').join('');
+ if(C.setup)$('back').hidden=true;
+}
+async function save(){
+ const o={};let pages=0;
+ for(const k of ['ssid','broker','mfb','muser','ltopic','wuser'])o[k]=$(k).value.trim();
+ for(const k of ['pass','mpass','wpass'])if($(k).value)o[k]=$(k).value;
+ o.port=parseInt($('port').value)||1883;
+ document.querySelectorAll('#pages input').forEach(e=>{if(e.checked)pages|=+e.dataset.bit});
+ o.pages=pages;
+ if(!o.ssid){$('msg').textContent='Bitte den WLAN-Namen eintragen.';return}
+ $('msg').textContent='Speichere …';
+ try{
+  const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+  const t=await r.text();
+  $('msg').textContent=r.ok?'Gespeichert. Der Pocket-Node startet neu und verbindet sich mit „'+o.ssid+'“. Danach ist er unter http://pocket-node.local erreichbar.':'Fehler: '+t;
+ }catch(e){$('msg').textContent='Verbindung unterbrochen'}
+}
+load();
+</script>
+</body></html>)HTML";
+
 // Login for the update page, always on (pocket.ino fills in the factory login if none is set)
 bool authOk() {
   return server.authenticate(webUser.c_str(), webPass.c_str());
@@ -283,7 +384,7 @@ bool auth() {
 
 void handleRoot() {
   if (!auth()) return;
-  server.send_P(200, "text/html", PAGE);
+  server.send_P(200, "text/html", inSetup && setupGetFn ? SETUP_PAGE : PAGE);
 }
 
 void handleStatus() {
@@ -367,6 +468,24 @@ void begin(const char* host, const char* version, const char* user, const char* 
     server.send(200, "application/json", out);
   });
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
+  // Setup page and its data (pocket.ino: setupHandlers)
+  server.on("/setup", HTTP_GET, []() {
+    if (!auth()) return;
+    if (!setupGetFn) { server.send(404, "text/plain", "Not found"); return; }
+    server.send_P(200, "text/html", SETUP_PAGE);
+  });
+  server.on("/api/setup", HTTP_GET, []() {
+    if (!auth()) return;
+    server.send(200, "application/json", setupGetFn ? setupGetFn() : String("{}"));
+  });
+  server.on("/api/setup", HTTP_POST, []() {
+    if (!auth()) return;
+    if (!setupSaveFn) { server.send(404, "text/plain", "Not found"); return; }
+    String err = setupSaveFn(server.arg("plain"));
+    if (err.length()) { server.send(400, "text/plain", err); return; }
+    server.send(200, "text/plain", "OK");
+    restartAt = millis() + 1500;   // restart with the new values
+  });
   server.onNotFound([]() { server.send(404, "text/plain", "Not found"); });
   server.begin();
 }
@@ -390,5 +509,12 @@ int progress() {
 }
 
 bool finished() { return restartAt != 0; }
+
+void setupHandlers(SetupGetFn get, SetupSaveFn save) {
+  setupGetFn = get;
+  setupSaveFn = save;
+}
+
+void setupMode(bool on) { inSetup = on; }
 
 }  // namespace webota

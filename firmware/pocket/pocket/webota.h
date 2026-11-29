@@ -12,6 +12,8 @@ namespace webota {
 
 typedef String (*StatusFn)();   // returns the status as a JSON object
 typedef void (*ProgressFn)(int percent);   // called while an upload runs (loop() is blocked then)
+typedef String (*SetupGetFn)();            // setup page values as JSON (passwords only as *_set)
+typedef String (*SetupSaveFn)(const String& body);   // stores them, "" = ok (device restarts), else error
 
 // login always on (factory login filled in by pocket.ino). host is used for mDNS (http://<host>.local)
 void begin(const char* host, const char* version, const char* user, const char* pass,
@@ -20,5 +22,7 @@ void loop();         // call every loop; also starts mDNS once WiFi is up
 bool busy();         // an upload is running (do not sleep, show progress)
 int progress();      // 0-100 while busy, -1 otherwise
 bool finished();     // upload done and ok, the device restarts in a moment
+void setupHandlers(SetupGetFn get, SetupSaveFn save);   // enables /setup and /api/setup
+void setupMode(bool on);   // setup hotspot runs: "/" shows the setup page
 
 }  // namespace webota

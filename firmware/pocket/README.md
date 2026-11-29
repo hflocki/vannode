@@ -14,6 +14,14 @@ Optik und Farben entsprechen dem großen Wandpanel [display-node](../display): d
 
 Allgemeines zur Arduino IDE und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Die Pocket-Node hat aber eigene Bibliotheken, deshalb hier vollständig.
 
+### Einrichtung ohne eigenes Kompilieren
+
+Mit der fertigen Firmware aus dem Release startet der Pocket-Node beim ersten Mal einen **Hotspot** `Pocket-Node-XXXXXX` (Passwort `pocket1234`, beides steht auf dem Display). Mit dem Handy verbinden, `http://192.168.4.1` öffnen (Login `admin` / `admin`) und WLAN, MQTT-Broker, Login und die gewünschten Seiten eintragen. Nach *Speichern und neu starten* verbindet er sich mit deinem WLAN und ist unter `http://pocket-node.local` erreichbar.
+
+Später ändern: über die Update-Seite → *Einstellungen öffnen*, oder am Gerät auf der **System-Seite die mittlere Taste 3 Sekunden halten** – dann startet der Hotspot erneut (nochmal 3 Sekunden halten bricht ab).
+
+### Selbst kompilieren
+
 Gebaut wird mit der Arduino IDE (1.x und 2.x). Der Quellcode liegt in `pocket/`. Deine WLAN- und MQTT-Zugangsdaten kommen wie bei allen VanNode-Geräten in `pocket/config_local.h` (Vorlage `config_local.h.example`). Die Datei ist per `.gitignore` vom Git ausgeschlossen; `config.h` enthält nur die Standardwerte und bleibt unverändert.
 
 ### Voraussetzungen
@@ -40,7 +48,7 @@ Gebaut wird mit der Arduino IDE (1.x und 2.x). Der Quellcode liegt in `pocket/`.
    #define DEFAULT_MQTT_PASSWORD  "YOUR_MQTT_PASSWORD"
    ```
 
-   Dort lassen sich auch Topics (`LEVEL_TOPIC`, `ROUTER_TOPIC`, `SELF_TOPIC`), der Login der Update-Seite und die angezeigten Seiten (`USE_…`) ändern.
+   Dort lassen sich auch Topics (`LEVEL_TOPIC`, `ROUTER_TOPIC`, `SELF_TOPIC`), der Login der Update-Seite, das Hotspot-Passwort (`DEFAULT_AP_PASSWORD`) und mit `USE_…` ganze Sensoren aus der Firmware lassen. Die Werte aus `config_local.h` werden einmal gespeichert, wenn sie sich ändern; was du danach auf der Einstellungsseite änderst, bleibt bis zur nächsten Änderung an `config_local.h` erhalten.
 
 3. Unter *Werkzeuge → Board → **esp32*** den Eintrag **M5Core2** wählen (nicht unter „M5Stack“). Partition Scheme auf dem Standard lassen: „Default (2 x 6.5 MB app, 3.6 MB SPIFFS)“ hat zwei App-Bereiche und damit Updates über die Webseite.
 4. Den Core2 per USB-C verbinden, unter *Werkzeuge → Port* den Anschluss wählen (auf dem Mac z. B. `/dev/cu.usbserial-…`).
@@ -53,7 +61,7 @@ Der Serial Monitor (115200 Baud) gibt jedes eingehende MQTT-Topic mit Wert aus, 
 
 - **`rom/miniz.h: No such file or directory`:** Die alte `M5Core2`-Bibliothek ist noch installiert, siehe Voraussetzungen Punkt 3.
 - **`'ESP_RST_USB' was not declared in this scope`:** Gebaut wird mit dem Board-Paket „M5Stack“ oder einem esp32-Paket älter als 3.x. Board unter *esp32 → M5Core2* wählen und esp32 von Espressif 3.3.x installieren (Voraussetzungen Punkt 1).
-- **„No credentials“ im Serial Monitor:** `config_local.h` fehlt oder enthält kein WLAN, und im Flash ist noch nichts gespeichert. `config_local.h.example` nach `config_local.h` kopieren und ausfüllen.
+- **„No credentials: setup hotspot“ im Serial Monitor:** Noch kein WLAN gespeichert, der Einrichtungs-Hotspot läuft (siehe *Einrichtung ohne eigenes Kompilieren*).
 - **„Multiple libraries were found for WiFi.h“:** Nur eine Warnung. Die WiFi-Bibliothek aus dem ESP32-Core wird verwendet. Eine zusätzliche `WiFi`-Bibliothek in `Documents/Arduino/libraries` kann gelöscht werden.
 - **Display zeigt falsche Pitch-/Roll-Werte:** Im Serial Monitor prüfen, welche Topics wirklich ankommen.
 - **Upload bricht ab oder Port fehlt:** Anderes USB-Kabel (Datenkabel) testen, bei Bedarf den Treiber für den USB-Seriell-Chip installieren.
@@ -76,7 +84,7 @@ Die Seiten werden mit den beiden äußeren Touch-Tasten (links/rechts) umgeschal
 | Batterien | Bis zu 3 Batterien von battery-node: Name, Ladestand (rot unter 20 %, gelb unter 40 %), Spannung, Leistung (+ = lädt, z. B. Solar), Restlaufzeit beim Entladen mit Uhr-Symbol („3,2 Tage“, „5 h 20 min“). Darunter eine Segmentanzeige mit 13 Feldern von Rot nach Grün nach dem Ladezustand, ohne Ladezustand (z. B. BM2) nach der Spannung von 11,8 bis 12,8 V. Der BM2 an der Starterbatterie zeigt statt Leistung seinen Zustand (Normal, Schwach, Kritisch, Lädt, Erhaltungsladung). Fehler oder schwache Starterbatterie = roter Rahmen |
 | System | WLAN, Mobilfunk des Routers, MQTT-Broker, Akku, Firmware-Version und Laufzeit, IP-Adresse für die Update-Seite. Solange diese Seite offen ist, bleibt der Pocket-Node bis zu 15 Minuten wach (Update-Modus) |
 
-Welche Seiten es gibt, stellst du in `config_local.h` ein (`USE_LEVEL`, `USE_WATER`, `USE_GAS`, `USE_TEMP`, `USE_BATTERY`). Start- und System-Seite gibt es immer. Das Logo kommt aus `logo_img.h`, erzeugt mit `tools/logo/make_logo.py`.
+Welche Seiten angezeigt werden, stellst du auf der Einstellungsseite ein (Wasserwaage, Frischwasser, Gas, Temperaturen, Batterien; ab Werk alle). Start- und System-Seite gibt es immer. Mit `USE_LEVEL`, `USE_WATER`, `USE_GAS`, `USE_TEMP`, `USE_BATTERY` in `config_local.h` lassen sich Sensoren ganz aus der Firmware nehmen. Das Logo kommt aus `logo_img.h`, erzeugt mit `tools/logo/make_logo.py`.
 
 In der Kopfzeile stehen links Signalbalken: mit Router-Daten die Mobilfunkstärke (5 Balken nach RSRP bzw. RSSI, dazu das Netz, z. B. „LTE“), sonst die WLAN-Stärke des Pocket-Node (4 Balken). Grün = WLAN und MQTT ok, gelb = MQTT fehlt, rotes Kreuz = kein WLAN. In der Mitte die Seitenanzeige (aktive Seite als Pille), rechts der Akku des Core2 (blau mit „+“ beim Laden).
 
@@ -130,9 +138,9 @@ Seit 1.3.0 hat jede Firmware eine Kennung (`CAMPER-FW:pocket:<version>:<chip>;`,
 - **Prüfung beim Update** (Update-Webseite): Die installierte Version steht dabei. Eine gewählte Datei wird schon im Browser und beim Hochladen im Gerät noch einmal geprüft, bevor etwas aktiviert wird. Abgelehnt werden eine `.merged.bin` (komplettes Flash-Abbild für USB), Firmware für ein anderes Gerät oder einen anderen Chip und zu große Dateien. Eine Datei ohne Kennung (Version vor 1.3.0) geht nur mit „Ohne Kennung hochladen“. Fehler stehen im Klartext da statt „Update failed“.
 - **Ereignisse:** Die letzten Ereignisse (Start mit Grund, WLAN und MQTT verbunden/getrennt, Uploads mit Ergebnis, Rückfall, gespeicherte Einstellungen) stehen in der Web-Oberfläche. Sie bleiben bei Neustart, Absturz und Update erhalten, nach einem Stromausfall ist das Log leer.
 - **Rückfall nach Update:** Hat eine neue Firmware nach 5 Minuten kein WLAN oder startet sie mehr als dreimal neu, startet wieder die vorherige. Kam das Update über den Setup-AP (ohne WLAN), wird nur auf Neustart-Schleifen geachtet.
-- Aufwachen aus dem Deep Sleep zählt nicht als Neustart und wird nicht eingetragen. Eine neue Firmware gilt nach 15 s mit WLAN als gut. WLAN-Daten kommen nur über USB (`config_local.h`), deshalb gibt es keinen WLAN-Rückweg.
+- Aufwachen aus dem Deep Sleep zählt nicht als Neustart und wird nicht eingetragen. Eine neue Firmware gilt nach 15 s mit WLAN als gut. Falsche WLAN-Daten lassen sich jederzeit über den Einrichtungs-Hotspot korrigieren (System-Seite, mittlere Taste 3 s).
 
-**Einmal per USB mit eigener `config_local.h` flashen:** Der Build aus GitHub Actions enthält keine Zugangsdaten (ohne `config_local.h` gebaut). Ab Version 1.1.0 speichert eine Firmware mit eigenen Zugangsdaten WLAN, MQTT und den Web-Login im Flash, die Actions-Firmware liest sie von dort. Deshalb das erste Mal (und nach einem Löschen des Flash) per USB mit eigener `config_local.h` flashen, danach reichen die Updates über die Webseite.
+**Zugangsdaten:** Der Build aus GitHub Actions enthält keine Zugangsdaten (ohne `config_local.h` gebaut). WLAN, MQTT und den Web-Login holt er aus dem Flash; dort landen sie über den Einrichtungs-Hotspot oder einmal aus einer eigenen `config_local.h`. Ohne gespeicherte Daten startet der Hotspot.
 
 Die Update-Seite verlangt eine Anmeldung, ab Werk `admin` / `admin`; eigene Werte mit `DEFAULT_WEB_USER` / `DEFAULT_WEB_PASSWORD` in `config_local.h` (leer = Werks-Login).
 

@@ -2,7 +2,7 @@
 const M = {
   id: 'temp',
   config: {
-    version: '1.2.0', chip: 'ESP8266', pin: 4, reset_reason: 'Einschalten', wifi_ssid: 'Camper-WLAN',
+    version: '1.2.0', chip: 'ESP8266', pin: 4, ow_pin: 4, ow_pin_def: 4, reset_reason: 'Einschalten', wifi_ssid: 'Camper-WLAN',
     ap_ssid: 'Temp-Node-A1B2C3', wifi_tx_power: 70, ap_always: false, mqtt_server: '192.168.1.1', mqtt_port: 1883,
     mqtt_user: '', mqtt_prefix: 'camper/temp', web_user: 'admin', interval: 10, resolution: 12, max_sensors: 8,
     sensors: [

@@ -47,7 +47,7 @@ camper_temp/data/   LittleFS-Inhalt: index.html.gz (komprimiert, wird hochgelade
 | DS18B20 VDD | 3,3 V | 3,3 V |
 | DS18B20 GND | GND | GND |
 
-Zwischen DATA und 3,3 V gehört **ein 4,7-kΩ-Pull-up** (einmal pro Bus, nicht pro Sensor). Alle Sensoren hängen parallel an denselben drei Leitungen. Bei langen Leitungen (> 5 m) oder vielen Sensoren ggf. 2,2 kΩ verwenden. Beim ESP8266 GPIO0, GPIO2 und GPIO15 meiden (Boot-Pins). Anderer Pin: `ONEWIRE_PIN` in `config.h`.
+Zwischen DATA und 3,3 V gehört **ein 4,7-kΩ-Pull-up** (einmal pro Bus, nicht pro Sensor). Alle Sensoren hängen parallel an denselben drei Leitungen. Bei langen Leitungen (> 5 m) oder vielen Sensoren ggf. 2,2 kΩ verwenden. Beim ESP8266 GPIO0, GPIO2 und GPIO15 meiden (Boot-Pins). Anderer Pin: auf der Webseite unter *Einstellungen → Messung → 1-Wire-Pin* (das Gerät startet danach neu); `ONEWIRE_PIN` in `config.h` ist nur der Standard.
 
 ## Arduino IDE
 

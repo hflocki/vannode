@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.9.0"
+#define FW_VERSION            "0.10.0"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -122,6 +122,7 @@
 
 // ============================================================
 // HEATER BUS (passive, receive only, optional)
+// The pins below are factory defaults: they are set in the web UI (Einstellungen → Pins).
 // LIN transceiver (e.g. TJA1020) on the "Control panel" RJ12 socket of the heater via
 // a splitter, so the original Alde panel keeps working. NO master resistor on this side.
 // Can be switched off in the web UI if only the panel bus transceiver is fitted.
@@ -220,6 +221,8 @@ struct AppConfig {
     uint8_t el_max;        // Highest heating element step a command may set (kW)
     bool debug;            // Debug tab and detailed log (frames, signal changes)
     uint8_t link;          // LINK_LIN or LINK_INETX (change needs a restart)
+    // Bus pins (web UI, defaults LIN_RX_PIN ... CI_SLP_PIN; change needs a restart), -1 = not wired
+    int8_t lin_rx, lin_slp, ci_rx, ci_tx, ci_slp;
 };
 
 // ============================================================

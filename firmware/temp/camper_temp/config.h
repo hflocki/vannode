@@ -17,7 +17,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.6.0"
+#define FW_VERSION            "1.7.0"
 #define FW_DEVICE            "temp"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -96,6 +96,7 @@
 // A 4.7 kOhm pull-up from DATA to 3.3 V is required (once per bus).
 // ESP8266: GPIO4 (D2 on Wemos D1 mini / NodeMCU). Avoid GPIO0, GPIO2 and GPIO15 (boot pins).
 // ESP32-C3: GPIO4 works as well. Classic ESP32: GPIO4.
+// Factory default only: the pin is set in the web UI (Einstellungen → Messung, config.ow_pin).
 // ============================================================
 #ifndef ONEWIRE_PIN
 #define ONEWIRE_PIN           4
@@ -179,6 +180,7 @@ struct AppConfig {
 
     uint16_t interval_s;   // Measurement interval in seconds
     uint8_t resolution;    // DS18B20 resolution in bit (9-12)
+    int8_t ow_pin;         // 1-Wire GPIO (web UI), default ONEWIRE_PIN; takes effect after a restart
 
     TempSensorConfig sensors[MAX_SENSORS];
 };

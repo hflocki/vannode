@@ -15,7 +15,8 @@
 #endif
 
 // WiFi credentials. Empty = placeholder build: the firmware then takes the values stored in flash
-// by an earlier build with real values (see below).
+// (set on the setup page or by an earlier build with real values, see below). Nothing stored:
+// the device starts the setup hotspot "Pocket-Node-XXXXXX" (password DEFAULT_AP_PASSWORD).
 #ifndef DEFAULT_WIFI_SSID
 #define DEFAULT_WIFI_SSID ""
 #endif
@@ -61,13 +62,20 @@
 #define WEB_USER DEFAULT_WEB_USER
 #define WEB_PASS DEFAULT_WEB_PASSWORD
 
-// Note: a build with real WiFi values stores WiFi, MQTT and the web login in flash.
-// Firmware from GitHub Actions (built without config_local.h) reads them back from there,
-// so it can be installed over the update page. Flash once over USB with your own config_local.h first.
+// Note: a build with real WiFi values stores WiFi, MQTT and the web login in flash, once per
+// change of these values (later changes on the setup page are kept until config_local.h changes).
+// Firmware from GitHub Actions (built without config_local.h) reads them back from there.
+// Without stored values the setup hotspot starts; it can also be opened later: hold the middle
+// button on the system page for 3 seconds.
+
+// Setup hotspot (min. 8 characters; shown on the display while the hotspot runs)
+#ifndef DEFAULT_AP_PASSWORD
+#define DEFAULT_AP_PASSWORD "pocket1234"
+#endif
 
 // ---------- Sensors ----------
-// Choose which sensors the Pocket-Node shows (1 = enabled, 0 = disabled).
-// A disabled sensor gets no page and no MQTT subscription. The system page is always shown.
+// Sensors the firmware supports (1 = built in, 0 = left out). Which of them get a page is
+// chosen on the setup page (all on by default). The system page is always shown.
 #ifndef USE_LEVEL
 #define USE_LEVEL 1   // pitch / roll level sensor
 #endif

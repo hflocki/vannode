@@ -3,7 +3,7 @@
 
 Gilt für alle VanNode-Geräte. Was nur ein Gerät betrifft (Board, zusätzliche Bibliotheken, Besonderheiten), steht im Abschnitt **Arduino IDE** seiner README. Die Versionen hier sind die, mit denen GitHub Actions baut (`.github/workflows/build.yml`); `tools/docs/check_arduino.py` prüft, dass beide übereinstimmen.
 
-Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vannode/releases) – selbst bauen ist nur nötig, wenn du etwas ändern willst.
+Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vannode/releases) – selbst bauen ist nur nötig, wenn du etwas ändern willst. Die Erstinstallation ohne Arduino IDE (`-full.bin`, Web-Flasher, esptool) steht in [FLASHEN.md](FLASHEN.md).
 
 ## Arduino IDE und Board-Pakete
 

@@ -85,8 +85,8 @@ Die Doku der einzelnen Geräte ist auf Deutsch.
 
 ## Schnellstart
 
-1. **Firmware holen:** Unter [Releases](https://github.com/hflocki/vannode/releases) die `.bin` des Geräts laden – oder selbst bauen (Arduino IDE oder `arduino-cli`, Einrichtung der Arduino IDE in [docs/ARDUINO.md](docs/ARDUINO.md), Besonderheiten in der README des Geräts).
-2. **Einmal per USB flashen.** Danach gehen Updates über die Web-Oberfläche.
+1. **Firmware holen:** Unter [Releases](https://github.com/hflocki/vannode/releases) die `-full.bin` des Geräts laden – oder selbst bauen (Arduino IDE oder `arduino-cli`, Einrichtung der Arduino IDE in [docs/ARDUINO.md](docs/ARDUINO.md), Besonderheiten in der README des Geräts).
+2. **Einmal per USB flashen:** die `-full.bin` an Adresse 0x0, im Browser (ESPHome Web, esptool-js), mit dem Flash Download Tool (Windows) oder mit esptool (Mac, Linux, Windows) – Schritt für Schritt in [docs/FLASHEN.md](docs/FLASHEN.md). Danach gehen Updates mit der normalen `.bin` über die Web-Oberfläche.
 3. **Einrichten:** Ohne WLAN-Daten startet ein Access Point `<Gerät>-Node-XXXXXX`. Verbinden, `http://192.168.4.1` öffnen, WLAN und MQTT-Broker eintragen.
 4. Das Gerät meldet sich unter `camper/<gerät>/…` am Broker, das Display findet es von selbst.
 
@@ -106,9 +106,9 @@ Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. Verbinden, 
 | alde | `Alde-Node-XXXXXX` | `alde1234` | `http://alde-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | io | `IO-Node-XXXXXX` | `ionode1234` | `http://io-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | display | `Display-Node-XXXXXX` | `display1234` | `http://display-node.local` | ohne WLAN oder 1 min ohne Verbindung |
-| pocket | – (WLAN steht in `config_local.h`) | – | `http://pocket-node.local` (nur wach) | – |
+| pocket | `Pocket-Node-XXXXXX` | `pocket1234` | `http://pocket-node.local` (nur wach) | ohne WLAN, oder System-Seite: mittlere Taste 3 s |
 
-**Login der Web-Oberfläche:** Alle Geräte-Webseiten verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Geräte, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert. Benutzer und Passwort lassen sich im Web-UI ändern (Pocket-Node: in `config_local.h`); leere Felder behalten den gespeicherten Wert, ausschalten lässt sich die Anmeldung nicht. Login vergessen: über USB im seriellen Monitor `noauth` senden (ble, battery, tanklevel, temp, level, alde, io, display), dann gilt wieder der Werks-Login. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (Einstellungen sind dann weg).
+**Login der Web-Oberfläche:** Alle Geräte-Webseiten verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Geräte, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert. Benutzer und Passwort lassen sich im Web-UI ändern (Pocket-Node: auf seiner Einstellungsseite); leere Felder behalten den gespeicherten Wert. Ausschalten lässt sich die Anmeldung nur am Display (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, *Aus*). Login vergessen: über USB im seriellen Monitor `noauth` senden (ble, battery, tanklevel, temp, level, alde, io, display), dann gilt wieder der Werks-Login. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (Einstellungen sind dann weg).
 
 **Passwörter ändern:** Die Passwörter oben und der Werks-Login sind öffentlich (sie stehen hier). Vor dem ersten Flashen in `config_local.h` eigene setzen (`DEFAULT_AP_PASSWORD`, `DEFAULT_OTA_PASSWORD`, `DEFAULT_WEB_PASSWORD`), spätestens danach im Web-UI. Das OTA-Passwort gilt für den Netzwerk-Port der Arduino IDE.
 

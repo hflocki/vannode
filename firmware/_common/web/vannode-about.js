@@ -51,6 +51,31 @@
       '<p style="' + small + '">' + TERMS + '</p>' +
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
+    // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
+    if (typeof vnLang !== 'undefined' && vnLang.choose) {
+      const NAMES = {de: 'Deutsch', en: 'English'};
+      const devName = NAMES[fw.lang || 'de'] || fw.lang;
+      const p = document.createElement('p');
+      p.style.margin = '10px 0 6px';
+      p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
+      const s = document.createElement('select');
+      s.id = 'vn-lang';
+      s.style.width = 'auto';
+      const opts = [['', 'wie am Gerät (' + devName + ')']].concat(vnLang.langs().map((l) => [l, NAMES[l] || l]));
+      for (const [v, n] of opts) {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = n;
+        s.append(o);
+      }
+      s.value = vnLang.user();
+      s.addEventListener('change', () => vnLang.choose(s.value));
+      p.append(s);
+      const h = document.createElement('p');
+      h.style.cssText = small;
+      h.textContent = 'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist ' + devName + '.';
+      c.append(p, h);
+    }
     upd.insertAdjacentElement('afterend', c);
   }
 

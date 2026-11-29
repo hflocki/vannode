@@ -154,7 +154,7 @@ void begin(size_t total, bool forceIt) {
     if (max == 0) { fail("kein Platz für ein Update im Flash (Partitionsschema?)"); return; }
     if (total > max + 4096) {
         fail(String("Datei zu groß (") + String((unsigned)(total / 1024)) + " kB, Platz " +
-             String((unsigned)(max / 1024)) + " kB) – evtl. die .merged.bin statt der .bin?");
+             String((unsigned)(max / 1024)) + " kB) – evtl. die -full.bin / .merged.bin statt der .bin?");
         return;
     }
     if (!updateBegin()) { fail(String("Update-Start: ") + FW_UPDATE_ERROR()); return; }
@@ -184,7 +184,7 @@ void chunk(const uint8_t* data, size_t len, bool final) {
     }
 #if defined(ESP32)
     if (before <= MERGED_PT + 1 && seen > MERGED_PT + 1 && pt[0] == 0xAA && pt[1] == 0x50) {
-        fail("das ist die .merged.bin (komplettes Flash-Abbild für USB) – bitte die .bin ohne „merged“ nehmen");
+        fail("komplettes Flash-Abbild für USB (-full.bin / .merged.bin) – bitte die .bin ohne „full“ / „merged“ nehmen");
         return;
     }
 #endif

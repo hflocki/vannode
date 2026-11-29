@@ -95,12 +95,12 @@ static bool enableReport() {
 }
 
 bool sensorInit() {
-    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-    Serial.printf("[Sensor] I2C SDA=%d SCL=%d, BNO085 at 0x%02X\n", PIN_I2C_SDA, PIN_I2C_SCL, BNO08X_I2C_ADDR);
+    Wire.begin(config.sda_pin, config.scl_pin);
+    Serial.printf("[Sensor] I2C SDA=%d SCL=%d, BNO085 at 0x%02X\n", config.sda_pin, config.scl_pin, BNO08X_I2C_ADDR);
     delay(200);
 
     if (!imu.begin(BNO08X_I2C_ADDR, Wire)) {
-        Serial.println("[Sensor] BNO085 not found - check wiring, swap SDA/SCL in config_local.h");
+        Serial.println("[Sensor] BNO085 not found - check wiring, swap SDA/SCL in the web UI");
         sensorData.sensor_ok = false;
         return false;
     }

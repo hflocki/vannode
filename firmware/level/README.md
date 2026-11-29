@@ -21,7 +21,7 @@ Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem 
 **Umbau auf Camper**
 - Nur noch Wohnmobil mit vier Keilen; Wohnwagen-Modus (Stützrad, Achse–Stützrad, Keil links/rechts) entfernt
 - Alles von `wowa` auf `camper` umbenannt: Sketch `camper_level.ino`, Topics `camper/level`, HA-Gerät „Camper Level“, Access Point `Camper-Level-XXXXXX`, Hostname `camper-level`
-- Gleicher Aufbau wie die anderen Geräte: Web-Oberfläche im gemeinsamen Stil, Web-Login (ab Werk `admin` / `admin`), Last Will mit QoS 1, `config_local.h` für eigene Passwörter und Pins, Reiter WiFi mit Sendeleistung und „AP nur als Notfall“
+- Gleicher Aufbau wie die anderen Geräte: Web-Oberfläche im gemeinsamen Stil, Web-Login (ab Werk `admin` / `admin`), Last Will mit QoS 1, `config_local.h` für eigene Passwörter und Standardwerte, Reiter WiFi mit Sendeleistung und „AP nur als Notfall“
 
 **Fehler behoben**
 - **Keilhöhen waren nur halb so groß wie nötig.** Das Original hat die tiefen Räder nur auf die Höhe der Fahrzeugmitte angehoben. Da sich die hohe Seite nicht absenken lässt, muss jedes Rad auf das **höchste** Rad gebracht werden. Steht der Camper z. B. nur seitlich schief, braucht die tiefe Seite den vollen Höhenunterschied über die Spurweite, nicht den halben.
@@ -48,7 +48,7 @@ Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem 
 | SDA | `PIN_I2C_SDA` (Standard GPIO2) |
 | SCL | `PIN_I2C_SCL` (Standard GPIO1) |
 
-Die Standard-Pins gelten auch für die fertige `.bin` aus den Releases. Andere Pins (z. B. SDA GPIO1 / SCL GPIO2 oder ESP32-C3 GPIO4/GPIO10) in `config_local.h` eintragen und selbst bauen.
+Die Standard-Pins gelten für die fertige `.bin` aus den Releases. Andere Pins (z. B. SDA GPIO1 / SCL GPIO2 oder ESP32-C3 GPIO4/GPIO10) stellst du auf der Webseite unter *Einstellungen → Sensor* ein, das Gerät startet danach neu. `PIN_I2C_SDA` / `PIN_I2C_SCL` in `config_local.h` ändern nur den Standard.
 
 Den Sensor fest mit dem Fahrzeug verbinden. Die Einbaulage (flach oder an einer Wand, USB-Anschluss zeigt nach …) stellt man in der Web-Oberfläche ein.
 

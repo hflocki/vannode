@@ -264,10 +264,10 @@ static bool ciPoll() {
 }
 
 static void ciStart() {
-#if CI_SLP_PIN >= 0
-    pinMode(CI_SLP_PIN, OUTPUT);
-    digitalWrite(CI_SLP_PIN, HIGH);
-#endif
+    if (config.ci_slp >= 0) {
+        pinMode(config.ci_slp, OUTPUT);
+        digitalWrite(config.ci_slp, HIGH);
+    }
     ciActiveMode = config.ci_mode;
     ciLastOk = 0;
     ciFails = 0;
@@ -275,17 +275,17 @@ static void ciStart() {
         // Listen only: TX pin not attached to the UART at all, held high (= recessive) so the
         // transceiver can never pull the bus dominant
         ciSerial.setRxBufferSize(1024);
-        ciSerial.begin(CI_BAUD, SERIAL_8N1, CI_RX_PIN, -1);
-        pinMode(CI_TX_PIN, OUTPUT);
-        digitalWrite(CI_TX_PIN, HIGH);
+        ciSerial.begin(CI_BAUD, SERIAL_8N1, config.ci_rx, -1);
+        pinMode(config.ci_tx, OUTPUT);
+        digitalWrite(config.ci_tx, HIGH);
         sniffer.onNewId = sniffNewId;
         sniffer.onFrame = sniffFrame;
         aldeSnifferReset(sniffer);
         evlog::add("Bedienteil-Bus an (nur mithören)");
-        dbglogf("[CI] Listening only on RX GPIO%d (TX unused)\n", CI_RX_PIN);
+        dbglogf("[CI] Listening only on RX GPIO%d (TX unused)\n", config.ci_rx);
         return;
     }
-    ciSerial.begin(CI_BAUD, SERIAL_8N1, CI_RX_PIN, CI_TX_PIN);
+    ciSerial.begin(CI_BAUD, SERIAL_8N1, config.ci_rx, config.ci_tx);
     ciNextPoll = millis() + 200;
     ciRegister();
     evlog::add("Bedienteil-Bus an (%s)", config.ci_mode == 2 ? "lesen + steuern" : "nur lesen");
@@ -473,19 +473,19 @@ void sensorInit() {
     if (!linActive) {
         dbglogf("[LIN] Heater bus switched off (only the panel bus transceiver fitted)");
     } else {
-#if LIN_SLP_PIN >= 0
-        // TJA1020 and similar: SLP/NSLP high = normal mode (receiver on). TX stays unused.
-        pinMode(LIN_SLP_PIN, OUTPUT);
-        digitalWrite(LIN_SLP_PIN, HIGH);
-#endif
+        if (config.lin_slp >= 0) {
+            // TJA1020 and similar: SLP/NSLP high = normal mode (receiver on). TX stays unused.
+            pinMode(config.lin_slp, OUTPUT);
+            digitalWrite(config.lin_slp, HIGH);
+        }
         linSerial.setRxBufferSize(1024);
         // 9600 baud 8N2, RX only (TX pin -1): receive-only by construction
-        linSerial.begin(LIN_BAUD, SERIAL_8N2, LIN_RX_PIN, -1);
+        linSerial.begin(LIN_BAUD, SERIAL_8N2, config.lin_rx, -1);
         lin.onSignalChange = logSignal;
-        dbglogf("[LIN] Alde reader on GPIO%d (RX only, %d baud 8N2)\n", LIN_RX_PIN, LIN_BAUD);
+        dbglogf("[LIN] Alde reader on GPIO%d (RX only, %d baud 8N2)\n", config.lin_rx, LIN_BAUD);
     }
     if (sensorCiPossible()) {
-        dbglogf("[CI] External panel bus on RX GPIO%d / TX GPIO%d, mode %u\n", CI_RX_PIN, CI_TX_PIN, config.ci_mode);
+        dbglogf("[CI] External panel bus on RX GPIO%d / TX GPIO%d, mode %u\n", config.ci_rx, config.ci_tx, config.ci_mode);
     } else {
         dbglogf("[CI] External panel bus not available: the C3's only UART runs the heater bus");
     }

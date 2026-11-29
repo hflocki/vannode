@@ -118,7 +118,7 @@ Beispiel, nur Bedienteil-Bus:
 #define DEFAULT_LIN_ENABLED  false   // only the panel bus transceiver is fitted
 ```
 
-Andere Pins gehen ebenfalls (`LIN_RX_PIN`, `CI_RX_PIN`, `CI_TX_PIN`, `LIN_SLP_PIN`, `CI_SLP_PIN`), etwa die Belegung RX 16 / TX 17 / SLP 25 an einem ESP32 DevKit – dann aber `LIN_RX_PIN` von 16 weg legen.
+Andere Pins stellst du auf der Webseite unter *Einstellungen → Pins* ein (Heizbus RX/SLP, Bedienteil-Bus RX/TX/SLP; das Gerät startet danach neu), etwa die Belegung RX 16 / TX 17 / SLP 25 an einem ESP32 DevKit – dann aber den Heizbus-RX von 16 weg legen. `LIN_RX_PIN`, `CI_RX_PIN`, `CI_TX_PIN`, `LIN_SLP_PIN`, `CI_SLP_PIN` in `config_local.h` ändern nur den Standard.
 
 Allgemein:
 

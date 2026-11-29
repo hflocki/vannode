@@ -77,9 +77,20 @@ String levelPrefix;   // level topic without the trailing '#', e.g. "camper/leve
 // A build with real values in config_local.h stores WiFi / MQTT settings in flash (NVS). The CI build from GitHub Actions
 // has no config_local.h (empty values) and reads them back from there, so its .bin can be
 // installed over the update page without losing the connection.
+// Later changes on the setup page (web) are kept: config_local.h is written to flash only when
+// its values change (hash "lchash").
 String cfgSsid, cfgPass, cfgBroker, cfgMqttFb, cfgMqttUser, cfgMqttPass, cfgLevelTopic, cfgWebUser, cfgWebPass;
 int cfgPort = 1883;
 bool cfgFromFlash = false;   // true = settings came from NVS (CI build)
+
+// Pages shown (setup page, NVS "pages"); bit per sensor page, the logo and system pages are always shown
+enum PageBit : uint8_t { PB_LEVEL = 1, PB_WATER = 2, PB_GAS = 4, PB_TEMP = 8, PB_BATTERY = 16 };
+uint8_t cfgPages = 0xFF;
+
+// Setup hotspot: without stored WiFi, or opened on the system page (middle button held 3 s)
+bool setupMode = false;
+String setupApName;
+const unsigned long SETUP_HOLD_MS = 3000;
 
 // ---------- Power management ----------
 const unsigned long DISPLAY_TIMEOUT_MS = 60UL * 1000UL;        // display off after this much inactivity
@@ -268,26 +279,39 @@ void putIfChanged(Preferences& p, const char* key, const String& v) {
   if (p.getString(key, "") != v) p.putString(key, v);
 }
 
+// FNV-1a over the config_local.h values: they are written to flash only when they change
+uint32_t localHash() {
+  const char* parts[] = {ssid, password, mqtt_server, mqtt_fallback, mqtt_user, mqtt_pass, mqtt_topic, WEB_USER, WEB_PASS};
+  uint32_t h = 2166136261u;
+  for (const char* s : parts) {
+    for (; *s; s++) h = (h ^ (uint8_t)*s) * 16777619u;
+    h = (h ^ 0x1F) * 16777619u;   // separator
+  }
+  return (h ^ (uint32_t)mqtt_port) * 16777619u;
+}
+
 void loadCredentials() {
   bool placeholder = strlen(ssid) == 0 || strcmp(ssid, "YOUR_WIFI_SSID") == 0;
   Preferences p;
   p.begin("roadbuddy", false);   // NVS namespace keeps the old name, so stored credentials survive the rename
-  if (!placeholder) {
-    cfgSsid = ssid; cfgPass = password; cfgBroker = mqtt_server; cfgPort = mqtt_port; cfgMqttFb = mqtt_fallback;
-    cfgMqttUser = mqtt_user; cfgMqttPass = mqtt_pass; cfgLevelTopic = mqtt_topic;
-    putIfChanged(p, "ssid", cfgSsid);
-    putIfChanged(p, "pass", cfgPass);
-    putIfChanged(p, "broker", cfgBroker);
-    putIfChanged(p, "mfb", cfgMqttFb);
-    putIfChanged(p, "muser", cfgMqttUser);
-    putIfChanged(p, "mpass", cfgMqttPass);
-    putIfChanged(p, "ltopic", cfgLevelTopic);
-    cfgWebUser = WEB_USER; cfgWebPass = WEB_PASS;
-    putIfChanged(p, "wuser", cfgWebUser);
-    putIfChanged(p, "wpass", cfgWebPass);
-    if (p.getInt("port", 0) != cfgPort) p.putInt("port", cfgPort);
-  } else if (p.getString("ssid", "").length()) {
-    cfgFromFlash = true;
+  cfgPages = p.getUChar("pages", 0xFF);
+  uint32_t h = localHash();
+  if (!placeholder && p.getUInt("lchash", 0) != h) {
+    // config_local.h is new or changed: its values replace the stored ones (once)
+    putIfChanged(p, "ssid", ssid);
+    putIfChanged(p, "pass", password);
+    putIfChanged(p, "broker", mqtt_server);
+    putIfChanged(p, "mfb", mqtt_fallback);
+    putIfChanged(p, "muser", mqtt_user);
+    putIfChanged(p, "mpass", mqtt_pass);
+    putIfChanged(p, "ltopic", mqtt_topic);
+    putIfChanged(p, "wuser", WEB_USER);
+    putIfChanged(p, "wpass", WEB_PASS);
+    if (p.getInt("port", 0) != mqtt_port) p.putInt("port", mqtt_port);
+    p.putUInt("lchash", h);
+  }
+  if (p.getString("ssid", "").length()) {
+    cfgFromFlash = placeholder;
     cfgSsid = p.getString("ssid", "");
     cfgPass = p.getString("pass", "");
     cfgBroker = p.getString("broker", mqtt_server);
@@ -299,11 +323,11 @@ void loadCredentials() {
     cfgWebUser = p.getString("wuser", "");
     cfgWebPass = p.getString("wpass", "");
   } else {
-    // Placeholder build and nothing stored: flash once over USB with your own config_local.h
-    cfgSsid = ssid; cfgPass = password; cfgBroker = mqtt_server; cfgPort = mqtt_port; cfgMqttFb = mqtt_fallback;
+    // Placeholder build and nothing stored: setup hotspot (startWifi)
+    cfgSsid = ""; cfgPass = ""; cfgBroker = mqtt_server; cfgPort = mqtt_port; cfgMqttFb = mqtt_fallback;
     cfgMqttUser = mqtt_user; cfgMqttPass = mqtt_pass; cfgLevelTopic = mqtt_topic;
     cfgWebUser = WEB_USER; cfgWebPass = WEB_PASS;
-    Serial.println("No credentials: flash once over USB with your own config_local.h");
+    Serial.println("No credentials: setup hotspot");
   }
   // Factory login if none is stored (up to 2026-11 empty = open) or if it is still the factory
   // login of the first 2026-11 releases (password vannode2026). A login set by the user stays.
@@ -317,16 +341,107 @@ void loadCredentials() {
 
 void startWifi() {
   WiFi.setHostname("pocket-node");  // must be set before WiFi.mode()
-  WiFi.mode(WIFI_STA);
+  if (setupMode) {
+    // Setup hotspot; with stored WiFi the device keeps trying it at the same time
+    WiFi.mode(cfgSsid.length() ? WIFI_AP_STA : WIFI_AP);
+    uint8_t mac[6];
+    WiFi.macAddress(mac);
+    char name[32];
+    snprintf(name, sizeof(name), "Pocket-Node-%02X%02X%02X", mac[3], mac[4], mac[5]);
+    setupApName = name;
+    WiFi.softAP(name, DEFAULT_AP_PASSWORD);
+    Serial.printf("Setup hotspot %s, http://%s\n", name, WiFi.softAPIP().toString().c_str());
+    if (!cfgSsid.length()) return;
+  } else {
+    WiFi.mode(WIFI_STA);
+  }
   WiFi.setAutoReconnect(true);
   WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
+}
+
+// Opens the setup hotspot (system page, middle button held); the device stays awake
+void enterSetup() {
+  if (setupMode) return;
+  setupMode = true;
+  evlog::add("Einrichtung (Hotspot) geoeffnet");
+  startWifi();
+  webota::setupMode(true);
+  dirty = true;
+}
+
+// ---------- Setup page (webota.cpp) ----------
+String setupGet() {
+  JsonDocument d;
+  d["ssid"] = cfgSsid;
+  d["pass_set"] = cfgPass.length() > 0;
+  d["broker"] = cfgBroker;
+  d["port"] = cfgPort;
+  d["mfb"] = cfgMqttFb;
+  d["muser"] = cfgMqttUser;
+  d["mpass_set"] = cfgMqttPass.length() > 0;
+  d["ltopic"] = cfgLevelTopic;
+  d["wuser"] = cfgWebUser;
+  JsonArray pg = d["pages"].to<JsonArray>();   // pages this firmware has, with their state
+  struct { uint8_t bit; const char* name; bool built; } P[] = {
+    {PB_LEVEL, "Wasserwaage", USE_LEVEL}, {PB_WATER, "Frischwasser", USE_WATER}, {PB_GAS, "Gas", USE_GAS},
+    {PB_TEMP, "Temperaturen", USE_TEMP}, {PB_BATTERY, "Batterien", USE_BATTERY}};
+  for (auto& e : P) {
+    if (!e.built) continue;
+    JsonObject o = pg.add<JsonObject>();
+    o["bit"] = e.bit;
+    o["name"] = e.name;
+    o["on"] = (cfgPages & e.bit) != 0;
+  }
+  d["setup"] = setupMode;
+  d["ap"] = setupApName;
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
+// Stores the setup page values; "" = ok (the device restarts), otherwise an error text
+String setupSave(const String& body) {
+  JsonDocument d;
+  if (deserializeJson(d, body)) return "Ungueltige Daten";
+  String s = d["ssid"] | cfgSsid;
+  s.trim();
+  if (s.isEmpty()) return "WLAN-Name fehlt";
+  int port = d["port"] | cfgPort;
+  if (port < 1 || port > 65535) return "MQTT-Port 1-65535";
+  String wuser = d["wuser"] | cfgWebUser;
+  wuser.trim();
+  if (wuser.isEmpty()) return "Web-Benutzer fehlt";
+  Preferences p;
+  p.begin("roadbuddy", false);
+  putIfChanged(p, "ssid", s);
+  // Passwords: empty = keep the stored one
+  if (d["pass"].is<const char*>() && strlen(d["pass"].as<const char*>())) putIfChanged(p, "pass", d["pass"].as<String>());
+  if (d["broker"].is<const char*>()) { String b = d["broker"].as<String>(); b.trim(); putIfChanged(p, "broker", b); }
+  if (d["mfb"].is<const char*>()) { String b = d["mfb"].as<String>(); b.trim(); putIfChanged(p, "mfb", b); }
+  if (d["muser"].is<const char*>()) putIfChanged(p, "muser", d["muser"].as<String>());
+  if (d["mpass"].is<const char*>() && strlen(d["mpass"].as<const char*>())) putIfChanged(p, "mpass", d["mpass"].as<String>());
+  if (d["ltopic"].is<const char*>() && strlen(d["ltopic"].as<const char*>())) putIfChanged(p, "ltopic", d["ltopic"].as<String>());
+  putIfChanged(p, "wuser", wuser);
+  if (d["wpass"].is<const char*>() && strlen(d["wpass"].as<const char*>())) putIfChanged(p, "wpass", d["wpass"].as<String>());
+  if (p.getInt("port", 0) != port) p.putInt("port", port);
+  if (d["pages"].is<int>()) p.putUChar("pages", (uint8_t)(d["pages"].as<int>() & 0x1F));
+  p.end();
+  evlog::add("Einstellungen gespeichert (Einrichtung)");
+  return "";
 }
 
 // ---------- Pages ----------
 // The second temperature page only exists while more than TEMP_PER_PAGE sensors are reported
 bool pageVisible(int i) {
-  if (PAGES[i] == PAGE_TEMP2) return tempCount > TEMP_PER_PAGE;
-  return true;
+  switch (PAGES[i]) {
+    case PAGE_LEVEL:   return cfgPages & PB_LEVEL;
+    case PAGE_WATER:   return cfgPages & PB_WATER;
+    case PAGE_GAS:     return cfgPages & PB_GAS;
+    case PAGE_TEMP1:   return cfgPages & PB_TEMP;
+    case PAGE_TEMP2:   return (cfgPages & PB_TEMP) && tempCount > TEMP_PER_PAGE;
+    case PAGE_BATTERY: return cfgPages & PB_BATTERY;
+    default:           return true;
+  }
 }
 
 int visibleCount() {
@@ -1135,6 +1250,34 @@ void drawPageSystem() {
   }
 }
 
+// Setup hotspot: name, password and address of the setup page
+void drawSetupScreen() {
+  drawHeader();
+  card(8, TOP, 304, BOTTOM - TOP, COL_LINE);
+  iconDot(34, TOP + 24, GL_INFO, COL_ACCENT, true);
+  canvas.setFont(&fonts::FreeSansBold12pt7b);
+  canvas.setTextDatum(middle_left);
+  canvas.setTextColor(COL_TEXT);
+  canvas.drawString("Einrichtung", 56, TOP + 24);
+  int y = TOP + 62;
+  const int step = 27;
+  drawRow(y, "WLAN", setupApName, COL_ACCENT);
+  y += step;
+  drawRow(y, "Passwort", DEFAULT_AP_PASSWORD, COL_ACCENT);
+  y += step;
+  drawRow(y, "Seite", "http://" + WiFi.softAPIP().toString(), COL_ACCENT);
+  y += step;
+  drawRow(y, "Login", cfgWebUser, COL_GRID);
+  canvas.setFont(&fonts::FreeSans9pt7b);
+  canvas.setTextDatum(middle_center);
+  canvas.setTextColor(COL_DIM);
+  canvas.drawString("Mitte 3 s halten = abbrechen", 160, y + 26);
+  drawFooter();
+  canvas.pushSprite(0, 0);
+  dirty = false;
+  lastRedraw = millis();
+}
+
 // Full screen while a firmware upload is running
 void drawUpdateScreen() {
   int p = webota::progress();
@@ -1166,6 +1309,7 @@ void onOtaProgress(int percent) {
 void render() {
   if (!display_on) return;
   canvas.fillSprite(COL_BG);
+  if (setupMode) { drawSetupScreen(); return; }
   switch (PAGES[page_index]) {
     case PAGE_LOGO:   drawPageLogo();   break;
 #if USE_LEVEL
@@ -1525,12 +1669,15 @@ void setup() {
   canvas.setColorDepth(16);
   canvas.createSprite(M5.Display.width(), M5.Display.height());
 
+  setupMode = cfgSsid.isEmpty();   // nothing stored: setup hotspot
   startWifi();
   mqttfb::begin(cfgBroker.c_str(), cfgPort, cfgMqttFb.c_str());
   client.setServer(mqttfb::host(), mqttfb::port());
   client.setBufferSize(1280);   // the temperature list with 8 long names is about 1 kB
   client.setCallback(callback);
   webota::begin("pocket-node", FW_VERSION, cfgWebUser.c_str(), cfgWebPass.c_str(), statusJson, onOtaProgress);
+  webota::setupHandlers(setupGet, setupSave);
+  webota::setupMode(setupMode);
 
   lastActivityMs = millis();
   systemPageSince = millis();
@@ -1556,8 +1703,23 @@ void loop() {
   }
 
   bool a = M5.BtnA.wasPressed();
-  bool b = M5.BtnB.wasPressed();
   bool c = M5.BtnC.wasPressed();
+  // Middle button: on the system page (and in setup) held 3 s = open / leave the setup hotspot,
+  // a short press there acts on release; elsewhere it switches the display off right away
+  static bool holdUsed = false;
+  bool b;
+  if ((onSystemPage() || setupMode) && display_on) {
+    if (!holdUsed && millis() > INPUT_LOCK_MS && M5.BtnB.pressedFor(SETUP_HOLD_MS)) {
+      holdUsed = true;
+      if (setupMode) { guard::plannedRestart(); ESP.restart(); }   // leave setup: normal start
+      enterSetup();
+    }
+    b = M5.BtnB.wasReleased() && !holdUsed && !setupMode;
+    if (M5.BtnB.wasReleased()) holdUsed = false;
+  } else {
+    b = M5.BtnB.wasPressed();
+  }
+  if (setupMode) a = c = false;   // the setup screen has no pages
   bool touched = a || b || c || M5.Touch.getDetail().wasPressed();
 
   // Swallow the touch that woke the device from deep sleep
@@ -1580,8 +1742,9 @@ void loop() {
     }
   }
 
-  // Update mode: the system page keeps display and WiFi on (at most UPDATE_AWAKE_MS)
-  if (updateModeActive()) lastActivityMs = millis();
+  // Update mode: the system page keeps display and WiFi on (at most UPDATE_AWAKE_MS);
+  // the setup hotspot keeps the device awake until it is saved or left
+  if (updateModeActive() || setupMode) lastActivityMs = millis();
 
   // Automatic display timeout, then deep sleep a while later
   if (display_on && millis() - lastActivityMs > DISPLAY_TIMEOUT_MS) {

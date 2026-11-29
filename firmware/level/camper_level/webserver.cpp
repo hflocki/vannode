@@ -14,12 +14,18 @@
 #include "wsauth.h"
 
 #include <WiFi.h>
+#include <driver/gpio.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <Update.h>
 
 static AsyncWebServer server(80);
+
+// GPIO usable for I2C (input + output) on this chip
+static bool i2cPinOk(int p) {
+    return p >= 0 && p < GPIO_NUM_MAX && GPIO_IS_VALID_OUTPUT_GPIO((gpio_num_t)p);
+}
 static AsyncWebSocket ws("/ws");
 static unsigned long lastWsUpdate = 0;
 static bool fsReady = false;
@@ -110,6 +116,8 @@ static void setDefaults() {
     config.tare_active = false;
     config.filter_active = false;
     config.mqtt_fast = false;
+    config.sda_pin = PIN_I2C_SDA;
+    config.scl_pin = PIN_I2C_SCL;
 }
 
 // ============================================================
@@ -175,7 +183,10 @@ static void handleGetConfig(AsyncWebServerRequest* request) {
     doc["mqtt_prefix"] = (const char*)config.mqtt_prefix;
     doc["web_user"] = (const char*)config.web_user;
     doc["version"] = FW_VERSION;
-    doc["pins"] = String("SDA ") + PIN_I2C_SDA + " / SCL " + PIN_I2C_SCL;
+    doc["pins"] = String("SDA ") + (int)config.sda_pin + " / SCL " + (int)config.scl_pin;   // int: int8_t would append a char
+    doc["sda_pin"] = config.sda_pin;
+    doc["scl_pin"] = config.scl_pin;
+    doc["pins_def"] = String("SDA ") + PIN_I2C_SDA + " / SCL " + PIN_I2C_SCL;
 
     doc["mount"] = (int)config.mount;
     doc["track_width"] = config.track_width;
@@ -214,6 +225,8 @@ static void handleSaveConfig(AsyncWebServerRequest* request, JsonDocument& doc) 
     if (!doc["tare_roll"].isNull() && !numberIn(doc, "tare_roll", -MAX_TARE_DEG, MAX_TARE_DEG, tr)) { sendError(request, "Tare -10 ... 10"); return; }
     int mount = doc["mount"] | (int)config.mount;
     if (mount < 0 || mount >= MOUNT_COUNT) { sendError(request, "Invalid mounting"); return; }
+    int sda = doc["sda_pin"] | (int)config.sda_pin, scl = doc["scl_pin"] | (int)config.scl_pin;
+    if (!i2cPinOk(sda) || !i2cPinOk(scl) || sda == scl) { sendError(request, "Invalid I2C pins"); return; }
 
     // ---- Apply ----
     // Empty values clear SSID/server/user; empty passwords are ignored (= keep the stored one)
@@ -245,6 +258,11 @@ static void handleSaveConfig(AsyncWebServerRequest* request, JsonDocument& doc) 
     }
 
     config.mount = (MountOrientation)mount;
+    if (sda != config.sda_pin || scl != config.scl_pin) {
+        config.sda_pin = (int8_t)sda;   // take effect after the restart the web UI triggers
+        config.scl_pin = (int8_t)scl;
+        evlog::add("I2C-Pins: SDA %d / SCL %d (nach Neustart)", sda, scl);
+    }
     config.track_width = track;
     config.wheelbase = wb;
     config.tolerance = tol;
@@ -478,6 +496,10 @@ void loadConfig() {
     if (numberIn(doc, "tare_roll", -MAX_TARE_DEG, MAX_TARE_DEG, v)) config.tare_roll = v;
     config.tare_active = doc["tare_active"] | false;
     config.filter_active = doc["filter_active"] | false;
+    int sda = doc["sda_pin"] | PIN_I2C_SDA, scl = doc["scl_pin"] | PIN_I2C_SCL;
+    bool pinsOk = i2cPinOk(sda) && i2cPinOk(scl) && sda != scl;
+    config.sda_pin = pinsOk ? (int8_t)sda : (int8_t)PIN_I2C_SDA;
+    config.scl_pin = pinsOk ? (int8_t)scl : (int8_t)PIN_I2C_SCL;
     config.mqtt_fast = doc["mqtt_fast"] | false;
 }
 
@@ -507,6 +529,8 @@ void saveConfig() {
     doc["tare_active"] = config.tare_active;
     doc["filter_active"] = config.filter_active;
     doc["mqtt_fast"] = config.mqtt_fast;
+    doc["sda_pin"] = config.sda_pin;
+    doc["scl_pin"] = config.scl_pin;
 
     // Write to a temp file first so a power loss cannot leave a half-written config
     const char* tmpPath = "/config.tmp";

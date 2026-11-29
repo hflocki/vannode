@@ -2215,7 +2215,7 @@ void refreshBleTiles() {
     if (val.isEmpty())
       for (auto& e : d->ents)
         if ((e.kind == bledev::K_SWITCH || e.kind == bledev::K_BINARY || e.kind == bledev::K_SENSOR) && !e.diag && !e.hidden && e.value.length()) {
-          val = e.value == "ON" ? String("An") : e.value == "OFF" ? String("Aus") : e.value;
+          val = e.value == "ON" ? String("An") : e.value == "OFF" ? String("Aus") : String(e.value);
           on = e.value == "ON";
           break;
         }

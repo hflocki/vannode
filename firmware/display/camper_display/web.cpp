@@ -248,7 +248,7 @@ void sendWeather(uint32_t client) {
 
 // BLE plugin devices (bledev.*): {"t":"bd","m":1,"l":[...]} with names and entities, "m":0 values only
 void sendBleDev(uint32_t client, bool meta) {
-  JsonDocument d;
+  JsonDocument d(bledev::jsonAlloc());   // PSRAM: the list can be several kB
   d["t"] = "bd";
   d["m"] = meta ? 1 : 0;
   bledev::fillJson(d["l"].to<JsonArray>(), meta);

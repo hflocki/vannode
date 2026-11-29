@@ -7,6 +7,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <vector>
+#include "psstr.h"
 
 // Plugin devices of the BLE nodes, learned from their (retained) discovery messages
 // homeassistant/<component>/<node>/<plugin>_<key>/config. Every plugin instance of a BLE node
@@ -17,21 +18,22 @@ namespace bledev {
 
 enum Kind : uint8_t { K_SENSOR, K_BINARY, K_SWITCH, K_SELECT, K_BUTTON, K_COVER };
 
+// all texts and lists in PSRAM (psstr.h)
 struct Ent {
-  String key, name, unit, devClass;
-  String stateTopic, cmdTopic;
-  String options;     // select: options separated by '|'
-  String value;       // last state ("" = none yet)
+  PsStr key, name, unit, devClass;
+  PsStr stateTopic, cmdTopic;
+  PsStr options;      // select: options separated by '|'
+  PsStr value;        // last state ("" = none yet)
   Kind kind = K_SENSOR;
   bool diag = false, config = false, hidden = false;
   bool measure = false;   // state_class measurement: shown on the home tile
 };
 
 struct Dev {
-  String id;        // "<prefix>/<plugin>"
-  String plugin;    // plugin instance id (fridge, rvtech2, ...)
-  String model;     // name the BLE node gives the device
-  std::vector<Ent> ents;
+  PsStr id;         // "<prefix>/<plugin>"
+  PsStr plugin;     // plugin instance id (fridge, rvtech2, ...)
+  PsStr model;      // name the BLE node gives the device
+  PsVec<Ent> ents;
 };
 
 const char* discoveryFilter();                   // subscription
@@ -39,7 +41,7 @@ bool onMessage(const char* topic, const char* payload, unsigned int len);   // n
 void reset();                                    // prefixes changed: learn again
 uint32_t version();                              // changes with every new entity or value
 uint32_t metaVersion();                          // changes only with new / removed entities
-const std::vector<Dev>& devices();
+const PsVec<Dev>& devices();
 const Dev* find(const String& id);
 const Dev* firstOf(const char* plugin);          // first instance of a plugin, any BLE node
 String name(const Dev& d);                       // own name (settings) or the node's name
@@ -48,5 +50,7 @@ bool online(const Dev& d);                       // BLE node online and device c
 // command: switch "ON"/"OFF", select option, button "PRESS"
 bool command(const String& id, const String& key, const String& value);
 void fillJson(JsonArray out, bool withMeta);     // web page: [{id,name,e:[[key,value],...]}]
+// JSON in PSRAM as well (the device list with all entities can be several kB)
+ArduinoJson::Allocator* jsonAlloc();
 
 }  // namespace bledev

@@ -1593,11 +1593,7 @@ void buildHeki(lv_obj_t* tab) {
   // choice of the hatch over the whole width, only shown once a second hatch (rvtech2) reports;
   // 7": left state and presets, right the position
   for (int i = 0; i < 2; i++) {
-<<<<<<< Updated upstream
-    kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (CW - 10) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD_HI, &font_de_18);
-=======
     kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (PAGE_W - 30) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD_HI, &font_de_18);
->>>>>>> Stashed changes
     lv_obj_set_style_bg_opa(kSel[i], LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(kSel[i], 1, 0);
     lv_obj_set_style_border_color(kSel[i], C_LINE, 0);
@@ -2113,6 +2109,14 @@ String bleNum(DpId d, int decimals, const char* unit) {
   return unit && unit[0] ? s + " " + unit : s;
 }
 
+// Round badge on the right of a BLE tile: hidden when the value line needs the whole width
+void badgeShown(BleTileW& w, bool on) {
+  lv_obj_t* dot = w.icon ? lv_obj_get_parent(w.icon) : nullptr;
+  if (!dot) return;
+  if (on) lv_obj_remove_flag(dot, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(dot, LV_OBJ_FLAG_HIDDEN);
+}
+
 void setBleTile(BleTileW& w, const String& val, const String& sub, lv_color_t valCol, lv_color_t badgeCol, bool badgeOn) {
   if (!w.val) return;
   lv_label_set_text(w.val, dispText(val.length() ? val : String("--")).c_str());
@@ -2149,6 +2153,7 @@ void refreshBleTiles() {
     String sub = st.length() ? st : bad ? String("Fehler ") + err : soll;
     String val = t2.length() ? t1 + "  " + t2 : t1.length() ? t1 + "C" : t1;
     lv_obj_set_style_text_font(ovFridge.val, t2.length() ? &font_de_22 : &font_de_28, 0);
+    badgeShown(ovFridge, t2.isEmpty());   // two zones need the whole width
     setBleTile(ovFridge, val, sub, bad ? C_WARN : C_TEXT, bad ? C_WARN : C_WATER, t1.length() > 0);
   }
   if (ovPump.val) {
@@ -2216,6 +2221,7 @@ void refreshBleTiles() {
         }
     bool live = bledev::online(*d);
     lv_obj_set_style_text_font(w.val, n > 1 ? &font_de_22 : &font_de_28, 0);
+    badgeShown(w, n < 2);
     setBleTile(w, val, live ? String("Tippen f\xC3\xBCr Details") : String("offline"), C_TEXT, C_SLATE, live && (on || n));
   }
 }
@@ -2259,11 +2265,7 @@ void onDevButton(lv_event_t* e) {
 
 // one line: name left, value or control right
 void devRow(lv_obj_t* list, const bledev::Ent& e, bool diag) {
-<<<<<<< Updated upstream
-  const int W = LCD_WIDTH - 20;
-=======
   const int W = COL_W;   // 7": two rows side by side
->>>>>>> Stashed changes
   lv_obj_t* r = card(list, W, 56);
   lv_obj_set_style_pad_hor(r, 14, 0);
   lv_obj_set_style_pad_ver(r, 6, 0);
@@ -2340,12 +2342,8 @@ void buildDev() {
   lv_obj_set_style_pad_hor(list, 10, 0);
   lv_obj_set_style_pad_bottom(list, 10, 0);
   lv_obj_set_style_pad_row(list, 8, 0);
-<<<<<<< Updated upstream
-  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
-=======
   lv_obj_set_style_pad_column(list, 10, 0);
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_ROW_WRAP);
->>>>>>> Stashed changes
   lv_obj_set_scroll_dir(list, LV_DIR_VER);
   if (!d) {
     label(list, &font_de_18, C_MUTED, "Noch keine Daten von diesem Ger\xC3\xA4t");

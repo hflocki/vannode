@@ -19,7 +19,8 @@ const M = {
     pageIcons: ['', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
     navSel: 'heater,temp,actors,light,switch,warn', heaterSrc: 0,
     ovTiles: 'water,gas,heater,lights,heki,switches,temp,bat1,status',
-    webTiles: 'water,grey,gas,pump,heater,fan,heki,weather,temp,fridge,bat,shelly,level,actors,lights,switches',
+    devNames: {'camper/ble/rvtech': 'Heki vorne', 'camper/ble/rvtech2': 'Heki hinten'},
+    webTiles: 'water,grey,gas,pump,heater,fan,heki,heki2,temp,fridge,bat,dev:camper/ble/govee,level,actors,lights,switches',
     fw: '2.8.0', mac: '24:0A:C4:00:00:01',
     // In the mockup the device links open the other mockups
     links: [{n: 'Truma', u: 'heater.html'}, {n: 'MaxxFan', u: 'maxxfan.html'}, {n: 'Tanks', u: 'tanklevel.html'},
@@ -58,7 +59,28 @@ const M = {
       d: [{c: 2, hi: 14, lo: 7, r: 0.8, p: 40, g: 45}, {c: 63, hi: 12, lo: 6, r: 6.4, p: 90, g: 52},
           {c: 3, hi: 11, lo: 5, r: 1.2, p: 45, g: 38}, {c: 0, hi: 15, lo: 4, r: 0, p: 5, g: 20}]}};
   },
-  wsOpen(emit) { emit(M.cfgMsg()); emit(M.wxMsg()); M.emit = emit; },
+  // BLE plugin devices as the display learns them from the discovery of the BLE nodes:
+  // entity [key, value, kind (0 sensor 1 binary 2 switch 3 select 4 button 5 cover), name, unit, options, flags (1 diag 2 config 4 hidden 8 measure)]
+  BD: [
+    {id: 'camper/ble/fridge', p: 'fridge', m: 'WCS Kühlschrank', e: [
+      ['temp1', '4.5', 0, 'Ist-Temperatur Kühlen', '°C', '', 8], ['temp2', '-16.0', 0, 'Ist-Temperatur Gefrieren', '°C', '', 8],
+      ['set1', '4', 0, 'Soll-Temperatur Kühlen', '°C', '', 0], ['set2', '-18', 0, 'Soll-Temperatur Gefrieren', '°C', '', 0],
+      ['fan', 'ON', 2, 'Umluft', '', '', 0], ['night', 'OFF', 2, 'Nachtmodus', '', '', 0], ['quick1', 'OFF', 2, 'Schnellkühlen Kühlen', '', '', 0],
+      ['power', 'ON', 2, 'Power Gesamt', '', '', 0], ['target1', '4', 3, 'Soll Kühlen einstellen', '', '2|3|4|5|6|7|8', 0],
+      ['target2', '-18', 3, 'Soll Gefrieren einstellen', '', '-22|-20|-18|-16|-14', 0], ['voltage', '13.2', 0, 'Spannung', 'V', '', 8],
+      ['error', 'Kein Fehler', 0, 'Fehler', '', '', 0], ['connected', 'ON', 1, 'Verbindung', '', '', 1]]},
+    {id: 'camper/ble/rvtech', p: 'rvtech', m: 'Dachhaube', e: [['cover', 'open', 5, 'Dachhaube', '', '', 0], ['connected', 'ON', 1, 'Verbindung', '', '', 1]]},
+    {id: 'camper/ble/rvtech2', p: 'rvtech2', m: 'Dachhaube 2', e: [['cover', 'closed', 5, 'Dachhaube', '', '', 0], ['connected', 'ON', 1, 'Verbindung', '', '', 1]]},
+    {id: 'camper/ble/wipro', p: 'wipro', m: 'WiPro III', e: [['armed', 'OFF', 2, 'Scharf', '', '', 0], ['reason', 'Kein Alarm', 0, 'Alarmgrund', '', '', 0],
+      ['open', '-', 0, 'Offene Kontakte', '', '', 0], ['connected', 'ON', 1, 'Verbindung', '', '', 1]]},
+    {id: 'camper/ble/govee', p: 'govee', m: 'Govee H5075', e: [['temperature', '8.6', 0, 'Temperatur', '°C', '', 8], ['humidity', '81', 0, 'Luftfeuchte', '%', '', 8],
+      ['battery', '100', 0, 'Batterie', '%', '', 9]]}],
+  bdMsg(meta) {
+    const names = M.cfg.devNames || {};
+    return {t: 'bd', m: meta ? 1 : 0, l: M.BD.map(d => Object.assign({id: d.id, on: true, e: meta ? d.e : d.e.map(e => [e[0], e[1]])},
+      meta ? {p: d.p, m: d.m, n: names[d.id] || d.m} : {}))};
+  },
+  wsOpen(emit) { emit(M.cfgMsg()); emit(M.wxMsg()); emit(M.bdMsg(true)); M.emit = emit; },
   state() {
     const t = (Date.now() - M.t0) / 1000, H = M.H;
     if (H.hvac === 'heat' && H.room < H.set) H.room = Math.min(H.set, H.room + 0.05);
@@ -79,6 +101,7 @@ const M = {
       heat_decoke: H.decoke ? 'ON' : 'OFF', heat_drem: String(Math.ceil(H.drem)),
       fan_status: 'online', fan_hold: 'OFF', fan_led: 'ON',
       tb_status: 'online', heki_cover: 'open', heki_pos: '40', heki_rep: '40', heki_conn: 'ON',
+      tb2_status: 'online', heki2_cover: 'closed', heki2_pos: '0', heki2_rep: '0', heki2_conn: 'ON',
       wp_armed: 'OFF', wp_reason: 'Kein Alarm', wp_open: '-', wp_conn: 'ON',
       fr_t1: '4.5', fr_t2: '-16', fr_s1: '4', fr_s2: '-18', fr_err: '0', fr_conn: 'ON',
       pu_run: 'OFF', pu_en: 'ON', pu_pres: '2.4', pu_conn: 'ON', sh_out: 'ON', sh_pow: '42', sh_conn: 'ON',
@@ -118,6 +141,11 @@ const M = {
     else if (o.c === 'screen') M.awake = o.v !== 'off';
     else if (o.c === 'awning') M.awn = M.awn === 1 ? 0 : 1;
     else if (o.c === 'devdel') M.gone.push(o.v);
+    else if (o.c === 'dev') {   // BLE plugin device: switch, select, button
+      const d = M.BD[o.i], e = d && d.e.find(x => x[0] === o.k);
+      if (e && e[2] !== 4) e[1] = o.v;
+      return M.bdMsg(false);
+    }
     else if (o.c === 'finder') {
       M.finderOn = !!o.on;
       return {t: 'f', on: M.finderOn, filter: o.f || '', l: M.finderOn ? [
@@ -133,7 +161,7 @@ const M = {
       const b = Object.assign({}, body);
       for (const k of Object.keys(b)) if (/pass|token|user/i.test(k) && k !== 'webUser' && k !== 'mqttUser') delete b[k];
       M.save(b);
-      if (M.emit) setTimeout(() => { M.emit(M.cfgMsg()); M.emit(M.wxMsg()); }, 300);
+      if (M.emit) setTimeout(() => { M.emit(M.cfgMsg()); M.emit(M.wxMsg()); M.emit(M.bdMsg(true)); }, 300);
       return {ok: true, msg: 'Gespeichert'}; }
     if (path === '/api/pages' && method === 'GET') return M.pages;
     if (path === '/api/sensors' && method === 'GET') return M.sensors;

@@ -96,6 +96,10 @@ const int HDR_H = 40;                   // header: page title left, date + clock
 const int NAV_H = 56;                   // icon bar at the bottom, one button per page
 const int PAGE_W = LCD_WIDTH;
 const int PAGE_H = LCD_HEIGHT - HDR_H - NAV_H;
+// 7" panel (800 px wide): pages in two columns instead of cards stretched over the whole width
+const bool WIDE = LCD_WIDTH >= 700;
+const int COL_W = WIDE ? (PAGE_W - 30) / 2 : PAGE_W - 20;   // width of one column (= page on 4")
+int gCW = PAGE_W - 20;   // card width for the page being built (rowCard)
 const int LOGO_X = 14;                  // VanNode symbol left of the page title
 const int TITLE_X = LOGO_X + 28 + 8;    // 28 px symbol (logo_img.c) + gap
 
@@ -332,6 +336,19 @@ lv_obj_t* pageContainer(lv_obj_t* tab) {
   lv_obj_set_flex_align(tab, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
   lv_obj_set_scroll_dir(tab, LV_DIR_VER);
   return tab;
+}
+
+// One column of a two-column page (7"): transparent flex column of COL_W; on the 4" panel the
+// page itself (everything stays one column)
+lv_obj_t* column(lv_obj_t* tab) {
+  if (!WIDE) return tab;
+  lv_obj_t* c = lv_obj_create(tab);
+  lv_obj_remove_style_all(c);
+  lv_obj_set_size(c, COL_W, LV_SIZE_CONTENT);
+  lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW_WRAP);
+  lv_obj_set_style_pad_gap(c, 10, 0);
+  lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+  return c;
 }
 
 // German umlauts are in the fonts; replace only characters we do not have.
@@ -1195,10 +1212,14 @@ void buildBatteryRows(size_t n, lv_obj_t* tab) {
   bRows.clear();
   // up to 2 batteries get roomy cards, from 3 on they shrink so 3 fit on the page without scrolling
   // (page height minus padding and gaps, divided by 3)
-  int h = n <= 2 ? 132 : (PAGE_H - 20 - 2 * 10) / 3;
+  // 7": two batteries per row, so up to 4 roomy cards fit
+  int perRow = WIDE ? 2 : 1;
+  int rows = (int)((n + perRow - 1) / perRow);
+  int h = rows <= 2 ? 132 : (PAGE_H - 20 - 2 * 10) / 3;
+  const int BW = COL_W;
   for (size_t i = 0; i < n; i++) {
     BatRowW r;
-    r.card = card(tab, PAGE_W - 20, h);
+    r.card = card(tab, BW, h);
     lv_obj_t* name = label(r.card, &font_de_22, C_MUTED, "");
     lv_obj_set_width(name, 210);
     lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
@@ -1209,13 +1230,13 @@ void buildBatteryRows(size_t n, lv_obj_t* tab) {
     r.soc = label(r.card, &font_de_28, C_TEXT, "--");
     lv_obj_align(r.soc, LV_ALIGN_LEFT_MID, 0, 0);
     r.sub = label(r.card, &font_de_18, C_MUTED, "");
-    lv_obj_set_width(r.sub, PAGE_W - 48 - 110);   // room for the SoC on the left
+    lv_obj_set_width(r.sub, BW - 28 - 110);   // room for the SoC on the left
     lv_label_set_long_mode(r.sub, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(r.sub, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_align(r.sub, LV_ALIGN_RIGHT_MID, 0, 2);
     r.dot = iconDot(r.card, "", C_OK, 30, &font_de_18);
     lv_obj_align(r.dot.dot, LV_ALIGN_TOP_LEFT, 0, 0);
-    segBuild(r.card, r.seg, PAGE_W - 48, 14, 4);
+    segBuild(r.card, r.seg, BW - 28, 14, 4);
     lv_obj_align(r.seg.box, LV_ALIGN_BOTTOM_MID, 0, 0);
     bRows.push_back(r);
   }
@@ -1441,12 +1462,12 @@ void buildTempRows(const std::vector<TempItem>& items, lv_obj_t* tab) {
   tRows.clear();
   tVals.clear();
   for (auto& it : items) {
-    lv_obj_t* c = card(tab, PAGE_W - 20, 70);
+    lv_obj_t* c = card(tab, COL_W, 70);   // 7": two sensors per row
     String key = icons::keyFor(it.name, true);
     DotW d = iconDot(c, icons::glyph(key), keyColor(key), 34, &font_de_18);
     lv_obj_align(d.dot, LV_ALIGN_LEFT_MID, 0, 0);
     lv_obj_t* n = label(c, &font_de_22, C_MUTED, dispText(it.name).c_str());
-    lv_obj_set_width(n, 240);
+    lv_obj_set_width(n, std::min(240, COL_W - 24 - 44 - 110));
     lv_label_set_long_mode(n, LV_LABEL_LONG_DOT);
     lv_obj_align(n, LV_ALIGN_LEFT_MID, 44, 0);
     lv_obj_t* v = label(c, &font_de_28, C_TEXT, "--");
@@ -1461,7 +1482,7 @@ lv_obj_t* modeMatrix(lv_obj_t* parent, const char** map, lv_event_cb_t cb) {
   lv_buttonmatrix_set_map(bm, map);
   lv_buttonmatrix_set_button_ctrl_all(bm, LV_BUTTONMATRIX_CTRL_CHECKABLE);
   lv_buttonmatrix_set_one_checked(bm, true);
-  lv_obj_set_size(bm, 300, 56);
+  lv_obj_set_size(bm, std::min(300, gCW - 24 - 120), 56);   // room for the row title
   lv_obj_set_style_bg_opa(bm, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(bm, 0, 0);
   lv_obj_set_style_pad_all(bm, 0, 0);
@@ -1476,7 +1497,7 @@ lv_obj_t* modeMatrix(lv_obj_t* parent, const char** map, lv_event_cb_t cb) {
 }
 
 lv_obj_t* rowCard(lv_obj_t* parent, const char* title, int h = 76) {
-  lv_obj_t* c = card(parent, PAGE_W - 20, h);
+  lv_obj_t* c = card(parent, gCW, h);
   lv_obj_t* l = label(c, &font_de_18, C_MUTED, title);
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   return c;
@@ -1487,8 +1508,12 @@ void buildHeater(lv_obj_t* tab) {
   static const char* fanMap[] = {"Eco", "High", ""};
   static const char* waterMap[] = {"Aus", "Eco", "High", ""};
 
+  // 7": left temperatures, power and status, right setpoint, fan and hot water
+  gCW = COL_W;
+  lv_obj_t* left = column(tab);
+  lv_obj_t* right = column(tab);
   // temperatures + power
-  lv_obj_t* top = card(tab, PAGE_W - 20, 130);
+  lv_obj_t* top = card(left, gCW, 130);
   hRoom = label(top, &font_de_56, C_TEXT, "--");
   lv_obj_align(hRoom, LV_ALIGN_TOP_LEFT, 0, -4);
   hWater = label(top, &font_de_18, C_MUTED, "");
@@ -1498,7 +1523,7 @@ void buildHeater(lv_obj_t* tab) {
   hPowerLbl = lv_obj_get_child(hPower, 0);
 
   // setpoint
-  lv_obj_t* sp = rowCard(tab, "Soll");
+  lv_obj_t* sp = rowCard(right, "Soll");
   lv_obj_t* minus = button(sp, LV_SYMBOL_MINUS, 70, 52, onSetpoint, (void*)(intptr_t)-1);
   lv_obj_align(minus, LV_ALIGN_LEFT_MID, 90, 0);
   hSet = label(sp, &font_de_28, C_TEXT, "--");
@@ -1506,17 +1531,17 @@ void buildHeater(lv_obj_t* tab) {
   lv_obj_t* plus = button(sp, LV_SYMBOL_PLUS, 70, 52, onSetpoint, (void*)(intptr_t)1);
   lv_obj_align(plus, LV_ALIGN_RIGHT_MID, 0, 0);
 
-  lv_obj_t* fr = rowCard(tab, "Gebläse");
+  lv_obj_t* fr = rowCard(right, "Gebläse");
   hFanBm = modeMatrix(fr, fanMap, onHeaterFan);
   lv_obj_align(hFanBm, LV_ALIGN_RIGHT_MID, 0, 0);
 
-  lv_obj_t* wr = rowCard(tab, "Warmwasser");
+  lv_obj_t* wr = rowCard(right, "Warmwasser");
   hWaterBm = modeMatrix(wr, waterMap, onHeaterWater);
   lv_obj_align(hWaterBm, LV_ALIGN_RIGHT_MID, 0, 0);
 
-  lv_obj_t* st = card(tab, PAGE_W - 20, 76);
+  lv_obj_t* st = card(left, gCW, 76);
   hStatus = label(st, &font_de_14, C_MUTED, "");
-  lv_obj_set_width(hStatus, 250);
+  lv_obj_set_width(hStatus, gCW - 24 - 180);
   lv_label_set_long_mode(hStatus, LV_LABEL_LONG_WRAP);
   lv_obj_align(hStatus, LV_ALIGN_LEFT_MID, 0, 0);
   hDecoke = button(st, "Freibrennen", 170, 52, nullptr, nullptr, C_CARD_HI, &font_de_18);
@@ -1524,11 +1549,16 @@ void buildHeater(lv_obj_t* tab) {
   lv_obj_align(hDecoke, LV_ALIGN_RIGHT_MID, 0, 0);
   hDecokeLbl = lv_obj_get_child(hDecoke, 0);
   if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);   // not on the box
+  gCW = PAGE_W - 20;
 }
 
 void buildFan(lv_obj_t* tab) {
   pageContainer(tab);
-  lv_obj_t* c = card(tab, PAGE_W - 20, 60);
+  // 7": left status and the buttons, right speed and direction
+  const int CW = COL_W;
+  lv_obj_t* left = column(tab);
+  lv_obj_t* right = column(tab);
+  lv_obj_t* c = card(left, CW, 60);
   fStatus = label(c, &font_de_18, C_MUTED, "");
   lv_obj_align(fStatus, LV_ALIGN_LEFT_MID, 0, 0);
 
@@ -1538,38 +1568,45 @@ void buildFan(lv_obj_t* tab) {
   static const B row2[] = {{LV_SYMBOL_DOWN "  Langsamer", "slower"}, {LV_SYMBOL_UP "  Schneller", "faster"}};
   static const B row3[] = {{LV_SYMBOL_REFRESH "  Richtung", "direction"}, {"Sync AUS", "sync_off"}};
   // three / two buttons per row over the page width (4": 146 / 225 px, gap 10)
-  const int w3 = (PAGE_W - 20 - 20) / 3, w2 = (PAGE_W - 20 - 10) / 2;
-  for (auto& b : row1) button(tab, b.txt, w3, 76, onFanBtn, (void*)b.key, C_CARD);
-  for (auto& b : row2) button(tab, b.txt, w2, 76, onFanBtn, (void*)b.key, C_CARD);
+  const int w3 = (CW - 20) / 3, w2 = (CW - 10) / 2;
+  for (auto& b : row1) button(left, b.txt, w3, 76, onFanBtn, (void*)b.key, C_CARD, WIDE ? &font_de_18 : &font_de_22);
+  for (auto& b : row2) button(left, b.txt, w2, 76, onFanBtn, (void*)b.key, C_CARD, WIDE ? &font_de_18 : &font_de_22);
 
-  lv_obj_t* sc = card(tab, PAGE_W - 20, 96);
+  lv_obj_t* sc = card(right, CW, 96);
   fSpeedLbl = label(sc, &font_de_18, C_MUTED, "Stufe");
   lv_obj_align(fSpeedLbl, LV_ALIGN_TOP_LEFT, 0, 0);
   fSpeed = lv_slider_create(sc);
   lv_slider_set_range(fSpeed, 1, 10);
   lv_slider_set_value(fSpeed, 5, LV_ANIM_OFF);
-  lv_obj_set_size(fSpeed, PAGE_W - 80, 18);
+  lv_obj_set_size(fSpeed, CW - 60, 18);
   lv_obj_align(fSpeed, LV_ALIGN_BOTTOM_MID, 0, -8);
   lv_obj_set_style_bg_color(fSpeed, C_ACCENT, LV_PART_INDICATOR);
   lv_obj_set_style_bg_color(fSpeed, C_ACCENT, LV_PART_KNOB);
   lv_obj_add_event_cb(fSpeed, onFanSpeed, LV_EVENT_RELEASED, nullptr);
   lv_obj_add_event_cb(fSpeed, onFanSpeedDrag, LV_EVENT_VALUE_CHANGED, nullptr);
 
-  for (auto& b : row3) button(tab, b.txt, w2, 64, onFanBtn, (void*)b.key, C_CARD, &font_de_18);
+  for (auto& b : row3) button(right, b.txt, w2, 64, onFanBtn, (void*)b.key, C_CARD, &font_de_18);
 }
 
 void buildHeki(lv_obj_t* tab) {
   pageContainer(tab);
-  const int CW = PAGE_W - 20;
-  // choice of the hatch, only shown once a second hatch (rvtech2) reports
+  // choice of the hatch over the whole width, only shown once a second hatch (rvtech2) reports;
+  // 7": left state and presets, right the position
   for (int i = 0; i < 2; i++) {
+<<<<<<< Updated upstream
     kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (CW - 10) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD_HI, &font_de_18);
+=======
+    kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (PAGE_W - 30) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD_HI, &font_de_18);
+>>>>>>> Stashed changes
     lv_obj_set_style_bg_opa(kSel[i], LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(kSel[i], 1, 0);
     lv_obj_set_style_border_color(kSel[i], C_LINE, 0);
     lv_obj_add_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
   }
-  lv_obj_t* c = card(tab, CW, 96);
+  const int CW = COL_W;
+  lv_obj_t* left = column(tab);
+  lv_obj_t* right = column(tab);
+  lv_obj_t* c = card(left, CW, 96);
   kState = label(c, &font_de_28, C_TEXT, "--");
   lv_obj_align(kState, LV_ALIGN_TOP_LEFT, 0, 0);
   kSub = label(c, &font_de_18, C_MUTED, "");
@@ -1583,17 +1620,17 @@ void buildHeki(lv_obj_t* tab) {
   struct B { const char* txt; const char* key; };
   static const B presets[] = {{LV_SYMBOL_UP "  Auf", "auf"}, {LV_SYMBOL_DOWN "  Zu", "zu"},
                               {"Regen", "regen"}, {"L\xC3\xBC" "ften", "lueften"}};
-  const int bw = (CW - 3 * 10) / 4;
+  const int bw = WIDE ? (CW - 10) / 2 : (CW - 3 * 10) / 4;   // 7": 2 x 2 buttons
   for (int i = 0; i < 4; i++)
-    kPreset[i] = button(tab, presets[i].txt, bw, 76, onHekiBtn, (void*)presets[i].key, C_CARD, &font_de_18);
+    kPreset[i] = button(left, presets[i].txt, bw, WIDE ? 64 : 76, onHekiBtn, (void*)presets[i].key, C_CARD, &font_de_18);
 
-  lv_obj_t* sc = card(tab, CW, 96);
+  lv_obj_t* sc = card(right, CW, 96);
   kPosLbl = label(sc, &font_de_18, C_MUTED, "Position");
   lv_obj_align(kPosLbl, LV_ALIGN_TOP_LEFT, 0, 0);
   kPos = lv_slider_create(sc);
   lv_slider_set_range(kPos, 0, 100);
   lv_slider_set_value(kPos, 0, LV_ANIM_OFF);
-  lv_obj_set_size(kPos, PAGE_W - 80, 18);
+  lv_obj_set_size(kPos, CW - 60, 18);
   lv_obj_align(kPos, LV_ALIGN_BOTTOM_MID, 0, -8);
   lv_obj_set_style_bg_color(kPos, C_ACCENT, LV_PART_INDICATOR);
   lv_obj_set_style_bg_color(kPos, C_ACCENT, LV_PART_KNOB);
@@ -1857,7 +1894,7 @@ void buildSysInfo(lv_obj_t* tab) {
 // ---- weather page --------------------------------------------------------------
 SmallW smallCard(lv_obj_t* parent, const char* icon, const char* title) {
   SmallW w;
-  lv_obj_t* c = card(parent, (PAGE_W - 30) / 2, 62);
+  lv_obj_t* c = card(parent, (gCW - 10) / 2, 62);
   lv_obj_set_style_pad_all(c, 8, 0);
   lv_obj_t* t = label(c, &font_de_14, C_MUTED, (String(icon) + "  " + title).c_str());
   lv_obj_align(t, LV_ALIGN_TOP_LEFT, 0, 0);
@@ -1871,31 +1908,36 @@ SmallW smallCard(lv_obj_t* parent, const char* icon, const char* title) {
 void buildWeather(lv_obj_t* tab) {
   pageContainer(tab);
   lv_obj_set_style_pad_gap(tab, 10, 0);
+  // 7": left current weather, sun and awning, right the details and the next days
+  gCW = COL_W;
+  lv_obj_t* left = column(tab);
+  lv_obj_t* right = column(tab);
+  const int TW = WIDE ? 150 : 196;   // text column on the right of the current weather
   // current conditions
-  lv_obj_t* hero = card(tab, PAGE_W - 20, 112);
+  lv_obj_t* hero = card(left, gCW, 112);
   wIcon = label(hero, &font_de_56, C_GAS, "");
   lv_obj_align(wIcon, LV_ALIGN_LEFT_MID, 4, 0);
   wTemp = label(hero, &font_de_56, C_TEXT, "--");
   lv_obj_align(wTemp, LV_ALIGN_LEFT_MID, 92, -10);
   // measured outside temperature from an own sensor (Einstellungen -> Sensoren, page "Wetter")
   wOut = label(hero, &font_de_14, C_ACCENT, "");
-  lv_obj_set_width(wOut, PAGE_W - 44 - 196 - 8);
+  lv_obj_set_width(wOut, gCW - 24 - TW - 8);
   lv_label_set_long_mode(wOut, LV_LABEL_LONG_DOT);
   lv_obj_align(wOut, LV_ALIGN_BOTTOM_LEFT, 0, 0);
   wText = label(hero, &font_de_22, C_TEXT, "");
-  lv_obj_set_width(wText, 196);
+  lv_obj_set_width(wText, TW);
   lv_label_set_long_mode(wText, LV_LABEL_LONG_DOT);
   lv_obj_align(wText, LV_ALIGN_TOP_RIGHT, 0, 4);
   wFeels = label(hero, &font_de_14, C_MUTED, "");
-  lv_obj_set_width(wFeels, 196);
+  lv_obj_set_width(wFeels, TW);
   lv_obj_align(wFeels, LV_ALIGN_RIGHT_MID, 0, 6);
   wPlace = label(hero, &font_de_14, C_MUTED, "");
-  lv_obj_set_width(wPlace, 196);
+  lv_obj_set_width(wPlace, TW);
   lv_label_set_long_mode(wPlace, LV_LABEL_LONG_DOT);
   lv_obj_align(wPlace, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 
   // sunrise, sunset and day length (Open-Meteo, today)
-  lv_obj_t* sun = card(tab, PAGE_W - 20, 64);
+  lv_obj_t* sun = card(left, gCW, 64);
   lv_obj_set_style_pad_ver(sun, 8, 0);
   auto sunCol = [&](int x, bool up, const char* title, lv_obj_t*& val) {
     lv_obj_t* ic = label(sun, &font_de_28, C_YELLOW, ICON_SUN);
@@ -1908,19 +1950,19 @@ void buildWeather(lv_obj_t* tab) {
     lv_obj_align(val, LV_ALIGN_BOTTOM_LEFT, x + 44, 0);
   };
   sunCol(0, true, "Aufgang", wSunRise);
-  sunCol(150, false, "Untergang", wSunSet);
+  sunCol(WIDE ? 120 : 150, false, "Untergang", wSunSet);
   lv_obj_t* dl = label(sun, &font_de_14, C_MUTED, "Tageslicht");
   lv_obj_align(dl, LV_ALIGN_TOP_RIGHT, 0, 0);
   wDayLen = label(sun, &font_de_18, C_TEXT, "--");
   lv_obj_align(wDayLen, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 
-  wWind = smallCard(tab, ICON_WIND, "Wind");
-  wHum = smallCard(tab, ICON_TINT, "Luftfeuchte");
-  wNext = smallCard(tab, ICON_UMBRELLA, "Nächste Stunde");
-  wToday = smallCard(tab, ICON_UMBRELLA, "Regen heute");
+  wWind = smallCard(right, ICON_WIND, "Wind");
+  wHum = smallCard(right, ICON_TINT, "Luftfeuchte");
+  wNext = smallCard(right, ICON_UMBRELLA, "Nächste Stunde");
+  wToday = smallCard(right, ICON_UMBRELLA, "Regen heute");
 
   for (int i = 0; i < 3; i++) {
-    lv_obj_t* c = card(tab, (PAGE_W - 40) / 3, 78);
+    lv_obj_t* c = card(right, (gCW - 20) / 3, 78);
     lv_obj_set_style_pad_all(c, 8, 0);
     wDays[i].day = label(c, &font_de_14, C_MUTED, "");
     lv_obj_align(wDays[i].day, LV_ALIGN_TOP_LEFT, 0, 0);
@@ -1932,7 +1974,7 @@ void buildWeather(lv_obj_t* tab) {
     lv_obj_align(wDays[i].rain, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
   }
   // awning: state, and a switch while there is no contact sensor for it
-  lv_obj_t* ac = card(tab, PAGE_W - 20, 60);
+  lv_obj_t* ac = card(left, gCW, 60);
   lv_obj_set_style_pad_ver(ac, 8, 0);
   wAwn = label(ac, &font_de_18, C_TEXT, "Markise --");
   lv_obj_align(wAwn, LV_ALIGN_LEFT_MID, 0, 0);
@@ -1942,6 +1984,7 @@ void buildWeather(lv_obj_t* tab) {
   wStatus = label(tab, &font_de_14, C_MUTED, "");
   lv_obj_set_width(wStatus, PAGE_W - 20);
   wShown = -1;
+  gCW = PAGE_W - 20;
 }
 
 // ---- value refresh -------------------------------------------------------------
@@ -2216,7 +2259,11 @@ void onDevButton(lv_event_t* e) {
 
 // one line: name left, value or control right
 void devRow(lv_obj_t* list, const bledev::Ent& e, bool diag) {
+<<<<<<< Updated upstream
   const int W = LCD_WIDTH - 20;
+=======
+  const int W = COL_W;   // 7": two rows side by side
+>>>>>>> Stashed changes
   lv_obj_t* r = card(list, W, 56);
   lv_obj_set_style_pad_hor(r, 14, 0);
   lv_obj_set_style_pad_ver(r, 6, 0);
@@ -2293,7 +2340,12 @@ void buildDev() {
   lv_obj_set_style_pad_hor(list, 10, 0);
   lv_obj_set_style_pad_bottom(list, 10, 0);
   lv_obj_set_style_pad_row(list, 8, 0);
+<<<<<<< Updated upstream
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
+=======
+  lv_obj_set_style_pad_column(list, 10, 0);
+  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_ROW_WRAP);
+>>>>>>> Stashed changes
   lv_obj_set_scroll_dir(list, LV_DIR_VER);
   if (!d) {
     label(list, &font_de_18, C_MUTED, "Noch keine Daten von diesem Ger\xC3\xA4t");

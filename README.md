@@ -86,7 +86,7 @@ Die Doku der einzelnen Geräte ist auf Deutsch.
 ## Schnellstart
 
 1. **Firmware holen:** Unter [Releases](https://github.com/hflocki/vannode/releases) die `-full.bin` des Geräts laden – oder selbst bauen (Arduino IDE oder `arduino-cli`, Einrichtung der Arduino IDE in [docs/ARDUINO.md](docs/ARDUINO.md), Besonderheiten in der README des Geräts).
-2. **Einmal per USB flashen:** die `-full.bin` an Adresse 0x0, im Browser (ESPHome Web, esptool-js), mit dem Flash Download Tool (Windows) oder mit esptool (Mac, Linux, Windows) – Schritt für Schritt in [docs/FLASHEN.md](docs/FLASHEN.md). Danach gehen Updates mit der normalen `.bin` über die Web-Oberfläche.
+2. **Einmal per USB flashen:** die `-full.bin` an Adresse 0x0, im Browser (ESPHome Web, esptool-js), mit dem Flash Download Tool (Windows) oder mit esptool (Mac, Linux, Windows) – Schritt für Schritt in [docs/FLASHEN.md](docs/FLASHEN.md). **Nicht die normale `.bin` nehmen:** Sie ist nur für Updates über die Web-Oberfläche und startet auf einem leeren ESP nicht (kein Access Point). Die Datei muss außerdem zum Chip passen (`esp32c3`, `esp32s3` … im Namen).
 3. **Einrichten:** Ohne WLAN-Daten startet ein Access Point `<Gerät>-Node-XXXXXX`. Verbinden, `http://192.168.4.1` öffnen, WLAN und MQTT-Broker eintragen.
 4. Das Gerät meldet sich unter `camper/<gerät>/…` am Broker, das Display findet es von selbst.
 

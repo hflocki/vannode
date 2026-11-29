@@ -334,6 +334,7 @@ Das Display abonniert `<Basis-Topic>/#` jedes Geräts, die Router-Topics, die Ga
 | Heizung | `control_status/current_temp_room`, `room_setpoint`, `hvac_mode`, `fan_mode`, `water_mode`, `current_temp_water`, `operating_status_text`, `error_code`, `heater_error`, `decoke`, `decoke_remaining`, `alive`; `status` |
 | MaxxFan | `p<n>/auto_hold`, `p<n>/led`, `status` |
 | Dachhaube (BLE-Node) | `rvtech/cover`, `rvtech/cover_position`, `rvtech/reported` (102 = Lüften), `rvtech/connected`, `status` |
+| Alle BLE-Plugins | `homeassistant/+/+/+/config` (Discovery der BLE-Nodes, nur Einträge mit Topics eines BLE-Nodes) und deren `state_topic`s; Befehle an das `command_topic` (`<ble>/cmd/<plugin>/<wert>/set`: `ON`/`OFF`, Auswahl, `PRESS`) |
 | Zweite Dachhaube | dieselben Werte unter `rvtech2/…` (zweite Instanz des Plugins, von dem BLE-Node, der sie meldet); Auswahl *Dachhaube 1 / 2* auf der Seite, eigene Home-Kachel `heki2` |
 | Temperaturen | `sensors` (JSON-Liste aller Sensoren mit Name, Wert und Alarm), `alarm_text`, `status` |
 | Batterien | `batteries` (JSON-Liste aller Batterien mit Ladestand, Spannung, Leistung, Restlaufzeit, BM2-Zustand), `status`. Seite *Batterien*: je Batterie eine Karte mit Ladestand-Balken, Leistung (▲ lädt / ▼ entlädt), Restlaufzeit; beim BM2 Spannung und Zustand |

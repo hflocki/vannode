@@ -144,6 +144,12 @@ void load() {
   settings.gpsSrc       = prefs.getUChar ("gpssrc", GPS_SRC_ROUTER);
   if (settings.gpsSrc > GPS_SRC_CERBO) settings.gpsSrc = GPS_SRC_ROUTER;
   settings.cerboId      = prefs.getString("cerbid", "");
+  {
+    settings.devNames.clear();
+    JsonDocument dn;
+    if (!deserializeJson(dn, prefs.getString("devnames", "{}")))
+      for (JsonPair kv : dn.as<JsonObject>()) settings.devNames[kv.key().c_str()] = kv.value().as<String>();
+  }
   settings.wxGust       = prefs.getUChar ("wxgust", DEFAULT_WX_GUST);
   settings.wxEvery      = prefs.getUChar ("wxevery", 60);
   settings.wxGustHyst   = prefs.getUChar ("wxghys", 10);
@@ -281,6 +287,13 @@ void save() {
   prefs.putString("rttop",  settings.rtTopic);
   prefs.putUChar ("gpssrc", settings.gpsSrc);
   prefs.putString("cerbid", settings.cerboId);
+  {
+    JsonDocument dn;
+    for (auto& kv : settings.devNames) if (kv.second.length()) dn[kv.first] = kv.second;
+    String out;
+    serializeJson(dn, out);
+    prefs.putString("devnames", out);
+  }
   prefs.putUChar ("wxgust", settings.wxGust);
   prefs.putUChar ("wxevery", settings.wxEvery);
   prefs.putUChar ("wxghys", settings.wxGustHyst);

@@ -6,6 +6,7 @@
 #pragma once
 #include <Arduino.h>
 #include <vector>
+#include <map>
 
 // Built-in pages. Their order here is the order on the display and web page.
 // New pages are appended: the index is also the bit in the stored page mask.
@@ -110,6 +111,9 @@ struct Settings {
   // GPS_SRC_CERBO = Victron GX (Cerbo) topics N/<cerboId>/gps/0/..., no fallback to the other one
   uint8_t  gpsSrc = 0;
   String   cerboId;             // portal id of the GX device (12 hex digits)
+  // own names of BLE plugin devices: "<node prefix>/<plugin id>" -> name (bledev.*), e.g.
+  // "camper/ble/rvtech2" -> "Heki hinten"; missing / empty = name the BLE node gives
+  std::map<String, String> devNames;
   uint8_t  wxGust = 60;         // warn from these gusts in km/h, 0 = off
   uint8_t  wxEvery = 60;        // update interval in minutes
   uint8_t  wxGustHyst = 10;     // gust warning ends below wxGust - this (km/h)

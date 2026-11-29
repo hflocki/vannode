@@ -28,6 +28,7 @@
 #include <time.h>
 #include <ArduinoJson.h>
 #include "safeguard.h"
+#include "bledev.h"
 
 LV_FONT_DECLARE(font_de_14);
 LV_FONT_DECLARE(font_de_18);
@@ -143,13 +144,27 @@ lv_obj_t *kState, *kSub, *kPos, *kPosLbl, *kPreset[4];
 lv_obj_t *kSel[2] = {nullptr, nullptr};   // choice of the hatch on the page, only with a second one (rvtech2)
 lv_obj_t *ovHekiVal = nullptr, *ovHekiSub = nullptr, *ovHekiIcon = nullptr;
 lv_obj_t *ovHeki2Val = nullptr, *ovHeki2Sub = nullptr, *ovHeki2Icon = nullptr;
+lv_obj_t *ovHekiTitle = nullptr, *ovHeki2Title = nullptr;
 uint8_t kInst = 0;   // hatch shown on the page: 0 = rvtech, 1 = rvtech2
 // datapoints per hatch: cover, position, reported, Bluetooth link, status of the BLE node
 const DpId HEKI_DP[2][5] = {{DP_HEKI_COVER, DP_HEKI_POS, DP_HEKI_REP, DP_HEKI_CONN, DP_TB_STATUS},
                             {DP_HEKI2_COVER, DP_HEKI2_POS, DP_HEKI2_REP, DP_HEKI2_CONN, DP_TB2_STATUS}};
 // home tiles of further BLE plugins (alarm, fridge, pump, Shelly, tyre pressure, vehicle)
-struct BleTileW { lv_obj_t *val = nullptr, *sub = nullptr, *icon = nullptr; };
+struct BleTileW {
+  lv_obj_t *val = nullptr, *sub = nullptr, *icon = nullptr, *title = nullptr;
+  const char* deflt = "";   // title without an own name
+  const char* plugin = "";  // plugin id whose first instance the tile shows
+};
 BleTileW ovAlarm, ovFridge, ovPump, ovShelly, ovTpms, ovCar;
+// home tiles "dev:<id>" of any BLE plugin device (bledev.*), same index as devTileIds
+std::vector<BleTileW> ovDev;
+std::vector<String> devTileIds;
+// device page (overlay on the top layer): all entities of one BLE plugin device
+struct DevRow { String key; bledev::Kind kind; lv_obj_t* w = nullptr; };
+lv_obj_t *devScr = nullptr, *devTitle = nullptr, *devState = nullptr;
+String devOpenId;
+std::vector<DevRow> devRows;
+uint32_t devVer = 0, devMeta = 0;
 uint32_t kPosHold = 0;   // millis() of the last slider command: do not jump back while the hatch moves
 // level page: van seen from above, wedge per wheel, dot in the middle moves to the low side
 lv_obj_t *lvVan, *lvDot, *lvRoll, *lvPitch, *lvState, *lvHint, *lvWheel[4], *lvWedge[4];
@@ -482,6 +497,23 @@ void onTare(lv_event_t*) { cmd::level("tare"); }
 
 // roof hatch: preset buttons and position slider
 void refreshValues();
+void openDev(const String& id);
+void onDevTile(lv_event_t* e) {
+  size_t i = (size_t)(intptr_t)lv_event_get_user_data(e);
+  if (i < devTileIds.size()) openDev(devTileIds[i]);
+}
+// fixed BLE tiles: open the device page of the first instance of their plugin
+void onPluginTile(lv_event_t* e) {
+  const bledev::Dev* d = bledev::firstOf((const char*)lv_event_get_user_data(e));
+  if (d) openDev(d->id);
+}
+void bleTileInit(BleTileW& w, lv_obj_t* c, const char* deflt, const char* plugin) {
+  lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+  w.title = lv_obj_get_child(c, 0);
+  w.deflt = deflt;
+  w.plugin = plugin;
+  lv_obj_add_event_cb(c, onPluginTile, LV_EVENT_CLICKED, (void*)plugin);
+}
 void onHekiBtn(lv_event_t* e) { cmd::heki((const char*)lv_event_get_user_data(e), "", kInst); }
 void onHekiSel(lv_event_t* e) {
   kInst = (uint8_t)(intptr_t)lv_event_get_user_data(e);
@@ -1038,36 +1070,44 @@ void buildOverview(lv_obj_t* tab) {
     else if (t == "heki") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_EJECT, pageTitle(BP_HEKI).c_str(), ovHekiVal, ovHekiSub, BP_HEKI, C_SLATE);
       ovHekiIcon = badge(c, LV_SYMBOL_EJECT, C_SLATE);
+      ovHekiTitle = lv_obj_get_child(c, 0);
       lv_obj_add_event_cb(c, onHekiSel, LV_EVENT_CLICKED, (void*)(intptr_t)0);
     }
     else if (t == "heki2") {   // second roof hatch: opens the same page with this hatch chosen
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_EJECT, (pageTitle(BP_HEKI) + " 2").c_str(), ovHeki2Val, ovHeki2Sub, BP_HEKI, C_SLATE);
       ovHeki2Icon = badge(c, LV_SYMBOL_EJECT, C_SLATE);
+      ovHeki2Title = lv_obj_get_child(c, 0);
       lv_obj_add_event_cb(c, onHekiSel, LV_EVENT_CLICKED, (void*)(intptr_t)1);
     }
     else if (t == "alarm") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_WARNING, "Alarm", ovAlarm.val, ovAlarm.sub, -1, C_SLATE);
       ovAlarm.icon = badge(c, LV_SYMBOL_WARNING, C_SLATE);
+      bleTileInit(ovAlarm, c, "Alarm", "wipro");
     }
     else if (t == "fridge") {
       lv_obj_t* c = infoCard(tab, ICON_THERMOMETER, "K\xC3\xBChlschrank", ovFridge.val, ovFridge.sub, -1, C_WATER);
       ovFridge.icon = badge(c, ICON_THERMOMETER, C_WATER);
+      bleTileInit(ovFridge, c, "K\xC3\xBChlschrank", "fridge");
     }
     else if (t == "pump") {
       lv_obj_t* c = infoCard(tab, ICON_TINT, "Wasserpumpe", ovPump.val, ovPump.sub, -1, C_WATER);
       ovPump.icon = badge(c, ICON_TINT, C_WATER);
+      bleTileInit(ovPump, c, "Wasserpumpe", "pump");
     }
     else if (t == "shelly") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_POWER, "Shelly", ovShelly.val, ovShelly.sub, -1, C_YELLOW);
       ovShelly.icon = badge(c, LV_SYMBOL_POWER, C_YELLOW);
+      bleTileInit(ovShelly, c, "Shelly", "shelly");
     }
     else if (t == "tpms") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_LOOP, "Reifendruck", ovTpms.val, ovTpms.sub, -1, C_SLATE);
       ovTpms.icon = badge(c, LV_SYMBOL_LOOP, C_SLATE);
+      bleTileInit(ovTpms, c, "Reifendruck", "tpms");
     }
     else if (t == "vehicle") {
       lv_obj_t* c = infoCard(tab, ICON_GAS, "Fahrzeug", ovCar.val, ovCar.sub, -1, C_GAS);
       ovCar.icon = badge(c, ICON_GAS, C_GAS);
+      bleTileInit(ovCar, c, "Fahrzeug", "obd");
     }
     else if (t == "temp")   bigTile(tab, ICON_THERMOMETER, pageTitle(BP_TEMP).c_str(), C_PURPLE, BP_TEMP, ovTempT, false, 4);
     else if (t == "bat")    bigTile(tab, LV_SYMBOL_BATTERY_FULL, pageTitle(BP_BATTERY).c_str(), C_OK, BP_BATTERY, ovBatT, true, 2);
@@ -1103,6 +1143,16 @@ void buildOverview(lv_obj_t* tab) {
       lv_obj_set_size(ovWxSub, TILE_IN, lv_font_get_line_height(&font_de_14));
       lv_label_set_long_mode(ovWxSub, LV_LABEL_LONG_DOT);
       lv_obj_align(ovWxSub, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    } else if (t.startsWith("dev:")) {   // any BLE plugin device: tap = device page
+      BleTileW w;
+      String id = t.substring(4);
+      lv_obj_t* c = infoCard(tab, LV_SYMBOL_BLUETOOTH, "", w.val, w.sub, -1, C_SLATE);
+      w.icon = badge(c, LV_SYMBOL_BLUETOOTH, C_SLATE);
+      w.title = lv_obj_get_child(c, 0);
+      lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_add_event_cb(c, onDevTile, LV_EVENT_CLICKED, (void*)(intptr_t)devTileIds.size());
+      devTileIds.push_back(id);
+      ovDev.push_back(w);
     } else if (t == "clock") {
       lv_obj_t* c = infoCard(tab, LV_SYMBOL_BELL, "Uhr", ovClock.val, ovClock.sub, -1);
       ovClock.title = lv_obj_get_child(c, 0);
@@ -1513,7 +1563,10 @@ void buildHeki(lv_obj_t* tab) {
   const int CW = PAGE_W - 20;
   // choice of the hatch, only shown once a second hatch (rvtech2) reports
   for (int i = 0; i < 2; i++) {
-    kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (CW - 10) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD, &font_de_18);
+    kSel[i] = button(tab, i ? "Dachhaube 2" : "Dachhaube 1", (CW - 10) / 2, 48, onHekiSel, (void*)(intptr_t)i, C_CARD_HI, &font_de_18);
+    lv_obj_set_style_bg_opa(kSel[i], LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(kSel[i], 1, 0);
+    lv_obj_set_style_border_color(kSel[i], C_LINE, 0);
     lv_obj_add_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
   }
   lv_obj_t* c = card(tab, CW, 96);
@@ -2043,12 +2096,17 @@ void refreshBleTiles() {
     setBleTile(ovAlarm, val, sub, alarm ? C_WARN : armed == "ON" ? C_OK : C_TEXT, alarm ? C_WARN : C_SLATE, alarm || armed == "ON");
   }
   if (ovFridge.val) {
-    String t1 = bleNum(DP_FR_T1, 1, "\xC2\xB0" "C"), t2 = bleNum(DP_FR_T2, 1, "\xC2\xB0" "C");
+    // both zones the same size on the value line: "-17,0° 8,0°", the set points below
+    String t1 = bleNum(DP_FR_T1, 1, "\xC2\xB0"), t2 = bleNum(DP_FR_T2, 1, "\xC2\xB0");
     const String& err = store::get(DP_FR_ERR);
     bool bad = err.length() && err != "Kein Fehler" && err != "-" && err != "0";
     String st = bleState(DP_FR_CONN, t1.length());
-    String sub = st.length() ? st : bad ? String("Fehler ") + err : t2.length() ? String("Zone 2: ") + t2 : String("Soll ") + bleNum(DP_FR_S1, 0, "\xC2\xB0" "C");
-    setBleTile(ovFridge, t1, sub, bad ? C_WARN : C_TEXT, bad ? C_WARN : C_WATER, t1.length() > 0);
+    String s1 = bleNum(DP_FR_S1, 0, "\xC2\xB0"), s2 = bleNum(DP_FR_S2, 0, "\xC2\xB0");
+    String soll = s1.length() ? String("Soll ") + s1 + (t2.length() && s2.length() ? String(" / ") + s2 : String("")) : String("");
+    String sub = st.length() ? st : bad ? String("Fehler ") + err : soll;
+    String val = t2.length() ? t1 + "  " + t2 : t1.length() ? t1 + "C" : t1;
+    lv_obj_set_style_text_font(ovFridge.val, t2.length() ? &font_de_22 : &font_de_28, 0);
+    setBleTile(ovFridge, val, sub, bad ? C_WARN : C_TEXT, bad ? C_WARN : C_WATER, t1.length() > 0);
   }
   if (ovPump.val) {
     const String& run = store::get(DP_PU_RUN);
@@ -2082,6 +2140,228 @@ void refreshBleTiles() {
     String sub = st.length() ? st : String(run ? "Motor l\xC3\xA4uft" : "Motor aus") + (adb.length() ? String(" \xE2\x80\xA2 AdBlue ") + adb : String(""));
     setBleTile(ovCar, fuel, sub, C_TEXT, C_GAS, run);
   }
+  // titles: own name of the device (settings), else the default
+  for (BleTileW* w : {&ovAlarm, &ovFridge, &ovPump, &ovShelly, &ovTpms, &ovCar}) {
+    if (!w->title) continue;
+    const bledev::Dev* d = bledev::firstOf(w->plugin);
+    String t = d ? bledev::name(d->id, w->deflt) : String(w->deflt);
+    lv_label_set_text(w->title, dispText(t).c_str());
+  }
+  // tiles of any BLE plugin device: up to two measured values, else the first switch / state
+  for (size_t i = 0; i < ovDev.size() && i < devTileIds.size(); i++) {
+    BleTileW& w = ovDev[i];
+    const bledev::Dev* d = bledev::find(devTileIds[i]);
+    String id = devTileIds[i];
+    lv_label_set_text(w.title, dispText(d ? bledev::name(*d) : bledev::name(id, id.substring(id.lastIndexOf('/') + 1))).c_str());
+    if (!d) { setBleTile(w, "", "keine Daten", C_TEXT, C_SLATE, false); continue; }
+    String val;
+    int n = 0;
+    for (auto& e : d->ents) {
+      if (!e.measure || e.value.isEmpty() || e.diag || e.hidden || n >= 2) continue;
+      String v = e.value;
+      v.replace(".", ",");
+      val += (n ? "  " : "") + v + (e.unit.length() ? (e.unit == "\xC2\xB0" "C" ? String("\xC2\xB0") : String(" ") + e.unit) : String(""));
+      n++;
+    }
+    bool on = false;
+    if (val.isEmpty())
+      for (auto& e : d->ents)
+        if ((e.kind == bledev::K_SWITCH || e.kind == bledev::K_BINARY || e.kind == bledev::K_SENSOR) && !e.diag && !e.hidden && e.value.length()) {
+          val = e.value == "ON" ? String("An") : e.value == "OFF" ? String("Aus") : e.value;
+          on = e.value == "ON";
+          break;
+        }
+    bool live = bledev::online(*d);
+    lv_obj_set_style_text_font(w.val, n > 1 ? &font_de_22 : &font_de_28, 0);
+    setBleTile(w, val, live ? String("Tippen f\xC3\xBCr Details") : String("offline"), C_TEXT, C_SLATE, live && (on || n));
+  }
+}
+
+// ---- device page of a BLE plugin device (bledev.*) ----------------------------------------------
+
+void closeDev() {
+  if (devScr) lv_obj_delete(devScr);
+  devScr = devTitle = devState = nullptr;
+  devRows.clear();
+  devOpenId = "";
+}
+void onDevClose(lv_event_t*) { closeDev(); }
+
+String entText(const bledev::Ent& e) {
+  if (e.value.isEmpty()) return "--";
+  if (e.kind == bledev::K_BINARY || e.kind == bledev::K_SWITCH)
+    return e.value == "ON" ? (e.devClass == "connectivity" ? "verbunden" : "an") : e.value == "OFF" ? (e.devClass == "connectivity" ? "getrennt" : "aus") : e.value;
+  String v = e.value;
+  if (e.measure || e.unit.length()) v.replace(".", ",");
+  return e.unit.length() ? v + " " + e.unit : v;
+}
+
+void onDevSwitch(lv_event_t* e) {
+  size_t i = (size_t)(intptr_t)lv_event_get_user_data(e);
+  if (i >= devRows.size()) return;
+  bool on = lv_obj_has_state(devRows[i].w, LV_STATE_CHECKED);
+  bledev::command(devOpenId, devRows[i].key, on ? "ON" : "OFF");
+}
+void onDevSelect(lv_event_t* e) {
+  size_t i = (size_t)(intptr_t)lv_event_get_user_data(e);
+  if (i >= devRows.size()) return;
+  char buf[48];
+  lv_dropdown_get_selected_str(devRows[i].w, buf, sizeof(buf));
+  bledev::command(devOpenId, devRows[i].key, buf);
+}
+void onDevButton(lv_event_t* e) {
+  size_t i = (size_t)(intptr_t)lv_event_get_user_data(e);
+  if (i < devRows.size()) bledev::command(devOpenId, devRows[i].key, "PRESS");
+}
+
+// one line: name left, value or control right
+void devRow(lv_obj_t* list, const bledev::Ent& e, bool diag) {
+  const int W = LCD_WIDTH - 20;
+  lv_obj_t* r = card(list, W, 56);
+  lv_obj_set_style_pad_hor(r, 14, 0);
+  lv_obj_set_style_pad_ver(r, 6, 0);
+  lv_obj_t* n = label(r, &font_de_18, diag ? C_MUTED : C_TEXT, dispText(e.name).c_str());
+  lv_obj_set_width(n, W / 2);
+  lv_label_set_long_mode(n, LV_LABEL_LONG_DOT);
+  lv_obj_align(n, LV_ALIGN_LEFT_MID, 0, 0);
+  DevRow row;
+  row.key = e.key;
+  row.kind = e.kind;
+  void* ud = (void*)(intptr_t)devRows.size();
+  if (e.kind == bledev::K_SWITCH) {
+    row.w = lv_switch_create(r);
+    lv_obj_set_size(row.w, 64, 34);
+    lv_obj_set_style_bg_color(row.w, C_ACCENT, LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_align(row.w, LV_ALIGN_RIGHT_MID, 0, 0);
+    lv_obj_add_event_cb(row.w, onDevSwitch, LV_EVENT_VALUE_CHANGED, ud);
+  } else if (e.kind == bledev::K_SELECT) {
+    row.w = lv_dropdown_create(r);
+    String opts = e.options;
+    opts.replace("|", "\n");
+    lv_dropdown_set_options(row.w, dispText(opts).c_str());
+    lv_obj_set_width(row.w, W / 2 - 40);
+    lv_obj_set_style_text_font(row.w, &font_de_18, 0);
+    lv_obj_set_style_bg_color(row.w, C_CARD_HI, 0);
+    lv_obj_set_style_text_color(row.w, C_TEXT, 0);
+    lv_obj_t* l = lv_dropdown_get_list(row.w);
+    lv_obj_set_style_text_font(l, &font_de_18, 0);
+    lv_obj_set_style_bg_color(l, C_CARD_HI, 0);
+    lv_obj_set_style_text_color(l, C_TEXT, 0);
+    lv_obj_align(row.w, LV_ALIGN_RIGHT_MID, 0, 0);
+    lv_obj_add_event_cb(row.w, onDevSelect, LV_EVENT_VALUE_CHANGED, ud);
+  } else if (e.kind == bledev::K_BUTTON) {
+    row.w = button(r, "Ausl\xC3\xB6sen", 150, 42, onDevButton, ud, C_CARD_HI, &font_de_18);
+    lv_obj_align(row.w, LV_ALIGN_RIGHT_MID, 0, 0);
+  } else {
+    row.w = label(r, &font_de_22, C_TEXT, "--");
+    lv_obj_set_width(row.w, W / 2 - 40);
+    lv_obj_set_style_text_align(row.w, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_label_set_long_mode(row.w, LV_LABEL_LONG_DOT);
+    lv_obj_align(row.w, LV_ALIGN_RIGHT_MID, 0, 0);
+  }
+  devRows.push_back(row);
+}
+
+void buildDev() {
+  const bledev::Dev* d = bledev::find(devOpenId);
+  if (devScr) lv_obj_clean(devScr);
+  else {
+    devScr = lv_obj_create(lv_layer_top());
+    lv_obj_set_size(devScr, LCD_WIDTH, LCD_HEIGHT);
+    lv_obj_set_style_bg_color(devScr, C_BG, 0);
+    lv_obj_set_style_bg_opa(devScr, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(devScr, 0, 0);
+    lv_obj_set_style_radius(devScr, 0, 0);
+    lv_obj_set_style_pad_all(devScr, 0, 0);
+    lv_obj_remove_flag(devScr, LV_OBJ_FLAG_SCROLLABLE);
+  }
+  devRows.clear();
+  // header: back, name, state
+  lv_obj_t* back = button(devScr, LV_SYMBOL_LEFT "  Zur\xC3\xBC" "ck", 150, 44, onDevClose, nullptr, C_CARD_HI, &font_de_18);
+  lv_obj_align(back, LV_ALIGN_TOP_LEFT, 10, 8);
+  devTitle = label(devScr, &font_de_22, C_TEXT, "");
+  lv_obj_set_width(devTitle, LCD_WIDTH - 340);
+  lv_label_set_long_mode(devTitle, LV_LABEL_LONG_DOT);
+  lv_obj_align(devTitle, LV_ALIGN_TOP_LEFT, 175, 18);
+  devState = label(devScr, &font_de_14, C_MUTED, "");
+  lv_obj_align(devState, LV_ALIGN_TOP_RIGHT, -12, 22);
+  // entities: controls first, then values, diagnostics last
+  lv_obj_t* list = lv_obj_create(devScr);
+  lv_obj_remove_style_all(list);
+  lv_obj_set_size(list, LCD_WIDTH, LCD_HEIGHT - 64);
+  lv_obj_align(list, LV_ALIGN_TOP_LEFT, 0, 64);
+  lv_obj_set_style_pad_hor(list, 10, 0);
+  lv_obj_set_style_pad_bottom(list, 10, 0);
+  lv_obj_set_style_pad_row(list, 8, 0);
+  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_scroll_dir(list, LV_DIR_VER);
+  if (!d) {
+    label(list, &font_de_18, C_MUTED, "Noch keine Daten von diesem Ger\xC3\xA4t");
+    return;
+  }
+  for (int pass = 0; pass < 3; pass++)
+    for (auto& e : d->ents) {
+      if (e.hidden || e.kind == bledev::K_COVER) continue;
+      bool ctl = e.kind == bledev::K_SWITCH || e.kind == bledev::K_SELECT || e.kind == bledev::K_BUTTON;
+      int want = e.diag ? 2 : ctl ? 0 : 1;
+      if (want != pass) continue;
+      devRow(list, e, e.diag);
+    }
+}
+
+void refreshDev() {
+  if (!devScr) return;
+  if (devMeta != bledev::metaVersion()) {
+    devMeta = bledev::metaVersion();
+    buildDev();
+  }
+  devVer = bledev::version();
+  const bledev::Dev* d = bledev::find(devOpenId);
+  String id = devOpenId;
+  lv_label_set_text(devTitle, dispText(d ? bledev::name(*d) : id).c_str());
+  lv_label_set_text(devState, !d ? "" : bledev::online(*d) ? "online" : "offline");
+  if (!d) return;
+  for (auto& row : devRows) {
+    for (auto& e : d->ents) {
+      if (e.key != row.key) continue;
+      if (row.kind == bledev::K_SWITCH) {
+        if (!lv_obj_has_state(row.w, LV_STATE_PRESSED)) {
+          if (e.value == "ON") lv_obj_add_state(row.w, LV_STATE_CHECKED);
+          else lv_obj_remove_state(row.w, LV_STATE_CHECKED);
+        }
+      } else if (row.kind == bledev::K_SELECT) {
+        int idx = lv_dropdown_get_option_index(row.w, dispText(e.value).c_str());
+        if (idx >= 0 && !lv_dropdown_is_open(row.w)) lv_dropdown_set_selected(row.w, idx);
+      } else if (row.kind != bledev::K_BUTTON) {
+        lv_label_set_text(row.w, dispText(entText(e)).c_str());
+      }
+      break;
+    }
+  }
+}
+
+void openDev(const String& id) {
+  // roof hatches have their own page
+  const bledev::Dev* d = bledev::find(id);
+  if (d && d->plugin.startsWith("rvtech") && settings.builtin[BP_HEKI]) {
+    kInst = d->plugin == "rvtech2" ? 1 : 0;
+    gotoTab(tabIndexOfBuiltin(BP_HEKI));
+    refreshValues();
+    return;
+  }
+  devOpenId = id;
+  devMeta = bledev::metaVersion();
+  buildDev();
+  refreshDev();
+}
+
+// Name of a roof hatch: own name (settings, device "<node>/rvtech" or "<node>/rvtech2"), else
+// "Dachhaube 1 / 2" (tile: the page title, with " 2" for the second one)
+String hekiName(uint8_t inst, bool tile = false) {
+  String node = inst ? store::heki2Prefix() : store::blePrefix();
+  String deflt = tile ? (inst ? pageTitle(BP_HEKI) + " 2" : pageTitle(BP_HEKI)) : String(inst ? "Dachhaube 2" : "Dachhaube 1");
+  if (node.isEmpty()) return deflt;
+  return bledev::name(node + (inst ? "/rvtech2" : "/rvtech"), deflt);
 }
 
 // One roof hatch: its overview tile (val, sub, icon may be nullptr) and, if it is the one chosen
@@ -2094,9 +2374,14 @@ void refreshHeki(lv_obj_t* val, lv_obj_t* subL, lv_obj_t* icon, uint8_t inst) {
     for (int i = 0; i < 2; i++) {
       if (two) lv_obj_remove_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
       else lv_obj_add_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_set_style_bg_color(kSel[i], i == kInst ? C_ACCENT : C_CARD, 0);
+      lv_obj_set_style_bg_color(kSel[i], i == kInst ? C_ACCENT : C_CARD_HI, 0);
+      lv_obj_t* l = lv_obj_get_child(kSel[i], 0);
+      lv_obj_set_style_text_color(l, i == kInst ? C_BG : C_TEXT, 0);
+      lv_label_set_text(l, dispText(hekiName(i)).c_str());
     }
   }
+  if (inst == 0 && ovHekiTitle) lv_label_set_text(ovHekiTitle, dispText(hekiName(0, true)).c_str());
+  if (inst == 1 && ovHeki2Title) lv_label_set_text(ovHeki2Title, dispText(hekiName(1, true)).c_str());
   if (!val && !page) return;
   const DpId* d = HEKI_DP[inst ? 1 : 0];
   bool tbOn = store::get(d[4]) == "online";
@@ -2864,8 +3149,12 @@ void clearHandles() {
   kState = kSub = kPos = kPosLbl = nullptr;
   for (auto& b : kPreset) b = nullptr;
   kSel[0] = kSel[1] = nullptr;
+  closeDev();
+  ovDev.clear();
+  devTileIds.clear();
   ovHekiVal = ovHekiSub = ovHekiIcon = nullptr;
   ovHeki2Val = ovHeki2Sub = ovHeki2Icon = nullptr;
+  ovHekiTitle = ovHeki2Title = nullptr;
   ovAlarm = ovFridge = ovPump = ovShelly = ovTpms = ovCar = BleTileW();
   lvVan = lvDot = lvRoll = lvPitch = lvState = lvHint = nullptr;
   for (auto& w : lvWedge) w = nullptr;
@@ -3308,6 +3597,15 @@ void loop() {
     if (store::takeDirty(store::C_UI, d, t)) {
       refreshValues();
       store::clearDirty(store::C_UI);
+    }
+    // BLE plugin devices: tiles and the open device page
+    static uint32_t bdVer = 0;
+    if (bdVer != bledev::version()) {
+      bdVer = bledev::version();
+      refreshBleTiles();
+      refreshHeki(ovHekiVal, ovHekiSub, ovHekiIcon, 0);
+      refreshHeki(ovHeki2Val, ovHeki2Sub, ovHeki2Icon, 1);
+      refreshDev();
     }
   }
   if (now - lastHeader > 1000) {

@@ -12,6 +12,7 @@
 #include "config.h"
 #include "settings.h"
 #include "datastore.h"
+#include "bledev.h"
 #include "mqtt_client.h"
 #include "wifi_manager.h"
 #include "display_hw.h"
@@ -46,6 +47,8 @@ bool knownTile(const String& t) {
                                       "bat1", "bat2", "bat3", "weather", "actors", "lights", "switches",
                                       "alarm", "fridge", "pump", "shelly", "tpms", "vehicle"};
   for (const char* k : known) if (t == k) return true;
+  // any BLE plugin device: "dev:<node prefix>/<plugin id>" (bledev.*)
+  if (t.startsWith("dev:") && t.length() > 6 && t.length() < 64 && t.indexOf(',') < 0) return true;
   return false;
 }
 
@@ -243,6 +246,15 @@ void sendWeather(uint32_t client) {
   else        ws.textAll(out);
 }
 
+// BLE plugin devices (bledev.*): {"t":"bd","m":1,"l":[...]} with names and entities, "m":0 values only
+void sendBleDev(uint32_t client, bool meta) {
+  JsonDocument d;
+  d["t"] = "bd";
+  d["m"] = meta ? 1 : 0;
+  bledev::fillJson(d["l"].to<JsonArray>(), meta);
+  sendTo(client, d);
+}
+
 void sendFull(uint32_t client) {
   JsonDocument cfgDoc;
   buildCfg(cfgDoc);
@@ -254,6 +266,7 @@ void sendFull(uint32_t client) {
   store::fillJson(v["d"].to<JsonObject>(), false);
   buildSys(v["s"].to<JsonObject>());
   sendTo(client, v);
+  sendBleDev(client, true);
 
   if (mqttc::finderActive()) {
     JsonDocument f;
@@ -274,6 +287,8 @@ void handleCmd(const Cmd& c) {
   else if (!strcmp(c.c, "fan"))    ok = cmd::fan(k, v);
   else if (!strcmp(c.c, "heki"))   ok = cmd::heki(k, v);
   else if (!strcmp(c.c, "heki2"))  ok = cmd::heki(k, v, 1);
+  else if (!strcmp(c.c, "dev"))    ok = c.i >= 0 && c.i < (int)bledev::devices().size()
+                                        && bledev::command(bledev::devices()[c.i].id, k, v);
   else if (!strcmp(c.c, "lvl"))    ok = cmd::level(k);
   else if (!strcmp(c.c, "tile"))   ok = c.i >= 0 && cmd::tile((size_t)c.i, v);
   else if (!strcmp(c.c, "light"))  ok = c.i >= 0 && cmd::light((size_t)c.i, k, v);
@@ -377,6 +392,10 @@ void getSettings(AsyncWebServerRequest* r) {
   d["rtTopic"] = settings.rtTopic;
   d["gpsSrc"] = settings.gpsSrc;
   d["cerboId"] = settings.cerboId;
+  {
+    JsonObject dn = d["devNames"].to<JsonObject>();
+    for (auto& kv : settings.devNames) dn[kv.first] = kv.second;
+  }
   d["wxGust"] = settings.wxGust;
   d["wxEvery"] = settings.wxEvery;
   d["wxGustHyst"] = settings.wxGustHyst;
@@ -570,6 +589,16 @@ bool applySettings(JsonObject o, bool apply) {
     if (g != settings.gpsSrc) { if (apply) settings.gpsSrc = g; reboot = true; }
   }
   str("cerboId", settings.cerboId, true);
+  // own names of the BLE plugin devices (the UI is rebuilt after saving anyway)
+  if (o["devNames"].is<JsonObject>()) {
+    std::map<String, String> dn;
+    for (JsonPair kv : o["devNames"].as<JsonObject>()) {
+      String v = kv.value().as<String>();
+      v.trim();
+      if (v.length() && dn.size() < 60) dn[kv.key().c_str()] = v.substring(0, 32);
+    }
+    if (apply) settings.devNames = dn;
+  }
   if (apply) {  // portal id: hex digits only, lower case (as in the N/<id>/... topics)
     String id;
     for (unsigned i = 0; i < settings.cerboId.length(); i++) {
@@ -1117,6 +1146,16 @@ void loop() {
     if (sysDue) { buildSys(v["s"].to<JsonObject>()); lastSys = now; }
     sendTo(0, v);
     store::clearDirty(store::C_WEB);
+  }
+
+  static uint32_t bdVer = 0, bdMeta = 0;
+  if (bdMeta != bledev::metaVersion()) {
+    bdMeta = bledev::metaVersion();
+    bdVer = bledev::version();
+    sendBleDev(0, true);
+  } else if (bdVer != bledev::version()) {
+    bdVer = bledev::version();
+    sendBleDev(0, false);
   }
 
   static String wxSig;

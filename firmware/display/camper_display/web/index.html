@@ -93,6 +93,10 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:880px;
 .bar{height:6px;border-radius:999px;background:var(--track);overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;width:0;transition:width .4s}
 .click{cursor:pointer}
+.devm{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;overflow:auto;padding:16px}
+.devc{max-width:620px;margin:0 auto}
+.devr{padding:8px 0;border-top:1px solid var(--line);gap:10px}
+.devr select{max-width:55%}
 .click:hover{border-color:var(--line2)}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .row .grow{flex:1}
@@ -258,7 +262,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 'use strict';
 const $=s=>document.querySelector(s);
 // one stroke icon set for all pages (no emoji: looks the same on every phone)
-const SVGP={home:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',water:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+const SVGP={blue:'M7 7l10 10-5 5V2l5 5L7 17',home:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',water:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
  fire:'M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 0-8z',therm:'M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v6',
  bat:'M4 7h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM21 10v4M7 10v4M10 10v4',carbat:'M4 8h16v11H4zM7 8V6h3v2M14 8V6h3v2M8 13h3M15 12v3M13.5 13.5h3',
  fan:'M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M12 10.5c0-4 1-6.5 4-6.5 2.5 0 2 4-2.5 6.5M13.5 12c4 0 6.5 1 6.5 4 0 2.5-4 2-6.5-2.5M12 13.5c0 4-1 6.5-4 6.5-2.5 0-2-4 2.5-6.5M10.5 12c-4 0-6.5-1-6.5-4 0-2.5 4-2 6.5 2.5',
@@ -304,12 +308,23 @@ const WEB_DEFAULT='water,grey,gas,none,heater,fan,heki,weather,temp,none,bat,non
 const WEB_GROUPS=[['Tanks',4],['Klima',4],['Temperatur',2],['Energie',2],['Fahrzeug',4]];
 const webList=()=>{const l=((cfg&&cfg.webTiles)||WEB_DEFAULT).split(',').map(x=>x.trim());return Array.from({length:16},(x,i)=>l[i]||'none')};
 const webChoices=()=>ovChoices().filter(c=>c[0]!=='status'&&c[0]!=='clock');
+// BLE plugin devices of the BLE nodes (bledev.* on the display): [{id,p,n,m,on,e:[[key,value,kind,name,unit,options,flags]]}]
+let BD=[],bdOpen='';
+const bdById=id=>BD.find(d=>d.id===id);
+const bdFirst=p=>BD.find(d=>d.p===p);
+const bdSafe=id=>id.replace(/[^A-Za-z0-9]/g,'_');
+function onBd(m){
+  if(m.m)BD=m.l||[];
+  else (m.l||[]).forEach(x=>{const d=bdById(x.id);if(!d)return;d.on=x.on;(x.e||[]).forEach(([k,v])=>{const e=d.e.find(y=>y[0]===k);if(e)e[1]=v})});
+  updDevTiles();renderDevM();if(m.m){updHeki(0);updHeki(1);if($('#dnlist')&&!$('#dnlist').contains(document.activeElement))renderDevNames()}
+}
 function ovChoices(){
   const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
     ['temp',ptitle(4)],['bat',ptitle(5)+' (alle)'],['bat1','Batterie 1 (einzeln)'],['bat2','Batterie 2 (einzeln)'],['bat3','Batterie 3 (einzeln)'],
     ['status','Status / Warnungen'],['weather',ptitle(6)],['actors','Offene Fenster/Türen'],['lights',ptitle(9)+' (was an ist)'],['switches',ptitle(10)+' (was an ist)'],['clock','Uhr / Datum'],
     ['alarm','Alarm (WiPro)'],['fridge','Kühlschrank'],['pump','Wasserpumpe'],['shelly','Shelly (Bluetooth)'],['tpms','Reifendruck'],['vehicle','Fahrzeug (OBD2)'],['none','(leer)']];
   ((cfg&&cfg.tiles)||[]).forEach((t,i)=>c.push(['t'+i,'Kachel: '+t.n]));
+  BD.forEach(d=>c.push(['dev:'+d.id,'Gerät: '+d.n+' ('+d.id+')']));
   return c;
 }
 
@@ -348,6 +363,7 @@ function connect(){
     else if(m.t==='f'){if(!m.add)finder.l={};if('on' in m)finder.on=!!m.on;else finder.on=true;finder.filter=m.filter;(m.l||[]).forEach(x=>finder.l[x[0]]=x[1]);renderFinder()}
     else if(m.t==='err')toast(m.msg);
     else if(m.t==='wx'){WX=m.w||{};update()}
+    else if(m.t==='bd')onBd(m);
   };
     });
 }
@@ -441,7 +457,9 @@ function ovTile(t){
   // further BLE plugins: value tiles without a page of their own
   const BT={alarm:['warn','var(--grey)','Alarm'],fridge:['therm','var(--water)','Kühlschrank'],pump:['water','var(--water)','Wasserpumpe'],
     shelly:['plug','#E5C24B','Shelly'],tpms:['ok','var(--grey)','Reifendruck'],vehicle:['fire','#D9893A','Fahrzeug']};
-  if(BT[t]){const [k,c,n]=BT[t];return `<div class="card tile">${th(k,c,n,'','bt_'+t)}<div class="big" id="bt_${t}_v">--</div><div class="mu" id="bt_${t}_s"></div></div>`}
+  const BP={alarm:'wipro',fridge:'fridge',pump:'pump',shelly:'shelly',tpms:'tpms',vehicle:'obd'};
+  if(t.startsWith('dev:')){const id=t.slice(4),x=bdSafe(id),d=bdById(id);return `<div class="card tile click" data-dev="${esc(id)}">${th('blue','var(--grey)',esc(d?d.n:id.split('/').pop()),'bdt_'+x+'_t','bdt_'+x)}<div class="big" id="bdt_${x}_v">--</div><div class="mu" id="bdt_${x}_s"></div></div>`}
+  if(BT[t]){const [k,c,n]=BT[t];return `<div class="card tile click" data-devp="${BP[t]}">${th(k,c,n,'bt_'+t+'_t','bt_'+t)}<div class="big" id="bt_${t}_v">--</div><div class="mu" id="bt_${t}_s"></div></div>`}
   return '';   // status (banner above), clock (header), none
 }
 // values of the further BLE plugin tiles (same texts as on the panel)
@@ -453,8 +471,9 @@ function updBleTiles(){
     const d=$('#bt_'+t+'_d');if(d)d.style.background=on?'var(--ok)':'var(--line2)'};
   {const a=V.wp_armed||'',r=V.wp_reason||'',o=V.wp_open||'',al=r&&r!=='Kein Alarm'&&r!=='-',s=st('wp_conn',a);
    put('alarm',!a?'':al?'ALARM':a==='ON'?'Scharf':'Unscharf',s||(al?r:o&&o!=='-'&&o!=='keine'?'offen: '+o:'alles zu'),al?'err':a==='ON'?'okc':'')}
-  {const t1=n(V.fr_t1,1,'°C'),t2=n(V.fr_t2,1,'°C'),e=V.fr_err||'',bad=e&&e!=='Kein Fehler'&&e!=='-'&&e!=='0',s=st('fr_conn',t1);
-   put('fridge',t1,s||(bad?'Fehler '+e:t2?'Zone 2: '+t2:'Soll '+n(V.fr_s1,0,'°C')),bad?'err':'')}
+  {const t1=n(V.fr_t1,1,'°'),t2=n(V.fr_t2,1,'°'),e=V.fr_err||'',bad=e&&e!=='Kein Fehler'&&e!=='-'&&e!=='0',s=st('fr_conn',t1);
+   const s1=n(V.fr_s1,0,'°'),s2=n(V.fr_s2,0,'°'),soll=s1?'Soll '+s1+(t2&&s2?' / '+s2:''):'';
+   put('fridge',t2?t1+'  '+t2:t1?t1+'C':'',s||(bad?'Fehler '+e:soll),bad?'err':'')}
   {const r=V.pu_run||'',e=V.pu_en||'',v=!r&&!e?'':r==='ON'?'läuft':e==='OFF'?'aus':'bereit',s=st('pu_conn',v);
    put('pump',v,s||n(V.pu_pres,1,'bar'))}
   {const o=V.sh_out||'',s=st('sh_conn',o);put('shelly',!o?'':o==='ON'?'An':'Aus',s||n(V.sh_pow,0,'W'))}
@@ -462,6 +481,53 @@ function updBleTiles(){
    put('tpms',!w?'':bad?'Warnung':'OK',s||(bad?V.tp_text||'':'alle Räder ok'),bad?'err':'okc')}
   {const f=n(V.ob_fuel,0,'%'),run=V.ob_run==='ON',ad=n(V.ob_adb,0,'%'),s=st('ob_conn',f||V.ob_run);
    put('vehicle',f,s||(run?'Motor läuft':'Motor aus')+(ad?' • AdBlue '+ad:''))}
+  // own names of the devices
+  const BN={alarm:['wipro','Alarm'],fridge:['fridge','Kühlschrank'],pump:['pump','Wasserpumpe'],shelly:['shelly','Shelly'],tpms:['tpms','Reifendruck'],vehicle:['obd','Fahrzeug']};
+  Object.keys(BN).forEach(t=>{const d=bdFirst(BN[t][0]);if($('#bt_'+t+'_t'))set('bt_'+t+'_t',esc(d&&d.n&&d.n!==d.m&&d.n!==d.p?d.n:BN[t][1]))});
+}
+// value text of a BLE device entity
+function bdText(e){const [k,v,kind,nm,u]=e;if(v===undefined||v==='')return '--';
+  if(kind===1||kind===2)return v==='ON'?(k==='connected'?'verbunden':'an'):v==='OFF'?(k==='connected'?'getrennt':'aus'):v;
+  return esc(String(v).replace(/^(-?\d+)\.(\d+)$/,'$1,$2'))+(u?' '+esc(u):'')}
+// tiles "dev:<id>": up to two measured values, else the first state
+function updDevTiles(){
+  document.querySelectorAll('[data-dev]').forEach(el=>{const id=el.dataset.dev,x=bdSafe(id),d=bdById(id);
+    if(!d){set('bdt_'+x+'_s','keine Daten');return}
+    set('bdt_'+x+'_t',esc(d.n));
+    const m=d.e.filter(e=>(e[6]&8)&&!(e[6]&5)&&e[1]!=='').slice(0,2);
+    let v=m.map(e=>bdText(e).replace(' °C','°')).join('  ');
+    if(!v){const f=d.e.find(e=>(e[2]<=2)&&!(e[6]&5)&&e[1]!=='');if(f)v=bdText(f)}
+    set('bdt_'+x+'_v',v||'--');set('bdt_'+x+'_s',d.on?'Tippen für Details':'offline');
+    const dot=$('#bdt_'+x+'_d');if(dot)dot.style.background=d.on?'var(--ok)':'var(--line2)'});
+}
+// device view (all entities of one BLE plugin device), over the page
+function openDevW(id){const d=bdById(id);if(!d){toast('Noch keine Daten von diesem Gerät');return}
+  if(d.p.startsWith('rvtech')&&pages().some(p=>p.id==='heki')){hekiInst=d.p==='rvtech2'?1:0;go('heki');return}
+  bdOpen=id;renderDevM()}
+function renderDevM(){
+  let m=$('#devm');
+  if(!bdOpen){if(m)m.hidden=true;return}
+  const d=bdById(bdOpen);if(!d)return;
+  if(!m){m=document.createElement('div');m.id='devm';m.className='devm';document.body.appendChild(m)}
+  m.hidden=false;
+  // keep an open select / a focused control while values come in
+  if(m.contains(document.activeElement)&&document.activeElement.tagName==='SELECT'){d.e.forEach(e=>{const v=m.querySelector(`[data-bv="${e[0]}"]`);if(v)v.innerHTML=bdText(e)});return}
+  const row=(e,i)=>{const [k,v,kind,nm,u,op,fl]=e;let ctl;
+    if(kind===2)ctl=`<button class="btn${v==='ON'?' on':''}" data-bs="${i}">${v==='ON'?'An':'Aus'}</button>`;
+    else if(kind===3)ctl=`<select data-bsel="${i}">${(op||'').split('|').map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(kind===4)ctl=`<button class="btn" data-bb="${i}">Auslösen</button>`;
+    else ctl=`<b data-bv="${esc(k)}">${bdText(e)}</b>`;
+    return `<div class="row devr${fl&1?' mu':''}"><span class="grow">${esc(nm)}</span>${ctl}</div>`};
+  const idx=d.e.map((e,i)=>[e,i]).filter(([e])=>!(e[6]&4)&&e[2]!==5);
+  const ord=[...idx.filter(([e])=>e[2]>=2&&e[2]<=4&&!(e[6]&1)),...idx.filter(([e])=>e[2]<2&&!(e[6]&1)),...idx.filter(([e])=>e[6]&1)];
+  m.innerHTML=`<div class="card devc"><div class="row" style="margin-bottom:10px"><button class="btn" id="devx">‹ Zurück</button><h3 class="grow" style="margin:0 0 0 10px">${esc(d.n)}</h3><span class="mu">${d.on?'online':'offline'}</span></div>
+    <p class="mu" style="margin:0 0 10px">${esc(d.id)}</p>${ord.map(([e,i])=>row(e,i)).join('')}</div>`;
+  const di=BD.indexOf(d);
+  $('#devx').onclick=()=>{bdOpen='';renderDevM()};
+  m.onclick=ev=>{if(ev.target===m){bdOpen='';renderDevM()}};
+  m.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{const e=d.e[+b.dataset.bs];send({c:'dev',i:di,k:e[0],v:e[1]==='ON'?'OFF':'ON'})});
+  m.querySelectorAll('[data-bsel]').forEach(b=>b.onchange=()=>{const e=d.e[+b.dataset.bsel];send({c:'dev',i:di,k:e[0],v:b.value})});
+  m.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{const e=d.e[+b.dataset.bb];send({c:'dev',i:di,k:e[0],v:'PRESS'})});
 }
 function pgOverview(){
   // the web page has its own layout (Einstellungen → Home auf der Webseite): groups with fixed slots,
@@ -775,8 +841,8 @@ function pgFan(){
 // roof hatch on the ble-node (plugin rvtech): presets like in the BLE node, slider for the position
 const HEKI_PRESETS=[['auf','▲ Auf'],['zu','▼ Zu'],['regen','Regen'],['lueften','Lüften']];
 function pgHeki(){
-  return `<div class="row" id="k_sel" hidden style="margin-bottom:12px">${[0,1].map(i=>`<button class="btn grow" data-hk="${i}">${esc(ptitle(13))} ${i+1}</button>`).join('')}</div>
-  <div class="card" style="margin-bottom:12px"><h3>⏏ ${esc(ptitle(13))}<span id="k_n"></span></h3><div class="big" id="k_v">--</div><div class="mu" id="k_s"></div></div>
+  return `<div class="row" id="k_sel" hidden style="margin-bottom:12px">${[0,1].map(i=>`<button class="btn grow" data-hks="${i}" id="k_sn${i}">${esc(hekiName(i))}</button>`).join('')}</div>
+  <div class="card" style="margin-bottom:12px"><h3>⏏ <span id="k_n">${esc(ptitle(13))}</span></h3><div class="big" id="k_v">--</div><div class="mu" id="k_s"></div></div>
   <div class="fanbtns">${HEKI_PRESETS.map(p=>`<button class="btn" data-heki="${p[0]}">${p[1]}</button>`).join('')}</div>
   <div class="card" style="margin:12px 0"><h3>Position <span id="k_pv">--</span> %</h3><input type="range" min="0" max="100" value="0" id="k_pos"></div>`;
 }
@@ -793,6 +859,8 @@ function hekiState(i=0){
   return [`Offen ${pos} %`,pos>=100?0:-1,false,true];
 }
 let hekiHold=0,hekiInst=0;
+// own name of a roof hatch (device <node>/rvtech or <node>/rvtech2 among the BLE devices)
+const hekiName=(i,tile)=>{const d=bdFirst(i?'rvtech2':'rvtech');return d&&d.n&&d.n!==d.m&&d.n!==d.p?d.n:tile?ptitle(13)+(i?' 2':''):'Dachhaube '+(i+1)};
 const heki2=()=>V.heki2_cover!==undefined&&V.heki2_cover!=='';
 // one hatch: home tile (id ok / ok2) and, if chosen, the page
 function updHeki(i){
@@ -802,8 +870,8 @@ function updHeki(i){
   set(id+'_s',!on?'offline':!kn?'keine Daten':!bt?'Bluetooth getrennt':mv?'fährt …':st.startsWith('Offen ')?'offen':'Tippen zum Steuern');
   if(!$('#k_v')||i!==hekiInst)return;
   const two=heki2(),ks=$('#k_sel');if(ks)ks.hidden=!two;
-  document.querySelectorAll('[data-hk]').forEach(b=>b.classList.toggle('on',+b.dataset.hk===hekiInst));
-  set('k_n',two?' '+(hekiInst+1):'');
+  document.querySelectorAll('[data-hks]').forEach(b=>b.classList.toggle('on',+b.dataset.hks===hekiInst));
+  set('k_n',esc(two?hekiName(hekiInst):ptitle(13)));[0,1].forEach(j=>set('k_sn'+j,esc(hekiName(j))));
   set('k_v',col(st));set('k_s',!on?'BLE-Node offline':!bt?'Bluetooth zur Dachhaube getrennt':!kn?'Noch keine Meldung der Dachhaube':'Bluetooth verbunden');
   document.querySelectorAll('[data-heki]').forEach((b,j)=>b.classList.toggle('on',j===pr&&!mv));
   const kp=$('#k_pos'),pv=V[p+'pos'];if(kp&&pv!==undefined&&document.activeElement!==kp&&Date.now()>hekiHold){kp.value=pv;set('k_pv',esc(pv))}
@@ -838,6 +906,8 @@ function pgCustom(pi){
 }
 
 function bind(){
+  document.querySelectorAll('[data-dev]').forEach(e=>e.onclick=()=>openDevW(e.dataset.dev));
+  document.querySelectorAll('[data-devp]').forEach(e=>e.onclick=()=>{const d=bdFirst(e.dataset.devp);if(d)openDevW(d.id);else toast('Noch keine Daten von diesem Gerät')});
   document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{if(e.dataset.hk0!==undefined)hekiInst=+e.dataset.hk0;if(pages().some(p=>p.id===e.dataset.go))go(e.dataset.go)});
   document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>send({c:'heat',k:e.dataset.hk,v:e.dataset.hv}));
   const pow=$('#h_pow');if(pow)pow.onclick=()=>send({c:'heat',k:'hvac_mode',v:V.heat_hvac==='heat'?'off':'heat'});
@@ -849,7 +919,7 @@ function bind(){
   document.querySelectorAll('[data-fan]').forEach(e=>e.onclick=()=>send({c:'fan',k:e.dataset.fan}));
   const hc=()=>hekiInst&&heki2()?'heki2':'heki';
   document.querySelectorAll('[data-heki]').forEach(e=>e.onclick=()=>send({c:hc(),k:e.dataset.heki}));
-  document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>{hekiInst=+e.dataset.hk;hekiHold=0;updHeki(hekiInst)});
+  document.querySelectorAll('[data-hks]').forEach(e=>e.onclick=()=>{hekiInst=+e.dataset.hks;hekiHold=0;updHeki(hekiInst)});
   const kp=$('#k_pos');if(kp){kp.oninput=()=>$('#k_pv').textContent=kp.value;kp.onchange=()=>{send({c:hc(),k:'position',v:kp.value});hekiHold=Date.now()+8000}}
   const sp=$('#f_speed');if(sp){sp.oninput=()=>$('#f_sv').textContent=sp.value;sp.onchange=()=>send({c:'fan',k:'speed',v:sp.value})}
   document.querySelectorAll('[data-lvl]').forEach(e=>e.onclick=()=>{if(confirm('Aktuelle Lage als eben speichern (Tara)?'))send({c:'lvl',k:e.dataset.lvl})});
@@ -867,6 +937,7 @@ function setTank(p,pk,lk,dev){
 }
 function update(){
   updWeather();
+  updDevTiles();
   if(S.awake!==undefined){$('#wake').hidden=!!S.awake;$('#sleep').hidden=!S.awake}
   if($('#sy_ip')){
     set('sy_wifi',S.wifi?`verbunden${S.rssi!==undefined?' · '+S.rssi+' dBm':''}`:'getrennt');
@@ -996,6 +1067,11 @@ const TYPES=['Wert','Schalter','Taster','Regler'];
 // Pushover priorities; with def also "like the default" (3) and "off" (-3), as in settings.h
 const PO_CATS=[['temp','Kühlschrank / Temperatur'],['heater','Heizung'],['bat','Batterie'],['water','Frischwasser'],['gas','Gas'],['frost','Frost'],['weather','Wetter / Markise'],['depart','Abfahrtscheck'],['tile','Eigene Kacheln'],['rule','Regeln'],['contact','Kontakte']];
 function prioOpts(def){return (def?'<option value="3">wie Standard</option>':'')+'<option value="-1">Leise</option><option value="0">Normal</option><option value="1">Hoch</option><option value="2">Notfall</option>'+(def?'<option value="-3">Aus</option>':'')}
+// name fields of the known BLE devices (and of names kept for devices not seen right now)
+function renderDevNames(){const el=$('#dnlist');if(!el)return;const own=(ST&&ST.devNames)||{};
+  const ids=[...new Set([...BD.map(d=>d.id),...Object.keys(own)])];
+  el.innerHTML=ids.length?ids.map(id=>{const d=bdById(id);return `<div class="f2"><div><label>${esc(id)}${d&&d.m?' · '+esc(d.m):''}</label><input data-dn="${esc(id)}" value="${esc(own[id]||'')}" placeholder="${esc(d?(d.m||d.p):'')}"></div></div>`}).join('')
+   :'<p class="mu">Noch keine Geräte gefunden. Die BLE-Nodes melden ihre Plugins nach dem Verbinden.</p>'}
 function gpsHint(){const c=$('#gpsSrc')&&$('#gpsSrc').value==='1',h=$('#gpsHintT');if(!h)return;
   ['wxTopic','dpTopic'].forEach(f=>{const e=$('#'+f);if(e)e.disabled=c});
   h.textContent=c?'Position, Geschwindigkeit und Fix kommen vom Cerbo GX (N/<Portal-ID>/gps/0/…). Das Display schickt dafür alle 30 s R/<Portal-ID>/keepalive. Die GPS-Topics des Routers werden dann nicht gelesen, auch nicht, wenn der Cerbo keinen Fix hat. Wechsel der Quelle startet das Display neu.':'Position aus dem Topic unten, Geschwindigkeit für den Abfahrtscheck aus „GPS des Routers“.'}
@@ -1070,6 +1146,9 @@ function pgSettings(){
    <p class="mu" style="margin-top:-4px">CampMatic: Basis-Topic <code>campmatic/&lt;Gerätenummer&gt;</code>, z. B. <code>campmatic/003</code>. Die Box muss per Bridge auf deinem Broker ankommen (siehe README). Freibrennen gibt es dort nicht.</p>${inp('prefixFan','MaxxFan')}${inp('prefixTemp','Temperaturen (temp-node)')}${inp('prefixBattery','Battery-Node (Batterien)','text','camper/battery')}${inp('prefixBle','BLE-Node (Dachhaube …)','text','camper/ble')}${inp('prefixBle2','BLE-Node 2','text','camper/ble2')}${inp('prefixBle3','BLE-Node 3','text','camper/ble3')}${inp('prefixAlde','Alde-Heizung (alde-node)','text','camper/alde')}${inp('prefixIo','IO-Node (Relais, Eingänge)','text','camper/io')}
    <p class="mu" style="margin-top:-4px">Die Dachhaube wird auf jedem der BLE-Nodes 1, 2 und 3 gefunden. Leer = kein solcher Node.</p>
    <div class="f2"><div><label>MaxxFan-Port</label><select id="fanPort"><option value="0">0 (RJ11)</option><option value="1">1 (RJ45)</option></select></div>${inp('prefixSelf','Eigenes Topic (Display)')}</div></details>
+  <details data-g="dev"><summary>Gerätenamen (BLE-Plugins)</summary>
+   <p class="mu">Eigener Name je Gerät der BLE-Nodes, z. B. „Heki vorne“. Gilt für Kacheln, Seiten und Knöpfe am Display und hier. Leer = Name vom BLE-Node.</p>
+   <div id="dnlist"></div></details>
   <details data-g="dev"><summary>Geräte-Links</summary>
    <p class="mu" style="margin:4px 0 8px">Buttons auf der Seite „Geräte“, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B. <code>192.168.8.13</code> oder <code>tanklevel-node.local</code>.</p>
    <div id="lnk"></div>
@@ -1199,7 +1278,7 @@ async function loadSettings(){
     FIELDS.forEach(f=>{const e=document.getElementById(f);if(e)e.value=ST[f]??''});
     $('#staticIp').checked=ST.staticIp;$('#fanPort').value=ST.fanPort;$('#brightness').value=ST.brightness;
     $('#heaterSrc').value=String(ST.heaterSrc||0);renderNavSel();
-    $('#gpsSrc').value=String(ST.gpsSrc||0);gpsHint();
+    $('#gpsSrc').value=String(ST.gpsSrc||0);gpsHint();renderDevNames();
     BUILTIN.forEach((b,i)=>$('#bp'+i).checked=ST.builtin[i]);
     for(let i=0;i<=BUILTIN.length;i++){const e=$('#pn'+i);if(e)e.value=(ST.pageNames||[])[i]||'';const ic=$('#pi'+i);if(ic)ic.value=(ST.pageIcons||[])[i]||''}
     {const l=(ST.ovTiles||OV_DEFAULT).split(',');for(let i=0;i<OVN();i++){const e=$('#ov'+i);if(e)e.value=(l[i]||'none').trim()}ovSel=-1;renderOvEd()}
@@ -1513,7 +1592,9 @@ function saveSettings(){
   o.warnWake=$('#warnWake').checked;o.dimLogo=$('#dimLogo').checked;o.wxOn=$('#wxOn').checked;o.wxEvery=+$('#wxEvery').value;
   o.ovTempSel=readSlots('slt',SLOTS_T);o.ovBatSel=readSlots('slb',SLOTS_B);
   o.heaterSrc=+$('#heaterSrc').value;
-  o.gpsSrc=+$('#gpsSrc').value;o.cerboId=String(o.cerboId||'').toLowerCase().replace(/[^0-9a-f]/g,'');
+  o.gpsSrc=+$('#gpsSrc').value;
+  {const dn={};document.querySelectorAll('[data-dn]').forEach(e=>{const v=e.value.trim();if(v)dn[e.dataset.dn]=v});
+   Object.entries(ST.devNames||{}).forEach(([k,v])=>{if(!document.querySelector(`[data-dn="${CSS.escape(k)}"]`))dn[k]=v});o.devNames=dn}o.cerboId=String(o.cerboId||'').toLowerCase().replace(/[^0-9a-f]/g,'');
   o.navSel=[...Array(NAV_FREE).keys()].map(i=>$('#nv'+i).value).filter(x=>x).filter((x,i,a)=>a.indexOf(x)===i).join(',');
   o.staticIp=$('#staticIp').checked;o.fanPort=+$('#fanPort').value;o.brightness=+$('#brightness').value;
   o.builtin=BUILTIN.map((b,i)=>$('#bp'+i).checked);

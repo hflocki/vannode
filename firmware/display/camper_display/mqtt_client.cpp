@@ -10,6 +10,7 @@
 #include "alerts.h"
 #include "depart.h"
 #include "cerbo.h"
+#include "bledev.h"
 #include "weather.h"
 #include "router.h"
 #include "rules.h"
@@ -120,6 +121,7 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
   sensors::onMessage(topic, (const char*)payload, len);
   rt::onMessage(topic, (const char*)payload, len);
   if (cerbo::onMessage(topic, (const char*)payload, len)) return;   // GPS of the GX device
+  if (bledev::onMessage(topic, (const char*)payload, len)) return;  // BLE plugin discovery
   depart::onMessage(topic, (const char*)payload, len);   // before wx: the router JSON also carries the position
   netdev::onMessage(topic, (const char*)payload, len);
   if (wx::onMessage(topic, (const char*)payload, len)) return;
@@ -174,6 +176,9 @@ void subscribeAll() {
   if (finderOn) mqtt.subscribe(finderSub.c_str());
   if (settings.wxTopic.length() && !cerbo::active()) mqtt.subscribe(settings.wxTopic.c_str());
   for (auto& t : cerbo::topics()) mqtt.subscribe(t.c_str());   // GPS of the GX device
+  // entities of the BLE plugins (retained discovery of the BLE nodes, comes again now)
+  bledev::reset();
+  mqtt.subscribe(bledev::discoveryFilter());
   if (settings.rtTopic.length() && settings.rtTopic != settings.wxTopic) mqtt.subscribe(settings.rtTopic.c_str());
   for (auto& t : sensors::topics()) mqtt.subscribe(t.c_str());
   for (auto& t : depart::topics())   // departure check: router GPS and door

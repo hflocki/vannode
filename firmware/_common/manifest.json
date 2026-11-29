@@ -202,6 +202,20 @@
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
       "firmware/io/camper_io"
+    ],
+    "libcheck.cpp": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/heater/truma_heater",
+      "firmware/display/camper_display",
+      "firmware/pocket/pocket",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/io/camper_io",
+      "firmware/alde/camper_alde"
     ]
   },
   "blocks": {

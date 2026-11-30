@@ -2351,7 +2351,7 @@ void buildDev() {
   }
   for (int pass = 0; pass < 3; pass++)
     for (auto& e : d->ents) {
-      if (e.hidden || e.kind == bledev::K_COVER) continue;
+      if (e.hidden || e.kind == bledev::K_COVER || bledev::pageHidden(*d, e)) continue;
       bool ctl = e.kind == bledev::K_SWITCH || e.kind == bledev::K_SELECT || e.kind == bledev::K_BUTTON;
       int want = e.diag ? 2 : ctl ? 0 : 1;
       if (want != pass) continue;

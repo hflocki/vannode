@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.31.3 | Geräteseite Kühlschrank ohne die vier Temperaturzeilen (Ist/Soll beider Fächer): die stehen auf der Kachel, die Sollwerte stellen die Auswahlfelder ein. |
 | 2.31.2 | **Speicher:** Die Geräte der BLE-Nodes (seit 2.30.0) liegen jetzt komplett im PSRAM (Texte, Listen und die JSON-Nachricht an die Webseite) statt im internen RAM, den Tailscale und die TLS-Verbindungen brauchen. |
 | 2.31.1 | **Build-Fehler aus 2.31.0 behoben** (übrig gebliebene Merge-Markierungen in `ui.cpp`). Kacheln mit zwei Werten (Kühlschrank mit zwei Zonen, BLE-Geräte) blenden den Farbkreis rechts aus, damit beide Werte gleich groß Platz haben. Mockup: Geräte der BLE-Nodes (Kühlschrank, zwei Dachhauben, WiPro, Govee) mit Geräteseite und Gerätenamen. |
 | 2.31.0 | **Eigenes Layout fürs 7"-Panel (800 × 480):** Heizung, MaxxFan, Dachhaube, Wetter und die Geräteseiten zweispaltig statt über die ganze Breite gestreckt; Temperaturen und Batterien zwei Karten nebeneinander. Das 4"-Panel bleibt unverändert. |

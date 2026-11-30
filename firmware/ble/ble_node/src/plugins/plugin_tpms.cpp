@@ -3,7 +3,7 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
-// Plugin "tpms": SuperSense TireCheck tire pressure sensors, passive (advertisements only,
+// Plugin "tpms": Comworks TireCheck tire pressure sensors, passive (advertisements only,
 // no connection). One plugin instance covers up to TPMS_SLOTS wheels: each slot has the
 // sensor MAC and a wheel position. Sensors that are seen but not assigned are listed in the
 // web UI so their MAC can be copied. Warning limits per axle (the position decides the axle),

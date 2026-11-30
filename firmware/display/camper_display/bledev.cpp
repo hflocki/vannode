@@ -259,6 +259,13 @@ bool online(const Dev& d) {
   return true;
 }
 
+bool pageHidden(const Dev& d, const Ent& e) {
+  // fridge: actual and set temperatures are on the tile, the set points are chosen with the selects
+  if (d.plugin.startsWith("fridge"))
+    return e.key == "temp1" || e.key == "temp2" || e.key == "set1" || e.key == "set2";
+  return false;
+}
+
 bool command(const String& id, const String& key, const String& value) {
   const Dev* d = find(id);
   if (!d) return false;

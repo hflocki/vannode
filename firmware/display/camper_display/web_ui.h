@@ -522,7 +522,9 @@ function renderDevM(){
     else if(kind===4)ctl=`<button class="btn" data-bb="${i}">Auslösen</button>`;
     else ctl=`<b data-bv="${esc(k)}">${bdText(e)}</b>`;
     return `<div class="row devr${fl&1?' mu':''}"><span class="grow">${esc(nm)}</span>${ctl}</div>`};
-  const idx=d.e.map((e,i)=>[e,i]).filter(([e])=>!(e[6]&4)&&e[2]!==5);
+  // fridge: temperatures are on the tile, set points via the selects
+  const pageHide=e=>d.p.startsWith('fridge')&&['temp1','temp2','set1','set2'].includes(e[0]);
+  const idx=d.e.map((e,i)=>[e,i]).filter(([e])=>!(e[6]&4)&&e[2]!==5&&!pageHide(e));
   const ord=[...idx.filter(([e])=>e[2]>=2&&e[2]<=4&&!(e[6]&1)),...idx.filter(([e])=>e[2]<2&&!(e[6]&1)),...idx.filter(([e])=>e[6]&1)];
   m.innerHTML=`<div class="card devc"><div class="row" style="margin-bottom:10px"><button class="btn" id="devx">‹ Zurück</button><h3 class="grow" style="margin:0 0 0 10px">${esc(d.n)}</h3><span class="mu">${d.on?'online':'offline'}</span></div>
     <p class="mu" style="margin:0 0 10px">${esc(d.id)}</p>${ord.map(([e,i])=>row(e,i)).join('')}</div>`;

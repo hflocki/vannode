@@ -6,7 +6,7 @@
 #ifndef TPMS_DECODE_H
 #define TPMS_DECODE_H
 
-// Pure decoding of the SuperSense TireCheck tire sensors (passive advertisements). No Arduino
+// Pure decoding of the Comworks TireCheck tire sensors (passive advertisements). No Arduino
 // types, so it can be tested on a PC (firmware/ble/tests/tpms_test.cpp). Two formats:
 //
 // A) Service data, 16-bit UUID 0xFAF0 or 0xEEFD, 11 bytes:

@@ -49,7 +49,7 @@ const M = {
       P('senso4s', 'senso4s', 'Gas: Senso4s Waage', 1, Object.assign({name: 'Gaswaage', mac: MAC(16)}, GAS_CFG, {fill_stop_on: false})),
       P('trumalc', 'trumalc', 'Gas: Truma LevelControl', 2, {name: 'Gasflasche Truma', mac: MAC(17), interval: 600}),
       P('govee', 'govee', 'Thermometer Govee', 1, {name: 'Thermometer außen', mac: MAC(12), temp_offset: 0, hum_offset: 0}),
-      P('tpms', 'tpms', 'Reifendruck SuperSense TireCheck', 1, {name: 'Reifendruck', mac1: MAC(21), pos1: 0, mac2: MAC(22), pos2: 1, mac3: MAC(23), pos3: 4, mac4: MAC(24), pos4: 5,
+      P('tpms', 'tpms', 'Reifendruck Comworks TireCheck', 1, {name: 'Reifendruck', mac1: MAC(21), pos1: 0, mac2: MAC(22), pos2: 1, mac3: MAC(23), pos3: 4, mac4: MAC(24), pos4: 5,
         mac5: '', pos5: 4, mac6: '', pos6: 5, mac7: '', pos7: 6, mac8: '', pos8: 7, p_min: 0, p_max: 0,
         va_min: 3.3, va_max: 4.2, ha_min: 4.0, ha_max: 5.2}),
       P('bthome', 'bthome', 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', 1, {name: 'Thermometer Bad', mac: MAC(13), objs: '01,02,03,0C'}),
@@ -201,7 +201,7 @@ const M = {
             {type: 'dimes', name: 'Gas: DIMES / SRG WAVE', ble: 1}, {type: 'mopeka', name: 'Gas: Mopeka Pro', ble: 1}, {type: 'mopeka_std', name: 'Gas: Mopeka Standard', ble: 1},
             {type: 'senso4s', name: 'Gas: Senso4s Waage', ble: 1}, {type: 'trumalc', name: 'Gas: Truma LevelControl', ble: 2},
 
-            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'tpms', name: 'Reifendruck SuperSense TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
+            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
     // mockup only: room for one device of every type (real node: 12 devices, 3 connections)
     max_devices: 16,
     max_links: 8
@@ -2499,7 +2499,7 @@ function connect() {
   "Fahrzeug: OBD2-Adapter (ELM327 / vLinker)": "Vehicle: OBD2 adapter (ELM327 / vLinker)",
   "Tanks: SuperSense Empfängerbox (bis 4 Sensoren)": "Tanks: SuperSense receiver box (up to 4 sensors)",
   "Gas: Senso4s Waage": "Gas: Senso4s scale",
-  "Reifendruck SuperSense TireCheck": "Tyre pressure SuperSense TireCheck",
+  "Reifendruck Comworks TireCheck": "Tyre pressure Comworks TireCheck",
   "BTHome-Sensor (ATC/pvvx, Shelly BLU …)": "BTHome sensor (ATC/pvvx, Shelly BLU …)",
   "BTHome-Sensor": "BTHome sensor",
   "Eigener BLE-Sensor": "Custom BLE sensor",

@@ -46,7 +46,9 @@ const Dev* find(const String& id);
 const Dev* firstOf(const char* plugin);          // first instance of a plugin, any BLE node
 String name(const Dev& d);                       // own name (settings) or the node's name
 String name(const String& id, const String& fallback);
-bool online(const Dev& d);                       // BLE node online and device connected
+bool online(const Dev& d);
+// left out on the device page (shown elsewhere, e.g. the fridge temperatures on its tile)
+bool pageHidden(const Dev& d, const Ent& e);                       // BLE node online and device connected
 // command: switch "ON"/"OFF", select option, button "PRESS"
 bool command(const String& id, const String& key, const String& value);
 void fillJson(JsonArray out, bool withMeta);     // web page: [{id,name,e:[[key,value],...]}]

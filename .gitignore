@@ -17,7 +17,7 @@ ROADMAP.md
 config_local.h
 
 # Local notes, project state and assistant rules (never published)
-_local/
+_local
 plan/
 AGENTS.md
 CLAUDE.md

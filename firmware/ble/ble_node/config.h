@@ -39,7 +39,7 @@
 #define PLUGIN_BLESENSOR      1      // Own BLE sensor: values at freely set positions of the advertisement
 #endif
 #ifndef PLUGIN_TPMS
-#define PLUGIN_TPMS           1      // Tires: SuperSense TireCheck pressure sensors, up to 8 wheels (passive BLE)
+#define PLUGIN_TPMS           1      // Tires: Comworks TireCheck pressure sensors, up to 8 wheels (passive BLE)
 #endif
 #ifndef PLUGIN_GOVEE
 #define PLUGIN_GOVEE          1      // Thermometer: Govee H5072/H5074/H5075/H5101/H5102/H5104/H5174/H5177/H5179 (passive BLE)
@@ -107,7 +107,7 @@
 #ifndef UI_LANG
 #define UI_LANG               "de"
 #endif
-#define FW_VERSION            "2.8.3"
+#define FW_VERSION            "2.8.4"
 #define FW_DEVICE             "ble"       // device id in the firmware marker (fwcheck.h); up to 2.5.0 "toolbox",
                                           // so devices with 2.5.0 or older need one Arduino IDE upload
 #define NODE_TITLE            "BLE Node"  // web page without index.html.gz, Home Assistant model, serial

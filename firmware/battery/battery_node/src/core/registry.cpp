@@ -149,7 +149,7 @@ static const PluginType TYPES[] = {
     {"govee", "Thermometer Govee", BLE_PASSIVE, createGovee},
 #endif
 #if PLUGIN_TPMS
-    {"tpms", "Reifendruck SuperSense TireCheck", BLE_PASSIVE, createTpms},
+    {"tpms", "Reifendruck Comworks TireCheck", BLE_PASSIVE, createTpms},
 #endif
 #if PLUGIN_BTHOME
     {"bthome", "BTHome-Sensor (ATC/pvvx, Shelly BLU …)", BLE_PASSIVE, createBtHome},

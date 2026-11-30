@@ -283,6 +283,7 @@ void handleCmd(const Cmd& c) {
   String k = c.k, v = c.v;
   bool ok = true;
   if (!strcmp(c.c, "hello"))       { sendFull(c.client); return; }
+  if (!strcmp(c.c, "bdmeta"))      { sendBleDev(c.client, true); return; }   // page lost the device list
   else if (!strcmp(c.c, "heat"))   ok = cmd::heater(k, v);
   else if (!strcmp(c.c, "fan"))    ok = cmd::fan(k, v);
   else if (!strcmp(c.c, "heki"))   ok = cmd::heki(k, v);

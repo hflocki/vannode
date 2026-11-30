@@ -121,7 +121,7 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
   sensors::onMessage(topic, (const char*)payload, len);
   rt::onMessage(topic, (const char*)payload, len);
   if (cerbo::onMessage(topic, (const char*)payload, len)) return;   // GPS of the GX device
-  if (bledev::onMessage(topic, (const char*)payload, len)) return;  // BLE plugin discovery
+  if (bledev::onMessage(topic, (const char*)payload, len)) return;  // device discovery of all nodes
   depart::onMessage(topic, (const char*)payload, len);   // before wx: the router JSON also carries the position
   netdev::onMessage(topic, (const char*)payload, len);
   if (wx::onMessage(topic, (const char*)payload, len)) return;
@@ -155,9 +155,14 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
 }
 
 void subscribeAll() {
+  // device discovery of all nodes first (bledev.*): the retained values that follow then find
+  // their entity at once instead of waiting in the small buffer for values before discovery
+  bledev::reset();
+  mqtt.subscribe(bledev::discoveryFilter());
   const String* prefixes[] = {&settings.prefixTank, &settings.prefixLevel,
                               &settings.prefixHeater, &settings.prefixFan, &settings.prefixTemp,
-                              &settings.prefixBattery, &settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3};
+                              &settings.prefixBattery, &settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3,
+                              &settings.prefixAlde, &settings.prefixIo};
   for (auto p : prefixes) {
     if (p->isEmpty()) continue;
     mqtt.subscribe((*p + "/#").c_str());
@@ -176,9 +181,6 @@ void subscribeAll() {
   if (finderOn) mqtt.subscribe(finderSub.c_str());
   if (settings.wxTopic.length() && !cerbo::active()) mqtt.subscribe(settings.wxTopic.c_str());
   for (auto& t : cerbo::topics()) mqtt.subscribe(t.c_str());   // GPS of the GX device
-  // entities of the BLE plugins (retained discovery of the BLE nodes, comes again now)
-  bledev::reset();
-  mqtt.subscribe(bledev::discoveryFilter());
   if (settings.rtTopic.length() && settings.rtTopic != settings.wxTopic) mqtt.subscribe(settings.rtTopic.c_str());
   for (auto& t : sensors::topics()) mqtt.subscribe(t.c_str());
   for (auto& t : depart::topics())   // departure check: router GPS and door

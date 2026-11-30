@@ -308,14 +308,21 @@ const WEB_DEFAULT='water,grey,gas,none,heater,fan,heki,weather,temp,none,bat,non
 const WEB_GROUPS=[['Tanks',4],['Klima',4],['Temperatur',2],['Energie',2],['Fahrzeug',4]];
 const webList=()=>{const l=((cfg&&cfg.webTiles)||WEB_DEFAULT).split(',').map(x=>x.trim());return Array.from({length:16},(x,i)=>l[i]||'none')};
 const webChoices=()=>ovChoices().filter(c=>c[0]!=='status'&&c[0]!=='clock');
-// BLE plugin devices of the BLE nodes (bledev.* on the display): [{id,p,n,m,on,e:[[key,value,kind,name,unit,options,flags]]}]
+// devices of all nodes (bledev.* on the display): [{id,p,n,m,on,e:[[key,value,kind,name,unit,options,flags]]}]
 let BD=[],bdOpen='';
 const bdById=id=>BD.find(d=>d.id===id);
 const bdFirst=p=>BD.find(d=>d.p===p);
 const bdSafe=id=>id.replace(/[^A-Za-z0-9]/g,'_');
+let bdAsk=0;
 function onBd(m){
   if(m.m)BD=m.l||[];
-  else (m.l||[]).forEach(x=>{const d=bdById(x.id);if(!d)return;d.on=x.on;(x.e||[]).forEach(([k,v])=>{const e=d.e.find(y=>y[0]===k);if(e)e[1]=v})});
+  else{
+    // values only: a device the page does not know (list message lost, e.g. while the display
+    // reconnected to the broker) -> ask for the whole list again (commands use the list index)
+    const l=m.l||[];let miss=l.length!==BD.length;
+    l.forEach((x,i)=>{const d=BD[i]&&BD[i].id===x.id?BD[i]:null;if(!d){miss=true;return}d.on=x.on;(x.e||[]).forEach(([k,v])=>{const e=d.e.find(y=>y[0]===k);if(e)e[1]=v;else miss=true})});
+    if(miss&&Date.now()-bdAsk>3000){bdAsk=Date.now();send({c:'bdmeta'})}
+  }
   updDevTiles();renderDevM();if(m.m){updHeki(0);updHeki(1);if($('#dnlist')&&!$('#dnlist').contains(document.activeElement))renderDevNames()}
 }
 function ovChoices(){

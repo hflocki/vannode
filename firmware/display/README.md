@@ -270,13 +270,27 @@ Für einen Camper ohne Router mit MQTT-Broker oder zum Testen kann das Display s
 - Kein Ersatz für einen Broker im Router: Ist das Display aus, haben die anderen Geräte keinen Broker. Steht ein Router mit Broker zur Verfügung (z. B. RUT956), bleibt der Haken aus.
 - Stand auf der Systemseite (Display: Zeile *MQTT*; Webseite: *System*) und in den MQTT-Einstellungen: Anzahl Verbindungen und gespeicherte Nachrichten.
 
-### Geräte der BLE-Nodes (alle Plugins)
+### Geräte aller Nodes (Kachel-Klassen)
 
-Jeder BLE-Node meldet seine Plugins per Discovery (`homeassistant/<typ>/<node>/<plugin>_<wert>/config`, retained). Das Display liest diese Meldungen mit und kennt damit jedes Plugin-Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`) mit allen Werten, Schaltern, Auswahlen und Tasten, auch neue Plugins ohne neue Display-Firmware.
+Jeder VanNode-Node meldet seine Werte per Discovery (`homeassistant/<typ>/<node>/<objekt>/config`, retained). Das Display liest diese Meldungen mit und kennt damit jedes Gerät mit allen Werten, Schaltern, Auswahlen und Tasten, auch neue Plugins und Nodes ohne neue Display-Firmware:
 
-- **Kachel:** Unter *Kacheln der Übersicht* (und *Home auf der Webseite*) steht jedes gefundene Gerät als **Gerät: <Name>**. Sie zeigt bis zu zwei Messwerte, sonst den ersten Zustand.
-- **Geräteseite:** Antippen öffnet eine Seite mit allen Einträgen des Geräts: oben Schalter, Auswahlen und Tasten, darunter die Werte, unten die Diagnose. Das gilt auch für die festen Kacheln Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck und Fahrzeug (jeweils das erste Gerät des Plugins). Die Dachhauben öffnen ihre eigene Seite.
-- **Namen:** *Einstellungen → Topics der Geräte → Gerätenamen*: eigener Name je Gerät, leer = Name vom BLE-Node.
+- **BLE-Nodes und battery-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`).
+- **Alle anderen Nodes** (tanklevel, level, heater, MaxxFan, temp, alde, io): der ganze Node ist ein Gerät (z. B. `camper/io`). Basis-Topics wie unter *Topics der Geräte*.
+
+Wie eine Kachel aussieht, entscheidet ihre **Klasse** (`tileview.*`):
+
+| Klasse | Wann | Kachel |
+| --- | --- | --- |
+| Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck, Fahrzeug | bekanntes Plugin (`wipro`, `fridge`, `pump`, `shelly`, `tpms`, `obd`, auch `fridge2` …) | eigene Texte und Farben (z. B. beide Kühlfächer, Alarmgrund) |
+| Zwei Werte | mindestens zwei Messwerte | beide gleich groß nebeneinander |
+| Wert | ein Messwert | Wert mit Einheit, Symbol nach Art (Temperatur, Batterie, Leistung …) |
+| Schalter | kein Messwert, aber ein Schalter oder Kontakt | An / Aus |
+| Zustand | sonst | erster Zustand |
+
+- **Kachel:** Unter *Kacheln der Übersicht* (und *Home auf der Webseite*) steht jedes gefundene Gerät als **Gerät: <Name>**. Die bisherigen Kacheln Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck und Fahrzeug bleiben wählbar; sie zeigen das erste Gerät des Plugins, auf jedem BLE-Node (bisher nur auf dem ersten).
+- **Geräteseite:** Antippen öffnet eine Seite mit allen Einträgen des Geräts: oben Schalter, Auswahlen und Tasten, darunter die Werte, unten die Diagnose. Die Dachhauben öffnen ihre eigene Seite.
+- **Namen:** *Einstellungen → Topics der Geräte → Gerätenamen*: eigener Name je Gerät, leer = Name vom Node.
+- Heizung (Klima-Eintrag), Zahlenfelder und Lichter der Nodes stehen nicht auf der Geräteseite; dafür gibt es die eigenen Seiten (Heizung, MaxxFan …).
 
 ### Dachhaube (Heki über den ble-node)
 

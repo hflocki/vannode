@@ -9,11 +9,14 @@
 #include <vector>
 #include "psstr.h"
 
-// Plugin devices of the BLE nodes, learned from their (retained) discovery messages
-// homeassistant/<component>/<node>/<plugin>_<key>/config. Every plugin instance of a BLE node
-// (e.g. camper/ble/fridge, camper/ble/rvtech2) becomes one device with its entities, their
-// values and commands - for the generic device page and the "dev:<id>" home tiles.
-// Device id = "<node prefix>/<plugin id>", the same as the base of its value topics.
+// Devices of all VanNode nodes, learned from their (retained) Home Assistant discovery messages
+// homeassistant/<component>/<node>/<object>/config - for the generic device page and the
+// "dev:<id>" home tiles (classes in tileview.*).
+//  - Plugin nodes (ble, ble2, ble3, battery): every plugin instance is one device
+//    (e.g. camper/ble/fridge, camper/ble/rvtech2), id = "<node prefix>/<plugin id>".
+//  - All other nodes (tanklevel, level, heater, fan, temp, alde, io): the whole node is one
+//    device, id = its prefix (e.g. camper/io), entity key = object id of the discovery.
+// The namespace keeps its old name (it started with the BLE nodes only).
 namespace bledev {
 
 enum Kind : uint8_t { K_SENSOR, K_BINARY, K_SWITCH, K_SELECT, K_BUTTON, K_COVER };
@@ -21,6 +24,7 @@ enum Kind : uint8_t { K_SENSOR, K_BINARY, K_SWITCH, K_SELECT, K_BUTTON, K_COVER 
 // all texts and lists in PSRAM (psstr.h)
 struct Ent {
   PsStr key, name, unit, devClass;
+  PsStr disc;         // discovery topic (removal: empty retained message on it)
   PsStr stateTopic, cmdTopic;
   PsStr options;      // select: options separated by '|'
   PsStr value;        // last state ("" = none yet)
@@ -30,8 +34,10 @@ struct Ent {
 };
 
 struct Dev {
-  PsStr id;         // "<prefix>/<plugin>"
-  PsStr plugin;     // plugin instance id (fridge, rvtech2, ...)
+  PsStr id;         // "<prefix>/<plugin>" or "<prefix>" (whole node)
+  PsStr node;       // prefix of the node it belongs to (online state)
+  PsStr plugin;     // plugin instance id (fridge, rvtech2, ...); whole node: last part of the prefix (io, alde ...)
+  bool whole = false;   // whole node, not a plugin instance
   PsStr model;      // name the BLE node gives the device
   PsVec<Ent> ents;
 };

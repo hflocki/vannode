@@ -33,24 +33,39 @@ struct Pair { PsStr topic, value; };
 struct NodeSt { PsStr prefix, status; };
 
 PsVec<bledev::Dev> devs;
-PsVec<Pair> early;       // last values of BLE node topics without a known entity yet
+PsVec<Pair> early;       // last values of node topics without a known entity yet
 PsVec<NodeSt> nodeStatus;
 uint32_t ver = 1, metaVer = 1;
 
+// Plugin nodes first (BLE core: <prefix>/<plugin>/<key>), then the nodes that are one device
+const size_t N_PLUGIN = 4;
 const String* const* prefixes() {
-  static const String* all[4];
-  all[0] = &settings.prefixBle; all[1] = &settings.prefixBle2; all[2] = &settings.prefixBle3; all[3] = nullptr;
+  static const String* all[12];
+  size_t n = 0;
+  all[n++] = &settings.prefixBle; all[n++] = &settings.prefixBle2; all[n++] = &settings.prefixBle3;
+  all[n++] = &settings.prefixBattery;
+  all[n++] = &settings.prefixTank; all[n++] = &settings.prefixLevel; all[n++] = &settings.prefixHeater;
+  all[n++] = &settings.prefixFan; all[n++] = &settings.prefixTemp; all[n++] = &settings.prefixAlde;
+  all[n++] = &settings.prefixIo;
+  all[n] = nullptr;
   return all;
 }
 
-// "<prefix>/..." of a configured BLE node -> its prefix, else nullptr
+bool pluginNode(const String* node) {
+  const String* const* all = prefixes();
+  for (size_t i = 0; i < N_PLUGIN; i++) if (all[i] == node) return true;
+  return false;
+}
+
+// "<prefix>/..." of a configured node -> its prefix, else nullptr (longest match: camper/ble2 before camper/ble)
 const String* nodeOf(const char* topic) {
+  const String* best = nullptr;
   for (const String* const* p = prefixes(); *p; p++) {
     const String& pre = **p;
     size_t n = pre.length();
-    if (n && !strncmp(topic, pre.c_str(), n) && topic[n] == '/') return *p;
+    if (n && !strncmp(topic, pre.c_str(), n) && topic[n] == '/' && (!best || n > best->length())) best = *p;
   }
-  return nullptr;
+  return best;
 }
 
 bledev::Ent* entByState(const char* topic) {
@@ -84,19 +99,16 @@ void onDiscovery(const char* topic, const char* payload, unsigned int len) {
 
   if (len == 0) {   // entity removed
     for (auto& d : devs)
-      for (size_t i = 0; i < d.ents.size(); i++) {
-        size_t pl = d.plugin.length(), kl = d.ents[i].key.length();
-        if (pl + 1 + kl == objLen && !strncmp(obj, d.plugin.c_str(), pl) && obj[pl] == '_' &&
-            !strncmp(obj + pl + 1, d.ents[i].key.c_str(), kl)) {
+      for (size_t i = 0; i < d.ents.size(); i++)
+        if (d.ents[i].disc == topic) {
           d.ents.erase(d.ents.begin() + i);
           ver++; metaVer++;
           return;
         }
-      }
     return;
   }
 
-  // cheap filter before parsing: only discovery that points to one of our BLE nodes
+  // cheap filter before parsing: only discovery that points to one of our nodes
   bool ours = false;
   for (const String* const* p = prefixes(); *p && !ours; p++) {
     const String& pre = **p;
@@ -112,21 +124,32 @@ void onDiscovery(const char* topic, const char* payload, unsigned int len) {
   const char* st = doc["state_topic"] | "";
   const char* ct = doc["command_topic"] | "";
   const String* node = nodeOf(*st ? st : ct);
-  if (!node) return;
-  // plugin and key from the topics: <prefix>/<plugin>/<key> or <prefix>/cmd/<plugin>/<key>/set
-  const char* rest = (*st ? st : ct) + node->length() + 1;
-  if (!*st) {
-    if (strncmp(rest, "cmd/", 4)) return;
-    rest += 4;
+  if (!node || *node == settings.prefixSelf) return;
+  bool whole = !pluginNode(node);
+  String plugin, key, id;
+  if (whole) {
+    // whole node: one device, the object id is the key (unique within the node)
+    key = String(obj).substring(0, objLen);
+    plugin = node->substring(node->lastIndexOf('/') + 1);
+    id = *node;
+  } else {
+    // plugin and key from the topics: <prefix>/<plugin>/<key> or <prefix>/cmd/<plugin>/<key>/set
+    const char* rest = (*st ? st : ct) + node->length() + 1;
+    if (!*st) {
+      if (strncmp(rest, "cmd/", 4)) return;
+      rest += 4;
+    }
+    const char* s = strchr(rest, '/');
+    if (!s || s == rest) return;
+    plugin = String(rest);
+    key = String(s + 1);
+    plugin = plugin.substring(0, s - rest);
+    if (!*st && key.endsWith("/set")) key = key.substring(0, key.length() - 4);
+    if (key.indexOf('/') >= 0) return;
+    id = *node + "/" + plugin;
   }
-  const char* s = strchr(rest, '/');
-  if (!s || s == rest) return;
-  String plugin(rest), key(s + 1);
-  plugin = plugin.substring(0, s - rest);
-  if (!*st && key.endsWith("/set")) key = key.substring(0, key.length() - 4);
-  if (key.isEmpty() || key.indexOf('/') >= 0) return;
+  if (key.isEmpty()) return;
 
-  String id = *node + "/" + plugin;
   bledev::Dev* dev = nullptr;
   for (auto& d : devs) if (d.id == id) { dev = &d; break; }
   if (!dev) {
@@ -134,7 +157,9 @@ void onDiscovery(const char* topic, const char* payload, unsigned int len) {
     devs.emplace_back();
     dev = &devs.back();
     dev->id = id;
+    dev->node = *node;
     dev->plugin = plugin;
+    dev->whole = whole;
     metaVer++;
   }
   const char* model = doc["device"]["name"] | "";
@@ -149,6 +174,7 @@ void onDiscovery(const char* topic, const char* payload, unsigned int len) {
     e->key = key;
   }
   e->kind = kindOf(comp, slash - comp);
+  e->disc = topic;
   e->name = doc["name"] | key.c_str();
   e->unit = doc["unit_of_measurement"] | "";
   e->devClass = doc["device_class"] | "";
@@ -233,12 +259,10 @@ const Dev* find(const String& id) {
 }
 
 const Dev* firstOf(const char* plugin) {
+  // in the order of the nodes (ble, ble2, ble3, battery), plugin devices only
   for (const String* const* p = prefixes(); *p; p++)
-    for (auto& d : devs) {
-      if (d.plugin != plugin) continue;
-      size_t n = (*p)->length();
-      if (n && !strncmp(d.id.c_str(), (*p)->c_str(), n) && d.id.c_str()[n] == '/') return &d;
-    }
+    for (auto& d : devs)
+      if (!d.whole && d.plugin == plugin && (*p)->length() && d.node == **p) return &d;
   return nullptr;
 }
 
@@ -251,10 +275,8 @@ String name(const String& id, const String& fallback) {
 String name(const Dev& d) { return name(String(d.id), d.model.length() ? String(d.model) : String(d.plugin)); }
 
 bool online(const Dev& d) {
-  String id = d.id;
-  String node = id.substring(0, id.lastIndexOf('/'));
   for (auto& n : nodeStatus)
-    if (n.prefix == node && n.status != "online") return false;
+    if (n.prefix == d.node && n.status != "online") return false;
   for (auto& e : d.ents) if (e.key == "connected" && e.value == "OFF") return false;
   return true;
 }

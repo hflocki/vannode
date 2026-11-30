@@ -107,7 +107,7 @@
       const dev = esc(FWI.dev || 'gerät'), hw = esc(FWI.hw || '<board>');
       hint.innerHTML = `Firmware: die <code>${dev}-node-${hw}-v….bin</code> aus dem Release oder aus der Arduino IDE ` +
         `(Sketch → Kompilierte Binärdatei exportieren → <code>….ino.bin</code>, <b>nicht</b> die <code>.merged.bin</code>), danach Neustart.` +
-        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart.` : '') +
+        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart. Englisch: die <code>${dev}-node-web-en-v….html.gz</code>.` : '') +
         (cfg.fs ? ' Ein LittleFS-Abbild (Dateiname mit „littlefs“) wird ebenfalls erkannt.' : '') +
         ' Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.';
     }

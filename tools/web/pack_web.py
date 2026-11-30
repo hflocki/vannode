@@ -8,19 +8,93 @@
 The devices serve data/index.html.gz from LittleFS (uploaded in the web UI or with the
 Arduino LittleFS upload). After editing web/index.html, run this script and commit both.
 
+data/index.html.gz is the German page WITHOUT the English word lists (all vnI18nAdd(...)
+blocks removed): smaller, LittleFS on the C3 boards is only 128 kB and an upload briefly
+needs room for the old and the new page. The English page is a separate file, built with
+--lang en (CI attaches it to every device release as <device>-node-web-en-v<version>.html.gz);
+it keeps the word lists and starts in English (VN_PAGE_LANG).
+
   python3 tools/web/pack_web.py           pack all pages that changed
   python3 tools/web/pack_web.py temp      only these devices
   python3 tools/web/pack_web.py --check   compare only, exit code 1 if a .gz is outdated (CI)
+  python3 tools/web/pack_web.py --lang en --out page-en.html.gz ble
+                                          English page of one device (not stored in data/)
 
 The check compares the unpacked content, so a .gz made with "gzip -9 -n" passes as well.
-The display embeds its page into the firmware instead (firmware/display/tools/embed_web.py).
+The display and the heater embed their page into the firmware instead (embed_web.py),
+with both languages.
 """
 import argparse
 import gzip
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+ADD = re.compile(r"""vnI18nAdd\(\s*(['"])(\w+)\1\s*,\s*\{""")
+
+
+def _skip_braces(text: str, i: int) -> int:
+    """text[i] is '{': return the index after the matching '}' (JS strings and comments aware)."""
+    depth, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "'\"`":
+            q, i = c, i + 1
+            while i < n and text[i] != q:
+                i += 2 if text[i] == "\\" else 1
+        elif c == "/" and text.startswith("//", i):
+            i = text.find("\n", i)
+            i = n if i < 0 else i
+            continue
+        elif c == "/" and text.startswith("/*", i):
+            i = text.find("*/", i + 2)
+            i = n if i < 0 else i + 2
+            continue
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    raise ValueError("unbalanced braces in vnI18nAdd block")
+
+
+def german(text: str) -> str:
+    """Remove every vnI18nAdd('<lang>', {...}); block (the word lists) from the page."""
+    out, pos = [], 0
+    while True:
+        m = ADD.search(text, pos)
+        if not m:
+            break
+        end = _skip_braces(text, m.end() - 1)
+        tail = re.match(r"\s*\)\s*;?[ \t]*\n?", text[end:])
+        if not tail:
+            raise ValueError("vnI18nAdd block without closing ')'")
+        # drop the indentation in front of the call as well
+        start = m.start()
+        line = text.rfind("\n", 0, start) + 1
+        if text[line:start].strip() == "":
+            start = line
+        out.append(text[pos:start])
+        pos = end + tail.end()
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def english(text: str) -> str:
+    """Whole page, starting in English: VN_PAGE_LANG in front of the first script."""
+    tag = "<script>var VN_PAGE_LANG = 'en';</script>\n"
+    i = text.find("<script")
+    if i < 0:
+        raise ValueError("page without <script>")
+    return text[:i] + tag + text[i:]
+
+
+def build(src: bytes, lang: str) -> bytes:
+    text = src.decode("utf-8")
+    return (english(text) if lang == "en" else german(text)).encode("utf-8")
 
 
 def pages():
@@ -39,7 +113,22 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("devices", nargs="*", help="device folders (default: all)")
     ap.add_argument("--check", action="store_true", help="compare only, do not write")
+    ap.add_argument("--lang", choices=["de", "en"], default="de", help="language of the page (default de)")
+    ap.add_argument("--out", help="write the page of ONE device to this file (with --lang)")
     args = ap.parse_args()
+
+    if args.out:
+        sel = [h for h, _ in pages() if device_of(h) in args.devices]
+        if len(args.devices) != 1 or len(sel) != 1:
+            print("--out needs exactly one device with a data/ folder")
+            return 1
+        packed = gzip.compress(build(sel[0].read_bytes(), args.lang), compresslevel=9, mtime=0)
+        Path(args.out).write_bytes(packed)
+        print(f"packed ({args.lang}): {args.out} ({len(packed)} bytes)")
+        return 0
+    if args.lang != "de":
+        print("--lang en only together with --out (data/ always holds the German page)")
+        return 1
 
     found = set()
     outdated = []
@@ -48,7 +137,7 @@ def main() -> int:
         if args.devices and dev not in args.devices:
             continue
         found.add(dev)
-        src = html.read_bytes()
+        src = build(html.read_bytes(), "de")
         try:
             same = gzip.decompress(gz.read_bytes()) == src
         except (OSError, EOFError):

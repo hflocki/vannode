@@ -17,6 +17,7 @@ LICENSE and NOTICE.md. Standard library only.
 """
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -66,22 +67,28 @@ def main():
         if full:
             shutil.copy2(full, out / full_name)
         web = sorted((ROOT / "firmware" / FOLDER.get(device, device)).glob("*/data/index.html.gz"))
-        web_name = ""
+        web_name = web_en = ""
         if web:
             web_name = f"{device}-node-web.html.gz"
             shutil.copy2(web[0], out / web_name)
-        rows.append(f"| {device} | {version(device)} | `{name}` | {f'`{full_name}`' if full else '–'} | {f'`{web_name}`' if web_name else '–'} |")
+            # English page: own file, the German one in data/ has no word lists
+            web_en = f"{device}-node-web-en.html.gz"
+            subprocess.run([sys.executable, str(ROOT / "tools/web/pack_web.py"), "--lang", "en",
+                            "--out", str(out / web_en), FOLDER.get(device, device)], check=True)
+        rows.append(f"| {device} | {version(device)} | `{name}` | {f'`{full_name}`' if full else '–'} | "
+                    f"{f'`{web_name}`' if web_name else '–'} | {f'`{web_en}`' if web_en else '–'} |")
     if missing:
         sys.exit("missing build artifacts: " + ", ".join(missing))
     notes = [
         "All firmware files in one place, built from the same commit.",
         "",
-        "| Device | Version | Firmware (update) | First install over USB | Web page |",
-        "| --- | --- | --- | --- | --- |",
+        "| Device | Version | Firmware (update) | First install over USB | Web page | Web page (English) |",
+        "| --- | --- | --- | --- | --- | --- |",
         *rows,
         "",
         "Update: install the `.bin` through the device's web page (Pocket-Node: its update page). "
-        "Where a web page is listed, upload the `.html.gz` afterwards as well.",
+        "Where a web page is listed, upload the `.html.gz` afterwards as well "
+        "(German; for English upload the `-web-en` file instead).",
         "",
         "First install: write the `-full.bin` over USB at address 0x0 (erase the flash first), "
         "e.g. with ESPHome Web, the esptool-js page of Espressif or esptool. It already contains the web page. "

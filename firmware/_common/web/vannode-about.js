@@ -52,9 +52,11 @@
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
     // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
-    if (typeof vnLang !== 'undefined' && vnLang.choose) {
+    // German page on the device has no word lists (English is its own page): no choice then
+    if (typeof vnLang !== 'undefined' && vnLang.choose && vnLang.langs().length > 1) {
       const NAMES = {de: 'Deutsch', en: 'English'};
-      const devName = NAMES[fw.lang || 'de'] || fw.lang;
+      const devLang = (vnLang.page && vnLang.page()) || fw.lang || 'de';
+      const devName = NAMES[devLang] || devLang;
       const p = document.createElement('p');
       p.style.margin = '10px 0 6px';
       p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';

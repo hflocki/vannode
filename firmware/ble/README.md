@@ -112,13 +112,11 @@ Liest Werte des Basisfahrzeugs über einen OBD2-Adapter mit **Bluetooth LE** und
 
 ## Sprache der Webseite
 
-Die Webseite ist auf Deutsch. Englisch stellst du auf der Karte *Über VanNode* unter *Sprache dieser Seite* ein (gilt in diesem Browser, auch mit der fertigen `.bin`). Die Werkseinstellung des Geräts kommt aus `config_local.h`:
+Die Webseite auf dem Gerät ist auf Deutsch. Für Englisch gibt es eine eigene Datei: `ble-node-web-en-v….html.gz` aus dem Release (oder selbst gebaut mit `python3 tools/web/pack_web.py --lang en --out seite-en.html.gz ble`) auf der Karte *Firmware- & Web-Update* hochladen, ohne Neustart. Zurück auf Deutsch: die normale `ble-node-web-v….html.gz` hochladen. Die Sprache steckt in der Datei, `UI_LANG` in `config_local.h` hat dafür keine Wirkung mehr.
 
-```cpp
-#define UI_LANG "en"
-```
+Die deutsche Seite enthält kein Wörterbuch mehr und ist dadurch rund 17 kB kleiner: Der Speicher für die Webseite (LittleFS) ist auf dem ESP32-C3 nur 128 kB groß, und beim Hochladen liegen alte und neue Seite kurz gleichzeitig darin. Die `-full.bin` für die Erstinstallation enthält die deutsche Seite; wer Englisch will, lädt danach die englische hoch.
 
-Der Browser übersetzt dann die Seite und die Texte, die das Gerät schickt (Zustände, Einstellungen, Fehlermeldungen). Einstellungen, MQTT-Topics und Home-Assistant-Namen bleiben unverändert. Was noch nicht im Wörterbuch steht, bleibt Deutsch. Lizenz- und Haftungstext auf der Karte *Über VanNode* bleiben im deutschen Original. Auswahl im Browser ab ble 2.8.3 / battery 2.7.2.
+Die englische Seite übersetzt im Browser auch die Texte, die das Gerät schickt (Zustände, Einstellungen, Fehlermeldungen). Einstellungen, MQTT-Topics und Home-Assistant-Namen bleiben unverändert. Was noch nicht im Wörterbuch steht, bleibt Deutsch. Lizenz- und Haftungstext auf der Karte *Über VanNode* bleiben im deutschen Original.
 
 ## Arduino IDE
 

@@ -253,12 +253,17 @@ jobs:
           # Devices with a web page in LittleFS: put it into the device release as well.
           # Only one job per device uploads it (noweb on the others): parallel jobs replacing
           # the same release asset race each other and fail with "Not Found"
+          # data/index.html.gz is German only; the English page is its own file (pack_web.py --lang en)
           web=""
+          web_en=""
           if [[ -f "${{ matrix.sketch }}/data/index.html.gz" && "${{ matrix.noweb }}" != 1 ]]; then
             web="${{ matrix.device }}-node-web-v$ver.html.gz"
             cp "${{ matrix.sketch }}/data/index.html.gz" "$web"
+            web_en="${{ matrix.device }}-node-web-en-v$ver.html.gz"
+            python3 tools/web/pack_web.py --lang en --out "$web_en" "$(echo "${{ matrix.sketch }}" | cut -d/ -f2)"
           fi
           echo "WEB=$web" >> "$GITHUB_ENV"
+          echo "WEB_EN=$web_en" >> "$GITHUB_ENV"
           # First install over USB: one file for address 0x0 (bootloader, partitions, app and,
           # where the device has one, the web page in LittleFS), see tools/release/fullbin.py
           full="${{ matrix.device }}-node-${{ matrix.target }}-v$ver-full.bin"
@@ -289,6 +294,7 @@ jobs:
             ${{ env.BIN }}
             ${{ env.FULL }}
             ${{ env.WEB }}
+            ${{ env.WEB_EN }}
 
   # Tag bundle-v<version>: one release with the firmware files from .github/bundle.txt
   bundle:

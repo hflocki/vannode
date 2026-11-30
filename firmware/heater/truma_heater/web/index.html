@@ -691,9 +691,11 @@ vnI18nAdd('en', {
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
     // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
-    if (typeof vnLang !== 'undefined' && vnLang.choose) {
+    // German page on the device has no word lists (English is its own page): no choice then
+    if (typeof vnLang !== 'undefined' && vnLang.choose && vnLang.langs().length > 1) {
       const NAMES = {de: 'Deutsch', en: 'English'};
-      const devName = NAMES[fw.lang || 'de'] || fw.lang;
+      const devLang = (vnLang.page && vnLang.page()) || fw.lang || 'de';
+      const devName = NAMES[devLang] || devLang;
       const p = document.createElement('p');
       p.style.margin = '10px 0 6px';
       p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
@@ -1076,7 +1078,7 @@ vnI18nAdd('en', {
       const dev = esc(FWI.dev || 'gerät'), hw = esc(FWI.hw || '<board>');
       hint.innerHTML = `Firmware: die <code>${dev}-node-${hw}-v….bin</code> aus dem Release oder aus der Arduino IDE ` +
         `(Sketch → Kompilierte Binärdatei exportieren → <code>….ino.bin</code>, <b>nicht</b> die <code>.merged.bin</code>), danach Neustart.` +
-        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart.` : '') +
+        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart. Englisch: die <code>${dev}-node-web-en-v….html.gz</code>.` : '') +
         (cfg.fs ? ' Ein LittleFS-Abbild (Dateiname mit „littlefs“) wird ebenfalls erkannt.' : '') +
         ' Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.';
     }
@@ -1328,6 +1330,9 @@ vnI18nAdd('en', {
 // the text, then patterns with * (any text). Not found = stays German. Nothing is sent back to
 // the device, so settings and MQTT stay as they are.
 // Each page adds its own words with vnI18nAdd('en', {...}); the shared cards are below.
+// tools/web/pack_web.py removes all vnI18nAdd blocks from the German page that goes to the
+// device (smaller, LittleFS is tight) and builds a separate English page with
+// VN_PAGE_LANG = 'en' set in front of this block. Pages embedded in the firmware keep both.
 var VN_I18N = VN_I18N || {};
 function vnI18nAdd(lang, words) {
   if (!VN_I18N) VN_I18N = {};   // called by a page before this block ran
@@ -1335,10 +1340,12 @@ function vnI18nAdd(lang, words) {
   for (var k in words) d[k] = words[k];
 }
 var vnLang = (function () {
-  var lang = 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
+  // language of a page built for one language (English page from pack_web.py), wins over fw.lang
+  var page = (typeof VN_PAGE_LANG !== 'undefined' && VN_PAGE_LANG) || '';
+  var lang = page || 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
   try {
     user = localStorage.getItem('vnLangUser') || '';
-    lang = user || localStorage.getItem('vnLang') || 'de';
+    lang = user || page || localStorage.getItem('vnLang') || 'de';
   } catch (e) {}
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var ATTRS = ['placeholder', 'title', 'aria-label'];
@@ -1454,7 +1461,7 @@ var vnLang = (function () {
   function init() {
     if (lang !== 'de') start();
     fetch('/api/system', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.fw) { dev = d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
+      .then(function (d) { if (d && d.fw) { dev = page || d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
   }
   // after all scripts of the page (their words are added further down)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -1463,6 +1470,7 @@ var vnLang = (function () {
     t: tr,
     lang: function () { return lang; },
     user: function () { return user; },               // '' = as the device
+    page: function () { return page; },               // '' = not built for one language
     langs: function () { return ['de'].concat(Object.keys(VN_I18N).filter(function (k) { return k !== 'de'; })); },
     choose: choose
   };
@@ -1493,7 +1501,7 @@ vnI18nAdd('en', {
   'aus dem Release oder aus der Arduino IDE': 'from the release or from the Arduino IDE', 'aus dem Release oder': 'from the release or',
   'Sketch → Kompilierte Binärdatei exportieren →': 'Sketch → Export compiled binary →', 'ersetzt nur die Seite, ohne Neustart': 'replaces only the page, no restart',
   'ersetzt die Web-Oberfläche, danach Neustart': 'replaces the web interface, then restart', 'danach Neustart.': 'then restart.',
-  'Web-Oberfläche': 'Web interface', 'Firmware: die': 'Firmware: the', 'Web-Oberfläche: die': 'Web interface: the', 'Dateisystem-Abbild': 'File system image',
+  'Web-Oberfläche': 'Web interface', 'Firmware: die': 'Firmware: the', 'Web-Oberfläche: die': 'Web interface: the', 'Englisch: die': 'English: the', 'Dateisystem-Abbild': 'File system image',
   'passende Datei': 'matching file', 'dieses Gerät ist ein': 'this device is a', 'Quelle unbekannt': 'Source unknown',
   'Einstellungen sichern': 'Back up settings', 'Sichern': 'Back up', 'Einspielen': 'Restore', 'Sicherung zum Einspielen wählen …': 'Choose a backup to restore …',
   'Erst eine Sicherungsdatei wählen': 'Choose a backup file first', 'Keine VanNode-Sicherung': 'Not a VanNode backup',

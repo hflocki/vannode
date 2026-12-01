@@ -72,7 +72,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste au
 |---|---|
 | `…/cmd/tare/set` | `PRESS` – aktuelle Lage als waagerecht speichern |
 | `…/cmd/tare_reset/set` | `PRESS` |
-| `…/cmd/sensor_restart/set` | `PRESS` – BNO085 neu starten |
+| `…/cmd/sensor_restart/set` | `PRESS` – Sensor (BNO085 / MPU-6050) neu starten |
 | `…/cmd/tolerance/set` | `0.1` … `5` |
 | `…/cmd/track_width/set`, `wheelbase/set` | cm |
 | `…/cmd/mount/set` | Name der Einbaulage, z. B. `Wand links` |

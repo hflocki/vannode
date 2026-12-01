@@ -17,11 +17,14 @@ void sensorSetTare();
 void sensorResetTare();
 void sensorSetTareValues(float pitch, float roll);
 
-// Soft reset of the BNO085 (e.g. if it hangs); no calibration data is lost
+// Restart of the sensor (BNO085 soft reset or MPU-6050 setup again); no calibration data is lost
 void sensorRestart();
 
 // Recalculate the wedges after the vehicle size or tolerance changed
 void sensorRecalc();
+
+// Name of the detected chip ("BNO085", "MPU-6050"), empty if none
+const char* sensorChipName();
 
 const char* mountName(MountOrientation m);
 bool mountFromName(const String& name, MountOrientation& out);

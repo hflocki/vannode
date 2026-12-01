@@ -10,7 +10,8 @@
 #include <Wire.h>
 #include <SparkFun_BNO08x_Arduino_Library.h>
 
-// Sensor handling for the Adafruit BNO085 breakout.
+// Sensor handling for the Adafruit BNO085 breakout or, as a cheaper alternative, an MPU-6050
+// module (GY-521). The chip is detected automatically on the I2C bus.
 // Based on the level sensor by klehnst
 // (https://github.com/klehnst/ESP32-Adrafruit-BNO085-HomeAssistant-Caravan-Levelsensor-MQTT),
 // reduced to motorhome levelling with four wedges.
@@ -20,6 +21,9 @@
 //   roll  > 0  = left side is higher than the right side
 
 static BNO08x imu;
+static unsigned long lastMpuRead = 0;
+static uint8_t mpuAddr = 0;
+static uint8_t mpuFails = 0;
 static unsigned long lastReport = 0;
 static unsigned long lastRestart = 0;
 static bool haveFiltered = false;
@@ -94,22 +98,90 @@ static bool enableReport() {
     return imu.enableGameRotationVector(SENSOR_UPDATE_MS);
 }
 
+const char* sensorChipName() {
+    switch (sensorData.chip) {
+        case CHIP_BNO085:  return "BNO085";
+        case CHIP_MPU6050: return "MPU-6050";
+        default:           return "";
+    }
+}
+
+// ---------------- MPU-6050 (raw registers, no extra library) ----------------
+#define MPU_REG_SMPLRT_DIV   0x19
+#define MPU_REG_CONFIG       0x1A
+#define MPU_REG_ACCEL_CONFIG 0x1C
+#define MPU_REG_ACCEL_XOUT   0x3B
+#define MPU_REG_PWR_MGMT_1   0x6B
+#define MPU_REG_WHO_AM_I     0x75
+
+static bool mpuWrite(uint8_t reg, uint8_t val) {
+    Wire.beginTransmission(mpuAddr);
+    Wire.write(reg);
+    Wire.write(val);
+    return Wire.endTransmission() == 0;
+}
+
+static bool mpuRead(uint8_t reg, uint8_t* buf, uint8_t len) {
+    Wire.beginTransmission(mpuAddr);
+    Wire.write(reg);
+    if (Wire.endTransmission(false) != 0) return false;
+    if (Wire.requestFrom(mpuAddr, len) != len) return false;
+    for (uint8_t i = 0; i < len; i++) buf[i] = Wire.read();
+    return true;
+}
+
+// WHO_AM_I: 0x68 = MPU-6050; 0x70 / 0x72 / 0x98 are found on MPU-6500 and common clone modules
+static bool mpuProbe(uint8_t addr) {
+    mpuAddr = addr;
+    uint8_t id = 0;
+    if (!mpuRead(MPU_REG_WHO_AM_I, &id, 1)) return false;
+    return id == 0x68 || id == 0x70 || id == 0x72 || id == 0x98;
+}
+
+static bool mpuSetup() {
+    // Wake up with the gyro PLL as clock, 5 Hz digital low-pass (the van is parked while
+    // levelling, so only gravity matters), +-2 g, 100 Hz internal sample rate
+    bool ok = mpuWrite(MPU_REG_PWR_MGMT_1, 0x01);
+    delay(50);
+    ok = ok && mpuWrite(MPU_REG_CONFIG, 0x06);
+    ok = ok && mpuWrite(MPU_REG_SMPLRT_DIV, 9);
+    ok = ok && mpuWrite(MPU_REG_ACCEL_CONFIG, 0x00);
+    mpuFails = 0;
+    lastMpuRead = millis();
+    return ok;
+}
+
 bool sensorInit() {
     Wire.begin(config.sda_pin, config.scl_pin);
-    Serial.printf("[Sensor] I2C SDA=%d SCL=%d, BNO085 at 0x%02X\n", config.sda_pin, config.scl_pin, BNO08X_I2C_ADDR);
+    Serial.printf("[Sensor] I2C SDA=%d SCL=%d\n", config.sda_pin, config.scl_pin);
     delay(200);
 
-    if (!imu.begin(BNO08X_I2C_ADDR, Wire)) {
-        Serial.println("[Sensor] BNO085 not found - check wiring, swap SDA/SCL in the web UI");
-        sensorData.sensor_ok = false;
-        return false;
+    // 1. BNO085 (preferred, own sensor fusion)
+    if (imu.begin(BNO08X_I2C_ADDR, Wire)) {
+        sensorData.chip = CHIP_BNO085;
+        delay(100);
+        sensorData.sensor_ok = enableReport();
+        lastReport = millis();
+        Serial.printf("[Sensor] BNO085 at 0x%02X %s\n", BNO08X_I2C_ADDR,
+                      sensorData.sensor_ok ? "OK" : "report could not be enabled");
+        return sensorData.sensor_ok;
     }
-    delay(100);
-    sensorData.sensor_ok = enableReport();
-    lastReport = millis();
-    Serial.printf("[Sensor] BNO085 %s\n", sensorData.sensor_ok ? "OK" : "report could not be enabled");
-    return sensorData.sensor_ok;
+
+    // 2. MPU-6050 at 0x68 (AD0 low) or 0x69 (AD0 high)
+    if (mpuProbe(MPU6050_I2C_ADDR) || mpuProbe(MPU6050_I2C_ADDR + 1)) {
+        sensorData.chip = CHIP_MPU6050;
+        sensorData.sensor_ok = mpuSetup();
+        Serial.printf("[Sensor] MPU-6050 at 0x%02X %s\n", mpuAddr, sensorData.sensor_ok ? "OK" : "setup failed");
+        return sensorData.sensor_ok;
+    }
+
+    Serial.println("[Sensor] No BNO085 or MPU-6050 found - check wiring, swap SDA/SCL in the web UI");
+    sensorData.chip = CHIP_NONE;
+    sensorData.sensor_ok = false;
+    return false;
 }
+
+static void handleAngles(float rawPitch, float rawRoll);
 
 static void handleReport() {
     float qr = imu.getQuatReal();
@@ -121,7 +193,32 @@ static void handleReport() {
     float rawRoll = atan2f(2.0f * (qr * qi + qj * qk), 1.0f - 2.0f * (qi * qi + qj * qj)) * RAD_TO_DEG;
     float sinp = 2.0f * (qr * qj - qk * qi);
     float rawPitch = (fabsf(sinp) >= 1.0f) ? copysignf(90.0f, sinp) : asinf(sinp) * RAD_TO_DEG;
+    handleAngles(rawPitch, rawRoll);
+}
 
+// MPU-6050: angles from gravity only (accelerometer). Same axis convention as the BNO085 path:
+// roll about X, pitch about Y.
+static void handleMpu() {
+    uint8_t b[6];
+    if (!mpuRead(MPU_REG_ACCEL_XOUT, b, sizeof(b))) {
+        if (++mpuFails >= 5) {
+            Serial.println("[Sensor] MPU-6050 does not answer - searching again");
+            sensorData.sensor_ok = false;   // main loop retries sensorInit()
+        }
+        return;
+    }
+    mpuFails = 0;
+    float ax = (int16_t)((b[0] << 8) | b[1]);
+    float ay = (int16_t)((b[2] << 8) | b[3]);
+    float az = (int16_t)((b[4] << 8) | b[5]);
+    if (ax == 0 && ay == 0 && az == 0) return;   // no valid sample yet
+
+    float rawRoll  = atan2f(ay, az) * RAD_TO_DEG;
+    float rawPitch = atan2f(-ax, sqrtf(ay * ay + az * az)) * RAD_TO_DEG;
+    handleAngles(rawPitch, rawRoll);
+}
+
+static void handleAngles(float rawPitch, float rawRoll) {
     float p, r;
     applyMounting(rawPitch, rawRoll, p, r);
     sensorData.raw_pitch = p;
@@ -153,6 +250,14 @@ static void handleReport() {
 
 void sensorLoop() {
     if (!sensorData.sensor_ok) return;
+
+    if (sensorData.chip == CHIP_MPU6050) {
+        if (millis() - lastMpuRead >= SENSOR_UPDATE_MS) {
+            lastMpuRead = millis();
+            handleMpu();
+        }
+        return;
+    }
 
     if (imu.wasReset()) {
         Serial.println("[Sensor] BNO085 was reset - enabling the report again");
@@ -201,6 +306,12 @@ void sensorSetTareValues(float pitch, float roll) {
 }
 
 void sensorRestart() {
+    if (sensorData.chip == CHIP_MPU6050) {
+        Serial.println("[Sensor] Restart of the MPU-6050");
+        sensorData.sensor_ok = mpuSetup();
+        return;
+    }
+    if (sensorData.chip != CHIP_BNO085) { sensorData.sensor_ok = sensorInit(); return; }
     Serial.println("[Sensor] Soft reset of the BNO085");
     imu.softReset();
     delay(300);

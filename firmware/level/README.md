@@ -2,7 +2,7 @@
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr).
 
-Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem **Adafruit BNO085**, die Längs- und Querneigung des Wohnmobils misst und für **jedes der vier Räder** anzeigt, wie hoch der Keil sein muss, damit das Fahrzeug waagerecht steht.
+Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem **Adafruit BNO085** oder einem günstigen **MPU-6050**, die Längs- und Querneigung des Wohnmobils misst und für **jedes der vier Räder** anzeigt, wie hoch der Keil sein muss, damit das Fahrzeug waagerecht steht.
 
 - Werte per **MQTT** mit Home-Assistant-Discovery, Topics `camper/level/…` wie bei den anderen Geräten in diesem Repo
 - Web-Oberfläche mit Wasserwaage, Draufsicht mit den vier Keilhöhen, Tara, Fahrzeugmaßen, MQTT- und WLAN-Einstellungen
@@ -38,10 +38,13 @@ Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem 
 ## Hardware
 
 - ESP32-S3, ESP32-C3 Super Mini oder ESP32 DevKit
-- [Adafruit BNO085](https://www.adafruit.com/product/4754) (I2C, Adresse 0x4A)
+- [Adafruit BNO085](https://www.adafruit.com/product/4754) (I2C, Adresse 0x4A) – Empfehlung
+- oder ein **MPU-6050**-Modul (z. B. GY-521, I2C, Adresse 0x68 oder 0x69) als günstige Alternative
+
+Welcher Sensor dran ist, erkennt der Node beim Start selbst (zuerst BNO085, dann MPU-6050); die Webseite zeigt ihn unter *Einstellungen → Sensor*. Der BNO085 rechnet Beschleunigung und Kreisel selbst zusammen und ist ab Werk kalibriert. Beim MPU-6050 nutzt der Node nur die Schwerkraft (Beschleunigungssensor mit Tiefpass), das reicht im Stand. Einzelne Module haben aber einen Nullpunktfehler von bis zu etwa 1–2°: nach dem Einbau einmal auf ebenem Boden **Tara** setzen.
 - 3D-Druck-Gehäuse aus dem Original-Projekt unter [`3d-print/`](3d-print)
 
-| BNO085 | ESP32 |
+| BNO085 / MPU-6050 | ESP32 |
 |---|---|
 | VIN | 3V3 |
 | GND | GND |
@@ -49,6 +52,8 @@ Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem 
 | SCL | `PIN_I2C_SCL` (Standard GPIO1) |
 
 Die Standard-Pins gelten für die fertige `.bin` aus den Releases. Andere Pins (z. B. SDA GPIO1 / SCL GPIO2 oder ESP32-C3 GPIO4/GPIO10) stellst du auf der Webseite unter *Einstellungen → Sensor* ein, das Gerät startet danach neu. `PIN_I2C_SDA` / `PIN_I2C_SCL` in `config_local.h` ändern nur den Standard.
+
+Beim MPU-6050 bleiben `XDA`, `XCL` und `INT` frei, `AD0` offen (Adresse 0x68) oder an 3V3 (0x69).
 
 Den Sensor fest mit dem Fahrzeug verbinden. Die Einbaulage (flach oder an einer Wand, USB-Anschluss zeigt nach …) stellt man in der Web-Oberfläche ein.
 
@@ -59,7 +64,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 | Einstellung | Wert |
 |---|---|
 | Board | ESP32-S3 (Release-Datei `level-node-esp32s3`), ESP32-C3 und ESP32 DevKit gehen auch |
-| Zusätzliche Bibliothek | SparkFun BNO08x Cortex Based IMU 1.0.6 |
+| Zusätzliche Bibliothek | SparkFun BNO08x Cortex Based IMU 1.0.6 (auch nötig, wenn nur ein MPU-6050 dran ist; der MPU-6050 braucht keine eigene Bibliothek) |
 | Sketch | `camper_level/camper_level.ino` |
 | Web-Oberfläche | als LittleFS-Image aus `data/` (Plugin siehe docs/ARDUINO.md). Danach startet das Gerät mit leeren Einstellungen bzw. den Werten aus `config_local.h` |
 
@@ -67,7 +72,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 
 1. Ohne WLAN-Daten startet der Access Point **`Level-Node-XXXXXX`** (Passwort aus `config.h` bzw. `config_local.h`). Verbinden, `http://192.168.4.1` öffnen.
 2. Reiter **WiFi**: WLAN eintragen, speichern. Reiter **MQTT**: Broker eintragen.
-3. Reiter **Fahrzeug**: Spurweite, Radstand und Einbaulage eintragen. Prüfen: Fahrzeug vorne anheben → Längsneigung wird positiv; links anheben → Querneigung wird positiv. Stimmt eine Richtung nicht, andere Einbaulage wählen.
+3. Reiter **Fahrzeug**: Spurweite, Radstand und Einbaulage eintragen. Prüfen: Fahrzeug vorne anheben → Längsneigung wird positiv; links anheben → Querneigung wird positiv. Stimmt eine Richtung nicht, andere Einbaulage wählen. Beim MPU-6050 sind die Achsen auf dem Modul anders aufgedruckt als beim BNO085 – die passende Einbaulage also immer so ausprobieren.
 4. Reiter **Tara**: Fahrzeug auf einem sicher ebenen Platz mit einer Wasserwaage ausrichten, **Tara setzen**.
 
 ## Keile ablesen
@@ -94,7 +99,7 @@ Bestehende Dashboards mit `custom:wowa-level-card` funktionieren weiter.
 
 ## Serieller Monitor
 
-115200 Baud. Befehle: `read` (Neigung und Keile), `tare`, `notare`, `sensor` (BNO085 neu starten), `noauth` (Web-Login auf Werks-Login zurücksetzen), `help`.
+115200 Baud. Befehle: `read` (Neigung und Keile), `tare`, `notare`, `sensor` (Sensor neu starten), `noauth` (Web-Login auf Werks-Login zurücksetzen), `help`.
 
 ## Updates ohne USB
 

@@ -18,7 +18,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "2.7.0"
+#define FW_VERSION            "2.8.0"
 #define FW_DEVICE             "level"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -84,7 +84,7 @@
 #endif
 
 // ============================================================
-// I2C - Adafruit BNO085 breakout
+// I2C - Adafruit BNO085 breakout or MPU-6050 module (GY-521), detected automatically
 // Default as wired in the reference build: SDA GPIO2, SCL GPIO1 (ESP32-S3), so the CI .bin works there.
 // Other wiring (e.g. SDA 1 / SCL 2, ESP32-C3 Super Mini GPIO4 / GPIO10): set it in the web UI
 // (Einstellungen → Sensor, config.sda_pin / scl_pin); these are only the factory defaults.
@@ -97,6 +97,9 @@
 #endif
 #ifndef BNO08X_I2C_ADDR
 #define BNO08X_I2C_ADDR       0x4A   // 0x4B if the DI pin of the breakout is pulled high
+#endif
+#ifndef MPU6050_I2C_ADDR
+#define MPU6050_I2C_ADDR      0x68   // alternative sensor; 0x69 (AD0 high) is tried as well
 #endif
 
 // ============================================================
@@ -169,13 +172,15 @@ struct AppConfig {
     bool tare_active;
     bool filter_active;    // EMA smoothing on/off
     bool mqtt_fast;        // true = 5 Hz, false = 0.5 Hz
-    int8_t sda_pin;        // I2C pins of the BNO085 (web UI), default PIN_I2C_SDA / PIN_I2C_SCL;
+    int8_t sda_pin;        // I2C pins of the sensor (web UI), default PIN_I2C_SDA / PIN_I2C_SCL;
     int8_t scl_pin;        // take effect after a restart
 };
 
 // ============================================================
 // SENSOR DATA
 // ============================================================
+enum SensorChip : uint8_t { CHIP_NONE = 0, CHIP_BNO085 = 1, CHIP_MPU6050 = 2 };
+
 struct SensorData {
     float raw_pitch;       // after mounting orientation, before tare
     float raw_roll;
@@ -187,6 +192,7 @@ struct SensorData {
     float wedge_rr;
     bool is_level;         // pitch and roll within the tolerance
     bool sensor_ok;
+    SensorChip chip;       // detected sensor (sensor.cpp)
     uint32_t updates;      // sensor reports since boot (used to detect a stuck sensor)
     int rssi;              // WiFi signal strength (written by wifi_manager)
     uint32_t wifi_drops;   // WiFi disconnects since boot

@@ -245,7 +245,7 @@ static void base(JsonDocument& doc, const char* name, const char* id, const char
     JsonObject dev = doc["device"].to<JsonObject>();
     dev["identifiers"][0] = HA_NODE_ID;
     dev["name"] = "Level Node";
-    dev["model"] = "ESP32 + BNO085";
+    dev["model"] = sensorData.chip == CHIP_MPU6050 ? "ESP32 + MPU-6050" : "ESP32 + BNO085";
     dev["manufacturer"] = "DIY";
     dev["sw_version"] = FW_VERSION;
 }

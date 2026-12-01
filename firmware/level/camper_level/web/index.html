@@ -402,14 +402,14 @@ nav button .ico{display:inline-flex}
 
         <div class="card">
             <div class="card-title">Sensor</div>
-            <div class="info-row"><span class="info-label">BNO085</span><span id="sensor-state">--</span></div>
+            <div class="info-row"><span class="info-label">Sensor</span><span id="sensor-state">--</span></div>
             <div class="info-row"><span class="info-label">I2C-Pins</span><span id="pins">--</span></div>
             <div class="btn-row"><button class="btn btn-secondary" onclick="post('/api/sensor_restart').then(()=>showToast('Sensor wird neu gestartet'))">🔄 Sensor neu starten</button></div>
             <div class="form-row">
                 <div class="form-group"><label>SDA (GPIO)</label><input type="number" id="cfg-sda" min="0" max="48" step="1"></div>
                 <div class="form-group"><label>SCL (GPIO)</label><input type="number" id="cfg-scl" min="0" max="48" step="1"></div>
             </div>
-            <div class="form-hint" id="pins-hint">Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der BNO085 nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.</div>
+            <div class="form-hint" id="pins-hint">Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der Sensor (BNO085 oder MPU-6050) nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.</div>
             <div class="btn-row"><button class="btn btn-primary" onclick="savePins()">💾 Pins speichern</button></div>
         </div>
     </div>
@@ -575,7 +575,7 @@ function update(d) {
     $('tare-state').textContent = d.tare ? `Ja (${fmt(d.tare_pitch, 2)}° / ${fmt(d.tare_roll, 2)}°)` : 'Nein';
     $('raw-pitch').textContent = fmt(d.raw_pitch, 2) + '°';
     $('raw-roll').textContent = fmt(d.raw_roll, 2) + '°';
-    $('sensor-state').textContent = d.ok ? 'OK' : 'nicht gefunden / keine Daten';
+    $('sensor-state').textContent = d.ok ? (d.chip ? 'OK · ' + d.chip : 'OK') : 'nicht gefunden / keine Daten';
     if (!tareEdited) { $('tare-pitch').value = d.tare_pitch; $('tare-roll').value = d.tare_roll; }
 
     $('wifi-state').textContent = d.wifi;
@@ -617,7 +617,7 @@ async function loadSetup() {
         $('cfg-filter').checked = !!c.filter_active;
         $('pins').textContent = c.pins || '--';
         if (c.sda_pin != null) { $('cfg-sda').value = c.sda_pin; $('cfg-scl').value = c.scl_pin; }
-        if (c.pins_def) $('pins-hint').textContent = 'Standard: ' + c.pins_def + '. Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der BNO085 nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.';
+        if (c.pins_def) $('pins-hint').textContent = 'Standard: ' + c.pins_def + '. Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der Sensor (BNO085 oder MPU-6050) nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.';
         $('cfg-mqtt-server').value = c.mqtt_server || '';
         $('cfg-mqtt-port').value = c.mqtt_port || 1883;
         $('cfg-mqtt-fb').value = c.mqtt_fb || '';
@@ -714,8 +714,8 @@ vnI18nAdd('en', {
   'Zum Feinabgleich mit einer Wasserwaage: Wert wird von der Messung abgezogen.': 'For fine adjustment with a spirit level: the value is subtracted from the reading.',
   '💾 Tara-Werte speichern': '💾 Save tare values', 'I2C-Pins': 'I2C pins', '💾 Pins speichern': '💾 Save pins',
   'SDA und SCL: zwei verschiedene GPIOs': 'SDA and SCL: two different GPIOs',
-  'Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der BNO085 nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.': 'Only change if the sensor is wired differently. If the BNO085 is not found, swap SDA and SCL. The device restarts after saving.',
-  'Standard: *. Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der BNO085 nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.': 'Default: *. Only change if the sensor is wired differently. If the BNO085 is not found, swap SDA and SCL. The device restarts after saving.', '🔄 Sensor neu starten': '🔄 Restart sensor',
+  'Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der Sensor (BNO085 oder MPU-6050) nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.': 'Only change if the sensor is wired differently. If the sensor (BNO085 or MPU-6050) is not found, swap SDA and SCL. The device restarts after saving.',
+  'Standard: *. Nur ändern, wenn der Sensor anders verdrahtet ist. Wird der Sensor (BNO085 oder MPU-6050) nicht gefunden, SDA und SCL tauschen. Nach dem Speichern startet das Gerät neu.': 'Default: *. Only change if the sensor is wired differently. If the sensor (BNO085 or MPU-6050) is not found, swap SDA and SCL. The device restarts after saving.', '🔄 Sensor neu starten': '🔄 Restart sensor',
   'Sensor nicht bereit': 'Sensor not ready', 'Nicht waagerecht': 'Not level', '✓ Waagerecht': '✓ Level', 'vorne höher': 'front higher', 'hinten höher': 'rear higher',
   'links höher': 'left higher', 'rechts höher': 'right higher', 'Ja (*)': 'Yes (*)', 'nicht gefunden / keine Daten': 'not found / no data',
   'Spurweite 100–300 cm': 'Track width 100–300 cm', 'Radstand 150–800 cm': 'Wheelbase 150–800 cm', 'Tara gesetzt': 'Tare set', 'Tara gelöscht': 'Tare cleared',

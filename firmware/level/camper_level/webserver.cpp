@@ -128,6 +128,7 @@ static void wsSendLive() {
     JsonDocument doc;
     bool valid = sensorData.sensor_ok && sensorData.updates > 0;
     doc["ok"] = valid;
+    doc["chip"] = sensorChipName();
     doc["pitch"] = r1(sensorData.pitch);
     doc["roll"] = r1(sensorData.roll);
     doc["raw_pitch"] = r2(sensorData.raw_pitch);

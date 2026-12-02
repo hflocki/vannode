@@ -957,7 +957,7 @@ function update(){
   if(S.ip!==undefined){$('#dot').classList.toggle('ok',ws&&ws.readyState==1&&S.mqtt);$('#conn').title=S.mqtt?'MQTT verbunden':'MQTT getrennt';$('#conn_t').textContent=S.mqtt?'MQTT':'MQTT getrennt'}
   const d=new Date();$('#clock').textContent=d.toTimeString().slice(0,5);
   // overview
-  setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('gas','gas_pct','gas_l','tank');
+  setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('gas','gas_pct','gas_l','gas');
   const heat=V.heat_hvac==='heat';
   set('oh_v',fmt(V.heat_room,1,'°C'));set('oh_s',!online('heat')?'offline':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
   const lvOk=V.lvl_ok==='ON';
@@ -972,7 +972,7 @@ function update(){
   ['warn','t_warn'].forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=!warn.length;const t=document.getElementById(id+'_t');(t||e).textContent=(t?'':'⚠ ')+warn.join('\n')}});
   {const w=$('#wpill');w.hidden=!warn.length;$('#wpill_t').textContent=warn.length+(warn.length===1?' Warnung':' Warnungen')}
   if($('#ost')){const c=$('#ost'),v=$('#ost_v');c.classList.toggle('alarm',!!warn.length);v.textContent=warn.length?warn.join('\n'):'OK';v.style.fontSize=warn.length?'17px':'';v.classList.toggle('okc',!warn.length);$('#ost_i').textContent=((S.open>0?S.open+' offen ':'')+(S.ind||[]).map(k=>(ICONS.find(x=>x[0]===k)||['','•'])[1]).join(' ')).trim()}
-  {const D={w:'tank',g:'tank',gas:'tank',oh:'heat',ol:'lvl',of:'fan',ok:'tb',ok2:'tb2',ot:'temp',ob:'bat'};
+  {const D={w:'tank',g:'tank',gas:'gas',oh:'heat',ol:'lvl',of:'fan',ok:'tb',ok2:'tb2',ot:'temp',ob:'bat'};
    const hint={ok:()=>V.heki_cover&&V.heki_cover!=='closed',ok2:()=>V.heki2_cover&&V.heki2_cover!=='closed',ol:()=>V.lvl_ok==='OFF',ot:()=>allTemps().some(t=>t.alarm),ob:()=>bats().some(b=>batBad(b))};
    Object.keys(D).forEach(k=>{const e=document.getElementById(k+'_d');if(!e)return;const on=online(D[k]);
      e.style.background=!on?'var(--line2)':hint[k]&&hint[k]()?'var(--gas)':'var(--ok)';e.title=on?'online':'offline'});

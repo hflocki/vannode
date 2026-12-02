@@ -71,7 +71,7 @@ String warnings(std::vector<uint8_t>* cats) {
   float water = tank && store::has(DP_WATER_PCT) ? store::getf(DP_WATER_PCT) : NAN;
   if (below("water", water, settings.wnWater, hp))
     add("Frischwasser niedrig: " + String((int)lroundf(water)) + " %", WC_WATER);
-  float gas = tank && store::has(DP_GAS_PCT) ? store::getf(DP_GAS_PCT) : NAN;
+  float gas = store::gasOnline() && store::has(DP_GAS_PCT) ? store::getf(DP_GAS_PCT) : NAN;
   if (below("gas", gas, settings.wnGas, hp))
     add("Gas niedrig: " + String((int)lroundf(gas)) + " %", WC_GAS);
 

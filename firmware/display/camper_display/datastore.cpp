@@ -26,6 +26,7 @@ const DpDef DEFS[DP_COUNT] = {
   {"gas_pct",     DEV_TANK, "gas/level"},
   {"gas_l",       DEV_TANK, "gas/content"},
   {"gas_bat",     DEV_TANK, "gas/battery"},
+  {"gas_status",  DEV_TANK, ""},   // set in onMessage: tank status, or that of the BLE gas node
 
   {"lvl_status",  DEV_LEVEL, "status"},
   {"lvl_pitch",   DEV_LEVEL, "pitch"},
@@ -159,6 +160,11 @@ String bleActive;
 // BLE node with the second roof hatch (rvtech2) and the last status of every BLE node
 String heki2Node;
 String bleStatus[3];
+// Gas from a BLE gas plugin (dimes, mopeka, mopeka_std, senso4s, trumalc) when the tank node
+// sends no gas values: the BLE node it came from. The tank node always wins once it sends gas.
+const char* const BLE_GAS_TYPES[] = {"dimes/", "mopeka/", "mopeka_std/", "senso4s/", "trumalc/"};
+bool tankGas = false;
+int gasNode = -1;   // 0..2 = ble, ble2, ble3
 const String& blePrefixNow() {
   const String* all[] = {&settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3};
   for (auto p : all) if (p->length() && *p == bleActive) return *p;
@@ -245,6 +251,8 @@ void rebuildTopics() {
   cmWaterMode = cmWaterSet = "";
   heki2Node = "";   // found again from the (retained) rvtech2 topics after resubscribing
   for (auto& b : bleStatus) b = "";
+  tankGas = false;
+  gasNode = -1;
   size_t n = settings.tiles.size();
   tileVals.assign(n, String());
   tileSeen.assign(n, false);
@@ -305,9 +313,35 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
       if (v.equalsIgnoreCase("nan") || v.equalsIgnoreCase("inf") || v.equalsIgnoreCase("-inf")) v = "";
       setDp(i, v);
       if (i == DP_HEAT_SETPOINT && v.length() && v.toFloat() >= 5) lastHeatSet = v.toFloat();
+      if ((i == DP_GAS_PCT || i == DP_GAS_L) && v.length()) tankGas = true;
       used = true;
     }
   }
+  // Gas from a BLE gas plugin (first instance, any BLE node), only while the tank node sends none.
+  // level -> gas_pct, content (litres) -> gas_l, battery -> gas_bat; trumalc has no litres.
+  if (bleRest && !tankGas) {
+    for (auto g : BLE_GAS_TYPES) {
+      size_t n = strlen(g);
+      if (strncmp(bleRest, g, n) != 0) continue;
+      const char* k = bleRest + n;
+      int dp = !strcmp(k, "level") ? DP_GAS_PCT : !strcmp(k, "content") ? DP_GAS_L
+             : !strcmp(k, "battery") ? DP_GAS_BAT : -1;
+      if (dp >= 0) {
+        const String* all[] = {&settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3};
+        for (int j = 0; j < 3; j++) {
+          size_t pn = all[j]->length();
+          if (pn && strncmp(topic, all[j]->c_str(), pn) == 0 && topic[pn] == '/') { gasNode = j; break; }
+        }
+        String v = formatRaw(payload, len, -1);
+        if (v.equalsIgnoreCase("nan")) v = "";
+        setDp(dp, v);
+        used = true;
+      }
+      break;
+    }
+  }
+  // online state of the gas source
+  setDp(DP_GAS_STATUS, (tankGas || gasNode < 0) ? values[DP_TANK_STATUS] : bleStatus[gasNode]);
   // CampMatic hot water: mode heat/off plus setpoint 40 / 60 -> water_mode off / eco / high
   bool wm = cmWaterModeTopic.length() && cmWaterModeTopic == topic;
   bool ws = cmWaterSetTopic.length() && cmWaterSetTopic == topic;
@@ -357,6 +391,8 @@ bool devOnline(Dev d) {
                                          DP_BAT_STATUS, DP_TB_STATUS};
   return values[st[d]] == "online";
 }
+
+bool gasOnline()                { return values[DP_GAS_STATUS] == "online"; }
 
 size_t tileCount()              { return tileVals.size(); }
 const String& tile(size_t i)    { return i < tileVals.size() ? tileVals[i] : EMPTY; }

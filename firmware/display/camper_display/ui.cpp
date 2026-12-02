@@ -2367,7 +2367,7 @@ void refreshValues() {
   // overview
   setTank(ovWater, DP_WATER_PCT, DP_WATER_L, tankOn);   // each returns if its tile is not shown
   setTank(ovGrey, DP_GREY_PCT, DP_GREY_L, tankOn);
-  setTank(ovGas, DP_GAS_PCT, DP_GAS_L, tankOn);
+  setTank(ovGas, DP_GAS_PCT, DP_GAS_L, store::gasOnline());
   if (ovHeatVal) {
     String rt = store::get(DP_HEAT_ROOM);
     lv_label_set_text(ovHeatVal, rt.length() ? (commaNum(rt.toFloat(), 1) + "\xC2\xB0").c_str() : "--");

@@ -107,7 +107,7 @@
 #ifndef UI_LANG
 #define UI_LANG               "de"
 #endif
-#define FW_VERSION            "2.8.4"
+#define FW_VERSION            "2.8.5"
 #define FW_DEVICE             "ble"       // device id in the firmware marker (fwcheck.h); up to 2.5.0 "toolbox",
                                           // so devices with 2.5.0 or older need one Arduino IDE upload
 #define NODE_TITLE            "BLE Node"  // web page without index.html.gz, Home Assistant model, serial
@@ -421,7 +421,7 @@
 #define PUMP_OFFLINE_MS       10000  // No status frame for 10 s = pump offline
 #endif
 #ifndef MQTT_PUMP_MS
-#define MQTT_PUMP_MS          10000  // Periodic publish (also published on changes)
+#define MQTT_PUMP_MS          10000  // Default periodic publish (web UI: "MQTT-Intervall")
 #endif
 
 // ============================================================

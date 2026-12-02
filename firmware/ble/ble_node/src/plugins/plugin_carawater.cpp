@@ -27,6 +27,7 @@
 #include "../core/util.h"
 #include "../core/wifi_manager.h"
 #include "../../evlog.h"
+#include <math.h>
 #include <time.h>
 
 // Known GATT layouts: FF00/FF01/FF02 (ISP 15, as in the HA integration),
@@ -52,11 +53,17 @@ static const char* notifyFilter(const PumpUuids&) { return ""; }
 struct PumpCfg {
     char mac[18];
     char model[24];        // Model label for Home Assistant only (empty = "Pumpe")
+    int32_t mqtt_interval; // Periodic MQTT publish in seconds (0 = MQTT_PUMP_MS)
+    float pressure_delta;  // Pressure change in bar that is published right away (0 = off)
 };
 
 static const Field PUMP_FIELDS[] = {
     FLD_MAC(PumpCfg, mac, "mac", "Pumpen-MAC", "Über \"Suchen\" aus der Liste wählen"),
     FLD_TEXT(PumpCfg, model, "model", "Modell", "Nur Anzeige in Home Assistant, z. B. ISP 15"),
+    FLD_INT(PumpCfg, mqtt_interval, "mqtt_interval", "MQTT-Intervall", "s", 2, 3600,
+            "Alle Werte regelmäßig senden, Standard 10 s"),
+    FLD_FLOAT(PumpCfg, pressure_delta, "pressure_delta", "Druck sofort senden ab", "bar", 0, 2, 0.05f,
+              "Druckänderung, die sofort gesendet wird (höchstens 1× pro Sekunde); 0 = nur im Intervall"),
 };
 
 static const Entity PUMP_ENTITIES[] = {
@@ -85,7 +92,11 @@ public:
         return sizeof(PUMP_FIELDS) / sizeof(PUMP_FIELDS[0]);
     }
     void* cfg() override { return &c; }
-    void setDefaults() override { memset(&c, 0, sizeof(c)); }
+    void setDefaults() override {
+        memset(&c, 0, sizeof(c));
+        c.mqtt_interval = MQTT_PUMP_MS / 1000;
+        c.pressure_delta = 0;
+    }
     void onConfigChanged() override {
         // Other pump: forget the old status
         if (strcmp(c.mac, lastMac) != 0) {
@@ -175,7 +186,9 @@ public:
         out = PUMP_ENTITIES;
         return sizeof(PUMP_ENTITIES) / sizeof(PUMP_ENTITIES[0]);
     }
-    uint32_t publishIntervalMs() const override { return MQTT_PUMP_MS; }
+    uint32_t publishIntervalMs() const override {
+        return c.mqtt_interval >= 2 ? (uint32_t)c.mqtt_interval * 1000UL : MQTT_PUMP_MS;
+    }
 
     void publish(MqttOut& out) override {
         out.text("state", stateText());
@@ -192,6 +205,7 @@ public:
         out.num("current", current, 1);
         out.num("temperature", temperature, 1);
         out.num("pressure", pressure, 2);
+        sentPressure = pressure;
         out.num("flow", flow, 1);
         out.integer("daily_liters", dailyLiters);
         out.integer("total_liters", totalLiters);
@@ -256,6 +270,8 @@ private:
     bool lastAvailable = false;
     bool lastRunning = false;
     uint32_t lastLinkChanges = 0;
+    float sentPressure = 0;            // Pressure of the last publish (for pressure_delta)
+    unsigned long lastDeltaPush = 0;   // Last publish triggered by a pressure change
 
     const char* stateText() {
         if (link.connected() && hasData && millis() - lastFrame > PUMP_OFFLINE_MS) return "Keine Daten";
@@ -327,6 +343,11 @@ private:
 
         if (!hadData || oldStatus != statusRaw || lastRunning != running) {
             lastRunning = running;
+            updates++;
+        } else if (c.pressure_delta > 0 && fabsf(pressure - sentPressure) >= c.pressure_delta &&
+                   millis() - lastDeltaPush >= 1000) {
+            // Pressure moved by the configured step: publish now instead of waiting for the interval
+            lastDeltaPush = millis();
             updates++;
         }
     }

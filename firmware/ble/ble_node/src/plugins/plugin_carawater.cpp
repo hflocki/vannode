@@ -24,6 +24,7 @@
 
 #include "../core/ble_link.h"
 #include "../core/devlog.h"
+#include "../core/settings.h"
 #include "../core/util.h"
 #include "../core/wifi_manager.h"
 #include "../../evlog.h"
@@ -192,6 +193,8 @@ public:
 
     void publish(MqttOut& out) override {
         out.text("state", stateText());
+        out.integer("mqtt_interval", publishIntervalMs() / 1000);
+        out.num("pressure_delta", c.pressure_delta, 2);
         out.onoff("connected", link.connected());
         out.onoff("release", link.released());
         // Values only once a real status frame exists
@@ -213,6 +216,35 @@ public:
     }
 
     void command(const char* key, const char* value) override {
+        // Settings via MQTT (same as the web UI fields), stored permanently
+        if (!strcmp(key, "mqtt_interval")) {
+            long v = atol(value);
+            if (v < 2 || v > 3600) {
+                devlogf(id, "mqtt_interval '%s' ignored (2..3600 s)", value);
+            } else if (v != c.mqtt_interval) {
+                c.mqtt_interval = (int32_t)v;
+                saveConfig();
+                devlogf(id, "MQTT interval set to %ld s", v);
+            }
+            updates++;
+            return;
+        }
+        if (!strcmp(key, "pressure_delta")) {
+            char buf[16];
+            strlcpy(buf, value, sizeof(buf));
+            for (char* q = buf; *q; q++) if (*q == ',') *q = '.';   // Accept "0,1" as well
+            char* end = nullptr;
+            float v = strtof(buf, &end);
+            if (end == buf || !(v >= 0.0f && v <= 2.0f)) {
+                devlogf(id, "pressure_delta '%s' ignored (0..2 bar)", value);
+            } else if (v != c.pressure_delta) {
+                c.pressure_delta = v;
+                saveConfig();
+                devlogf(id, "Pressure delta set to %.2f bar", v);
+            }
+            updates++;
+            return;
+        }
         if (!strcmp(key, "release")) {
             link.setReleased(payloadOn(value));
             updates++;

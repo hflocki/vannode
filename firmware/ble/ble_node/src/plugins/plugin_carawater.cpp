@@ -24,6 +24,7 @@
 
 #include "../core/ble_link.h"
 #include "../core/devlog.h"
+#include "../core/registry.h"
 #include "../core/settings.h"
 #include "../core/util.h"
 #include "../core/wifi_manager.h"
@@ -56,6 +57,14 @@ struct PumpCfg {
     char model[24];        // Model label for Home Assistant only (empty = "Pumpe")
     int32_t mqtt_interval; // Periodic MQTT publish in seconds (0 = MQTT_PUMP_MS)
     float pressure_delta;  // Pressure change in bar that is published right away (0 = off)
+    float warn1;           // Pressure warning (level 1), bar
+    float warn2;           // Pressure alarm (level 2), bar, above warn1
+    bool relief_auto;      // Automatic pressure relief via a drain valve
+    char valve_dev[16];    // Device id of the Shelly that switches the drain valve
+    float relief_open;     // Open the valve (and block the pump) from this pressure
+    float relief_close;    // Close the valve again below this pressure
+    int32_t relief_max;    // Longest time the valve may stay open, seconds
+    int32_t relief_resume; // Pump enable comes back this many seconds after closing
 };
 
 static const Field PUMP_FIELDS[] = {
@@ -65,6 +74,22 @@ static const Field PUMP_FIELDS[] = {
             "Alle Werte regelmäßig senden, Standard 10 s"),
     FLD_FLOAT(PumpCfg, pressure_delta, "pressure_delta", "Druck sofort senden ab", "bar", 0, 2, 0.05f,
               "Druckänderung, die sofort gesendet wird (höchstens 1× pro Sekunde); 0 = nur im Intervall"),
+    FLD_FLOAT(PumpCfg, warn1, "warn1", "Druckwarnung ab", "bar", 1, 4, 0.05f,
+              "Stufe 1, Standard 2,85 bar (Pumpe schaltet bei etwa 2,8 bar ab)"),
+    FLD_FLOAT(PumpCfg, warn2, "warn2", "Druckalarm ab", "bar", 1, 4, 0.05f,
+              "Stufe 2, größer als Stufe 1, Standard 3,0 bar"),
+    FLD_BOOL(PumpCfg, relief_auto, "relief_auto", "Druckentlastung automatisch",
+             "Öffnet bei Überdruck ein Ablassventil (Shelly per Bluetooth) und sperrt so lange die Pumpe"),
+    FLD_TEXT(PumpCfg, valve_dev, "valve_dev", "Ventil-Gerät",
+             "Gerät, das das Ablassventil schaltet, z. B. shelly oder shelly2 (Ventil stromlos geschlossen)"),
+    FLD_FLOAT(PumpCfg, relief_open, "relief_open", "Ventil öffnen ab", "bar", 1, 4, 0.05f,
+              "Standard 2,9 bar"),
+    FLD_FLOAT(PumpCfg, relief_close, "relief_close", "Ventil schließen unter", "bar", 1, 4, 0.05f,
+              "Kleiner als „Ventil öffnen ab“, Standard 2,6 bar"),
+    FLD_INT(PumpCfg, relief_max, "relief_max", "Ventil höchstens offen", "s", 1, 120,
+            "Danach schließt das Ventil auf jeden Fall, Standard 10 s"),
+    FLD_INT(PumpCfg, relief_resume, "relief_resume", "Pumpe wieder frei nach", "s", 1, 300,
+            "Wartezeit nach dem Schließen, Standard 5 s"),
 };
 
 static const Entity PUMP_ENTITIES[] = {
@@ -82,6 +107,11 @@ static const Entity PUMP_ENTITIES[] = {
     {E_SWITCH, "enable",       "Pumpenfreigabe",   nullptr, nullptr,            nullptr,            "mdi:water-pump", 0, nullptr},
     {E_SWITCH, "release",      "Bluetooth für App freigeben", nullptr, nullptr, nullptr,            "mdi:bluetooth-off", EF_CONFIG | EF_ALWAYS, nullptr},
     {E_SELECT, "pressure_level","Konstantdruck",   nullptr, nullptr,            nullptr,            "mdi:gauge", EF_CONFIG, "Stufe 1|Stufe 2|Stufe 3"},
+    {E_SENSOR, "pressure_alarm","Druckalarm",      nullptr, nullptr,            nullptr,            "mdi:gauge-full", 0, nullptr},
+    {E_BINARY, "relief_valve", "Ablassventil",     nullptr, "opening",          nullptr,            "mdi:valve", 0, nullptr},
+    {E_SENSOR, "relief_state", "Druckentlastung",  nullptr, nullptr,            nullptr,            "mdi:valve", EF_DIAG, nullptr},
+    {E_SWITCH, "relief_auto",  "Druckentlastung automatisch", nullptr, nullptr, nullptr,            "mdi:valve", EF_CONFIG, nullptr},
+    {E_BUTTON, "relief_reset", "Druckentlastung entsperren", nullptr, nullptr,  nullptr,            "mdi:lock-reset", EF_CONFIG, nullptr},
 };
 
 class CaraWaterPlugin : public Plugin {
@@ -97,8 +127,22 @@ public:
         memset(&c, 0, sizeof(c));
         c.mqtt_interval = MQTT_PUMP_MS / 1000;
         c.pressure_delta = 0;
+        c.warn1 = 2.85f;
+        c.warn2 = 3.0f;
+        c.relief_auto = false;
+        strlcpy(c.valve_dev, "shelly", sizeof(c.valve_dev));
+        c.relief_open = 2.9f;
+        c.relief_close = 2.6f;
+        c.relief_max = 10;
+        c.relief_resume = 5;
     }
     void onConfigChanged() override {
+        // Keep the thresholds consistent: level 2 above level 1, close below open
+        if (c.warn2 < c.warn1 + 0.05f) c.warn2 = c.warn1 + 0.05f;
+        if (c.relief_close > c.relief_open - 0.05f) c.relief_close = c.relief_open - 0.05f;
+        if (c.relief_max < 1) c.relief_max = 10;
+        if (c.relief_resume < 1) c.relief_resume = 5;
+        if (!c.relief_auto && relief != R_IDLE) stopRelief("automatic switched off");
         // Other pump: forget the old status
         if (strcmp(c.mac, lastMac) != 0) {
             strlcpy(lastMac, c.mac, sizeof(lastMac));
@@ -137,6 +181,9 @@ public:
         // writing it would switch the pump OFF (enable bit cleared, invalid pressure level).
         // The pump sends its status frames on its own once notifications are subscribed.
 
+        updateAlarm();
+        runRelief();
+
         bool avail = available();
         if (avail != lastAvailable || link.changes != lastLinkChanges) {
             lastAvailable = avail;
@@ -171,7 +218,9 @@ public:
             liveRowNum(o, "Wassertemperatur", temperature, 1, "°C");
             liveRowNum(o, "Heute", dailyLiters, 0, "L");
             liveRowNum(o, "Gesamt", totalLiters, 0, "L");
+            liveRowText(o, "Druckalarm", alarmText());
         }
+        if (c.relief_auto || relief != R_IDLE) liveRowText(o, "Druckentlastung", reliefText());
         liveRowNum(o, "Bluetooth", link.connected() ? (float)link.rssi() : NAN, 0, "dBm");
         if (hasData) {
             liveCtrl(o, "switch", "enable", "Pumpenfreigabe")["v"] = pumpEnabled;
@@ -181,6 +230,7 @@ public:
         }
         if (link.lastError()) liveRowText(o, "Letzter BT-Fehler", link.lastErrorText());
         liveCtrl(o, "switch", "release", "Bluetooth für App freigeben")["v"] = link.released();
+        liveCtrl(o, "switch", "relief_auto", "Druckentlastung automatisch")["v"] = c.relief_auto;
     }
 
     size_t entities(const Entity*& out) override {
@@ -197,6 +247,9 @@ public:
         out.num("pressure_delta", c.pressure_delta, 2);
         out.onoff("connected", link.connected());
         out.onoff("release", link.released());
+        out.onoff("relief_auto", c.relief_auto);
+        out.onoff("relief_valve", relief == R_OPEN);
+        out.text("relief_state", reliefText());
         // Values only once a real status frame exists
         if (!hasData) return;
         out.onoff("enable", pumpEnabled);
@@ -212,6 +265,7 @@ public:
         out.num("flow", flow, 1);
         out.integer("daily_liters", dailyLiters);
         out.integer("total_liters", totalLiters);
+        out.text("pressure_alarm", alarmText());
         if (link.connected()) out.integer("ble_rssi", link.rssi());
     }
 
@@ -241,6 +295,26 @@ public:
                 c.pressure_delta = v;
                 saveConfig();
                 devlogf(id, "Pressure delta set to %.2f bar", v);
+            }
+            updates++;
+            return;
+        }
+        if (!strcmp(key, "relief_auto")) {
+            bool on = payloadOn(value);
+            if (on != c.relief_auto) {
+                c.relief_auto = on;
+                if (!on && relief != R_IDLE) stopRelief("automatic switched off");
+                saveConfig();
+                evlog::add("Pumpe: Druckentlastung automatisch %s", on ? "an" : "aus");
+            }
+            updates++;
+            return;
+        }
+        if (!strcmp(key, "relief_reset")) {
+            if (relief == R_LOCKED) {
+                relief = R_IDLE;
+                openCount = 0;
+                evlog::add("Pumpe: Druckentlastung entsperrt");
             }
             updates++;
             return;
@@ -302,8 +376,165 @@ private:
     bool lastAvailable = false;
     bool lastRunning = false;
     uint32_t lastLinkChanges = 0;
+
+    // Pressure alarm: 0 = OK, 1 = warning (warn1), 2 = alarm (warn2)
+    uint8_t alarmLevel = 0;
+
+    // Automatic pressure relief
+    enum Relief : uint8_t { R_IDLE, R_OPEN, R_WAIT, R_LOCKED };
+    Relief relief = R_IDLE;
+    unsigned long reliefAt = 0;        // Valve opened / closed at
+    bool blockedPump = false;          // The pump enable was taken away by the relief
+    uint8_t openCount = 0;             // Openings in the current window
+    unsigned long countWindowAt = 0;   // Start of the counting window
+    char reliefErr[40] = "";
     float sentPressure = 0;            // Pressure of the last publish (for pressure_delta)
     unsigned long lastDeltaPush = 0;   // Last publish triggered by a pressure change
+
+    static constexpr float ALARM_HYST = 0.05f;              // Alarm clears this far below its level
+    static constexpr unsigned long RELIEF_WINDOW_MS = 600000UL;   // 10 min counting window
+    static constexpr uint8_t RELIEF_MAX_OPENINGS = 3;       // More openings in the window: lock
+
+    bool freshPressure() const {
+        return hasData && link.connected() && millis() - lastFrame <= PUMP_OFFLINE_MS;
+    }
+
+    const char* alarmText() const {
+        return alarmLevel == 2 ? "Alarm" : alarmLevel == 1 ? "Warnung" : "OK";
+    }
+
+    const char* reliefText() const {
+        if (reliefErr[0]) return reliefErr;
+        switch (relief) {
+            case R_OPEN:   return "Ventil offen";
+            case R_WAIT:   return "Ventil zu, Pumpe gesperrt";
+            case R_LOCKED: return "Gesperrt - zu oft ausgelöst";
+            default:       return c.relief_auto ? "Bereit" : "Aus";
+        }
+    }
+
+    void updateAlarm() {
+        if (!hasData) return;
+        // Rise at the level, fall only ALARM_HYST below it
+        uint8_t up = pressure >= c.warn2 ? 2 : pressure >= c.warn1 ? 1 : 0;
+        uint8_t down = pressure >= c.warn2 - ALARM_HYST ? 2 : pressure >= c.warn1 - ALARM_HYST ? 1 : 0;
+        uint8_t lvl = up > alarmLevel ? up : (down < alarmLevel ? down : alarmLevel);
+        if (lvl != alarmLevel) {
+            if (lvl > alarmLevel) evlog::add("Pumpe: Druck%s %.2f bar", lvl == 2 ? "alarm" : "warnung", pressure);
+            devlogf(id, "Pressure alarm level %u -> %u at %.2f bar", alarmLevel, lvl, pressure);
+            alarmLevel = lvl;
+            updates++;
+        }
+    }
+
+    // Shelly plugin that switches the drain valve, nullptr if missing
+    Plugin* valvePlugin() {
+        if (!c.valve_dev[0]) return nullptr;
+        Plugin* p = pluginById(c.valve_dev);
+        if (!p || !p->enabled || p->removed || strcmp(p->type, "shelly") != 0) return nullptr;
+        return p;
+    }
+
+    void setValve(bool open) {
+        Plugin* v = valvePlugin();
+        if (!v) {
+            strlcpy(reliefErr, "Ventil-Gerät fehlt", sizeof(reliefErr));
+            devlogf(id, "Valve device '%s' not found or not a Shelly", c.valve_dev);
+            return;
+        }
+        v->command("output", open ? "ON" : "OFF");
+    }
+
+    void setPumpEnable(bool on) {
+        command("enable", on ? "ON" : "OFF");
+    }
+
+    // Close the valve right away and give the pump back if the relief took it
+    void stopRelief(const char* why) {
+        if (relief == R_OPEN) setValve(false);
+        devlogf(id, "Relief stopped: %s", why);
+        openCount = 0;   // Fresh start after switching the automatic off or a reset
+        if (blockedPump && !freshPressure()) {
+            // Pump not reachable: R_WAIT gives the enable back as soon as it is
+            relief = R_WAIT;
+            reliefAt = millis() - (unsigned long)c.relief_resume * 1000UL;
+        } else {
+            if (blockedPump) {
+                blockedPump = false;
+                setPumpEnable(true);
+            }
+            relief = R_IDLE;
+        }
+        updates++;
+    }
+
+    void runRelief() {
+        unsigned long now = millis();
+        switch (relief) {
+            case R_IDLE: {
+                if (!c.relief_auto) {
+                    if (reliefErr[0]) { reliefErr[0] = '\0'; updates++; }
+                    return;
+                }
+                if (!freshPressure() || pressure < c.relief_open) return;
+                if (!valvePlugin()) {
+                    if (!reliefErr[0]) {   // Log once, not on every frame
+                        strlcpy(reliefErr, "Ventil-Gerät fehlt", sizeof(reliefErr));
+                        devlogf(id, "Overpressure %.2f bar, but valve device '%s' is missing", pressure, c.valve_dev);
+                        updates++;
+                    }
+                    return;
+                }
+                if (reliefErr[0]) reliefErr[0] = '\0';
+                if (now - countWindowAt > RELIEF_WINDOW_MS) {
+                    countWindowAt = now;
+                    openCount = 0;
+                }
+                if (++openCount > RELIEF_MAX_OPENINGS) {
+                    relief = R_LOCKED;
+                    evlog::add("Pumpe: Druckentlastung gesperrt (zu oft in 10 min)");
+                    updates++;
+                    return;
+                }
+                if (pumpEnabled) {
+                    blockedPump = true;
+                    setPumpEnable(false);
+                }
+                setValve(true);
+                evlog::add("Pumpe: Ablassventil auf bei %.2f bar", pressure);
+                relief = R_OPEN;
+                reliefAt = now;
+                updates++;
+                return;
+            }
+            case R_OPEN: {
+                bool timeout = now - reliefAt >= (unsigned long)c.relief_max * 1000UL;
+                bool lost = !freshPressure();
+                if (!timeout && !lost && pressure >= c.relief_close) return;
+                setValve(false);
+                if (timeout) evlog::add("Pumpe: Ablassventil nach %ld s zwangsweise zu (%.2f bar)", (long)c.relief_max, pressure);
+                else if (lost) evlog::add("Pumpe: Ablassventil zu - keine Druckwerte");
+                else evlog::add("Pumpe: Ablassventil zu bei %.2f bar", pressure);
+                relief = R_WAIT;
+                reliefAt = now;
+                updates++;
+                return;
+            }
+            case R_WAIT: {
+                if (now - reliefAt < (unsigned long)c.relief_resume * 1000UL) return;
+                if (blockedPump) {
+                    if (!freshPressure()) return;   // Give the enable back only with a working link
+                    blockedPump = false;
+                    setPumpEnable(true);
+                }
+                relief = R_IDLE;
+                updates++;
+                return;
+            }
+            case R_LOCKED:
+                return;   // Until "relief_reset" or the automatic is switched off and on
+        }
+    }
 
     const char* stateText() {
         if (link.connected() && hasData && millis() - lastFrame > PUMP_OFFLINE_MS) return "Keine Daten";

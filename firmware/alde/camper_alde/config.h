@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.10.0"
+#define FW_VERSION            "0.11.0"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -187,6 +187,15 @@
 #endif
 #ifndef DEFAULT_EL_MAX
 #define DEFAULT_EL_MAX        1      // Highest heating element step (kW) a command may set, 0-3 (web UI)
+#endif
+#ifndef CI_GUARD_MS
+#define CI_GUARD_MS           1500   // Listen this long for another master before the first frame
+#endif
+#ifndef CI_GUARD_RETRY_MS
+#define CI_GUARD_RETRY_MS     10000  // Listen window again after another master was heard
+#endif
+#ifndef CI_GUARD_MIN_BYTES
+#define CI_GUARD_MIN_BYTES    2      // Bytes in the window that count as another master (1 = noise)
 #endif
 #ifndef CI_CMD_TRIES
 #define CI_CMD_TRIES          5      // Polls a command waits for a free panel (not busy, no error) before it is dropped

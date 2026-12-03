@@ -35,6 +35,7 @@ Teil des Verbunds [VanNode](../../README.md): eigene **Web-Oberfläche**, Home-A
 - Bedienteil-Bus erkennt die Prüfsumme des Bedienteils selbst (erweitert oder klassisch, wie in [esphome-alde-3020](https://github.com/holdestmade/esphome-alde-3020)) und sendet Befehle mit derselben
 - Optional Bedienteil-Bus: 11 weitere Werte und – nur im Modus „Lesen und steuern“ – Heizung an/aus, Sollwert (5–30 °C), Gas, Heizstab (bis zur eingestellten Höchststufe) und Warmwasser (aus/an/Boost) per MQTT, Web-UI und Home Assistant
 - Vor jedem Befehl meldet sich der Node neu am Bedienteil an und liest den aktuellen Stand. Gesendet wird nur, was sich wirklich ändert; am Bedienteil gemachte Einstellungen werden nicht überschrieben
+- **Schutz vor einem zweiten Master:** Vor dem ersten Senden und nach einem Verbindungsverlust hört der Node 1,5 s nur zu. Kommt dabei etwas auf den Bus, hängt schon ein anderer LIN-Master dran (z. B. Truma CP Plus oder ein zweiter Controller) – dann sendet der Node nichts und prüft alle 10 s erneut (Ereignis-Log, Reiter Debug)
 - Kein Befehl, solange das Bedienteil „beschäftigt“ oder eine Störung meldet: Der Node versucht es bis zu fünfmal im Abstand von 0,3 s und verwirft den Befehl dann (Ereignis-Log)
 - **Heizstab-Höchststufe** (Werkseinstellung 1 kW): Höhere Stufen lehnt der Node ab, damit eine schwache Landstrom-Absicherung nicht auslöst. Am Bedienteil selbst bleibt alles einstellbar
 - Unbekannter Warmwasser-Modus (Bitwert 3) wird nicht gemeldet statt als „an“

@@ -101,6 +101,13 @@ static volatile bool sniffResetReq = false;
 static volatile bool dumpReq = false;
 static uint8_t cmdTries = 0;
 static bool cmdRegistered = false;
+// Guard against a second LIN master: before the first frame (and after the link was lost)
+// the ESP only listens. The Alde panel never sends on its own on this bus, so traffic here
+// means another master is attached (e.g. a Truma CP Plus or a second controller).
+static bool ciGuarding = false;           // listen window running, nothing is sent
+static unsigned long ciGuardUntil = 0;
+static bool ciForeign = false;            // another master was heard in the last window
+static uint32_t ciForeignCount = 0;
 
 // Detailed log (signal changes, frames): serial command "sig" or the debug setting
 static bool logDetail() {
@@ -129,6 +136,10 @@ bool sensorInetx() {
 
 uint8_t sensorCiMode() {
     return inetxMode ? 2 : config.ci_mode;
+}
+
+bool sensorCiForeign() {
+    return !inetxMode && ciActiveMode > 0 && ciActiveMode != 3 && ciForeign;
 }
 
 bool sensorCiOk() {
@@ -263,6 +274,50 @@ static bool ciPoll() {
     return true;
 }
 
+// Start a listen window: nothing is sent until it ends silent
+static void ciGuardStart(unsigned long ms) {
+    ciDrain();
+    ciGuarding = true;
+    ciGuardUntil = millis() + ms;
+    dbglogf("[CI] Listening %lu ms for another master before sending\n", ms);
+}
+
+// Runs while the window is open. Returns true while sending is not allowed.
+static bool ciGuardLoop(unsigned long now) {
+    if (!ciGuarding) return false;
+    int n = ciSerial.available();
+    if (n >= CI_GUARD_MIN_BYTES) {
+        uint8_t buf[16];
+        int got = ciRead(buf, sizeof(buf), 5);
+        if (!ciForeign) {
+            evlog::add("Bedienteil-Bus: fremder LIN-Master erkannt, sende nichts");
+            dbglogf("[CI] Foreign LIN master on the bus (%d bytes heard), not sending\n", got);
+        }
+        ciForeign = true;
+        ciForeignCount++;
+        ciState.valid = false;
+        ciLastOk = 0;
+        ciChanged = true;
+        if (!aldeCiCommandEmpty(activeCmd)) {
+            aldeCiCommandClear(activeCmd);
+            evlog::add("Befehl verworfen: fremder LIN-Master am Bus");
+        }
+        ciGuardStart(CI_GUARD_RETRY_MS);   // check again later
+        return true;
+    }
+    if ((long)(now - ciGuardUntil) < 0) return true;
+    // Window ended silent: the bus is ours
+    ciGuarding = false;
+    if (ciForeign) {
+        ciForeign = false;
+        evlog::add("Bedienteil-Bus: kein fremder Master mehr");
+    }
+    ciDrain();
+    ciRegister();
+    ciNextPoll = millis() + 200;
+    return true;
+}
+
 static void ciStart() {
     if (config.ci_slp >= 0) {
         pinMode(config.ci_slp, OUTPUT);
@@ -286,8 +341,8 @@ static void ciStart() {
         return;
     }
     ciSerial.begin(CI_BAUD, SERIAL_8N1, config.ci_rx, config.ci_tx);
-    ciNextPoll = millis() + 200;
-    ciRegister();
+    ciForeign = false;
+    ciGuardStart(CI_GUARD_MS);   // registration follows when the window ends silent
     evlog::add("Bedienteil-Bus an (%s)", config.ci_mode == 2 ? "lesen + steuern" : "nur lesen");
 }
 
@@ -311,6 +366,8 @@ static void ciSniffLoop(unsigned long now) {
 static void ciStop() {
     ciSerial.end();
     ciActiveMode = 0;
+    ciGuarding = false;
+    ciForeign = false;
     ciState.valid = false;
     ciLastOk = 0;
     ciChanged = true;
@@ -332,6 +389,18 @@ static void ciLoop(unsigned long now) {
     if (ciActiveMode == 3) {
         aldeCiCommandClear(activeCmd);
         ciSniffLoop(now);
+        return;
+    }
+
+    // Listen window (start, link lost): no frame leaves the ESP while it runs
+    if (ciGuardLoop(now)) {
+        if (cmdPending && ciForeign) {
+            portENTER_CRITICAL(&cmdMux);
+            aldeCiCommandClear(pendingCmd);
+            cmdPending = false;
+            portEXIT_CRITICAL(&cmdMux);
+            evlog::add("Befehl verworfen: fremder LIN-Master am Bus");
+        }
         return;
     }
 
@@ -406,7 +475,10 @@ static void ciLoop(unsigned long now) {
         ciLastOk = now;
         ciFails = 0;
     } else if (++ciFails >= 5 && now - ciLastRegister > 10000) {
-        ciRegister();   // panel restarted or lost us: register again
+        // Panel restarted or lost us: listen first, then register again
+        ciFails = 0;
+        ciGuardStart(CI_GUARD_MS);
+        return;
     }
     if (ciFastPolls > 0) {
         ciFastPolls--;
@@ -419,6 +491,7 @@ const char* sensorControl(const AldeCiCommand& cmd) {
     static char msg[48];
     if (!sensorCiPossible()) return "ESP32-C3: Steuerung nur mit ausgeschaltetem Heizbus";
     if (sensorCiMode() != 2) return "Steuerung ist aus (Einstellungen → Bedienteil-Bus)";
+    if (sensorCiForeign()) return "Fremder LIN-Master am Bedienteil-Bus – sende nichts";
     if (!sensorCiOk()) return inetxMode ? "Keine Verbindung zum iNet-X-Panel" : "Keine Verbindung zum Bedienteil";
     if (aldeCiCommandEmpty(cmd)) return "Kein Befehl";
     if (cmd.hasTarget && !(cmd.target >= 5.0f && cmd.target <= 30.0f)) return "Sollwert 5-30 °C";
@@ -593,6 +666,7 @@ void sensorPrint() {
                   (unsigned)s.frames_bad, (unsigned)s.headers_empty, lin.busOk(millis()) ? "OK" : "---",
                   s.last_ac_ms ? (unsigned long)((millis() - s.last_ac_ms) / 1000) : 0UL);
     if (!sensorCiPossible()) dbglogf("[CI] not available (C3: the only UART runs the heater bus)");
+    if (sensorCiForeign()) dbglogf("[CI] foreign LIN master heard (%u times), not sending\n", (unsigned)ciForeignCount);
     dbglogf("[CI] mode=%u el_max=%u polls ok=%u bad=%u commands=%u link=%s raw=%02X %02X %02X %02X %02X %02X\n",
                   config.ci_mode, config.el_max, (unsigned)ciPollsOk, (unsigned)ciPollsBad, (unsigned)ciCmdsSent,
                   sensorCiOk() ? "OK" : "---", ciState.raw[0], ciState.raw[1], ciState.raw[2],
@@ -635,6 +709,9 @@ void sensorDebugJson(JsonObject o) {
     c["polls_ok"] = ciPollsOk;
     c["polls_bad"] = ciPollsBad;
     c["commands"] = ciCmdsSent;
+    c["foreign"] = sensorCiForeign();
+    c["foreign_count"] = ciForeignCount;
+    c["guard"] = ciGuarding;
     c["registered"] = ciLastRegister ? (long)((now - ciLastRegister) / 1000) : -1;
     if (ciState.valid) {
         char hex[3 * 8 + 1];

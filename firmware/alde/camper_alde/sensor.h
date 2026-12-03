@@ -48,6 +48,8 @@ const char* sensorControl(const AldeCiCommand& cmd);
 
 // True while the external panel bus answers (ci_mode > 0), or the iNet X panel is connected
 bool sensorCiOk();
+// True while another LIN master was heard on the external panel bus (nothing is sent then)
+bool sensorCiForeign();
 
 // Connection chosen at boot: true = Truma iNet X over BLE (config.link, change needs a restart)
 bool sensorInetx();

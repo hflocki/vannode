@@ -61,6 +61,8 @@
 #define WCS_BPD_OPTIONS "Stufe 1|Stufe 2|Stufe 3"
 #define WCS_ERR_HIST      5             // Error history entries (RAM only, lost at restart)
 #define WCS_ERR_MERGE_MS  (10 * 60000UL) // Same error again within this time: same entry
+#define WCS_ERR_HOLD_MS   60000UL         // Active error ends when no error frame came for this time
+                                          // while status frames still arrive (history keeps it)
 
 struct WcsCfg {
     char mac[18];
@@ -216,6 +218,17 @@ public:
         if (login == WL_OK && link.canWrite() && (lastPoll == 0 || millis() - lastPoll > (uint32_t)c.poll_s * 1000UL)) {
             lastPoll = millis();
             if (!link.write(pollCmd, true)) devlogf(id, "Status request failed");
+        }
+
+        // A short error (e.g. a voltage dip when the compressor starts) is sent once and not
+        // cleared by the fridge: drop it when status frames keep coming without a new error frame.
+        uint32_t hold = (uint32_t)c.poll_s * 3000UL;
+        if (hold < WCS_ERR_HOLD_MS) hold = WCS_ERR_HOLD_MS;
+        if (errorCode && (int32_t)(statusMs - errorMs) > 0 && millis() - errorMs > hold) {
+            devlogf(id, "Error no longer reported: %s", errorLine);
+            errorCode = 0;
+            errorLine[0] = '\0';
+            updates++;
         }
 
         nightLoop();
@@ -549,6 +562,8 @@ private:
     bool limitsKnown = false;   // f15..f18 received (shown and logged only)
     int rawLim[4] = {0, 0, 0, 0};
     int errorCode = 0;
+    uint32_t errorMs = 0;      // last error frame
+    uint32_t statusMs = 0;     // last status frame
     char errorLine[48] = "";
 
     // Error history, newest first. One entry per error; repeats within WCS_ERR_MERGE_MS
@@ -829,6 +844,7 @@ private:
             if (strlen(f) >= 8 && f[6] == '/') {
                 int zone = f[5] - '0', code = f[7] - '0';
                 errorCode = code;
+                errorMs = millis();
                 snprintf(errorLine, sizeof(errorLine), "E%d %s (%s)", code, errorText(code), zoneName(zone));
                 devlogf(id, "Error: %s", errorLine);
                 recordError(code, zone);
@@ -838,6 +854,7 @@ private:
             }
             return;
         }
+        if (!strncmp(f, "/SC0/", 5) && strncmp(f, "/SC0/P/", 7)) statusMs = millis();
         if (strncmp(f, "/SC0/", 5) != 0) {
             devlogf(id, "Frame: %s", lastLine);   // Answers to commands, e.g. "/SC1/1/001"
             return;

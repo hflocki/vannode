@@ -72,9 +72,12 @@ void fmtFridge(const Dev& d, View& v) {
 void fmtPump(const Dev& d, View& v) {
   String run = get(d, "running"), en = get(d, "enable");
   bool on = run == "ON";
-  v.val = !run.length() && !en.length() ? String("") : on ? String("l\xC3\xA4uft") : en == "OFF" ? String("aus") : String("bereit");
-  String st = linkState(d, v.val.length());
-  v.sub = st.length() ? st : num(d, "pressure", 1, "bar");
+  // pressure large on the value line, the state ("bereit", "läuft", "aus") small below
+  String state = !run.length() && !en.length() ? String("") : on ? String("l\xC3\xA4uft") : en == "OFF" ? String("aus") : String("bereit");
+  String bar = num(d, "pressure", 1, "bar");
+  String st = linkState(d, state.length() || bar.length());
+  v.val = bar.length() ? bar : state;
+  v.sub = st.length() ? st : bar.length() ? state : String("");
   v.valCol = on ? TC_WATER : TC_TEXT;
   v.badgeCol = TC_WATER;
   v.badgeOn = on;
@@ -156,7 +159,8 @@ String withUnit(const Ent& e) {
   String v = e.value;
   v.replace(".", ",");
   if (!e.unit.length()) return v;
-  return v + (e.unit == "\xC2\xB0""C" ? String(DEG) : String(" ") + String(e.unit));
+  if (e.unit == "\xC2\xB0""C") return v + DEG;
+  return v + " " + (e.unit == "l" ? String("L") : String(e.unit));   // litres always "L"
 }
 
 Ico iconOf(const Dev& d) {
@@ -201,7 +205,8 @@ void fmtGeneric(const Dev& d, View& v) {
     }
   bool live = bledev::online(d);
   v.two = n > 1;
-  v.sub = live ? String("Tippen f\xC3\xBCr Details") : String("offline");
+  v.small = v.two;   // e.g. two tank contents "90,4 L  164,1 L" do not fit the normal font
+  v.sub = live ? String("") : String("offline");
   v.valCol = TC_TEXT;
   v.badgeCol = v.cls == CL_SWITCH ? TC_YELLOW : TC_SLATE;
   v.badgeOn = live && (on || n);

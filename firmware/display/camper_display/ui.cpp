@@ -783,8 +783,10 @@ DotW iconDot(lv_obj_t* parent, const char* glyph, lv_color_t col, int size, cons
 void setDot(DotW& d, const char* glyph, lv_color_t col, bool on) {
   if (!d.dot) return;
   if (glyph && strcmp(lv_label_get_text(d.glyph), glyph) != 0) lv_label_set_text(d.glyph, glyph);
-  lv_obj_set_style_bg_color(d.dot, on ? col : C_CARD_HI, 0);
-  lv_obj_set_style_text_color(d.glyph, on ? onColor(col) : C_MUTED, 0);
+  // only when changed (every set redraws the badge)
+  lv_color_t bg = on ? col : C_CARD_HI, fg = on ? onColor(col) : C_MUTED;
+  if (!lv_color_eq(lv_obj_get_style_bg_color(d.dot, LV_PART_MAIN), bg)) lv_obj_set_style_bg_color(d.dot, bg, 0);
+  if (!lv_color_eq(lv_obj_get_style_text_color(d.glyph, LV_PART_MAIN), fg)) lv_obj_set_style_text_color(d.glyph, fg, 0);
 }
 
 // Colour per icon key of batteries and temperature sensors (icons.cpp)
@@ -885,6 +887,28 @@ lv_obj_t* badge(lv_obj_t* parent, const char* icon, lv_color_t col, lv_obj_t** r
 }
 
 // Badge in its colour (on) or grey (off / offline)
+// Set a label / colour only when it changed: every set redraws the object, and on the refresh
+// cycle that made buttons and texts flicker although nothing changed.
+void setLbl(lv_obj_t* l, const String& txt) {
+  if (!l) return;
+  String t = dispText(txt);
+  if (strcmp(lv_label_get_text(l), t.c_str()) != 0) lv_label_set_text(l, t.c_str());
+}
+void setTextCol(lv_obj_t* o, lv_color_t col) {
+  if (o && !lv_color_eq(lv_obj_get_style_text_color(o, LV_PART_MAIN), col)) lv_obj_set_style_text_color(o, col, 0);
+}
+void setBgCol(lv_obj_t* o, lv_color_t col) {
+  if (o && !lv_color_eq(lv_obj_get_style_bg_color(o, LV_PART_MAIN), col)) lv_obj_set_style_bg_color(o, col, 0);
+}
+void setFont(lv_obj_t* o, const lv_font_t* f) {
+  if (o && lv_obj_get_style_text_font(o, LV_PART_MAIN) != f) lv_obj_set_style_text_font(o, f, 0);
+}
+void setHidden(lv_obj_t* o, bool hide) {
+  if (!o || lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) == hide) return;
+  if (hide) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
 void setBadge(lv_obj_t* glyph, lv_color_t col, bool on) {
   if (!glyph) return;
   DotW d{lv_obj_get_parent(glyph), glyph};
@@ -2094,9 +2118,7 @@ void refreshDepart() {
 // Round badge on the right of a device tile: hidden when the value line needs the whole width
 void badgeShown(DevTileW& w, bool on) {
   lv_obj_t* dot = w.icon ? lv_obj_get_parent(w.icon) : nullptr;
-  if (!dot) return;
-  if (on) lv_obj_remove_flag(dot, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(dot, LV_OBJ_FLAG_HIDDEN);
+  setHidden(dot, !on);
 }
 
 // device tiles: everything from the tile class (tileview::make)
@@ -2104,11 +2126,11 @@ void refreshDevTiles() {
   for (DevTileW& w : ovDev) {
     if (!w.val) continue;
     tileview::View v = tileview::make(w.tileId);
-    lv_label_set_text(w.title, dispText(v.title).c_str());
-    lv_label_set_text(w.val, dispText(v.val.length() ? v.val : String("--")).c_str());
-    lv_obj_set_style_text_color(w.val, v.val.length() ? tvCol(v.valCol) : C_MUTED, 0);
-    lv_obj_set_style_text_font(w.val, v.two ? &font_de_22 : &font_de_28, 0);
-    lv_label_set_text(w.sub, dispText(v.sub).c_str());
+    setLbl(w.title, v.title);
+    setLbl(w.val, v.val.length() ? v.val : String("--"));
+    setTextCol(w.val, v.val.length() ? tvCol(v.valCol) : C_MUTED);
+    setFont(w.val, v.small ? &font_de_18 : v.two ? &font_de_22 : &font_de_28);
+    setLbl(w.sub, v.sub);
     const char* ic = tvIcon(v.icon);
     if (w.icon && strcmp(lv_label_get_text(w.icon), ic)) lv_label_set_text(w.icon, ic);   // class known only after discovery
     badgeShown(w, !v.two);
@@ -2312,16 +2334,15 @@ void refreshHeki(lv_obj_t* val, lv_obj_t* subL, lv_obj_t* icon, uint8_t inst) {
   bool page = kState && inst == kInst;
   if (inst == 0 && kSel[0]) {   // hatch choice on the page
     for (int i = 0; i < 2; i++) {
-      if (two) lv_obj_remove_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
-      else lv_obj_add_flag(kSel[i], LV_OBJ_FLAG_HIDDEN);
-      lv_obj_set_style_bg_color(kSel[i], i == kInst ? C_ACCENT : C_CARD_HI, 0);
+      setHidden(kSel[i], !two);
+      setBgCol(kSel[i], i == kInst ? C_ACCENT : C_CARD_HI);
       lv_obj_t* l = lv_obj_get_child(kSel[i], 0);
-      lv_obj_set_style_text_color(l, i == kInst ? C_BG : C_TEXT, 0);
-      lv_label_set_text(l, dispText(hekiName(i)).c_str());
+      setTextCol(l, i == kInst ? C_BG : C_TEXT);
+      setLbl(l, hekiName(i));
     }
   }
-  if (inst == 0 && ovHekiTitle) lv_label_set_text(ovHekiTitle, dispText(hekiName(0, true)).c_str());
-  if (inst == 1 && ovHeki2Title) lv_label_set_text(ovHeki2Title, dispText(hekiName(1, true)).c_str());
+  if (inst == 0 && ovHekiTitle) setLbl(ovHekiTitle, hekiName(0, true));
+  if (inst == 1 && ovHeki2Title) setLbl(ovHeki2Title, hekiName(1, true));
   if (!val && !page) return;
   const DpId* d = HEKI_DP[inst ? 1 : 0];
   bool tbOn = store::get(d[4]) == "online";
@@ -2336,24 +2357,23 @@ void refreshHeki(lv_obj_t* val, lv_obj_t* subL, lv_obj_t* icon, uint8_t inst) {
   if (val) {
     // the value line is short: "Offen 40 %" -> "40 %"
     String v = st.startsWith("Offen ") ? st.substring(6) : st;
-    lv_label_set_text(val, dispText(v).c_str());
-    lv_obj_set_style_text_color(val, !live ? C_MUTED : open ? C_YELLOW : C_TEXT, 0);
+    setLbl(val, v);
+    setTextCol(val, !live ? C_MUTED : open ? C_YELLOW : C_TEXT);
     setBadge(icon, C_SLATE, open);
-    lv_label_set_text(subL, dispText(sub).c_str());
+    setLbl(subL, sub);
   }
   if (page) {
-    lv_label_set_text(kState, dispText(st).c_str());
-    lv_obj_set_style_text_color(kState, !live ? C_MUTED : open ? C_YELLOW : C_TEXT, 0);
+    setLbl(kState, st);
+    setTextCol(kState, !live ? C_MUTED : open ? C_YELLOW : C_TEXT);
     String ps = !tbOn ? String("BLE-Node offline") : !bt ? String("Bluetooth zur Dachhaube getrennt")
               : !known ? String("Noch keine Meldung der Dachhaube") : String("Bluetooth verbunden");
-    lv_label_set_text(kSub, dispText(ps).c_str());
-    for (int i = 0; i < 4; i++)
-      if (kPreset[i]) lv_obj_set_style_bg_color(kPreset[i], i == preset && !moving ? C_ACCENT : C_CARD, 0);
+    setLbl(kSub, ps);
+    for (int i = 0; i < 4; i++) setBgCol(kPreset[i], i == preset && !moving ? C_ACCENT : C_CARD);
     // slider follows the hatch, but not while touched or right after a command
     if (store::has(d[1]) && !lv_obj_has_state(kPos, LV_STATE_PRESSED) && millis() - kPosHold > 8000) {
       int pv = constrain(store::get(d[1]).toInt(), 0, 100);
-      lv_slider_set_value(kPos, pv, LV_ANIM_OFF);
-      lv_label_set_text_fmt(kPosLbl, "Position %d %%", pv);
+      if (lv_slider_get_value(kPos) != pv) lv_slider_set_value(kPos, pv, LV_ANIM_OFF);
+      setLbl(kPosLbl, String("Position ") + pv + " %");
     }
   }
 }

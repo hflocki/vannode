@@ -481,8 +481,8 @@ function updBleTiles(){
   {const t1=n(V.fr_t1,1,'°'),t2=n(V.fr_t2,1,'°'),e=V.fr_err||'',bad=e&&e!=='Kein Fehler'&&e!=='-'&&e!=='0',s=st('fr_conn',t1);
    const s1=n(V.fr_s1,0,'°'),s2=n(V.fr_s2,0,'°'),soll=s1?'Soll '+s1+(t2&&s2?' / '+s2:''):'';
    put('fridge',t2?t1+'  '+t2:t1?t1+'C':'',s||(bad?'Fehler '+e:soll),bad?'err':'')}
-  {const r=V.pu_run||'',e=V.pu_en||'',v=!r&&!e?'':r==='ON'?'läuft':e==='OFF'?'aus':'bereit',s=st('pu_conn',v);
-   put('pump',v,s||n(V.pu_pres,1,'bar'))}
+  {const r=V.pu_run||'',e=V.pu_en||'',v=!r&&!e?'':r==='ON'?'läuft':e==='OFF'?'aus':'bereit',b=n(V.pu_pres,1,'bar'),s=st('pu_conn',v||b);
+   put('pump',b||v,s||(b?v:''))}
   {const o=V.sh_out||'',s=st('sh_conn',o);put('shelly',!o?'':o==='ON'?'An':'Aus',s||n(V.sh_pow,0,'W'))}
   {const w=V.tp_warn||'',bad=w==='ON',s=!on?'offline':w?'':'keine Daten';
    put('tpms',!w?'':bad?'Warnung':'OK',s||(bad?V.tp_text||'':'alle Räder ok'),bad?'err':'okc')}
@@ -504,7 +504,7 @@ function updDevTiles(){
     const m=d.e.filter(e=>(e[6]&8)&&!(e[6]&5)&&e[1]!=='').slice(0,2);
     let v=m.map(e=>bdText(e).replace(' °C','°')).join('  ');
     if(!v){const f=d.e.find(e=>(e[2]<=2)&&!(e[6]&5)&&e[1]!=='');if(f)v=bdText(f)}
-    set('bdt_'+x+'_v',v||'--');set('bdt_'+x+'_s',d.on?'Tippen für Details':'offline');
+    set('bdt_'+x+'_v',v||'--');set('bdt_'+x+'_s',d.on?'':'offline');
     const dot=$('#bdt_'+x+'_d');if(dot)dot.style.background=d.on?'var(--ok)':'var(--line2)'});
 }
 // device view (all entities of one BLE plugin device), over the page
@@ -937,7 +937,9 @@ function bind(){
     e.onchange=()=>send({c:'tile',i:+e.dataset.slider,v:e.value})});
 }
 
-function set(id,html){const e=document.getElementById(id);if(e)e.innerHTML=html}
+// only when the content changed: rewriting the same text redraws it and, with the English page,
+// let the translation swap it back and forth (flickering buttons)
+function set(id,html){const e=document.getElementById(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function setTank(p,pk,lk,dev){
   const e=document.getElementById(p+'_v');if(!e)return;
   e.innerHTML=fmt(V[pk],0,'%');set(p+'_l',V[lk]?fmt(V[lk],0,'L'):'');

@@ -35,6 +35,7 @@ struct View {
   Ico icon = TI_BT;
   bool badgeOn = false;    // badge in colour (else grey)
   bool two = false;        // two values on the value line: smaller font, no badge
+  bool small = false;      // value line in the smallest tile font (long generic values)
 };
 
 // Old fixed home tiles ("alarm", "fridge" ...) -> plugin id of the device they show ("" = none).

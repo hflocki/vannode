@@ -35,6 +35,7 @@ Alle Plugin-Typen sind in der Release-`.bin` enthalten. Ab Werk ist kein Gerät 
 | Reifendruck Comworks TireCheck (bis 8 Räder in einem Gerät) | Mithören | je Rad Sensor-MAC und Position, Warnung unter / über (bar) je Achse mit Standardwert |
 | Thermometer Govee (H5072, H5074, H5075, H5101, H5102, H5104, H5174, H5177, H5179; Modell wird erkannt; der Scan läuft dafür aktiv, weil z. B. der H5179 seine Werte nur in der Scan-Antwort sendet) | Mithören | MAC, Korrektur Temperatur/Feuchte |
 | **Schalter Shelly** (Gen2+: Plus, Pro, Gen3, Gen4, z. B. Plus 1PM, Mini 1PM Gen3; an/aus, Leistung, Spannung, Strom, Energie) über Bluetooth, ohne WLAN am Shelly – *ungetestet* | Verbinden | MAC, Kanal (0–3), Abfrage alle … s (siehe unten) |
+| **Thermometer Xiaomi** (LYWSD03MMC, MHO-C401, XMWSDJ04MMC u. a.; Original-Firmware verschlüsselt mit Bindkey, pvvx/ATC-Firmware im eigenen Format `181A` ohne Schlüssel) | Mithören | MAC, Bindkey nur bei Original-Firmware, Korrektur Temperatur/Feuchte (siehe unten) |
 | **BTHome-Sensor** (ATC/pvvx-Firmware, Shelly BLU H&T / Door / Button / Motion …, BTHome v2, auch verschlüsselt) | Mithören | MAC, Schlüssel nur bei Verschlüsselung, die Werte werden erkannt (siehe unten) |
 | **Eigener BLE-Sensor** | Mithören | MAC, Datenquelle, bis zu 3 Werte mit Stelle und Umrechnung (siehe unten) |
 
@@ -58,26 +59,45 @@ Die Batterie-Plugins (Daly, Ective, BM2) sind ab 2.5.0 nicht mehr in dieser Firm
 2. Nach dem Neustart erscheinen die Werte, sobald das erste Paket kommt. Sie stehen dann unter **Erkannte Werte** (z. B. `01,02,03,0C`), damit Home Assistant sie auch nach einem Neustart gleich kennt. Zum Neu-Erkennen das Feld leeren und speichern.
 3. Werte unter `camper/ble/<id>/<wert>`, z. B. `…/bthome/temperature`, `humidity`, `battery`, `voltage`; Tür, Fenster, Bewegung … als `ON`/`OFF`; Taster als Text (`press`, `double_press`, `long_press` …).
 
-- **ATC/pvvx** (Xiaomi LYWSD03MMC u. a.): im Telink-Flasher *Advertising type* **BTHome** wählen (Werkseinstellung neuerer Versionen), siehe [Xiaomi-Thermometer vorbereiten](#xiaomi-thermometer-vorbereiten).
+- **ATC/pvvx** (Xiaomi LYWSD03MMC u. a.): im Telink-Flasher *Advertising type* **BTHome** wählen (Werkseinstellung neuerer Versionen), Anleitung zum Flashen und Alternative: [Thermometer Xiaomi](#thermometer-xiaomi).
 - **Verschlüsselte** Sensoren (z. B. Shelly BLU mit Verschlüsselung in der Shelly-App): den Schlüssel (32 Hex-Zeichen) unter **Schlüssel** eintragen. Ohne Schlüssel zeigt die Live-Seite „Verschlüsselt: Schlüssel fehlt“, bei falschem Schlüssel „Falscher Schlüssel“. Wiederholte alte Pakete (gleicher oder kleinerer Zähler) werden verworfen; kommt 10 Minuten kein gültiges Paket, nimmt der Node den Zähler neu an (z. B. nach Batteriewechsel).
 - Höchstens 8 Werte je Sensor (`BTHOME_VALUES`).
 
-#### Xiaomi-Thermometer vorbereiten
+### Thermometer Xiaomi
 
-Die Xiaomi-Thermometer (Mijia LYWSD03MMC, MHO-C401, CGG1 u. a.) senden mit der Original-Firmware verschlüsselt. Mit der freien Firmware von [pvvx](https://github.com/pvvx/ATC_MiThermometer) senden sie offen im BTHome-Format und laufen dann über das Plugin **BTHome-Sensor**. Das Flashen geht ohne Kabel, direkt über Bluetooth im Browser. Eine bebilderte Anleitung (englisch) gibt es bei [ariloq.com](https://ariloq.com/en/blog/esphome-xiaomi-mijia-thermometer-esp32).
+Für die Xiaomi-Thermometer (Mijia LYWSD03MMC, MHO-C401, XMWSDJ04MMC u. a.), wahlweise mit der **Original-Firmware** oder mit der freien Firmware von [pvvx](https://github.com/pvvx/ATC_MiThermometer) bzw. ATC. Das Modell und das Format erkennt das Plugin selbst.
 
-1. Den [Telink-Flasher](https://pvvx.github.io/ATC_MiThermometer/TelinkMiFlasher.html) in Chrome oder Edge öffnen (Web Bluetooth, z. B. am Laptop oder Android-Handy; Safari/iPhone geht nicht). Das Thermometer liegt daneben und hat eine frische Batterie.
-2. **Connect** klicken und den Sensor wählen (Name `LYWSD03MMC` bzw. `ATC_…`/`LYW_…`, wenn er schon umgeflasht ist).
-3. Nur beim ersten Mal mit Original-Firmware: **Do Activation** klicken und warten, bis der Schlüssel angezeigt wird.
-4. Unter *Custom Firmware* die passende Datei wählen (der Flasher schlägt sie zum Gerät vor) und **Start Flashing**. Nicht unterbrechen, das dauert etwa eine Minute; danach startet der Sensor neu.
-5. Erneut **Connect** und in den Einstellungen:
-   - *Advertising type*: **BTHome** (bei neueren Versionen schon voreingestellt)
-   - *Encrypted beacon* / Verschlüsselung: **aus** (oder an lassen und den Schlüssel im Plugin unter **Schlüssel** eintragen)
-   - *Advertising interval* nach Bedarf, Standard 2,5 s reicht; längere Intervalle schonen die Batterie
-   - mit **Send Config** übernehmen
-6. Die MAC steht im Flasher; der Sensor heißt jetzt `ATC_xxxxxx` (letzte 3 Bytes der MAC). Im ble-Node **BTHome-Sensor** hinzufügen, **Suchen** und den Sensor wählen.
+| | Original-Firmware | pvvx-/ATC-Firmware |
+| --- | --- | --- |
+| Vorbereitung | Bindkey auslesen (siehe unten), Sensor bleibt unverändert | einmal umflashen (siehe unten) |
+| Bindkey im Plugin | nötig | leer lassen |
+| Sendet | etwa alle 10 Minuten, Temperatur, Feuchte und Batterie einzeln | alle paar Sekunden, alles in einem Paket, zusätzlich Batteriespannung |
+| Luftfeuchte | ganze Prozent | 0,01 % |
 
-Zurück zur Original-Firmware geht ebenfalls über den Flasher. Statt BTHome funktioniert auch das ältere pvvx-Format (`181A`) über den [Eigenen BLE-Sensor](#eigener-ble-sensor), BTHome ist aber einfacher.
+**Original-Firmware: Bindkey auslesen.** Die Original-Firmware verschlüsselt ihre Werte (MiBeacon v4/v5). Der Schlüssel dafür (Bindkey) lässt sich mit dem Telink-Flasher auslesen, eine bebilderte Anleitung (englisch, für ESPHome; der Bindkey gilt genauso hier) gibt es bei [ariloq.com](https://ariloq.com/en/blog/esphome-xiaomi-mijia-thermometer-esp32).
+
+1. Den Sensor (falls noch nicht geschehen) in der App **Xiaomi Home** koppeln, danach die App schließen.
+2. Den [Telink-Flasher](https://pvvx.github.io/ATC_MiThermometer/TelinkMiFlasher.html) in Chrome oder Edge öffnen (Web Bluetooth, z. B. am Laptop oder Android-Handy; Safari und Firefox gehen nicht). Bluetooth einschalten, der Sensor liegt daneben und hat eine frische Batterie.
+3. **Connect** klicken, den Sensor (`LYWSD03MMC` …) wählen und warten, bis „Connected“ erscheint.
+4. **Do Activation** klicken. Im Feld *Mi Bind Key* erscheint der Bindkey (32 Hex-Zeichen), zusammen mit der MAC notieren.
+5. Im ble-Node **Thermometer Xiaomi** hinzufügen, **Suchen**, den Sensor wählen und den Bindkey unter **Bindkey** eintragen.
+
+- Die Aktivierung trennt den Sensor von der Xiaomi-Home-App. Wird er dort neu gekoppelt, ändert sich der Bindkey.
+- Die Live-Seite zeigt „Verschlüsselt: Bindkey fehlt“, „Falscher Bindkey“ (Zeichen oder MAC prüfen) oder „Alte Verschlüsselung“ (ältere Modelle mit MiBeacon v2/v3: hier pvvx flashen).
+- Nach dem Speichern dauert es bis zu 10 Minuten, bis alle Werte da sind.
+
+**pvvx-Firmware flashen (ohne Bindkey).** Geht ohne Kabel über Bluetooth im Browser:
+
+1. Im Telink-Flasher (wie oben) **Connect** und beim ersten Mal **Do Activation**.
+2. Unter *Custom Firmware* die vorgeschlagene Datei für das Modell wählen und **Start Flashing**. Nicht unterbrechen (etwa eine Minute), danach startet der Sensor neu und heißt `ATC_xxxxxx`.
+3. Erneut **Connect** und in den Einstellungen *Advertising type* wählen:
+   - **Custom** (pvvx-Format, Dienst `181A`) → im ble-Node **Thermometer Xiaomi**, Bindkey leer, oder
+   - **BTHome** (Werkseinstellung neuerer Versionen) → im ble-Node **[BTHome-Sensor](#bthome-sensor)**.
+   *Encrypted beacon* aus lassen, mit **Send Config** übernehmen.
+
+Zurück zur Original-Firmware geht ebenfalls über den Flasher.
+
+Werte unter `camper/ble/<id>/temperature`, `humidity`, `battery`, `rssi` (wie beim Govee-Thermometer).
 
 ### Shelly über Bluetooth
 

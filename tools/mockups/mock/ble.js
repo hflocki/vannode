@@ -166,6 +166,10 @@ const M = {
       govee: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name GVH5…)'},
               {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
               {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
+      mijia: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (passt: Dienst FE95 oder 181A)'},
+              {k: 'key', l: 'Bindkey (nur Original-Firmware)', t: 'text', h: '32 Zeichen (Hex) aus dem Telink-Flasher (Do Activation). Leer bei pvvx-/ATC-Firmware'},
+              {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
+              {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
       shelly: [{k: 'mac', l: 'Shelly-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name beginnt mit "Shelly")'},
                {k: 'channel', l: 'Kanal', t: 'int', min: 0, max: 3, h: '0 bei Geräten mit einem Ausgang, beim 2PM 0 oder 1'},
                {k: 'interval', l: 'Abfrage alle', t: 'int', min: 5, max: 600, u: 's', h: 'Leistung und Zustand werden so oft abgefragt'}],
@@ -195,7 +199,7 @@ const M = {
             {type: 'dimes', name: 'Gas: DIMES / SRG WAVE', ble: 1}, {type: 'mopeka', name: 'Gas: Mopeka Pro', ble: 1}, {type: 'mopeka_std', name: 'Gas: Mopeka Standard', ble: 1},
             {type: 'senso4s', name: 'Gas: Senso4s Waage', ble: 1}, {type: 'trumalc', name: 'Gas: Truma LevelControl', ble: 2},
 
-            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
+            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'mijia', name: 'Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
     // mockup only: room for one device of every type (real node: 12 devices, 3 connections)
     max_devices: 16,
     max_links: 8
@@ -419,6 +423,9 @@ const M = {
       case 'govee':
         return {state: 'OK', ok: true,
           rows: [['Temperatur', 4.3, '°C'], ['Luftfeuchte', 71, '%'], ['Batterie', 100, '%'], ['Modell', 'H5072/H5075', ''], ['Bluetooth', -83, 'dBm'], ['Alter', 12, 's']]};
+      case 'mijia':
+        return {state: 'OK', ok: true,
+          rows: [['Temperatur', 21.4, '°C'], ['Luftfeuchte', 48, '%'], ['Batterie', 92, '%'], ['Modell', 'LYWSD03MMC', ''], ['Format', 'MiBeacon v5 (verschlüsselt)', ''], ['Bluetooth', -79, 'dBm'], ['Alter', 140, 's']]};
       case 'bthome':
         return {state: 'OK', ok: true,
           rows: [['Batterie', 87, '%'], ['Temperatur', 19.8, '°C'], ['Luftfeuchte', 54.2, '%'], ['Spannung', 2.91, 'V'], ['Bluetooth', -76, 'dBm'], ['Alter', 6, 's']],

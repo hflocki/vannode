@@ -172,6 +172,10 @@ const M = {
       govee: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name GVH5…)'},
               {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
               {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
+      mijia: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (passt: Dienst FE95 oder 181A)'},
+              {k: 'key', l: 'Bindkey (nur Original-Firmware)', t: 'text', h: '32 Zeichen (Hex) aus dem Telink-Flasher (Do Activation). Leer bei pvvx-/ATC-Firmware'},
+              {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
+              {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
       shelly: [{k: 'mac', l: 'Shelly-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name beginnt mit "Shelly")'},
                {k: 'channel', l: 'Kanal', t: 'int', min: 0, max: 3, h: '0 bei Geräten mit einem Ausgang, beim 2PM 0 oder 1'},
                {k: 'interval', l: 'Abfrage alle', t: 'int', min: 5, max: 600, u: 's', h: 'Leistung und Zustand werden so oft abgefragt'}],
@@ -201,7 +205,7 @@ const M = {
             {type: 'dimes', name: 'Gas: DIMES / SRG WAVE', ble: 1}, {type: 'mopeka', name: 'Gas: Mopeka Pro', ble: 1}, {type: 'mopeka_std', name: 'Gas: Mopeka Standard', ble: 1},
             {type: 'senso4s', name: 'Gas: Senso4s Waage', ble: 1}, {type: 'trumalc', name: 'Gas: Truma LevelControl', ble: 2},
 
-            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
+            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'mijia', name: 'Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
     // mockup only: room for one device of every type (real node: 12 devices, 3 connections)
     max_devices: 16,
     max_links: 8
@@ -425,6 +429,9 @@ const M = {
       case 'govee':
         return {state: 'OK', ok: true,
           rows: [['Temperatur', 4.3, '°C'], ['Luftfeuchte', 71, '%'], ['Batterie', 100, '%'], ['Modell', 'H5072/H5075', ''], ['Bluetooth', -83, 'dBm'], ['Alter', 12, 's']]};
+      case 'mijia':
+        return {state: 'OK', ok: true,
+          rows: [['Temperatur', 21.4, '°C'], ['Luftfeuchte', 48, '%'], ['Batterie', 92, '%'], ['Modell', 'LYWSD03MMC', ''], ['Format', 'MiBeacon v5 (verschlüsselt)', ''], ['Bluetooth', -79, 'dBm'], ['Alter', 140, 's']]};
       case 'bthome':
         return {state: 'OK', ok: true,
           rows: [['Batterie', 87, '%'], ['Temperatur', 19.8, '°C'], ['Luftfeuchte', 54.2, '%'], ['Spannung', 2.91, 'V'], ['Bluetooth', -76, 'dBm'], ['Alter', 6, 's']],
@@ -975,7 +982,7 @@ nav button .ico{display:inline-flex}
       };
       // stroke icons as in all VanNode pages (no emoji)
       const svg = (k) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${SVGP[k] || SVGP.plug}"/></svg>`;
-      const ICONS = { rvtech: "hatch", pump: "pump", fridge: "snow", dimes: "fire", mopeka: "fire", mopeka_std: "fire", blesensor: "radio", govee: "radio", bthome: "radio", daly: "plug", ective: "plug", bm2: "plug", jbd: "plug", jk: "plug", litime: "plug", trumalc: "fire", senso4s: "fire", victron: "plug" };
+      const ICONS = { rvtech: "hatch", pump: "pump", fridge: "snow", dimes: "fire", mopeka: "fire", mopeka_std: "fire", blesensor: "radio", govee: "radio", mijia: "radio", bthome: "radio", daly: "plug", ective: "plug", bm2: "plug", jbd: "plug", jk: "plug", litime: "plug", trumalc: "fire", senso4s: "fire", victron: "plug" };
       function tabs() {
         // Devices share one tab ("Geräte": list, add / remove, then the settings of one device),
         // so the bar stays short however many devices there are
@@ -2611,6 +2618,34 @@ function connect() {
   "Über \"Suchen\" aus der Liste wählen (passt: Dienst FCD2)": "Choose from the list via \"Scan\" (fits: service FCD2)",
   "SSBT… – über \"Suchen\" aus der Liste wählen": "SSBT… – choose from the list via \"Scan\"",
   "Nur Anzeige in Home Assistant, z. B. ISP 15": "Only shown in Home Assistant, e.g. ISP 15",
+  "MQTT-Intervall": "MQTT interval",
+  "Druckwarnung ab": "Pressure warning from",
+  "Stufe 1, Standard 2,85 bar (Pumpe schaltet bei etwa 2,8 bar ab)": "Level 1, default 2.85 bar (the pump stops at about 2.8 bar)",
+  "Druckalarm ab": "Pressure alarm from",
+  "Stufe 2, größer als Stufe 1, Standard 3,0 bar": "Level 2, above level 1, default 3.0 bar",
+  "Druckentlastung automatisch": "Automatic pressure relief",
+  "Öffnet bei Überdruck ein Ablassventil (Shelly per Bluetooth) und sperrt so lange die Pumpe": "Opens a drain valve (Shelly via Bluetooth) on overpressure and blocks the pump meanwhile",
+  "Ventil-Gerät": "Valve device",
+  "Gerät, das das Ablassventil schaltet, z. B. shelly oder shelly2 (Ventil stromlos geschlossen)": "Device that switches the drain valve, e.g. shelly or shelly2 (valve normally closed)",
+  "Ventil öffnen ab": "Open valve from",
+  "Standard 2,9 bar": "Default 2.9 bar",
+  "Ventil schließen unter": "Close valve below",
+  "Kleiner als „Ventil öffnen ab“, Standard 2,6 bar": "Below \"Open valve from\", default 2.6 bar",
+  "Ventil höchstens offen": "Valve open at most",
+  "Danach schließt das Ventil auf jeden Fall, Standard 10 s": "The valve always closes after this, default 10 s",
+  "Pumpe wieder frei nach": "Pump enabled again after",
+  "Wartezeit nach dem Schließen, Standard 5 s": "Delay after closing, default 5 s",
+  "Druckalarm": "Pressure alarm",
+  "Warnung": "Warning",
+  "Druckentlastung": "Pressure relief",
+  "Ventil offen": "Valve open",
+  "Ventil zu, Pumpe gesperrt": "Valve closed, pump blocked",
+  "Gesperrt - zu oft ausgelöst": "Locked - triggered too often",
+  "Bereit": "Ready",
+  "Ventil-Gerät fehlt": "Valve device missing",
+  "Alle Werte regelmäßig senden, Standard 10 s": "Send all values periodically, default 10 s",
+  "Druck sofort senden ab": "Send pressure immediately from",
+  "Druckänderung, die sofort gesendet wird (höchstens 1× pro Sekunde); 0 = nur im Intervall": "Pressure change that is sent immediately (at most once per second); 0 = interval only",
   "Meist leer. Nur ausfüllen, wenn der Adapter beim Verbinden eine PIN verlangt": "Usually empty. Only fill in if the adapter asks for a PIN when connecting",
   "Nur Ziffern (1-6, auch 000000). Leer lassen, wenn keine nötig ist.": "Digits only (1-6, also 000000). Leave empty if none is needed.",
   "Leer lassen - das Modul koppelt nicht. Nur ausfüllen,": "Leave empty - the module does not pair. Only fill in",
@@ -3106,9 +3141,11 @@ function connect() {
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
     // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
-    if (typeof vnLang !== 'undefined' && vnLang.choose) {
+    // German page on the device has no word lists (English is its own page): no choice then
+    if (typeof vnLang !== 'undefined' && vnLang.choose && vnLang.langs().length > 1) {
       const NAMES = {de: 'Deutsch', en: 'English'};
-      const devName = NAMES[fw.lang || 'de'] || fw.lang;
+      const devLang = (vnLang.page && vnLang.page()) || fw.lang || 'de';
+      const devName = NAMES[devLang] || devLang;
       const p = document.createElement('p');
       p.style.margin = '10px 0 6px';
       p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
@@ -3491,7 +3528,7 @@ function connect() {
       const dev = esc(FWI.dev || 'gerät'), hw = esc(FWI.hw || '<board>');
       hint.innerHTML = `Firmware: die <code>${dev}-node-${hw}-v….bin</code> aus dem Release oder aus der Arduino IDE ` +
         `(Sketch → Kompilierte Binärdatei exportieren → <code>….ino.bin</code>, <b>nicht</b> die <code>.merged.bin</code>), danach Neustart.` +
-        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart.` : '') +
+        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart. Englisch: die <code>${dev}-node-web-en-v….html.gz</code>.` : '') +
         (cfg.fs ? ' Ein LittleFS-Abbild (Dateiname mit „littlefs“) wird ebenfalls erkannt.' : '') +
         ' Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.';
     }
@@ -3743,6 +3780,9 @@ function connect() {
 // the text, then patterns with * (any text). Not found = stays German. Nothing is sent back to
 // the device, so settings and MQTT stay as they are.
 // Each page adds its own words with vnI18nAdd('en', {...}); the shared cards are below.
+// tools/web/pack_web.py removes all vnI18nAdd blocks from the German page that goes to the
+// device (smaller, LittleFS is tight) and builds a separate English page with
+// VN_PAGE_LANG = 'en' set in front of this block. Pages embedded in the firmware keep both.
 var VN_I18N = VN_I18N || {};
 function vnI18nAdd(lang, words) {
   if (!VN_I18N) VN_I18N = {};   // called by a page before this block ran
@@ -3750,10 +3790,12 @@ function vnI18nAdd(lang, words) {
   for (var k in words) d[k] = words[k];
 }
 var vnLang = (function () {
-  var lang = 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
+  // language of a page built for one language (English page from pack_web.py), wins over fw.lang
+  var page = (typeof VN_PAGE_LANG !== 'undefined' && VN_PAGE_LANG) || '';
+  var lang = page || 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
   try {
     user = localStorage.getItem('vnLangUser') || '';
-    lang = user || localStorage.getItem('vnLang') || 'de';
+    lang = user || page || localStorage.getItem('vnLang') || 'de';
   } catch (e) {}
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var ATTRS = ['placeholder', 'title', 'aria-label'];
@@ -3869,7 +3911,7 @@ var vnLang = (function () {
   function init() {
     if (lang !== 'de') start();
     fetch('/api/system', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.fw) { dev = d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
+      .then(function (d) { if (d && d.fw) { dev = page || d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
   }
   // after all scripts of the page (their words are added further down)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -3878,6 +3920,7 @@ var vnLang = (function () {
     t: tr,
     lang: function () { return lang; },
     user: function () { return user; },               // '' = as the device
+    page: function () { return page; },               // '' = not built for one language
     langs: function () { return ['de'].concat(Object.keys(VN_I18N).filter(function (k) { return k !== 'de'; })); },
     choose: choose
   };
@@ -3908,7 +3951,7 @@ vnI18nAdd('en', {
   'aus dem Release oder aus der Arduino IDE': 'from the release or from the Arduino IDE', 'aus dem Release oder': 'from the release or',
   'Sketch → Kompilierte Binärdatei exportieren →': 'Sketch → Export compiled binary →', 'ersetzt nur die Seite, ohne Neustart': 'replaces only the page, no restart',
   'ersetzt die Web-Oberfläche, danach Neustart': 'replaces the web interface, then restart', 'danach Neustart.': 'then restart.',
-  'Web-Oberfläche': 'Web interface', 'Firmware: die': 'Firmware: the', 'Web-Oberfläche: die': 'Web interface: the', 'Dateisystem-Abbild': 'File system image',
+  'Web-Oberfläche': 'Web interface', 'Firmware: die': 'Firmware: the', 'Web-Oberfläche: die': 'Web interface: the', 'Englisch: die': 'English: the', 'Dateisystem-Abbild': 'File system image',
   'passende Datei': 'matching file', 'dieses Gerät ist ein': 'this device is a', 'Quelle unbekannt': 'Source unknown',
   'Einstellungen sichern': 'Back up settings', 'Sichern': 'Back up', 'Einspielen': 'Restore', 'Sicherung zum Einspielen wählen …': 'Choose a backup to restore …',
   'Erst eine Sicherungsdatei wählen': 'Choose a backup file first', 'Keine VanNode-Sicherung': 'Not a VanNode backup',

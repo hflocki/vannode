@@ -58,9 +58,26 @@ Die Batterie-Plugins (Daly, Ective, BM2) sind ab 2.5.0 nicht mehr in dieser Firm
 2. Nach dem Neustart erscheinen die Werte, sobald das erste Paket kommt. Sie stehen dann unter **Erkannte Werte** (z. B. `01,02,03,0C`), damit Home Assistant sie auch nach einem Neustart gleich kennt. Zum Neu-Erkennen das Feld leeren und speichern.
 3. Werte unter `camper/ble/<id>/<wert>`, z. B. `…/bthome/temperature`, `humidity`, `battery`, `voltage`; Tür, Fenster, Bewegung … als `ON`/`OFF`; Taster als Text (`press`, `double_press`, `long_press` …).
 
-- **ATC/pvvx** (Xiaomi LYWSD03MMC u. a.): im Telink-Flasher *Advertising type* **BTHome** wählen (Werkseinstellung neuerer Versionen).
+- **ATC/pvvx** (Xiaomi LYWSD03MMC u. a.): im Telink-Flasher *Advertising type* **BTHome** wählen (Werkseinstellung neuerer Versionen), siehe [Xiaomi-Thermometer vorbereiten](#xiaomi-thermometer-vorbereiten).
 - **Verschlüsselte** Sensoren (z. B. Shelly BLU mit Verschlüsselung in der Shelly-App): den Schlüssel (32 Hex-Zeichen) unter **Schlüssel** eintragen. Ohne Schlüssel zeigt die Live-Seite „Verschlüsselt: Schlüssel fehlt“, bei falschem Schlüssel „Falscher Schlüssel“. Wiederholte alte Pakete (gleicher oder kleinerer Zähler) werden verworfen; kommt 10 Minuten kein gültiges Paket, nimmt der Node den Zähler neu an (z. B. nach Batteriewechsel).
 - Höchstens 8 Werte je Sensor (`BTHOME_VALUES`).
+
+#### Xiaomi-Thermometer vorbereiten
+
+Die Xiaomi-Thermometer (Mijia LYWSD03MMC, MHO-C401, CGG1 u. a.) senden mit der Original-Firmware verschlüsselt. Mit der freien Firmware von [pvvx](https://github.com/pvvx/ATC_MiThermometer) senden sie offen im BTHome-Format und laufen dann über das Plugin **BTHome-Sensor**. Das Flashen geht ohne Kabel, direkt über Bluetooth im Browser. Eine bebilderte Anleitung (englisch) gibt es bei [ariloq.com](https://ariloq.com/en/blog/esphome-xiaomi-mijia-thermometer-esp32).
+
+1. Den [Telink-Flasher](https://pvvx.github.io/ATC_MiThermometer/TelinkMiFlasher.html) in Chrome oder Edge öffnen (Web Bluetooth, z. B. am Laptop oder Android-Handy; Safari/iPhone geht nicht). Das Thermometer liegt daneben und hat eine frische Batterie.
+2. **Connect** klicken und den Sensor wählen (Name `LYWSD03MMC` bzw. `ATC_…`/`LYW_…`, wenn er schon umgeflasht ist).
+3. Nur beim ersten Mal mit Original-Firmware: **Do Activation** klicken und warten, bis der Schlüssel angezeigt wird.
+4. Unter *Custom Firmware* die passende Datei wählen (der Flasher schlägt sie zum Gerät vor) und **Start Flashing**. Nicht unterbrechen, das dauert etwa eine Minute; danach startet der Sensor neu.
+5. Erneut **Connect** und in den Einstellungen:
+   - *Advertising type*: **BTHome** (bei neueren Versionen schon voreingestellt)
+   - *Encrypted beacon* / Verschlüsselung: **aus** (oder an lassen und den Schlüssel im Plugin unter **Schlüssel** eintragen)
+   - *Advertising interval* nach Bedarf, Standard 2,5 s reicht; längere Intervalle schonen die Batterie
+   - mit **Send Config** übernehmen
+6. Die MAC steht im Flasher; der Sensor heißt jetzt `ATC_xxxxxx` (letzte 3 Bytes der MAC). Im ble-Node **BTHome-Sensor** hinzufügen, **Suchen** und den Sensor wählen.
+
+Zurück zur Original-Firmware geht ebenfalls über den Flasher. Statt BTHome funktioniert auch das ältere pvvx-Format (`181A`) über den [Eigenen BLE-Sensor](#eigener-ble-sensor), BTHome ist aber einfacher.
 
 ### Shelly über Bluetooth
 

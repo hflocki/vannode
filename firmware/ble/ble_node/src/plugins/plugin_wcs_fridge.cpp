@@ -80,6 +80,7 @@ struct WcsCfg {
     bool night_auto;       // Night schedule: sleep mode on at night_on, off (and fan on) at night_off
     char night_on[6];      // "HH:MM", local time of the ESP (NTP, TIME_ZONE)
     char night_off[6];     // "HH:MM"
+    bool bpd_ctrl;         // Expert: battery protection level can be changed (web, MQTT, HA)
 };
 
 static const Field WCS_FIELDS[] = {
@@ -105,6 +106,9 @@ static const Field WCS_FIELDS[] = {
              "wieder aus und die Umluft ein. Nur zu diesen Zeiten, von Hand Geschaltetes bleibt bis zur nächsten Zeit."),
     FLD_TEXT(WcsCfg, night_on, "night_on", "Nachtmodus ab", "Uhrzeit HH:MM, Standard 22:00"),
     FLD_TEXT(WcsCfg, night_off, "night_off", "Nachtmodus bis", "Uhrzeit HH:MM, Standard 08:00 (Umluft startet)"),
+    fieldExpert(FLD_BOOL(WcsCfg, bpd_ctrl, "bpd_ctrl", "Batterieschutz einstellbar",
+                         "Zeigt die Auswahl Batterieschutz (Stufe 1-3) und nimmt den Befehl an. Aus = nur Anzeige, "
+                         "schützt vor versehentlichem Umstellen. Die Stufe passend zur Bordspannung wählen.")),
 };
 
 static const Entity WCS_ENTITIES[] = {
@@ -267,6 +271,11 @@ public:
         liveRowNum(o, "Spannung", hasData ? voltage : NAN, 1, "V");
         liveRowNum(o, "Batterie", hasData ? battery : NAN, 0, "%");
         if (hasData) liveRowText(o, "Modus", modeText());
+        if (hasData && !c.bpd_ctrl && bpd >= 1 && bpd <= 3) {
+            char b[10];
+            snprintf(b, sizeof(b), "Stufe %d", bpd);
+            liveRowText(o, "Batterieschutz", b);
+        }
         if (c.night_auto) {
             char nt[40];
             snprintf(nt, sizeof(nt), "%02d:%02d – %02d:%02d%s", nightOnMin / 60, nightOnMin % 60,
@@ -302,9 +311,11 @@ public:
                 liveCtrl(o, "switch", "quick2", ql)["v"] = quickOn(1);
             }
             if (doorKnown) liveCtrl(o, "switch", "doorheat", "Türheizung")["v"] = doorOn;
-            JsonObject s = liveCtrl(o, "select", "bpd", "Batterieschutz");
-            s["o"] = WCS_BPD_OPTIONS;
-            s["v"] = bpd >= 1 && bpd <= 3 ? bpd - 1 : 0;
+            if (c.bpd_ctrl) {
+                JsonObject s = liveCtrl(o, "select", "bpd", "Batterieschutz");
+                s["o"] = WCS_BPD_OPTIONS;
+                s["v"] = bpd >= 1 && bpd <= 3 ? bpd - 1 : 0;
+            }
             // Whole fridge on / off (the zone switches only control one compartment)
             liveCtrl(o, "switch", "power", "Power Gesamt")["v"] = powerOn;
         }
@@ -317,6 +328,7 @@ public:
         return sizeof(WCS_ENTITIES) / sizeof(WCS_ENTITIES[0]);
     }
     bool entityActive(const Entity& e) override {
+        if (!strcmp(e.key, "bpd")) return c.bpd_ctrl;
         if (!strcmp(e.key, "temp2") || !strcmp(e.key, "set2") || !strcmp(e.key, "target2") ||
             !strcmp(e.key, "quick2") ||
             !strcmp(e.key, "zone1") || !strcmp(e.key, "zone2")) return twoZones();
@@ -412,6 +424,10 @@ public:
             snprintf(cmd, sizeof(cmd), "/SC%c/1/%c%02d\n", z2 ? '5' : '3',
                      dev >= 0 ? '+' : '-', abs(dev));
         } else if (!strcmp(key, "bpd")) {
+            if (!c.bpd_ctrl) {
+                devlogf(id, "Command bpd ignored: enable \"Batterieschutz einstellbar\" (expert mode)");
+                return;
+            }
             int l = 0;
             if (!strncmp(value, "Stufe ", 6)) l = atoi(value + 6);
             else if (value[0] >= '0' && value[0] <= '2' && !value[1]) l = value[0] - '0' + 1;   // Select index

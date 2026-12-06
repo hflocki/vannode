@@ -71,6 +71,7 @@ const M = {
                {k: 'notify', l: 'Notify-UUID', t: 'text', max: 39, h: 'Leer = E532 (Standard), * = jede, die senden kann', x: true},
                {k: 'write', l: 'Write-UUID', t: 'text', max: 39, h: 'Leer = E531 (Standard)', x: true},
                {k: 'poll', l: 'Abfragebefehl', t: 'text', max: 39, h: 'Leer = /SC0/1/-01 (Standard). \\r und \\n erlaubt', x: true},
+               {k: 'bpd_ctrl', l: 'Batterieschutz einstellbar', t: 'bool', h: 'Zeigt die Auswahl Batterieschutz (Stufe 1-3) und nimmt den Befehl an. Aus = nur Anzeige, schützt vor versehentlichem Umstellen. Die Stufe passend zur Bordspannung wählen.', x: true},
                {k: 'poll_s', l: 'Abfrage alle', t: 'int', min: 2, max: 3600, u: 's', h: 'Standard 5 s'},
                {k: 'night_auto', l: 'Nachtschaltung automatisch', t: 'bool', h: 'Schaltet zur Beginn-Zeit den Nachtmodus ein (die Umluft geht dabei aus) und zur Ende-Zeit wieder aus und die Umluft ein. Nur zu diesen Zeiten, von Hand Geschaltetes bleibt bis zur nächsten Zeit.'},
                {k: 'night_on', l: 'Nachtmodus ab', t: 'text', max: 5, h: 'Uhrzeit HH:MM, Standard 22:00'},
@@ -332,7 +333,7 @@ const M = {
                    step: {k: 'target1', v: F.set1, min: -22, max: 10, d: 1}},
                   {l: p.cfg.name2 || 'Kühlfach', v: z2 ? 5 : 9, unit: '°C', s: `Soll ${F.set2} °C`, k: 'zone2', on: !!(F.zones & 2),
                    step: {k: 'target2', v: F.set2, min: -22, max: 10, d: 1}}],
-          rows: [['Spannung', 12.9, 'V'], ['Batterie', 96, '%'], ['Modus', F.night ? 'Nachtmodus' : 'Normal', ''], ['Nachtschaltung', '22:00 – 08:00', ''],
+          rows: [['Spannung', 12.9, 'V'], ['Batterie', 96, '%'], ['Modus', F.night ? 'Nachtmodus' : 'Normal', ''], ['Batterieschutz', 'Stufe 2', ''], ['Nachtschaltung', '22:00 – 08:00', ''],
                  ['Grenzen laut Gerät', '-22…-10 / -10…10 °C', ''], ['Bluetooth', -66, 'dBm'], ['Nachrichten', 412, '']],
           ctrl: [{t: 'switch', k: 'power', l: 'Kühlschrank an', v: F.power, top: true},
                  {t: 'switch', k: 'fan', l: 'Umluft', v: F.fan},
@@ -340,7 +341,7 @@ const M = {
                  {t: 'switch', k: 'quick1', l: 'Superfrost (Gefrierfach)', v: F.q1},
                  {t: 'switch', k: 'quick2', l: 'Superkühlung (Kühlfach)', v: F.q2},
                  {t: 'switch', k: 'doorheat', l: 'Türheizung', v: F.door},
-                 {t: 'select', k: 'bpd', l: 'Batterieschutz', o: 'Stufe 1|Stufe 2|Stufe 3', v: 1}, sw],
+                 sw],
           raw: '/SC0/2,1,1,-17,5,-18,4,2,129,22,96,3,1,0,0,-10,-22,10,-10'};
       }
       case 'wipro': {

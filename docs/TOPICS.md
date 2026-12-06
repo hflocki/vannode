@@ -256,7 +256,7 @@ Der battery-node hat eine eigene Firmware (`firmware/battery`, bis ble 2.4.0 die
 
 ## BLE-Node `camper/ble`
 
-Jedes Plugin hat eine eigene ID: `rvtech` (Dachhaube), `pump` (CaraWater), `fridge` (WCS), `wipro` (Alarm WiPro III, nur lesen), `obd` (OBD2-Adapter, nur lesen), `dimes`, `mopeka`, `mopeka_std`, `senso4s`, `trumalc` (Gas; im VanNode-System liest Gas aber tanklevel-node, Display und Pocket-Node nehmen es von dort; sendet er keins, nimmt das Display es von diesen Plugins), `govee`, `mijia` (Thermometer Govee), `bthome` (BTHome-Sensor), `shelly` (Shelly über Bluetooth), `blesensor` (eigener BLE-Sensor), `supersense` (Tanksensor SuperSense). Die zweite Instanz desselben Plugins bekommt eine `2` angehängt (`rvtech2`). Befehle haben die Form `…/cmd/<plugin>/<key>/set`.
+Jedes Plugin hat eine eigene ID: `rvtech` (Dachhaube), `pump` (CaraWater), `fridge` (WCS), `wipro` (Alarm WiPro III, nur lesen), `obd` (OBD2-Adapter, nur lesen), `dimes`, `mopeka`, `mopeka_std`, `senso4s`, `trumalc` (Gas; im VanNode-System liest Gas aber tanklevel-node, Display und Pocket-Node nehmen es von dort; sendet er keins, nimmt das Display es von diesen Plugins), `govee` (Thermometer Govee), `mijia` (Thermometer Xiaomi), `bthome` (BTHome-Sensor), `shelly` (Shelly über Bluetooth), `blesensor` (eigener BLE-Sensor), `supersense` (Tanksensor SuperSense). Die zweite Instanz desselben Plugins bekommt eine `2` angehängt (`rvtech2`). Befehle haben die Form `…/cmd/<plugin>/<key>/set`.
 
 | Topic | Inhalt |
 | --- | --- |
@@ -305,7 +305,7 @@ Jedes Plugin hat eine eigene ID: `rvtech` (Dachhaube), `pump` (CaraWater), `frid
 | `…/cmd/fridge/zone1/set`, `zone2/set` | `ON` / `OFF`: Zone einzeln; die andere bleibt, wie sie ist |
 | `…/cmd/fridge/fan/set`, `night/set`, `quick1/set`, `quick2/set`, `doorheat/set` | `ON` / `OFF` |
 | `…/cmd/fridge/target1/set`, `target2/set` | Soll-Temperatur in °C (auch wenn der Kühlschrank auf °F steht) |
-| `…/cmd/fridge/bpd/set` | Batterieschutz Stufe 1–3 |
+| `…/cmd/fridge/bpd/set` | Batterieschutz Stufe 1–3 (nur mit *Batterieschutz einstellbar* im Expertenmodus, sonst ignoriert) |
 | `…/cmd/fridge/raw/set` | Diagnose: beliebiger Befehl an den Kühlschrank, die Antwort steht im Geräte-Log |
 
 ## Display `camper/display`

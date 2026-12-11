@@ -141,6 +141,25 @@ static void publish_state() {
     snprintf(b, sizeof(b), "%02u:%02u", s.clock.clock_hour, s.clock.clock_minute);
     pub("clock", b);
   }
+
+  // Aircon (Aventa): only once it is listed by the CP Plus or reports a mode
+  static bool ac_known = false;
+  if (heater::aircon_available() != ac_known) {
+    ac_known = heater::aircon_available();
+    g_discovery_pending = true;   // add / remove the climate entity
+  }
+  if (ac_known) {
+    pub("aircon_mode", heater::aircon_mode());
+    pub("aircon_setpoint", String((int) lroundf(heater::aircon_setpoint())));
+    pub("aircon_action", heater::aircon_action());
+    pub("aircon_online", s.aircon_online ? "ON" : "OFF");
+    float cur = temp_code_to_decimal(s.aircon.current_temp);
+    if (s.aircon_valid && !isnan(cur)) pub("aircon_current_temp", fmt1(cur));
+  }
+  if (s.acc_valid) {
+    pub("acc_target_temp_room", String((int) lroundf(temp_code_to_decimal(s.acc.target_temp_room, 0))));
+    pub("acc_target_temp_water", String((int) lroundf(temp_code_to_decimal(s.acc.target_temp_water, 0))));
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -271,6 +290,30 @@ static void publish_discovery() {
     doc["temperature_unit"] = "C";
     doc["icon"] = "mdi:radiator";
     disc_publish("climate", "room", doc);
+  }
+
+  if (!heater::aircon_available()) {
+    disc_remove("climate", "aircon");
+    disc_remove("binary_sensor", "aircon_online");
+  } else {  // Aircon (Aventa)
+    JsonDocument doc;
+    disc_common(doc, "aircon", "Aircon", AVAIL_HEATER);
+    JsonArray modes = doc["modes"].to<JsonArray>();
+    for (const char *m : {"off", "cool", "auto", "fan_only"}) modes.add(m);
+    doc["mode_command_topic"] = topic("set", "aircon_mode");
+    doc["mode_state_topic"] = topic("control_status", "aircon_mode");
+    doc["temperature_command_topic"] = topic("set", "aircon_setpoint");
+    doc["temperature_state_topic"] = topic("control_status", "aircon_setpoint");
+    doc["current_temperature_topic"] = topic("control_status", "aircon_current_temp");
+    doc["action_topic"] = topic("control_status", "aircon_action");
+    doc["min_temp"] = 16;
+    doc["max_temp"] = 31;
+    doc["temp_step"] = 1;
+    doc["precision"] = 0.1;
+    doc["temperature_unit"] = "C";
+    doc["icon"] = "mdi:air-conditioner";
+    disc_publish("climate", "aircon", doc);
+    disc_binary("aircon_online", "Aircon 230 V", "aircon_online", "power", true, AVAIL_HEATER);
   }
 
   if (!mi.water) {
@@ -465,6 +508,10 @@ static void on_message(char *t, byte *payload, unsigned int length) {
     heater::set_timer(value);
   } else if (key == "timer_active") {
     heater::set_timer_active(value.equalsIgnoreCase("ON") || value == "1");
+  } else if (key == "aircon_mode") {
+    heater::set_aircon_mode(value);
+  } else if (key == "aircon_setpoint") {
+    heater::set_aircon_temp(value.toFloat());
   } else if (key == "sniffer") {
     const bool all = value.equalsIgnoreCase("ALL");
     heater::set_sniffer(all || value.equalsIgnoreCase("ON") || value == "1", all);

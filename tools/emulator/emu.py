@@ -174,6 +174,11 @@ FIELDS = [
     NUM("tm_temp", D_HEATER, "Timer", FL_ADV, "Timer Raumtemperatur", "°C", 5, 30, 0.5, 1, 0, "20"),
     ENUM("tm_fan", D_HEATER, "Timer", FL_ADV, "Timer Lüfterstufe", "eco", "eco,high,boost,night,auto"),
     ENUM("tm_water", D_HEATER, "Timer", FL_ADV, "Timer Warmwasser", "off", "off=Aus,eco=Eco,high=Hot,boost=Boost"),
+    BOOL("ac_on", D_HEATER, "Klimaanlage", FL_SET | FL_ADV, "Klimaanlage (Aventa) vorhanden", "OFF"),
+    BOOL("ac_online", D_HEATER, "Klimaanlage", FL_ADV, "Landstrom (230 V)", "ON"),
+    ENUM("ac_mode", D_HEATER, "Klimaanlage", FL_ADV, "Betriebsart", "off", "off=Aus,cool=Kühlen,auto=Auto,fan_only=Lüften"),
+    NUM("ac_setp", D_HEATER, "Klimaanlage", FL_ADV, "Zieltemperatur", "°C", 16, 31, 1, 0, 0, "22"),
+    NUM("ac_temp", D_HEATER, "Klimaanlage", FL_ADV, "Temperatur am Gerät", "°C", 0, 45, 0.1, 1, 0.1, "26.0"),
 
     # ---- roof fan (maxxfan-node) ----
     TXT("mf_pre", D_FAN, "", FL_SET | FL_TOPIC | FL_ADV, "Basis-Topic", "camper/maxxfan"),
@@ -1037,6 +1042,14 @@ class Emu:
         emit(cs + "timer_temp_room", fmt(self.N("tm_temp"), 1))
         emit(cs + "timer_heating_mode", self.V("tm_fan"))
         emit(cs + "timer_water_mode", self.V("tm_water"))
+        if self.B("ac_on"):                        # aircon keys like mqtt_ha.cpp (only with an aircon)
+            mode, setp, cur = self.V("ac_mode"), self.N("ac_setp"), self.N("ac_temp")
+            emit(cs + "aircon_mode", mode)
+            emit(cs + "aircon_setpoint", fmt(setp, 0))
+            emit(cs + "aircon_current_temp", fmt(cur, 1))
+            emit(cs + "aircon_online", "ON" if self.B("ac_online") else "OFF")
+            act = "off" if mode == "off" else "fan" if mode == "fan_only" else "cooling" if cur > setp else "idle"
+            emit(cs + "aircon_action", act)
 
     def _b_fan(self, p, emit):
         emit(p + "/expander", self.V("mf_exp"))
@@ -1272,6 +1285,13 @@ class Emu:
         elif key == "el_power_level":
             if v in ("0", "900", "1800") and mi["elec"]:
                 self.set_str("el_level", v, True)
+        elif key == "aircon_mode":
+            if self.B("ac_on") and v in ("off", "cool", "auto", "fan_only"):
+                self.set_str("ac_mode", v, True)
+        elif key == "aircon_setpoint":
+            if self.B("ac_on") and not math.isnan(x):
+                lo, hi = (18, 25) if self.V("ac_mode") == "auto" else (16, 31)
+                self.set_num("ac_setp", clamp(round(x), lo, hi), True)
         elif key == "heater_model":
             if v in HT_MODELS:
                 self.set_str("ht_model", v, True)

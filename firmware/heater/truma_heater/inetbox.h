@@ -31,6 +31,14 @@ struct TrumaState {
   StatusFrameTimer timer{};
   bool clock_valid = false;
   StatusFrameClock clock{};
+  // Aircon (Aventa): present = listed in the device list (hardware 0x0C..), online = has 230 V.
+  bool aircon_present = false;
+  bool aircon_online = false;
+  bool aircon_valid = false;
+  StatusFrameAirconManual aircon{};
+  // ACC (climate automatic of the CP Plus) status, only sent while ACC is enabled.
+  bool acc_valid = false;
+  StatusFrameAirconAuto acc{};
 
   // CP Plus polled the iNet Box PID (0x18) recently. Only happens after a successful INIT on the CP Plus.
   bool cpplus_connected = false;
@@ -67,6 +75,7 @@ enum class CommandType : uint8_t {
   SYNC_CLOCK,     // write system time to CP Plus
   SET_TIMER,      // start/stop = minutes of day, value = room °C, mode = HeatingMode, water = °C
   TIMER_OFF,      // disable the timer
+  SET_AIRCON,     // ac_mode = AirconMode, value = °C (NAN = keep the current target)
 };
 
 // One LIN frame seen by the sniffer (any PID, any sender).
@@ -86,6 +95,7 @@ struct Command {
   uint16_t start = 0;  // SET_TIMER: minutes of day 0..1439
   uint16_t stop = 0;   // SET_TIMER: minutes of day 0..1439
   float water = NAN;   // SET_TIMER: water °C (0/40/60/200), NAN = keep
+  AirconMode ac_mode = AirconMode::OFF;  // SET_AIRCON
 };
 
 class InetBox {
@@ -209,6 +219,17 @@ class InetBox {
   bool timer_update_stale_ = false;
   bool clock_valid_ = false;
   StatusFrameClock clock_{};
+  bool aircon_present_ = false;
+  bool aircon_online_ = false;
+  bool aircon_in_list_ = false;  // aircon seen in the device list being received
+  bool aircon_valid_ = false;
+  StatusFrameAirconManual aircon_{};
+  StatusFrameAirconManualResponse aircon_update_{};
+  bool aircon_update_prepared_ = false;
+  bool aircon_update_unsubmitted_ = false;
+  bool aircon_update_stale_ = false;
+  bool acc_valid_ = false;
+  StatusFrameAirconAuto acc_{};
   bool clock_update_unsubmitted_ = false;
   uint32_t last_clock_sync_ms_ = 0;
   bool clock_synced_once_ = false;
@@ -259,6 +280,9 @@ class InetBox {
   void timer_create_update_(StatusFrame *f, uint8_t *len);
   bool cmd_timer_(uint16_t start, uint16_t stop, float room_temp, HeatingMode mode, float water_temp);
   bool cmd_timer_off_();
+
+  void aircon_create_update_(StatusFrame *f, uint8_t *len);
+  bool cmd_aircon_(AirconMode mode, float temp);
 
   void process_command_(const Command &cmd);
   bool cmd_room_(float temp, HeatingMode mode);

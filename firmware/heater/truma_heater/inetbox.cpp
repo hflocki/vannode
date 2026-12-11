@@ -548,6 +548,9 @@ void InetBox::reset_device_() {
   timer_update_prepared_ = timer_update_unsubmitted_ = timer_update_stale_ = false;
   clock_valid_ = false;
   clock_update_unsubmitted_ = false;
+  aircon_valid_ = false;
+  aircon_update_prepared_ = aircon_update_unsubmitted_ = aircon_update_stale_ = false;
+  acc_valid_ = false;
   state_dirty_ = true;
 }
 
@@ -564,7 +567,8 @@ bool InetBox::has_update_to_submit_() {
     }
     return false;
   }
-  if (heater_update_unsubmitted_ || timer_update_unsubmitted_ || clock_update_unsubmitted_) {
+  if (heater_update_unsubmitted_ || timer_update_unsubmitted_ || clock_update_unsubmitted_ ||
+      aircon_update_unsubmitted_) {
     if (update_time_us_ == 0) {
       update_time_us_ = micros();
       return true;
@@ -627,6 +631,12 @@ const uint8_t *InetBox::on_multiframe_(const uint8_t *msg, uint8_t len, uint8_t 
     if (timer_update_unsubmitted_) {
       LOGI(TAG, "CP Plus reads state: sending timer update");
       timer_create_update_(frame, return_len);
+      update_time_us_ = 0;
+      return response;
+    }
+    if (aircon_update_unsubmitted_) {
+      LOGI(TAG, "CP Plus reads state: sending aircon update");
+      aircon_create_update_(frame, return_len);
       update_time_us_ = 0;
       return response;
     }
@@ -695,6 +705,16 @@ const uint8_t *InetBox::on_multiframe_(const uint8_t *msg, uint8_t len, uint8_t 
     LOGI(TAG, "Device %u/%u: %u.%02u.%02u hw %04X.%02X %s", dev.device_id + 1, dev.device_count,
          dev.software_revision[0], dev.software_revision[1], dev.software_revision[2], dev.hardware_revision_major,
          dev.hardware_revision_minor, dev.state ? "online" : "offline");
+    if (dev.device_id == 0) aircon_in_list_ = false;
+    // The aircon reports hardware 0x0C.. (community captures, Aventa); it is offline without 230 V.
+    if (dev.device_id != 0 && (dev.hardware_revision_major >> 8) == 0x0C) {
+      aircon_in_list_ = true;
+      aircon_online_ = dev.state != 0;
+    }
+    if (dev.device_id + 1 == dev.device_count) {
+      aircon_present_ = aircon_in_list_;
+      if (!aircon_present_) aircon_online_ = false;
+    }
     if (dev.device_id == 0) {
       snprintf(cpplus_version_, sizeof(cpplus_version_), "C%u.%02u.%02u", dev.software_revision[0],
                dev.software_revision[1], dev.software_revision[2]);
@@ -710,9 +730,19 @@ const uint8_t *InetBox::on_multiframe_(const uint8_t *msg, uint8_t len, uint8_t 
       LOGI(TAG, "Init data received from CP Plus");
     }
     state_dirty_ = true;
+  } else if (type == STATUS_FRAME_AIRCON_MANUAL && mlen == sizeof(StatusFrameAirconManual)) {
+    if (!aircon_valid_ || memcmp(&aircon_, &sf->airconManual, sizeof(aircon_)) != 0) state_dirty_ = true;
+    aircon_ = sf->airconManual;
+    aircon_valid_ = true;
+    aircon_update_stale_ = false;
+    LOGD(TAG, "Aircon status received (mode 0x%X)", (unsigned) aircon_.mode);
+  } else if (type == STATUS_FRAME_AIRCON_AUTO && mlen == sizeof(StatusFrameAirconAuto)) {
+    if (!acc_valid_ || memcmp(&acc_, &sf->airconAuto, sizeof(acc_)) != 0) state_dirty_ = true;
+    acc_ = sf->airconAuto;
+    acc_valid_ = true;
   } else if (type == STATUS_FRAME_AIRCON_MANUAL || type == STATUS_FRAME_AIRCON_AUTO ||
              type == STATUS_FRAME_AIRCON_MANUAL_INIT || type == STATUS_FRAME_AIRCON_AUTO_INIT) {
-    // Aircon not supported, just acknowledge.
+    // Other lengths and the aircon timer (0x3F, 0x41): not used, just acknowledge.
   } else {
     LOGW(TAG, "Unknown status frame type 0x%02X len %u", type, mlen);
     *return_len = 0;
@@ -930,6 +960,67 @@ bool InetBox::cmd_timer_off_() {
   return true;
 }
 
+// ---- Aircon (Aventa) --------------------------------------------------------------------------
+// Write frame 0x34 as the original iNet Box sends it (community captures, Truma app):
+// mode, 00, operation, energy mix, target, 00 x4, bytes 10-11 of the status.
+//   auto 22 °C: 07 00 77 01 86 0B 00 ..   ventilation: 04 00 71 01 00 00 ..   off: 00 00 70 01 00 00 ..
+
+bool InetBox::cmd_aircon_(AirconMode mode, float temp) {
+  if (!aircon_valid_) {
+    LOGW(TAG, "Cannot update aircon yet (no aircon status from CP Plus)");
+    return false;
+  }
+  if (aircon_update_prepared_ || aircon_update_stale_) {
+    // keep modifying the pending update
+  } else {
+    aircon_update_ = {};
+    aircon_update_.mode = aircon_.mode;
+    aircon_update_.operation = aircon_.operation;
+    aircon_update_.energy_mix = aircon_.energy_mix;
+    aircon_update_.target_temp = aircon_.target_temp;
+    memcpy(aircon_update_.unknown_10, aircon_.unknown_10, sizeof(aircon_update_.unknown_10));
+    aircon_update_prepared_ = true;
+  }
+  auto *u = &aircon_update_;
+  if (u->energy_mix == EnergyMix::NONE) u->energy_mix = EnergyMix::GAS;
+  u->mode = mode;
+  switch (mode) {
+    case AirconMode::OFF:
+      u->operation = AirconOperation::SWITCH_OFF;
+      u->target_temp = TargetTemp::OFF;
+      break;
+    case AirconMode::VENT:
+      u->operation = AirconOperation::MANUAL;
+      u->target_temp = TargetTemp::OFF;
+      break;
+    case AirconMode::COOL:
+    case AirconMode::AUTO: {
+      u->operation = mode == AirconMode::AUTO ? AirconOperation::AUTO : AirconOperation::MANUAL;
+      float t = temp;
+      if (isnan(t)) t = temp_code_to_decimal(u->target_temp, 22);  // keep the current target
+      u->target_temp = decimal_to_aircon_temp(t, mode);
+      break;
+    }
+    default:
+      aircon_update_prepared_ = false;
+      return false;
+  }
+  aircon_update_unsubmitted_ = true;
+  LOGI(TAG, "Aircon %s %.0f C", aircon_mode_to_str(mode), temp_code_to_decimal(u->target_temp, 0));
+  return true;
+}
+
+void InetBox::aircon_create_update_(StatusFrame *f, uint8_t *len) {
+  frame_create_empty_(f, STATUS_FRAME_AIRCON_MANUAL_RESPONSE, sizeof(StatusFrameAirconManualResponse));
+  f->airconManualResponse = aircon_update_;
+  frame_finalize_(f);
+  *len = sizeof(StatusFrameHeader) + sizeof(StatusFrameAirconManualResponse);
+  aircon_update_prepared_ = false;
+  aircon_update_unsubmitted_ = false;
+  aircon_update_stale_ = true;
+  state_dirty_ = true;
+}
+
 // ---- Clock ------------------------------------------------------------------------------------
 
 bool InetBox::system_time_valid() {
@@ -990,6 +1081,7 @@ void InetBox::process_command_(const Command &cmd) {
     case CommandType::SYNC_CLOCK: ok = cmd_sync_clock_(); break;
     case CommandType::SET_TIMER: ok = cmd_timer_(cmd.start, cmd.stop, cmd.value, cmd.mode, cmd.water); break;
     case CommandType::TIMER_OFF: ok = cmd_timer_off_(); break;
+    case CommandType::SET_AIRCON: ok = cmd_aircon_(cmd.ac_mode, cmd.value); break;
   }
   if (ok) state_dirty_ = true;
 }
@@ -1096,6 +1188,12 @@ void InetBox::publish_state_(bool changed) {
   s.timer = timer_;
   s.clock_valid = clock_valid_;
   s.clock = clock_;
+  s.aircon_present = aircon_present_;
+  s.aircon_online = aircon_online_;
+  s.aircon_valid = aircon_valid_;
+  s.aircon = aircon_;
+  s.acc_valid = acc_valid_;
+  s.acc = acc_;
   s.last_cpplus_poll_ms = last_cpplus_poll_ms_;
   s.cpplus_connected = last_cpplus_poll_ms_ != 0 && (now - last_cpplus_poll_ms_) < CPPLUS_TIMEOUT_MS;
   s.last_lin_frame_ms = last_lin_frame_ms_;
@@ -1106,7 +1204,8 @@ void InetBox::publish_state_(bool changed) {
   memcpy(s.cpplus_version, cpplus_version_, sizeof(s.cpplus_version));
   memcpy(s.heater_version, heater_version_, sizeof(s.heater_version));
   s.update_pending = heater_update_unsubmitted_ || heater_update_stale_ || timer_update_unsubmitted_ ||
-                     timer_update_stale_ || clock_update_unsubmitted_;
+                     timer_update_stale_ || clock_update_unsubmitted_ || aircon_update_unsubmitted_ ||
+                     aircon_update_stale_;
   s.ack_errors = ack_errors_;
   s.frames_ok = frames_ok_;
   s.crc_errors = crc_errors_;
@@ -1116,7 +1215,8 @@ void InetBox::publish_state_(bool changed) {
   portENTER_CRITICAL(&state_mux_);
   bool flags_changed = s.cpplus_connected != state_.cpplus_connected || s.lin_traffic != state_.lin_traffic ||
                        s.lin_fault != state_.lin_fault || s.init_received != state_.init_received ||
-                       s.update_pending != state_.update_pending || s.vent_valid != state_.vent_valid;
+                       s.update_pending != state_.update_pending || s.vent_valid != state_.vent_valid ||
+                       s.aircon_present != state_.aircon_present || s.aircon_online != state_.aircon_online;
   s.change_counter = state_.change_counter + ((changed || state_dirty_ || flags_changed) ? 1 : 0);
   state_ = s;
   portEXIT_CRITICAL(&state_mux_);

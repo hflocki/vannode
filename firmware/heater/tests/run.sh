@@ -85,6 +85,31 @@ for c in "22:00-06:30, 20 C, eco, water off" "22:00-06:30, 21 C, eco, water eco"
   [ "$o" = "$r" ] || exit 1
 done
 
+echo "== aircon from the Truma app: our aircon update vs. original iNet Box (payload)"
+# Same approach as the timer: auto 22 C, auto 24 C, ventilation, off on the app capture.
+A="$OUT/community/aircon_auto-app_2-on_22to24_off.txt"
+ours=$("$OUT/replay" nad:03 "$A" ac:7,22 "$A" ac:7,24 "$A" ac:4,nan "$A" ac:0,nan "$A" | sed -n 's/^UPDATE type 34 len 0C: //p')
+real=$(printf '%s\n' \
+  "07 00 77 01 86 0B 00 00 00 00 00 00" \
+  "07 00 77 01 9A 0B 00 00 00 00 00 00" \
+  "04 00 71 01 00 00 00 00 00 00 00 00" \
+  "00 00 70 01 00 00 00 00 00 00 00 00")
+i=0
+for c in "auto 22 C" "auto 24 C" "ventilation" "off"; do
+  i=$((i+1))
+  o=$(echo "$ours" | sed -n "${i}p"); r=$(echo "$real" | sed -n "${i}p")
+  printf "  %-36s %s\n" "$c" "$([ "$o" = "$r" ] && echo identical || echo "DIFF ours: $o")"
+  [ "$o" = "$r" ] || fail "aircon $c differs from the original iNet Box"
+done
+r=$("$OUT/replay" nad:03 "$OUT/community/shore_power-off_on_off.txt" | grep "^aircon:")
+echo "  device list with aircon: $r"
+[[ "$r" == "aircon: present=1"* ]] || fail "aircon not detected in the device list"
+r=$("$OUT/replay" nad:03 "$OUT/community/heater_vent-off_1_2_3_4_5.txt" | grep "^aircon:" || true)
+echo "  capture without device list: $r"
+r=$("$OUT/replay" nad:03 "$OUT/community/aircon_acc-22_water_eco.txt" | grep "^acc:")
+echo "  ACC (capture ends with ACC off): $r"
+[[ "$r" == "acc: room target 0.0 water target 0.0 current room 9.8" ]] || fail "ACC status not decoded"
+
 
 echo "== sniffer: changed frames of the CP Plus <-> heater PIDs (fan eco -> high on the CP Plus)"
 s=$("$OUT/replay" sniff "$OUT/cp_plus-set_fan_high.txt" | grep "^SNIFF PID 07")

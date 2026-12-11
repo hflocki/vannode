@@ -5,7 +5,7 @@
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr). VanNode ersetzt keine Schutzfunktion der Heizung und keinen CO-Melder; Eingriffe an Heizung und Gasanlage nur durch Fachkundige.
 
-Truma-Heizung (Combi / Combi D, Vario Heat) per **MQTT** steuern – mit einem ESP32 am LIN-Bus, reines **Arduino**, ohne ESPHome.
+Truma-Heizung (Combi / Combi D, Vario Heat) und Truma-Klimaanlage (Aventa, über das CP Plus) per **MQTT** steuern – mit einem ESP32 am LIN-Bus, reines **Arduino**, ohne ESPHome.
 
 - Der ESP ist **LIN-Slave** und meldet sich am CP Plus als **iNet Box** (T23.70.0) an.
 - Das **CP Plus bleibt LIN-Master** und voll bedienbar. Änderungen am CP Plus erscheinen in MQTT, MQTT-Befehle erscheinen am CP Plus.
@@ -98,6 +98,19 @@ Mit aktivierter Auto-Discovery erscheint ein Gerät **„Truma Heater“** mit T
 ## Timer
 
 Der Timer des CP Plus lässt sich per MQTT (`set/timer`), in Home Assistant und in der Weboberfläche setzen: Start, Ende, Raumtemperatur, Lüfterstufe und optional Warmwasser. Das CP Plus führt den Timer selbst aus, der ESP muss dafür nicht laufen. Das Frame (Typ 0x3C, 18 Byte) ist gegen Community-Mitschnitte einer Original-iNet-Box (Timer per Truma-App setzen, ändern, ausschalten) geprüft und byte-gleich; esphome-truma_inetbox schickt 17 Byte, inetbox.py 24 Byte. Mit einer Diesel-Heizung noch nicht am Bus getestet.
+
+## Klimaanlage (Truma Aventa)
+
+Hängt eine Aventa am CP Plus, steuert derselbe ESP sie mit – über die Heizungs-Platine, ohne zusätzliche Hardware: Am LIN-Bus gibt es nur eine iNet Box, und über sie laufen Heizung und Klimaanlage. Die Karte **Klimaanlage** in der Weboberfläche und das Home-Assistant-Thermostat „Aircon“ erscheinen von selbst, sobald das CP Plus in seiner Geräteliste eine Klimaanlage meldet.
+
+- Betriebsarten **Aus**, **Kühlen** (16–31 °C), **Auto** (18–25 °C, kühlt und heizt zusammen mit der Heizung) und **Lüften**. Die Zieltemperatur wird bei ausgeschalteter Anlage gemerkt und beim Einschalten verwendet.
+- Die Aventa läuft nur mit 230 V. Ohne Landstrom meldet das CP Plus sie als nicht erreichbar; die Weboberfläche zeigt dann „kein Landstrom“ (`aircon_online` = OFF).
+- Ob der Kompressor gerade läuft, meldet das CP Plus nicht; „kühlt“ heißt: Temperatur am Fühler der Klimaanlage liegt über dem Ziel.
+- Das Frame (Typ 0x34, 12 Byte) ist für Auto 22 °C, Auto 24 °C, Lüften und Aus byte-gleich mit dem der Original-iNet-Box (Community-Mitschnitt, Truma-App). **Kühlen** und das Zusammenspiel am echten Bus sind noch nicht getestet.
+- Klimaautomatik (ACC, im Servicemenü des CP Plus): Ist sie an, regelt das CP Plus Raum und Warmwasser selbst; Ziele stehen dann in `acc_target_temp_room` / `acc_target_temp_water` und als Hinweis auf der Raum-Karte. Gesteuert wird ACC nicht.
+- Der Klima-Timer des CP Plus wird nicht unterstützt.
+
+Topics: [docs/TOPICS.md](../../docs/TOPICS.md#heizung-camperheater).
 
 ## Freibrennen (Diesel)
 
@@ -239,6 +252,7 @@ Seit 1.4.0 hat jede Firmware eine Kennung (`CAMPER-FW:heater:<version>:<chip>;`)
 - Zusätzlich 15 Community-Mitschnitte (ESPHome-Observer: Lüften Stufe 1–10, Klima AUTO, Timer Heizung/Klima per App und CP Plus, Uhrzeit) fehlerfrei gelesen.
 - **Reines Lüften** (am CP Plus, Stufe 1–10) ist über die iNet-Box-Schnittstelle nicht steuerbar. Die Stufe steht nicht in den iNet-Box-Frames (dort nur „Heizung läuft“ → `hvac_action = fan`), aber bei manchen Heizungen im Frame CP Plus → Heizung (PID 0x20). Daraus liest die Firmware `vent_level` mit – in der Community an einer Combi (Gas) mit dem ESPHome-Sensor VENT_MODE für Stufe 1–10 bestätigt. Die Combi D6 E aus den WomoLIN-Mitschnitten nutzt PID 0x20 nicht; ob die eigene Heizung ihn schickt, zeigt der Sniffer.
 - Timer setzen: unser Frame ist für Setzen (mit/ohne Warmwasser) und Ausschalten byte-gleich mit dem der Original-iNet-Box (Community-Mitschnitt, Truma-App).
+- Klimaanlage (Aventa): unser Frame für Auto 22/24 °C, Lüften und Aus ist byte-gleich mit dem der Original-iNet-Box (Community-Mitschnitt, Truma-App); die Klimaanlage wird in der Geräteliste erkannt (Mitschnitt mit Landstrom ein/aus).
 - Uhrzeit: Die Original-iNet-Box stellt die Uhr nie selbst; das CP Plus meldet Änderungen sofort. Unser NTP-Uhrzeit-Setzen (Frame 0x14) ist nur gegen ESPHome geprüft.
 - **Am echten LIN-Bus noch nicht getestet.**
 

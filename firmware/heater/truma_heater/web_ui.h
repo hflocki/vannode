@@ -242,11 +242,22 @@ nav button .ico{display:inline-flex}
       <div class="stepper"><button class="btn" id="minus">−</button><b id="setp">--</b><button class="btn" id="plus">+</button></div>
     </div>
     <div class="row"><span class="lbl">Lüfter</span><div class="seg" id="seg-fan"></div></div>
+    <div class="hint hide" id="acc-text"></div>
   </div>
   <div class="card" id="c-water">
     <div class="ct water">Warmwasser</div>
     <div class="temp"><span id="water">--</span><small> °C</small></div>
     <div class="row"><div class="seg water" id="seg-water"><button data-v="off">Aus</button><button data-v="eco">Eco 40°</button><button data-v="high">Hot 60°</button><button data-v="boost" class="hide" id="water-boost">Boost</button></div></div>
+  </div>
+  <div class="card hide" id="c-ac">
+    <div class="ct">Klimaanlage</div>
+    <div class="big">
+      <div class="temp"><span id="ac-temp">--</span><small> °C</small></div>
+      <div class="sub" style="text-align:right">Ziel <b id="ac-target">--</b><br><span id="ac-status">--</span></div>
+    </div>
+    <div class="row"><div class="seg" id="seg-ac"><button data-v="off">Aus</button><button data-v="cool">Kühlen</button><button data-v="auto">Auto</button><button data-v="fan_only">Lüften</button></div></div>
+    <div class="row"><span class="lbl">Zieltemperatur</span><div class="stepper"><button class="btn" id="ac-minus">−</button><b id="ac-setp">--</b><button class="btn" id="ac-plus">+</button></div></div>
+    <div class="hint" id="ac-hint"></div>
   </div>
   <div class="card hide" id="c-energy">
     <div class="ct heat">Energie</div>
@@ -453,6 +464,15 @@ function render(){
   $('c-water').classList.toggle('hide',!m.water);$('t-water-fg').classList.toggle('hide',!m.water);
   $('c-energy').classList.toggle('hide',!m.electric);setTxt('en-fuel',m.diesel?'Diesel':'Gas');
   $('c-decoke').classList.toggle('hide',!m.diesel);
+  const ac=s.aircon;$('c-ac').classList.toggle('hide',!ac);
+  if(ac){setTxt('ac-temp',ac.temp!==undefined?ac.temp.toFixed(1):'--');
+    const acOn=ac.mode==='cool'||ac.mode==='auto';
+    setTxt('ac-target',acOn?Math.round(ac.setpoint)+' °C':(ac.mode==='fan_only'?'Lüften':'aus'));
+    setTxt('ac-status',ac.listed&&!ac.online?'kein Landstrom':(ac.action==='cooling'?'kühlt':ac.action==='fan'?'Lüfter läuft':acOn?'Temperatur erreicht':'aus'));
+    seg('seg-ac',ac.mode);if(localAc===null)setTxt('ac-setp',Math.round(ac.setpoint)+' °C');
+    setTxt('ac-hint',ac.listed&&!ac.online?'Die Klimaanlage läuft nur mit 230 V.':(ac.mode==='auto'?'Auto: 18–25 °C, kühlt und heizt zusammen mit der Heizung.':'Kühlen: 16–31 °C.'))}
+  setTxt('acc-text','Klimaautomatik des CP Plus ist an: Raum und Warmwasser regelt dann das CP Plus.');
+  $('acc-text').classList.toggle('hide',!s.acc);
   $('mism').classList.toggle('hide',!m.mismatch);setTxt('mism-text',m.mismatch||'');
   setTxt('s-det',m.detected||'noch nicht');setTxt('s-mism',m.mismatch||'');
   const d=s.decoke;if(!$('decoke').dataset.arm)$('decoke').textContent=d.active?'Beenden':'Starten';
@@ -505,6 +525,11 @@ $('room-on').onchange=e=>cmd('room_on',e.target.checked?'1':'0');
 document.querySelectorAll('#seg-energy button,#seg-energy2 button').forEach(b=>b.onclick=()=>cmd('energy',b.dataset.v));
 $('model').onchange=e=>{cmd('model',e.target.value);fanKey='';toast('Modell übernommen')};
 document.querySelectorAll('#seg-water button').forEach(b=>b.onclick=()=>cmd('water',b.dataset.v));
+document.querySelectorAll('#seg-ac button').forEach(b=>b.onclick=()=>cmd('ac_mode',b.dataset.v));
+let localAc=null,acTimer=null;
+function acStep(d){const base=localAc??Math.round(+st.aircon.setpoint);localAc=Math.min(31,Math.max(16,base+d));setTxt('ac-setp',localAc+' °C');
+  clearTimeout(acTimer);acTimer=setTimeout(()=>{cmd('ac_setpoint',localAc);setTimeout(()=>localAc=null,1500)},900)}
+$('ac-minus').onclick=()=>acStep(-1);$('ac-plus').onclick=()=>acStep(1);
 function step(d){const base=localSetp??Math.round(+st.heater.setpoint);localSetp=Math.min(30,Math.max(5,base+d));setTxt('setp',localSetp+' °C');
   clearTimeout(setpTimer);setpTimer=setTimeout(()=>{cmd('setpoint',localSetp);setTimeout(()=>localSetp=null,1500)},900)}
 $('minus').onclick=()=>step(-1);$('plus').onclick=()=>step(1);
@@ -539,7 +564,11 @@ load();setInterval(load,2000);loadCfg().catch(()=>{});
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
   'CP Plus': 'CP Plus', 'Heizung': 'Heater', 'Heizungsmodell prüfen': 'Check heater model', 'Einstellbar unter System → Heizung.': 'Adjustable under System → Heater.',
-  'Keine Verbindung zum CP Plus': 'No connection to the CP Plus', 'Raum': 'Room', 'Ziel': 'Target', 'Heizen': 'Heating', 'Lüfter': 'Fan', 'Warmwasser': 'Hot water',
+  'Keine Verbindung zum CP Plus': 'No connection to the CP Plus', 'Raum': 'Room', 'Ziel': 'Target', 'Heizen': 'Heating', 'Lüfter': 'Fan', 'Warmwasser': 'Hot water', 'Klimaanlage': 'Air conditioner', 'Kühlen': 'Cool', 'Lüften': 'Fan', 'Zieltemperatur': 'Target temperature',
+  'kühlt': 'cooling', 'kein Landstrom': 'no shore power',
+  'Klimaautomatik des CP Plus ist an: Raum und Warmwasser regelt dann das CP Plus.': 'CP Plus climate automatic is on: the CP Plus then controls room and hot water.',
+  'Die Klimaanlage läuft nur mit 230 V.': 'The air conditioner only runs on 230 V.',
+  'Auto: 18–25 °C, kühlt und heizt zusammen mit der Heizung.': 'Auto: 18–25 °C, cools and heats together with the heater.', 'Kühlen: 16–31 °C.': 'Cool: 16–31 °C.',
   'Energie': 'Energy', 'Elektro 900 W': 'Electric 900 W', 'Elektro 1800 W': 'Electric 1800 W', 'Diesel': 'Diesel', 'Nacht': 'Night',
   'Mix und Elektro brauchen 230 V am Heizstab (Landstrom).': 'Mix and electric need 230 V at the heating element (shore power).',
   'Freibrennen': 'Decoking', 'Maximale Temperatur mit Lüfter High, danach werden die vorherigen Einstellungen wiederhergestellt.': 'Maximum temperature with fan High, afterwards the previous settings are restored.',

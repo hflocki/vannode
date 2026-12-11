@@ -166,6 +166,21 @@ static void render_state() {
     snprintf(b, sizeof(b), "%02u:%02u", s.clock.clock_hour, s.clock.clock_minute);
     doc["cpplus_clock"] = b;
   }
+  if (heater::aircon_available()) {
+    JsonObject ac = doc["aircon"].to<JsonObject>();
+    ac["online"] = s.aircon_online;
+    ac["listed"] = s.aircon_present;
+    ac["mode"] = heater::aircon_mode();
+    ac["setpoint"] = heater::aircon_setpoint();
+    ac["action"] = heater::aircon_action();
+    float cur = temp_code_to_decimal(s.aircon.current_temp);
+    if (s.aircon_valid && !isnan(cur)) ac["temp"] = roundf(cur * 10) / 10;
+  }
+  if (s.acc_valid) {
+    JsonObject acc = doc["acc"].to<JsonObject>();
+    acc["room"] = lroundf(temp_code_to_decimal(s.acc.target_temp_room, 0));
+    acc["water"] = lroundf(temp_code_to_decimal(s.acc.target_temp_water, 0));
+  }
 
   String out;
   serializeJson(doc, out);
@@ -190,6 +205,8 @@ static void handle_command(const WebCommand &c) {
   else if (a == "decoke_minutes") heater::set_decoke_minutes(v.toInt());
   else if (a == "sync_clock") heater::sync_clock();
   else if (a == "timer") heater::set_timer(v);
+  else if (a == "ac_mode") heater::set_aircon_mode(v);
+  else if (a == "ac_setpoint") heater::set_aircon_temp(v.toFloat());
   else if (a == "sniffer") heater::set_sniffer(v == "1" || v == "all", v == "all");
   else if (a == "rawdump") heater::set_raw_dump(v == "1");
   else if (a == "debug") {

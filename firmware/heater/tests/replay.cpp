@@ -54,6 +54,13 @@ int main(int argc, char **argv) {
     box.process_command_(c); printf(">> command %s queued\n", arg.c_str());
     continue;
   }
+  if (arg.rfind("ac:", 0) == 0) {
+    // ac:modehex,temp  (temp "nan" = keep)
+    Command c; c.type = CommandType::SET_AIRCON; unsigned m; char t[16] = "";
+    sscanf(arg.c_str(), "ac:%x,%15s", &m, t); c.ac_mode = (AirconMode) m; c.value = strtof(t, nullptr);
+    box.process_command_(c); printf(">> command %s queued (pending=%d)\n", arg.c_str(), box.aircon_update_unsubmitted_);
+    continue;
+  }
   if (arg.rfind("dev:", 0) == 0) { box.heater_device_ = (Device) std::stoul(arg.substr(4), nullptr, 16); continue; }
   if (arg == "sniff") { box.set_sniffer(true); continue; }
   if (arg == "sniffall") { box.set_sniffer(true, true); continue; }
@@ -100,5 +107,12 @@ int main(int argc, char **argv) {
     printf("heater: room target %.1f, mode 0x%X, cur room %.1f, cur water %.1f, status %u, mix %u\n", temp_code_to_decimal(h.target_temp_room, 0),
            (unsigned) h.heating_mode, temp_code_to_decimal(h.current_temp_room, 0), temp_code_to_decimal(h.current_temp_water, 0), (unsigned) h.operating_status, (unsigned) h.energy_mix_a);
   }
+  if (box.aircon_valid_ || box.aircon_present_)
+    printf("aircon: present=%d online=%d valid=%d mode 0x%X op 0x%02X target %.1f current %.1f\n", box.aircon_present_,
+           box.aircon_online_, box.aircon_valid_, (unsigned) box.aircon_.mode, (unsigned) box.aircon_.operation,
+           temp_code_to_decimal(box.aircon_.target_temp, 0), temp_code_to_decimal(box.aircon_.current_temp, 0));
+  if (box.acc_valid_)
+    printf("acc: room target %.1f water target %.1f current room %.1f\n", temp_code_to_decimal(box.acc_.target_temp_room, 0),
+           temp_code_to_decimal(box.acc_.target_temp_water, 0), temp_code_to_decimal(box.acc_.current_temp_room, 0));
   return box.crc_errors_ == 0 ? 0 : 1;
 }

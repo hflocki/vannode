@@ -227,6 +227,47 @@ int main() {
   check(!lookup(0, GAS).text && !lookup(999, GAS).text, "no text for 0 and unknown codes");
   check(family("combi_d_e") == DIESEL && family("vario") == VARIO && family("combi_e") == GAS, "heater families");
 
+  // --- aircon (Aventa)
+  reset("combi_d");
+  check(!heater::aircon_available() && !heater::set_aircon_mode("cool") && queued() == 0, "aircon: no status, refused");
+  box.state_.aircon_valid = true;          // the CP Plus sends 0x35 also without aircon
+  heater::loop();
+  check(!heater::aircon_available(), "aircon: status alone (mode off) is not an aircon");
+  box.state_.aircon_present = true;
+  heater::loop();
+  check(heater::aircon_available() && !heater::aircon_on(), "aircon: listed in device list");
+  check(heater::set_aircon_temp(24) && queued() == 0, "aircon: setpoint while off only remembered");
+  check(heater::set_aircon_mode("cool") && pop(c) && c.type == CommandType::SET_AIRCON && c.ac_mode == AirconMode::COOL &&
+            near(c.value, 24), "aircon: cool with remembered 24 C");
+  check(heater::set_aircon_mode("fan_only") && pop(c) && c.ac_mode == AirconMode::VENT && isnan(c.value), "aircon: ventilation");
+  check(heater::set_aircon_mode("auto") && pop(c) && c.ac_mode == AirconMode::AUTO, "aircon: auto");
+  check(heater::set_aircon_mode("off") && pop(c) && c.ac_mode == AirconMode::OFF, "aircon: off");
+  check(!heater::set_aircon_mode("heat") && queued() == 0, "aircon: unknown mode refused");
+  box.state_.aircon.mode = AirconMode::COOL;
+  box.state_.aircon.target_temp = decimal_to_temp(20);
+  box.state_.aircon.current_temp = (uint16_t) decimal_to_temp(26);
+  heater::loop();
+  check(near(heater::aircon_setpoint(), 20) && !strcmp(heater::aircon_mode(), "cool") &&
+            !strcmp(heater::aircon_action(), "cooling"), "aircon: state from CP Plus");
+  check(heater::set_aircon_temp(40) && pop(c) && c.ac_mode == AirconMode::COOL && near(c.value, 31), "aircon: setpoint while on, clamped");
+  box.state_.aircon.mode = AirconMode::VENT;
+  box.state_.aircon.target_temp = TargetTemp::OFF;
+  heater::loop();
+  check(!strcmp(heater::aircon_action(), "fan") && heater::set_aircon_temp(21) && queued() == 0, "aircon: ventilation keeps setpoint");
+  { // write frame: cool clamps to 16..31, auto to 18..25
+    InetBox b2;
+    b2.aircon_valid_ = true;
+    b2.aircon_.energy_mix = EnergyMix::GAS;
+    b2.cmd_aircon_(AirconMode::AUTO, 30);
+    check(near(temp_code_to_decimal(b2.aircon_update_.target_temp), 25) && b2.aircon_update_.operation == AirconOperation::AUTO,
+          "aircon frame: auto clamped to 25 C, operation 0x77");
+    b2.aircon_update_prepared_ = false;
+    b2.cmd_aircon_(AirconMode::COOL, 10);
+    check(near(temp_code_to_decimal(b2.aircon_update_.target_temp), 16) && b2.aircon_update_.operation == AirconOperation::MANUAL,
+          "aircon frame: cool clamped to 16 C, operation 0x71");
+  }
+  drain();
+
   printf("control_test: %d/%d passed\n", total - fails, total);
   return fails ? 1 : 0;
 }

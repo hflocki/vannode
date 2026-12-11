@@ -401,6 +401,78 @@ bool set_timer(const String &spec) {
   return send_timer(start, stop, temp, mode, water);
 }
 
+// ---- aircon ------------------------------------------------------------------------------------
+
+static float g_ac_setpoint = 22;   // remembered target for switching cool / auto on (RAM)
+
+bool aircon_available() {
+  return g_state.aircon_present || (g_state.aircon_valid && g_state.aircon.mode != AirconMode::OFF);
+}
+
+bool aircon_on() { return g_state.aircon_valid && g_state.aircon.mode != AirconMode::OFF; }
+
+const char *aircon_mode() { return g_state.aircon_valid ? aircon_mode_to_str(g_state.aircon.mode) : "off"; }
+
+float aircon_setpoint() {
+  if (g_state.aircon_valid && g_state.aircon.target_temp != TargetTemp::OFF)
+    return temp_code_to_decimal(g_state.aircon.target_temp, g_ac_setpoint);
+  return g_ac_setpoint;
+}
+
+// The status frame has no "compressor running" flag: cool / auto are shown as cooling while the
+// measured temperature is above the target, otherwise idle.
+const char *aircon_action() {
+  if (!aircon_on()) return "off";
+  const auto &a = g_state.aircon;
+  if (a.mode == AirconMode::VENT) return "fan";
+  float cur = temp_code_to_decimal(a.current_temp);
+  float tgt = temp_code_to_decimal(a.target_temp);
+  if (isnan(cur) || isnan(tgt)) return "idle";
+  return cur > tgt ? "cooling" : "idle";
+}
+
+static bool send_aircon(AirconMode mode, float temp) {
+  if (g_box == nullptr) return false;
+  if (!g_state.aircon_valid) {
+    LOGW(TAG, "Aircon command ignored: no aircon status from CP Plus yet");
+    return false;
+  }
+  Command c;
+  c.type = CommandType::SET_AIRCON;
+  c.ac_mode = mode;
+  c.value = temp;
+  if (!g_box->send_command(c)) {
+    LOGW(TAG, "Command queue full");
+    return false;
+  }
+  return true;
+}
+
+bool set_aircon_mode(const String &mode) {
+  String m = mode;
+  m.trim();
+  m.toLowerCase();
+  AirconMode am;
+  if (m == "off") am = AirconMode::OFF;
+  else if (m == "fan_only" || m == "fan" || m == "vent") am = AirconMode::VENT;
+  else if (m == "cool") am = AirconMode::COOL;
+  else if (m == "auto") am = AirconMode::AUTO;
+  else {
+    LOGW(TAG, "Unsupported aircon mode '%s'", mode.c_str());
+    return false;
+  }
+  return send_aircon(am, (am == AirconMode::COOL || am == AirconMode::AUTO) ? g_ac_setpoint : NAN);
+}
+
+bool set_aircon_temp(float celsius) {
+  if (isnan(celsius)) return false;
+  if (celsius < 16) celsius = 16;
+  if (celsius > 31) celsius = 31;
+  g_ac_setpoint = roundf(celsius);
+  if (!aircon_on() || g_state.aircon.mode == AirconMode::VENT) return true;  // applied on the next switch-on
+  return send_aircon(g_state.aircon.mode, g_ac_setpoint);
+}
+
 // ---- decoking -----------------------------------------------------------------------------------
 
 bool decoke_start() {
@@ -495,6 +567,9 @@ void loop() {
   if (g_box == nullptr) return;
   g_box->get_state(g_state);
   sniffer_loop();
+  // Follow aircon target changes made on the CP Plus (RAM only).
+  if (g_state.aircon_valid && g_state.aircon.target_temp != TargetTemp::OFF && !g_state.update_pending)
+    g_ac_setpoint = temp_code_to_decimal(g_state.aircon.target_temp, g_ac_setpoint);
   if (!g_state.heater_valid) return;
 
   // Log error changes once (also reaches the MQTT log and the web UI log).

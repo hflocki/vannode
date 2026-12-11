@@ -5,7 +5,8 @@
 
 // Truma iNet Box protocol definitions (enums, frame layouts, helpers).
 // Ported from https://github.com/skrebber/esphome-truma_inetbox (fork of Fabian-Schmidt/esphome-truma_inetbox),
-// stripped of all ESPHome dependencies. Aircon frames are kept only so that frame lengths validate correctly.
+// stripped of all ESPHome dependencies. Aircon (Truma Aventa) frames: layout as in esphome-truma_inetbox,
+// values and the write frame checked against community captures of an original iNet Box (tests/README.md).
 #pragma once
 
 #include <Arduino.h>
@@ -61,6 +62,21 @@ enum class OperatingStatus : uint8_t {
   ON_9 = 0x9,
 };
 
+// Aircon (Aventa) operating mode, byte 0 of the aircon status / write frame.
+enum class AirconMode : uint8_t {
+  OFF = 0x0,
+  VENT = 0x4,   // ventilation only
+  COOL = 0x5,
+  AUTO = 0x7,   // cooling and heating automatically (with the heater)
+};
+
+// Byte 2 of the aircon frame. 0x70 is only written to switch off; the CP Plus then reports 0x71 again.
+enum class AirconOperation : uint8_t {
+  SWITCH_OFF = 0x70,
+  MANUAL = 0x71,
+  AUTO = 0x77,
+};
+
 enum class ResponseAckResult : uint8_t {
   OKAY = 0x0,
   ERROR_INVALID_MSG = 0x2,
@@ -100,7 +116,8 @@ enum class Device : uint8_t {
 #define STATUS_FRAME_HEATER 0x33
 #define STATUS_FRAME_HEATER_RESPONSE (STATUS_FRAME_HEATER - 1)
 #define STATUS_FRAME_AIRCON_MANUAL 0x35
-#define STATUS_FRAME_AIRCON_AUTO 0x37
+#define STATUS_FRAME_AIRCON_MANUAL_RESPONSE (STATUS_FRAME_AIRCON_MANUAL - 1)
+#define STATUS_FRAME_AIRCON_AUTO 0x37  // ACC (climate automatic of the CP Plus), see tests/README.md
 #define STATUS_FRAME_TIMER 0x3D
 #define STATUS_FRAME_TIMER_RESPONSE (STATUS_FRAME_TIMER - 1)
 #define STATUS_FRAME_AIRCON_MANUAL_INIT 0x3F  // actually the aircon timer status (community captures)
@@ -209,10 +226,49 @@ struct StatusFrameDevice {
   uint8_t unknown_3;
 } __attribute__((packed));
 
-// Aircon frames are only needed for their size.
-struct StatusFrameAirconManual { uint8_t raw[18]; } __attribute__((packed));
+// Length 18 (0x12). Aircon status. The CP Plus sends it also without an aircon (all zero except
+// operation 0x71 and the current temperature), so presence comes from the device list.
+struct StatusFrameAirconManual {
+  AirconMode mode;
+  uint8_t unknown_1;
+  AirconOperation operation;
+  EnergyMix energy_mix;
+  TargetTemp target_temp;     // 1/10 K, 0 = none (ventilation, off)
+  uint8_t unknown_6[2];
+  uint16_t current_temp;      // aircon room sensor, 1/10 K
+  uint8_t unknown_10[2];      // copied into the write frame (seen non-zero with ACC enabled)
+  uint8_t unknown_12[4];
+  uint16_t temp_16;           // second temperature, meaning unclear (not used)
+} __attribute__((packed));
+
+// Length 12 (0x0C). Written to the CP Plus to change the aircon.
+struct StatusFrameAirconManualResponse {
+  AirconMode mode;
+  uint8_t unknown_1;
+  AirconOperation operation;
+  EnergyMix energy_mix;
+  TargetTemp target_temp;
+  uint8_t unknown_6[4];
+  uint8_t unknown_10[2];
+} __attribute__((packed));
+
+// Length 18 (0x12). ACC status (only with climate automatic enabled on the CP Plus): room and water
+// target of the combined heater / aircon control. Read only.
+struct StatusFrameAirconAuto {
+  EnergyMix energy_mix_a;
+  uint8_t unknown_1;
+  EnergyMix energy_mix_b;
+  uint8_t unknown_3[3];
+  TargetTemp target_temp_room;
+  uint8_t unknown_8[2];
+  TargetTemp target_temp_water;
+  uint8_t unknown_12[2];
+  uint16_t current_temp_room;
+  uint16_t current_temp_water;
+} __attribute__((packed));
+
+// Only needed for their size.
 struct StatusFrameAirconManualInit { uint8_t raw[22]; } __attribute__((packed));
-struct StatusFrameAirconAuto { uint8_t raw[18]; } __attribute__((packed));
 struct StatusFrameAirconAutoInit { uint8_t raw[20]; } __attribute__((packed));
 
 // Length 18 (0x12). Sent to the CP Plus to set or disable the timer.
@@ -248,6 +304,7 @@ union StatusFrame {
       StatusFrameConfig config;
       StatusFrameDevice device;
       StatusFrameAirconManual airconManual;
+      StatusFrameAirconManualResponse airconManualResponse;
       StatusFrameAirconManualInit airconManualInit;
       StatusFrameAirconAuto airconAuto;
       StatusFrameAirconAutoInit airconAutoInit;
@@ -262,6 +319,9 @@ static_assert(sizeof(StatusFrameTimer) == 24, "timer frame size");
 static_assert(sizeof(StatusFrameTimerResponse) == 18, "timer response size");
 static_assert(sizeof(StatusFrameClock) == 10, "clock frame size");
 static_assert(sizeof(StatusFrameDevice) == 12, "device frame size");
+static_assert(sizeof(StatusFrameAirconManual) == 18, "aircon frame size");
+static_assert(sizeof(StatusFrameAirconManualResponse) == 12, "aircon response size");
+static_assert(sizeof(StatusFrameAirconAuto) == 18, "acc frame size");
 static_assert(sizeof(StatusFrame) == 41, "status frame size");
 
 // First byte is the service identifier and ignored. The last three bytes may be 0xFF or 0x00.
@@ -357,6 +417,25 @@ inline const char *vent_mode_to_str(uint8_t raw) {
   if (raw == 0x0B) return "eco";
   if (raw == 0x0D) return "high";
   return "unknown";
+}
+
+// Aircon target range per mode (CP Plus limits): cool 16-31 °C, auto 18-25 °C.
+inline TargetTemp decimal_to_aircon_temp(float val, AirconMode mode) {
+  if (isnan(val)) return TargetTemp::OFF;
+  float lo = mode == AirconMode::AUTO ? 18 : 16, hi = mode == AirconMode::AUTO ? 25 : 31;
+  if (val < lo) val = lo;
+  if (val > hi) val = hi;
+  return decimal_to_temp(roundf(val));
+}
+
+inline const char *aircon_mode_to_str(AirconMode m) {
+  switch (m) {
+    case AirconMode::VENT: return "fan_only";
+    case AirconMode::COOL: return "cool";
+    case AirconMode::AUTO: return "auto";
+    case AirconMode::OFF: return "off";
+    default: return "unknown";
+  }
 }
 
 inline const char *operating_status_to_str(OperatingStatus s) {

@@ -35,6 +35,15 @@ bool sync_clock();
 bool set_timer(const String &spec);
 bool set_timer_active(bool on);
 
+// Aircon (Truma Aventa, via CP Plus). available(): listed in the device list or reporting a mode.
+bool aircon_available();
+bool aircon_on();
+const char *aircon_mode();                  // off / fan_only / cool / auto
+float aircon_setpoint();                    // current target, or the remembered one while off
+const char *aircon_action();                // off / fan / cooling / idle (best guess, see .cpp)
+bool set_aircon_mode(const String &mode);   // off / fan_only / cool / auto
+bool set_aircon_temp(float celsius);        // remembered; applied if cool / auto is on
+
 // Decoking ("Freibrennen"): max. temperature + fan HIGH for a limited time, then restore.
 bool decoke_start();
 void decoke_stop(bool restore);

@@ -170,7 +170,7 @@ Die Pocket-Node hat keine Einstellungsseite, nur eine Update-Seite; WLAN und MQT
 
 ## Fertige Firmware
 
-Jeder Push baut alle Geräte per GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)), mit genau den Board-Paket- und Bibliotheksversionen aus [docs/ARDUINO.md](docs/ARDUINO.md) (geprüft von `tools/docs/check_arduino.py`). Die `.bin` liegt beim jeweiligen Lauf im Reiter **Actions** zum Download.
+Jeder Push baut alle Geräte per GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)), mit genau den Board-Paket- und Bibliotheksversionen aus [docs/ARDUINO.md](docs/ARDUINO.md) (geprüft von `tools/docs/check_arduino.py`). Die `.bin` liegt beim jeweiligen Lauf im Reiter **Actions** zum Download. Lokal genauso bauen und per USB oder WLAN flashen: [`tools/arduino/build.py`](tools/arduino/README.md).
 
 Ein Release für **ein** Gerät entsteht mit einem Tag `<gerät>-v<version>`:
 

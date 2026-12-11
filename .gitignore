@@ -50,3 +50,6 @@ firmware/display/camper_display/lv_conf.h
 firmware/omg/OpenMQTTGateway/
 firmware/omg/camper_local_env.ini
 firmware/omg/.venv/
+
+# files the Claude desktop app drops into the working folder
+Claude outputs/

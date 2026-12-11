@@ -326,7 +326,7 @@ function onBd(m){
   updDevTiles();renderDevM();if(m.m){updHeki(0);updHeki(1);if($('#dnlist')&&!$('#dnlist').contains(document.activeElement))renderDevNames()}
 }
 function ovChoices(){
-  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
+  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['aircon','Klima (Truma Aventa)'],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
     ['temp',ptitle(4)],['bat',ptitle(5)+' (alle)'],['bat1','Batterie 1 (einzeln)'],['bat2','Batterie 2 (einzeln)'],['bat3','Batterie 3 (einzeln)'],
     ['status','Status / Warnungen'],['weather',ptitle(6)],['actors','Offene Fenster/Türen'],['lights',ptitle(9)+' (was an ist)'],['switches',ptitle(10)+' (was an ist)'],['clock','Uhr / Datum'],
     ['alarm','Alarm (WiPro)'],['fridge','Kühlschrank'],['pump','Wasserpumpe'],['shelly','Shelly (Bluetooth)'],['tpms','Reifendruck'],['vehicle','Fahrzeug (OBD2)'],['none','(leer)']];
@@ -449,6 +449,7 @@ function ovTile(t){
   if(t==='grey')return tank('g','grey','var(--grey)','Grauwasser');
   if(t==='gas')return tank('gas','fire','#D9893A','Gas');
   if(t==='heater')return info('oh','fire','var(--heat)',esc(ptitle(1)),'heater');
+  if(t==='aircon')return info('oac','snow','var(--klima)','Klima','heater');
   if(t==='weather')return info('owx','cloud','var(--grey)',esc(ptitle(6)),'weather');
   if(t==='level')return info('ol','level','var(--grey)',esc(ptitle(3)),'level');
   if(t==='fan')return info('of','fan','var(--water)',esc(ptitle(2)),'fan');
@@ -831,6 +832,17 @@ function warnings(){
     else if(!b.st&&b.soc!=null&&b.soc<BAT_WARN_SOC)w.push(b.name+' niedrig: '+Math.round(b.soc)+' %'+(b.rt!=null?', noch '+rtText(b.rt):''));});
   return w;
 }
+// aircon (Truma Aventa) via the heater-node: same wording as the panel (acSummary in ui.cpp)
+let pendingAc=null,acTimer=null,acHold=0;
+function acText(){
+  if(!online('heat'))return 'offline';
+  if(V.ac_online==='OFF')return 'kein Landstrom';
+  const m=V.ac_mode,set=fmt(V.ac_set,0,'°C');
+  if(m==='cool')return (V.ac_action==='cooling'?'Kühlt':'Kühlen')+', Soll '+set;
+  if(m==='auto')return 'Auto, Soll '+set;
+  if(m==='fan_only')return 'Lüften';
+  return m?'Aus':'--';
+}
 function pgHeater(){
   return `<div class="grid">
   <div class="card wide"><div class="row"><div class="grow"><div class="huge" id="h_room">--</div><div class="mu" id="h_water"></div></div>
@@ -838,7 +850,10 @@ function pgHeater(){
   <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-set="-1">−</button><span class="big" id="h_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-set="1">+</button></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Gebläse</span><span class="seg" id="h_fan"><button class="btn" data-hk="fan_mode" data-hv="eco">Eco</button><button class="btn" data-hk="fan_mode" data-hv="high">High</button></span></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm"><button class="btn" data-hk="water_mode" data-hv="off">Aus</button><button class="btn" data-hk="water_mode" data-hv="eco">Eco</button><button class="btn" data-hk="water_mode" data-hv="high">High</button></span></div></div>
-  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div></div>`;
+  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div>
+  <div class="card wide" id="h_ac" hidden><div class="row"><div class="grow"><h3>${svg('snow')} Klimaanlage</h3><div class="big" id="ac_t">--</div><div class="mu" id="ac_s"></div></div></div>
+   <div class="row" style="margin-top:10px"><span class="seg grow" id="ac_m">${[['off','Aus'],['cool','Kühlen'],['auto','Auto'],['fan_only','Lüften']].map(m=>`<button class="btn" data-hk="aircon_mode" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div>
+   <div class="row" style="margin-top:10px"><span class="grow mu">Zieltemperatur</span><button class="btn" data-acset="-1">−</button><span class="big" id="ac_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-acset="1">+</button></div></div></div>`;
 }
 function pgFan(){
   const b=(k,t)=>`<button class="btn" data-fan="${k}">${t}</button>`;
@@ -921,6 +936,10 @@ function bind(){
   document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>send({c:'heat',k:e.dataset.hk,v:e.dataset.hv}));
   const pow=$('#h_pow');if(pow)pow.onclick=()=>send({c:'heat',k:'hvac_mode',v:V.heat_hvac==='heat'?'off':'heat'});
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
+  document.querySelectorAll('[data-acset]').forEach(e=>e.onclick=()=>{
+    const au=V.ac_mode==='auto',base=pendingAc??Math.round(num(V.ac_set)??22);
+    pendingAc=Math.max(au?18:16,Math.min(au?25:31,base+ +e.dataset.acset));set('ac_set',pendingAc+' °C');
+    clearTimeout(acTimer);acTimer=setTimeout(()=>{send({c:'heat',k:'aircon_setpoint',v:String(pendingAc)});acHold=Date.now()+6000;acTimer=null},1000)});
   document.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>{
     const base=pendingSet??Math.round(num(V.heat_set)??20);pendingSet=Math.max(5,Math.min(30,base+ +e.dataset.set));
     $('#h_set').textContent=pendingSet+' °C';clearTimeout(setTimer);
@@ -962,6 +981,7 @@ function update(){
   setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('gas','gas_pct','gas_l','gas');
   const heat=V.heat_hvac==='heat';
   set('oh_v',fmt(V.heat_room,1,'°C'));set('oh_s',!online('heat')?'offline':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
+  set('oac_v',fmt(V.ac_temp,1,'°C'));set('oac_s',acText());
   const lvOk=V.lvl_ok==='ON';
   set('ol_v',V.lvl_ok?(lvOk?'<span class="okc">Eben</span>':'<span class="err">Schief</span>'):'--');
   set('ol_s',online('lvl')?`Nick ${fmt(V.lvl_pitch,1,'°')} · Roll ${fmt(V.lvl_roll,1,'°')}`:'offline');
@@ -1041,6 +1061,13 @@ function update(){
     document.querySelectorAll('#h_wm .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_wmode||(b.dataset.hv==='high'&&V.heat_wmode==='boost')));
     const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
     const dc=V.heat_decoke==='ON';const de=$('#h_dec');de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
+  }
+  if($('#h_ac')){
+    const has=!!V.ac_mode;$('#h_ac').hidden=!has;
+    if(has){set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',acText());
+      document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
+      if(pendingAc!==null&&!acTimer&&Date.now()>acHold)pendingAc=null;
+      if(pendingAc===null)set('ac_set',fmt(V.ac_set,0,'°C'))}
   }
   if($('#f_st'))set('f_st',svg('fan')+' '+(online('fan')?'Online':'Offline')+(V.fan_hold==='ON'?' · Auto-Hold':''));
   if($('#l_bub')){
@@ -1743,6 +1770,15 @@ connect();
 // English words of this page (vannode-i18n.js). UI_LANG "en" in config_local.h switches the
 // page to English; German stays the original. The panel itself stays German.
 vnI18nAdd('en', {
+  "Klimaanlage": "Air conditioner",
+  "Klima (Truma Aventa)": "Aircon (Truma Aventa)",
+  "Kühlen": "Cool",
+  "Kühlt": "Cooling",
+  "Zieltemperatur": "Target temperature",
+  "kein Landstrom": "no shore power",
+  "Auto, Soll *": "Auto, target *",
+  "Kühlen, Soll *": "Cool, target *",
+  "Kühlt, Soll *": "Cooling, target *",
   "1 Warnung": "1 warning",
   "* Warnungen": "* warnings",
   "Frischwasser": "Fresh water",

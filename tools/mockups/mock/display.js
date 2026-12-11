@@ -31,6 +31,7 @@ const M = {
                   {name: 'Helligkeit', page: 0, type: 3, topic: 'zigbee2mqtt/licht', key: 'brightness', cmdTopic: 'zigbee2mqtt/licht/set', min: 0, max: 254, step: 1},
                   {name: 'Landstrom', page: 0, type: 0, topic: 'zigbee2mqtt/steckdose', key: 'power', unit: 'W', decimals: 0}]},
   H: {hvac: 'heat', set: 21, fan: 'eco', wmode: 'eco', room: 18.6, decoke: false, drem: 0},
+  AC: {mode: 'off', set: 22, temp: 26.4},
   T: {t0: 'ON', t1: '180', t2: '0'},
   awake: true, bri: 80, finderOn: false, awn: 0,
   sensors: {zbBase: 'camper/zigbee/data', bleBase: 'camper/OMG/BTtoMQTT', tempDiv: 10, humDiv: 1, devices: [
@@ -97,6 +98,8 @@ const M = {
       lvl_rl: Math.max(0, pitch * 3 - roll * 1.4).toFixed(1), lvl_rr: Math.max(0, pitch * 3 + roll * 1.4).toFixed(1),
       heat_status: 'online', heat_alive: 'ON', heat_room: H.room.toFixed(1), heat_set: String(H.set), heat_hvac: H.hvac,
       heat_action: H.hvac === 'heat' && H.room < H.set ? 'heating' : 'idle', heat_fan: H.fan, heat_wmode: H.wmode,
+      ac_mode: M.AC.mode, ac_set: String(M.AC.set), ac_temp: M.AC.temp.toFixed(1), ac_online: 'ON',
+      ac_action: M.AC.mode === 'off' ? 'off' : M.AC.mode === 'fan_only' ? 'fan' : M.AC.temp > M.AC.set ? 'cooling' : 'idle',
       heat_water: H.wmode === 'off' ? '18' : '42', heat_op: H.hvac === 'heat' ? 'on' : 'off', heat_err: '0', heat_errflag: 'OFF',
       heat_decoke: H.decoke ? 'ON' : 'OFF', heat_drem: String(Math.ceil(H.drem)),
       fan_status: 'online', fan_hold: 'OFF', fan_led: 'ON',
@@ -134,6 +137,8 @@ const M = {
       else if (o.k === 'fan_mode') H.fan = o.v;
       else if (o.k === 'water_mode') H.wmode = o.v;
       else if (o.k === 'decoke') { H.decoke = o.v === 'ON'; H.drem = H.decoke ? 30 : 0; }
+      else if (o.k === 'aircon_mode') M.AC.mode = o.v;
+      else if (o.k === 'aircon_setpoint') M.AC.set = +o.v;
     } else if (o.c === 'tile') {
       if (o.i === 0 && o.v === 'toggle') M.T.t0 = M.T.t0 === 'ON' ? 'OFF' : 'ON';
       else if (o.i === 1) M.T.t1 = String(o.v);

@@ -36,6 +36,7 @@ const M = {
                   {name: 'Helligkeit', page: 0, type: 3, topic: 'zigbee2mqtt/licht', key: 'brightness', cmdTopic: 'zigbee2mqtt/licht/set', min: 0, max: 254, step: 1},
                   {name: 'Landstrom', page: 0, type: 0, topic: 'zigbee2mqtt/steckdose', key: 'power', unit: 'W', decimals: 0}]},
   H: {hvac: 'heat', set: 21, fan: 'eco', wmode: 'eco', room: 18.6, decoke: false, drem: 0},
+  AC: {mode: 'off', set: 22, temp: 26.4},
   T: {t0: 'ON', t1: '180', t2: '0'},
   awake: true, bri: 80, finderOn: false, awn: 0,
   sensors: {zbBase: 'camper/zigbee/data', bleBase: 'camper/OMG/BTtoMQTT', tempDiv: 10, humDiv: 1, devices: [
@@ -102,6 +103,8 @@ const M = {
       lvl_rl: Math.max(0, pitch * 3 - roll * 1.4).toFixed(1), lvl_rr: Math.max(0, pitch * 3 + roll * 1.4).toFixed(1),
       heat_status: 'online', heat_alive: 'ON', heat_room: H.room.toFixed(1), heat_set: String(H.set), heat_hvac: H.hvac,
       heat_action: H.hvac === 'heat' && H.room < H.set ? 'heating' : 'idle', heat_fan: H.fan, heat_wmode: H.wmode,
+      ac_mode: M.AC.mode, ac_set: String(M.AC.set), ac_temp: M.AC.temp.toFixed(1), ac_online: 'ON',
+      ac_action: M.AC.mode === 'off' ? 'off' : M.AC.mode === 'fan_only' ? 'fan' : M.AC.temp > M.AC.set ? 'cooling' : 'idle',
       heat_water: H.wmode === 'off' ? '18' : '42', heat_op: H.hvac === 'heat' ? 'on' : 'off', heat_err: '0', heat_errflag: 'OFF',
       heat_decoke: H.decoke ? 'ON' : 'OFF', heat_drem: String(Math.ceil(H.drem)),
       fan_status: 'online', fan_hold: 'OFF', fan_led: 'ON',
@@ -139,6 +142,8 @@ const M = {
       else if (o.k === 'fan_mode') H.fan = o.v;
       else if (o.k === 'water_mode') H.wmode = o.v;
       else if (o.k === 'decoke') { H.decoke = o.v === 'ON'; H.drem = H.decoke ? 30 : 0; }
+      else if (o.k === 'aircon_mode') M.AC.mode = o.v;
+      else if (o.k === 'aircon_setpoint') M.AC.set = +o.v;
     } else if (o.c === 'tile') {
       if (o.i === 0 && o.v === 'toggle') M.T.t0 = M.T.t0 === 'ON' ? 'OFF' : 'ON';
       else if (o.i === 1) M.T.t1 = String(o.v);
@@ -650,18 +655,25 @@ const WEB_DEFAULT='water,grey,gas,none,heater,fan,heki,weather,temp,none,bat,non
 const WEB_GROUPS=[['Tanks',4],['Klima',4],['Temperatur',2],['Energie',2],['Fahrzeug',4]];
 const webList=()=>{const l=((cfg&&cfg.webTiles)||WEB_DEFAULT).split(',').map(x=>x.trim());return Array.from({length:16},(x,i)=>l[i]||'none')};
 const webChoices=()=>ovChoices().filter(c=>c[0]!=='status'&&c[0]!=='clock');
-// BLE plugin devices of the BLE nodes (bledev.* on the display): [{id,p,n,m,on,e:[[key,value,kind,name,unit,options,flags]]}]
+// devices of all nodes (bledev.* on the display): [{id,p,n,m,on,e:[[key,value,kind,name,unit,options,flags]]}]
 let BD=[],bdOpen='';
 const bdById=id=>BD.find(d=>d.id===id);
 const bdFirst=p=>BD.find(d=>d.p===p);
 const bdSafe=id=>id.replace(/[^A-Za-z0-9]/g,'_');
+let bdAsk=0;
 function onBd(m){
   if(m.m)BD=m.l||[];
-  else (m.l||[]).forEach(x=>{const d=bdById(x.id);if(!d)return;d.on=x.on;(x.e||[]).forEach(([k,v])=>{const e=d.e.find(y=>y[0]===k);if(e)e[1]=v})});
+  else{
+    // values only: a device the page does not know (list message lost, e.g. while the display
+    // reconnected to the broker) -> ask for the whole list again (commands use the list index)
+    const l=m.l||[];let miss=l.length!==BD.length;
+    l.forEach((x,i)=>{const d=BD[i]&&BD[i].id===x.id?BD[i]:null;if(!d){miss=true;return}d.on=x.on;(x.e||[]).forEach(([k,v])=>{const e=d.e.find(y=>y[0]===k);if(e)e[1]=v;else miss=true})});
+    if(miss&&Date.now()-bdAsk>3000){bdAsk=Date.now();send({c:'bdmeta'})}
+  }
   updDevTiles();renderDevM();if(m.m){updHeki(0);updHeki(1);if($('#dnlist')&&!$('#dnlist').contains(document.activeElement))renderDevNames()}
 }
 function ovChoices(){
-  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
+  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['aircon','Klima (Truma Aventa)'],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
     ['temp',ptitle(4)],['bat',ptitle(5)+' (alle)'],['bat1','Batterie 1 (einzeln)'],['bat2','Batterie 2 (einzeln)'],['bat3','Batterie 3 (einzeln)'],
     ['status','Status / Warnungen'],['weather',ptitle(6)],['actors','Offene Fenster/Türen'],['lights',ptitle(9)+' (was an ist)'],['switches',ptitle(10)+' (was an ist)'],['clock','Uhr / Datum'],
     ['alarm','Alarm (WiPro)'],['fridge','Kühlschrank'],['pump','Wasserpumpe'],['shelly','Shelly (Bluetooth)'],['tpms','Reifendruck'],['vehicle','Fahrzeug (OBD2)'],['none','(leer)']];
@@ -784,6 +796,7 @@ function ovTile(t){
   if(t==='grey')return tank('g','grey','var(--grey)','Grauwasser');
   if(t==='gas')return tank('gas','fire','#D9893A','Gas');
   if(t==='heater')return info('oh','fire','var(--heat)',esc(ptitle(1)),'heater');
+  if(t==='aircon')return info('oac','snow','var(--klima)','Klima','heater');
   if(t==='weather')return info('owx','cloud','var(--grey)',esc(ptitle(6)),'weather');
   if(t==='level')return info('ol','level','var(--grey)',esc(ptitle(3)),'level');
   if(t==='fan')return info('of','fan','var(--water)',esc(ptitle(2)),'fan');
@@ -816,8 +829,8 @@ function updBleTiles(){
   {const t1=n(V.fr_t1,1,'°'),t2=n(V.fr_t2,1,'°'),e=V.fr_err||'',bad=e&&e!=='Kein Fehler'&&e!=='-'&&e!=='0',s=st('fr_conn',t1);
    const s1=n(V.fr_s1,0,'°'),s2=n(V.fr_s2,0,'°'),soll=s1?'Soll '+s1+(t2&&s2?' / '+s2:''):'';
    put('fridge',t2?t1+'  '+t2:t1?t1+'C':'',s||(bad?'Fehler '+e:soll),bad?'err':'')}
-  {const r=V.pu_run||'',e=V.pu_en||'',v=!r&&!e?'':r==='ON'?'läuft':e==='OFF'?'aus':'bereit',s=st('pu_conn',v);
-   put('pump',v,s||n(V.pu_pres,1,'bar'))}
+  {const r=V.pu_run||'',e=V.pu_en||'',v=!r&&!e?'':r==='ON'?'läuft':e==='OFF'?'aus':'bereit',b=n(V.pu_pres,1,'bar'),s=st('pu_conn',v||b);
+   put('pump',b||v,s||(b?v:''))}
   {const o=V.sh_out||'',s=st('sh_conn',o);put('shelly',!o?'':o==='ON'?'An':'Aus',s||n(V.sh_pow,0,'W'))}
   {const w=V.tp_warn||'',bad=w==='ON',s=!on?'offline':w?'':'keine Daten';
    put('tpms',!w?'':bad?'Warnung':'OK',s||(bad?V.tp_text||'':'alle Räder ok'),bad?'err':'okc')}
@@ -839,7 +852,7 @@ function updDevTiles(){
     const m=d.e.filter(e=>(e[6]&8)&&!(e[6]&5)&&e[1]!=='').slice(0,2);
     let v=m.map(e=>bdText(e).replace(' °C','°')).join('  ');
     if(!v){const f=d.e.find(e=>(e[2]<=2)&&!(e[6]&5)&&e[1]!=='');if(f)v=bdText(f)}
-    set('bdt_'+x+'_v',v||'--');set('bdt_'+x+'_s',d.on?'Tippen für Details':'offline');
+    set('bdt_'+x+'_v',v||'--');set('bdt_'+x+'_s',d.on?'':'offline');
     const dot=$('#bdt_'+x+'_d');if(dot)dot.style.background=d.on?'var(--ok)':'var(--line2)'});
 }
 // device view (all entities of one BLE plugin device), over the page
@@ -1166,6 +1179,17 @@ function warnings(){
     else if(!b.st&&b.soc!=null&&b.soc<BAT_WARN_SOC)w.push(b.name+' niedrig: '+Math.round(b.soc)+' %'+(b.rt!=null?', noch '+rtText(b.rt):''));});
   return w;
 }
+// aircon (Truma Aventa) via the heater-node: same wording as the panel (acSummary in ui.cpp)
+let pendingAc=null,acTimer=null,acHold=0;
+function acText(){
+  if(!online('heat'))return 'offline';
+  if(V.ac_online==='OFF')return 'kein Landstrom';
+  const m=V.ac_mode,set=fmt(V.ac_set,0,'°C');
+  if(m==='cool')return (V.ac_action==='cooling'?'Kühlt':'Kühlen')+', Soll '+set;
+  if(m==='auto')return 'Auto, Soll '+set;
+  if(m==='fan_only')return 'Lüften';
+  return m?'Aus':'--';
+}
 function pgHeater(){
   return `<div class="grid">
   <div class="card wide"><div class="row"><div class="grow"><div class="huge" id="h_room">--</div><div class="mu" id="h_water"></div></div>
@@ -1173,7 +1197,10 @@ function pgHeater(){
   <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-set="-1">−</button><span class="big" id="h_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-set="1">+</button></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Gebläse</span><span class="seg" id="h_fan"><button class="btn" data-hk="fan_mode" data-hv="eco">Eco</button><button class="btn" data-hk="fan_mode" data-hv="high">High</button></span></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm"><button class="btn" data-hk="water_mode" data-hv="off">Aus</button><button class="btn" data-hk="water_mode" data-hv="eco">Eco</button><button class="btn" data-hk="water_mode" data-hv="high">High</button></span></div></div>
-  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div></div>`;
+  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div>
+  <div class="card wide" id="h_ac" hidden><div class="row"><div class="grow"><h3>${svg('snow')} Klimaanlage</h3><div class="big" id="ac_t">--</div><div class="mu" id="ac_s"></div></div></div>
+   <div class="row" style="margin-top:10px"><span class="seg grow" id="ac_m">${[['off','Aus'],['cool','Kühlen'],['auto','Auto'],['fan_only','Lüften']].map(m=>`<button class="btn" data-hk="aircon_mode" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div>
+   <div class="row" style="margin-top:10px"><span class="grow mu">Zieltemperatur</span><button class="btn" data-acset="-1">−</button><span class="big" id="ac_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-acset="1">+</button></div></div></div>`;
 }
 function pgFan(){
   const b=(k,t)=>`<button class="btn" data-fan="${k}">${t}</button>`;
@@ -1256,6 +1283,10 @@ function bind(){
   document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>send({c:'heat',k:e.dataset.hk,v:e.dataset.hv}));
   const pow=$('#h_pow');if(pow)pow.onclick=()=>send({c:'heat',k:'hvac_mode',v:V.heat_hvac==='heat'?'off':'heat'});
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
+  document.querySelectorAll('[data-acset]').forEach(e=>e.onclick=()=>{
+    const au=V.ac_mode==='auto',base=pendingAc??Math.round(num(V.ac_set)??22);
+    pendingAc=Math.max(au?18:16,Math.min(au?25:31,base+ +e.dataset.acset));set('ac_set',pendingAc+' °C');
+    clearTimeout(acTimer);acTimer=setTimeout(()=>{send({c:'heat',k:'aircon_setpoint',v:String(pendingAc)});acHold=Date.now()+6000;acTimer=null},1000)});
   document.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>{
     const base=pendingSet??Math.round(num(V.heat_set)??20);pendingSet=Math.max(5,Math.min(30,base+ +e.dataset.set));
     $('#h_set').textContent=pendingSet+' °C';clearTimeout(setTimer);
@@ -1272,7 +1303,9 @@ function bind(){
     e.onchange=()=>send({c:'tile',i:+e.dataset.slider,v:e.value})});
 }
 
-function set(id,html){const e=document.getElementById(id);if(e)e.innerHTML=html}
+// only when the content changed: rewriting the same text redraws it and, with the English page,
+// let the translation swap it back and forth (flickering buttons)
+function set(id,html){const e=document.getElementById(id);if(e&&e._h!==html){e._h=html;e.innerHTML=html}}
 function setTank(p,pk,lk,dev){
   const e=document.getElementById(p+'_v');if(!e)return;
   e.innerHTML=fmt(V[pk],0,'%');set(p+'_l',V[lk]?fmt(V[lk],0,'L'):'');
@@ -1292,9 +1325,10 @@ function update(){
   if(S.ip!==undefined){$('#dot').classList.toggle('ok',ws&&ws.readyState==1&&S.mqtt);$('#conn').title=S.mqtt?'MQTT verbunden':'MQTT getrennt';$('#conn_t').textContent=S.mqtt?'MQTT':'MQTT getrennt'}
   const d=new Date();$('#clock').textContent=d.toTimeString().slice(0,5);
   // overview
-  setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('gas','gas_pct','gas_l','tank');
+  setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('gas','gas_pct','gas_l','gas');
   const heat=V.heat_hvac==='heat';
   set('oh_v',fmt(V.heat_room,1,'°C'));set('oh_s',!online('heat')?'offline':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
+  set('oac_v',fmt(V.ac_temp,1,'°C'));set('oac_s',acText());
   const lvOk=V.lvl_ok==='ON';
   set('ol_v',V.lvl_ok?(lvOk?'<span class="okc">Eben</span>':'<span class="err">Schief</span>'):'--');
   set('ol_s',online('lvl')?`Nick ${fmt(V.lvl_pitch,1,'°')} · Roll ${fmt(V.lvl_roll,1,'°')}`:'offline');
@@ -1307,7 +1341,7 @@ function update(){
   ['warn','t_warn'].forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=!warn.length;const t=document.getElementById(id+'_t');(t||e).textContent=(t?'':'⚠ ')+warn.join('\n')}});
   {const w=$('#wpill');w.hidden=!warn.length;$('#wpill_t').textContent=warn.length+(warn.length===1?' Warnung':' Warnungen')}
   if($('#ost')){const c=$('#ost'),v=$('#ost_v');c.classList.toggle('alarm',!!warn.length);v.textContent=warn.length?warn.join('\n'):'OK';v.style.fontSize=warn.length?'17px':'';v.classList.toggle('okc',!warn.length);$('#ost_i').textContent=((S.open>0?S.open+' offen ':'')+(S.ind||[]).map(k=>(ICONS.find(x=>x[0]===k)||['','•'])[1]).join(' ')).trim()}
-  {const D={w:'tank',g:'tank',gas:'tank',oh:'heat',ol:'lvl',of:'fan',ok:'tb',ok2:'tb2',ot:'temp',ob:'bat'};
+  {const D={w:'tank',g:'tank',gas:'gas',oh:'heat',ol:'lvl',of:'fan',ok:'tb',ok2:'tb2',ot:'temp',ob:'bat'};
    const hint={ok:()=>V.heki_cover&&V.heki_cover!=='closed',ok2:()=>V.heki2_cover&&V.heki2_cover!=='closed',ol:()=>V.lvl_ok==='OFF',ot:()=>allTemps().some(t=>t.alarm),ob:()=>bats().some(b=>batBad(b))};
    Object.keys(D).forEach(k=>{const e=document.getElementById(k+'_d');if(!e)return;const on=online(D[k]);
      e.style.background=!on?'var(--line2)':hint[k]&&hint[k]()?'var(--gas)':'var(--ok)';e.title=on?'online':'offline'});
@@ -1374,6 +1408,13 @@ function update(){
     document.querySelectorAll('#h_wm .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_wmode||(b.dataset.hv==='high'&&V.heat_wmode==='boost')));
     const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
     const dc=V.heat_decoke==='ON';const de=$('#h_dec');de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
+  }
+  if($('#h_ac')){
+    const has=!!V.ac_mode;$('#h_ac').hidden=!has;
+    if(has){set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',acText());
+      document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
+      if(pendingAc!==null&&!acTimer&&Date.now()>acHold)pendingAc=null;
+      if(pendingAc===null)set('ac_set',fmt(V.ac_set,0,'°C'))}
   }
   if($('#f_st'))set('f_st',svg('fan')+' '+(online('fan')?'Online':'Offline')+(V.fan_hold==='ON'?' · Auto-Hold':''));
   if($('#l_bub')){
@@ -2076,6 +2117,15 @@ connect();
 // English words of this page (vannode-i18n.js). UI_LANG "en" in config_local.h switches the
 // page to English; German stays the original. The panel itself stays German.
 vnI18nAdd('en', {
+  "Klimaanlage": "Air conditioner",
+  "Klima (Truma Aventa)": "Aircon (Truma Aventa)",
+  "Kühlen": "Cool",
+  "Kühlt": "Cooling",
+  "Zieltemperatur": "Target temperature",
+  "kein Landstrom": "no shore power",
+  "Auto, Soll *": "Auto, target *",
+  "Kühlen, Soll *": "Cool, target *",
+  "Kühlt, Soll *": "Cooling, target *",
   "1 Warnung": "1 warning",
   "* Warnungen": "* warnings",
   "Frischwasser": "Fresh water",
@@ -2726,7 +2776,7 @@ vnI18nAdd('en', {
       const dev = esc(FWI.dev || 'gerät'), hw = esc(FWI.hw || '<board>');
       hint.innerHTML = `Firmware: die <code>${dev}-node-${hw}-v….bin</code> aus dem Release oder aus der Arduino IDE ` +
         `(Sketch → Kompilierte Binärdatei exportieren → <code>….ino.bin</code>, <b>nicht</b> die <code>.merged.bin</code>), danach Neustart.` +
-        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart.` : '') +
+        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart. Englisch: die <code>${dev}-node-web-en-v….html.gz</code>.` : '') +
         (cfg.fs ? ' Ein LittleFS-Abbild (Dateiname mit „littlefs“) wird ebenfalls erkannt.' : '') +
         ' Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.';
     }
@@ -3210,6 +3260,9 @@ vnI18nAdd('en', {
 // the text, then patterns with * (any text). Not found = stays German. Nothing is sent back to
 // the device, so settings and MQTT stay as they are.
 // Each page adds its own words with vnI18nAdd('en', {...}); the shared cards are below.
+// tools/web/pack_web.py removes all vnI18nAdd blocks from the German page that goes to the
+// device (smaller, LittleFS is tight) and builds a separate English page with
+// VN_PAGE_LANG = 'en' set in front of this block. Pages embedded in the firmware keep both.
 var VN_I18N = VN_I18N || {};
 function vnI18nAdd(lang, words) {
   if (!VN_I18N) VN_I18N = {};   // called by a page before this block ran
@@ -3217,10 +3270,12 @@ function vnI18nAdd(lang, words) {
   for (var k in words) d[k] = words[k];
 }
 var vnLang = (function () {
-  var lang = 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
+  // language of a page built for one language (English page from pack_web.py), wins over fw.lang
+  var page = (typeof VN_PAGE_LANG !== 'undefined' && VN_PAGE_LANG) || '';
+  var lang = page || 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
   try {
     user = localStorage.getItem('vnLangUser') || '';
-    lang = user || localStorage.getItem('vnLang') || 'de';
+    lang = user || page || localStorage.getItem('vnLang') || 'de';
   } catch (e) {}
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var ATTRS = ['placeholder', 'title', 'aria-label'];
@@ -3336,7 +3391,7 @@ var vnLang = (function () {
   function init() {
     if (lang !== 'de') start();
     fetch('/api/system', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.fw) { dev = d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
+      .then(function (d) { if (d && d.fw) { dev = page || d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
   }
   // after all scripts of the page (their words are added further down)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -3345,6 +3400,7 @@ var vnLang = (function () {
     t: tr,
     lang: function () { return lang; },
     user: function () { return user; },               // '' = as the device
+    page: function () { return page; },               // '' = not built for one language
     langs: function () { return ['de'].concat(Object.keys(VN_I18N).filter(function (k) { return k !== 'de'; })); },
     choose: choose
   };
@@ -3375,7 +3431,7 @@ vnI18nAdd('en', {
   'aus dem Release oder aus der Arduino IDE': 'from the release or from the Arduino IDE', 'aus dem Release oder': 'from the release or',
   'Sketch → Kompilierte Binärdatei exportieren →': 'Sketch → Export compiled binary →', 'ersetzt nur die Seite, ohne Neustart': 'replaces only the page, no restart',
   'ersetzt die Web-Oberfläche, danach Neustart': 'replaces the web interface, then restart', 'danach Neustart.': 'then restart.',
-  'Web-Oberfläche': 'Web interface', 'Firmware: die': 'Firmware: the', 'Web-Oberfläche: die': 'Web interface: the', 'Dateisystem-Abbild': 'File system image',
+  'Web-Oberfläche': 'Web interface', 'Firmware: die': 'Firmware: the', 'Web-Oberfläche: die': 'Web interface: the', 'Englisch: die': 'English: the', 'Dateisystem-Abbild': 'File system image',
   'passende Datei': 'matching file', 'dieses Gerät ist ein': 'this device is a', 'Quelle unbekannt': 'Source unknown',
   'Einstellungen sichern': 'Back up settings', 'Sichern': 'Back up', 'Einspielen': 'Restore', 'Sicherung zum Einspielen wählen …': 'Choose a backup to restore …',
   'Erst eine Sicherungsdatei wählen': 'Choose a backup file first', 'Keine VanNode-Sicherung': 'Not a VanNode backup',

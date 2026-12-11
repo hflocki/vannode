@@ -45,7 +45,7 @@ namespace {
 bool knownTile(const String& t) {
   static const char* const known[] = {"water", "grey", "gas", "heater", "level", "fan", "heki", "heki2", "temp", "bat",
                                       "bat1", "bat2", "bat3", "weather", "actors", "lights", "switches",
-                                      "alarm", "fridge", "pump", "shelly", "tpms", "vehicle"};
+                                      "alarm", "fridge", "pump", "shelly", "tpms", "vehicle", "aircon"};
   for (const char* k : known) if (t == k) return true;
   // any BLE plugin device: "dev:<node prefix>/<plugin id>" (bledev.*)
   if (t.startsWith("dev:") && t.length() > 6 && t.length() < 64 && t.indexOf(',') < 0) return true;

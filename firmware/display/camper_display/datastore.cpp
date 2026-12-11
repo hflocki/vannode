@@ -53,6 +53,11 @@ const DpDef DEFS[DP_COUNT] = {
   {"heat_decoke", DEV_HEATER, "control_status/decoke"},
   {"heat_drem",   DEV_HEATER, "control_status/decoke_remaining"},
   {"heat_model",  DEV_HEATER, "control_status/heater_model"},   // fault code meaning per family
+  {"ac_mode",     DEV_HEATER, "control_status/aircon_mode"},     // off / cool / auto / fan_only
+  {"ac_set",      DEV_HEATER, "control_status/aircon_setpoint"},
+  {"ac_temp",     DEV_HEATER, "control_status/aircon_current_temp"},
+  {"ac_action",   DEV_HEATER, "control_status/aircon_action"},   // off / fan / cooling / idle
+  {"ac_online",   DEV_HEATER, "control_status/aircon_online"},   // OFF = no shore power
 
   {"fan_status",  DEV_FAN, "status"},
   {"fan_hold",    DEV_FAN, "p#/auto_hold"},

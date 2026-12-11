@@ -55,6 +55,7 @@ LV_IMAGE_DECLARE(vn_logo_wide);     // info card + idle screen: symbol next to w
 #define ICON_WIND         "\xEF\x9C\xAE"
 #define ICON_CLOCK        "\xEF\x80\x97"   // clock (battery runtime), in font_de_14 .. 28
 #define ICON_SUN          "\xEF\x86\x85"
+#define ICON_SNOW         "\xEF\x8B\x9C"   // snowflake (aircon), in all fonts
 
 namespace {
 
@@ -143,6 +144,10 @@ const int BADGE = 36, VAL_Y = -2;
 const int LVL_RING = BADGE, LVL_DOT = 10;
 
 lv_obj_t *hRoom, *hWater, *hSet, *hPower, *hPowerLbl, *hFanBm, *hWaterBm, *hStatus, *hDecoke, *hDecokeLbl;
+// aircon (Truma Aventa) on the heater page, hidden until the heater-node reports one
+lv_obj_t *aCard = nullptr, *aModeCard = nullptr, *aSetCard = nullptr, *aTemp = nullptr, *aState = nullptr,
+         *aModeBm = nullptr, *aSet = nullptr;
+lv_obj_t *ovAcVal = nullptr, *ovAcSub = nullptr, *ovAcIcon = nullptr;
 lv_obj_t *fStatus, *fSpeed, *fSpeedLbl;
 // roof hatch (ble-node, plugin rvtech): page and overview tile
 lv_obj_t *kState, *kSub, *kPos, *kPosLbl, *kPreset[4];
@@ -287,6 +292,9 @@ uint32_t pendingAt = 0;
 uint32_t pendingSentAt = 0;
 const uint32_t SETPOINT_DEBOUNCE_MS = 1200;
 const uint32_t SETPOINT_HOLD_MS = 6000;
+float    pendingAc = NAN;     // aircon setpoint being tapped (same debounce as the heater)
+uint32_t pendingAcAt = 0;
+uint32_t pendingAcSentAt = 0;
 
 String lastQr;
 
@@ -492,6 +500,24 @@ void onHeaterWater(lv_event_t* e) {
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
   static const char* modes[] = {"off", "eco", "high"};
   if (id < 3) cmd::heater("water_mode", modes[id]);
+}
+
+// aircon: the four modes of the heater-node, setpoint 16-31 °C (auto 18-25)
+static const char* const AC_MODES[] = {"off", "cool", "auto", "fan_only"};
+void onAcMode(lv_event_t* e) {
+  lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
+  uint32_t id = lv_buttonmatrix_get_selected_button(bm);
+  if (id < 4) cmd::heater("aircon_mode", AC_MODES[id]);
+}
+
+void onAcSet(lv_event_t* e) {
+  int delta = (int)(intptr_t)lv_event_get_user_data(e);
+  float base = !isnan(pendingAc) ? pendingAc : store::getf(DP_AC_SET, 22);
+  bool autoMode = store::get(DP_AC_MODE) == "auto";
+  pendingAc = constrain(roundf(base) + delta, autoMode ? 18.0f : 16.0f, autoMode ? 25.0f : 31.0f);
+  pendingAcAt = millis();
+  pendingAcSentAt = 0;
+  lv_label_set_text_fmt(aSet, "%d \xC2\xB0""C", (int)pendingAc);
 }
 
 void onDecoke(lv_event_t*) {
@@ -1115,6 +1141,10 @@ void buildOverview(lv_obj_t* tab) {
       lv_obj_t* c = infoCard(tab, ICON_FIRE, pageTitle(BP_HEATER).c_str(), ovHeatVal, ovHeatSub, BP_HEATER, C_HEAT);
       ovHeatIcon = badge(c, ICON_FIRE, C_HEAT);
     }
+    else if (t == "aircon") {   // Truma Aventa via the heater-node: opens the heater page
+      lv_obj_t* c = infoCard(tab, ICON_SNOW, "Klima", ovAcVal, ovAcSub, BP_HEATER, C_PURPLE);
+      ovAcIcon = badge(c, ICON_SNOW, C_PURPLE);
+    }
     else if (t == "level") {
       lv_obj_t* c = infoCard(tab, ICON_BALANCE, pageTitle(BP_LEVEL).c_str(), ovLvlVal, ovLvlSub, BP_LEVEL, C_LEVEL);
       // small spirit level right of "Eben": the dot moves with pitch and roll around the target ring
@@ -1566,6 +1596,28 @@ void buildHeater(lv_obj_t* tab) {
   lv_obj_align(hDecoke, LV_ALIGN_RIGHT_MID, 0, 0);
   hDecokeLbl = lv_obj_get_child(hDecoke, 0);
   if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);   // not on the box
+
+  // aircon (left column under the status; on the 4" panel below everything)
+  static const char* acMap[] = {"Aus", "K\xC3\xBChlen", "Auto", "L\xC3\xBC""ften", ""};
+  aCard = card(left, gCW, 76);
+  lv_obj_t* ai = label(aCard, &font_de_22, C_PURPLE, ICON_SNOW);
+  lv_obj_align(ai, LV_ALIGN_LEFT_MID, 0, 0);
+  aTemp = label(aCard, &font_de_28, C_TEXT, "--");
+  lv_obj_align(aTemp, LV_ALIGN_LEFT_MID, 40, 0);
+  aState = label(aCard, &font_de_18, C_MUTED, "");
+  lv_obj_align(aState, LV_ALIGN_RIGHT_MID, 0, 0);
+  aModeCard = rowCard(left, "Klima");
+  aModeBm = modeMatrix(aModeCard, acMap, onAcMode);
+  lv_obj_set_style_bg_color(aModeBm, C_PURPLE, LV_PART_ITEMS | LV_STATE_CHECKED);
+  lv_obj_align(aModeBm, LV_ALIGN_RIGHT_MID, 0, 0);
+  aSetCard = rowCard(left, "Klima-Soll");
+  lv_obj_t* am = button(aSetCard, LV_SYMBOL_MINUS, 70, 52, onAcSet, (void*)(intptr_t)-1);
+  lv_obj_align(am, LV_ALIGN_LEFT_MID, 120, 0);
+  aSet = label(aSetCard, &font_de_28, C_TEXT, "--");
+  lv_obj_align(aSet, LV_ALIGN_CENTER, 65, 0);
+  lv_obj_t* ap = button(aSetCard, LV_SYMBOL_PLUS, 70, 52, onAcSet, (void*)(intptr_t)1);
+  lv_obj_align(ap, LV_ALIGN_RIGHT_MID, 0, 0);
+  for (lv_obj_t* o : {aCard, aModeCard, aSetCard}) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
   gCW = PAGE_W - 20;
 }
 
@@ -2378,6 +2430,18 @@ void refreshHeki(lv_obj_t* val, lv_obj_t* subL, lv_obj_t* icon, uint8_t inst) {
   }
 }
 
+// One line for the aircon: mode, setpoint and what it does (heater-node keys, see docs/TOPICS.md)
+String acSummary(bool heatOn) {
+  if (!heatOn) return "offline";
+  if (store::get(DP_AC_ONLINE) == "OFF") return "kein Landstrom";
+  String m = store::get(DP_AC_MODE), a = store::get(DP_AC_ACTION);
+  String set = fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C");
+  if (m == "cool") return String(a == "cooling" ? "K\xC3\xBChlt" : "K\xC3\xBChlen") + ", Soll " + set;
+  if (m == "auto") return "Auto, Soll " + set;
+  if (m == "fan_only") return "L\xC3\xBC""ften";
+  return "Aus";
+}
+
 void refreshValues() {
   bool tankOn = store::devOnline(DEV_TANK);
   bool heatOn = store::devOnline(DEV_HEATER);
@@ -2396,6 +2460,15 @@ void refreshValues() {
               : (store::get(DP_HEAT_HVAC) == "heat" ? "An, Soll " + fmt(store::get(DP_HEAT_SETPOINT), 0, "\xC2\xB0""C") : "Aus");
     lv_label_set_text(ovHeatSub, hs.c_str());
     lv_obj_set_style_text_color(ovHeatVal, !heatOn ? C_MUTED : (store::get(DP_HEAT_HVAC) == "heat" ? C_HEAT : C_TEXT), 0);
+  }
+  if (ovAcVal) {
+    String m = store::get(DP_AC_MODE);
+    bool acOn = heatOn && m.length() && m != "off";
+    String t = store::get(DP_AC_TEMP);
+    lv_label_set_text(ovAcVal, t.length() ? (commaNum(t.toFloat(), 1) + "\xC2\xB0").c_str() : "--");
+    setBadge(ovAcIcon, C_PURPLE, acOn);
+    lv_label_set_text(ovAcSub, acSummary(heatOn).c_str());
+    lv_obj_set_style_text_color(ovAcVal, acOn ? C_TEXT : C_MUTED, 0);
   }
   if (ovLvlVal) {
     bool level = store::get(DP_LVL_OK) == "ON";
@@ -2781,6 +2854,26 @@ void refreshValues() {
     lv_obj_set_style_bg_color(hDecoke, dec ? C_HEAT : C_CARD_HI, 0);
   }
 
+  // aircon on the heater page
+  if (aCard) {
+    String m = store::get(DP_AC_MODE);
+    bool shown = m.length() > 0;
+    for (lv_obj_t* o : {aCard, aModeCard, aSetCard}) {
+      if (shown) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+      else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (shown) {
+      lv_label_set_text(aTemp, fmt(store::get(DP_AC_TEMP), 1, "\xC2\xB0""C").c_str());
+      lv_label_set_text(aState, acSummary(heatOn).c_str());
+      int idx = -1;
+      for (int i = 0; i < 4; i++) if (m == AC_MODES[i]) idx = i;
+      setMatrix(aModeBm, idx);
+      uint32_t now = millis();
+      if (!isnan(pendingAc) && pendingAcSentAt && now - pendingAcSentAt > SETPOINT_HOLD_MS) pendingAc = NAN;
+      if (isnan(pendingAc)) lv_label_set_text(aSet, fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C").c_str());
+    }
+  }
+
   // fan
   if (fStatus) {
     String s = fanOn ? "Online" : "Offline";
@@ -3105,6 +3198,8 @@ void clearHandles() {
   ovLvlRing = ovLvlDot = nullptr;
   ovHeatIcon = ovFanIcon = ovOkBadge = nullptr;
   hRoom = hWater = hSet = hPower = hPowerLbl = hFanBm = hWaterBm = hStatus = hDecoke = hDecokeLbl = nullptr;
+  aCard = aModeCard = aSetCard = aTemp = aState = aModeBm = aSet = nullptr;
+  ovAcVal = ovAcSub = ovAcIcon = nullptr;
   fStatus = fSpeed = fSpeedLbl = nullptr;
   kState = kSub = kPos = kPosLbl = nullptr;
   for (auto& b : kPreset) b = nullptr;
@@ -3547,6 +3642,10 @@ void loop() {
   if (!isnan(pendingSet) && !pendingSentAt && now - pendingAt > SETPOINT_DEBOUNCE_MS) {
     cmd::heater("room_setpoint", String((int)pendingSet));
     pendingSentAt = now;
+  }
+  if (!isnan(pendingAc) && !pendingAcSentAt && now - pendingAcAt > SETPOINT_DEBOUNCE_MS) {
+    cmd::heater("aircon_setpoint", String((int)pendingAc));
+    pendingAcSentAt = now;
   }
 
   if (now - lastValues > 200) {

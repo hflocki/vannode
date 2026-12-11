@@ -55,3 +55,42 @@ The script stops with an error at the first failed check; the CI runs it on ever
   - The original pads state-buffer answers to 41 bytes (transport length 0x29), we send the real length (e.g. 0x1D).
   - Read-by-identifier 0x00: the original answers variant `0x00`, we answer `0x01`.
   - Read-by-identifier 0x20 / 0x22: the original answers `02 02 00` / `03 07 00`, we answer `17 46 00` (shown as T23.70.0 in the CP Plus INDEX menu) / empty.
+
+## Prepared, not implemented: ACC write and aircon timer
+
+Layouts checked against all frames of the community captures (byte positions in the payload after the 17-byte header). Temperatures u16 little endian in 1/10 K, 0 = off.
+
+**ACC write 0x36** (length 0x0C), sent by the app while ACC is enabled; status is 0x37 (length 0x12):
+
+| Byte | 0x36 (write) | 0x37 (status) |
+|---|---|---|
+| 0 | energy mix A (01) | energy mix A |
+| 2 | energy mix B (01) | energy mix B |
+| 4–5 | room target | 00 |
+| 6–7 | 00 | room target |
+| 8–9 | water target | 00 |
+| 10–11 | 00 | water target |
+| 14–15 | – | current room |
+| 16–17 | – | current water |
+
+- App 22 °C: `01 00 01 00 86 0B 00 00 00 00 00 00`; water eco added: `… 86 0B 00 00 3A 0C 00 00`; all off: zeros except the mixes. The app sends each change two or three times.
+- With ACC on, the heater status 0x33 keeps room target 0 – room heating then only goes through 0x36. Water eco was sent both as 0x36 and as heater update 0x32 (water 40 °C, room 0).
+- To build: `cmd_acc_(room, water)` like `cmd_aircon_` (copy targets from 0x37, set the changed one, mixes from 0x37), `heater::set_room_temp` uses it while `acc_valid`. Open: what the app sends for heating mode (eco/high) and energy mix with ACC on – needs a capture of a real ACC system.
+
+**Aircon timer write 0x3E** (length 0x12) / status 0x3F (length 0x16):
+
+| Byte | 0x3E (write) | 0x3F (status) |
+|---|---|---|
+| 0 | mode (05 cool) | mode |
+| 2 | operation (71) | operation |
+| 3 | energy mix (01) | energy mix |
+| 4–5 | aircon target | aircon target |
+| 10–11 | water target | water target |
+| 12 | active (01/00) | 00 |
+| 13 / 14 | start minute / hour | – |
+| 15 / 16 | stop minute / hour | – |
+| 17 | 00 | active |
+| 18–21 | – | start min, start h, stop min, stop h |
+
+- App: set 20 °C cool `05 00 71 01 72 0B 00 00 00 00 00 00 01 00 16 1E 06 00` (22:00–06:30), 21 °C with water eco `05 00 71 01 7C 0B 00 00 00 00 3A 0C 01 00 …`, off = last values with active 00.
+- To build like the heater timer (`timer_prepare_` / `timer_create_update_`): status 0x3F → `actimer_`, write `actimer_update_`, command `SET_AC_TIMER`; replay test against the app capture `timer_aircon-app-…` as for the heater timer. Auto mode in the timer is not in any capture.

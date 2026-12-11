@@ -24,6 +24,8 @@ enum DpId : uint8_t {
   DP_HEAT_STATUS, DP_HEAT_ALIVE, DP_HEAT_ROOM, DP_HEAT_SETPOINT, DP_HEAT_HVAC, DP_HEAT_ACTION,
   DP_HEAT_FANMODE, DP_HEAT_WATERMODE, DP_HEAT_WATER, DP_HEAT_OPSTATUS, DP_HEAT_ERRCODE, DP_HEAT_ERROR,
   DP_HEAT_DECOKE, DP_HEAT_DECOKE_REM, DP_HEAT_MODEL,
+  // aircon (Truma Aventa) via the heater-node, only sent when the CP Plus lists an aircon
+  DP_AC_MODE, DP_AC_SET, DP_AC_TEMP, DP_AC_ACTION, DP_AC_ONLINE,
   // maxxfan
   DP_FAN_STATUS, DP_FAN_HOLD, DP_FAN_LED,
   // temp-node: JSON list of all sensors + readable alarm text

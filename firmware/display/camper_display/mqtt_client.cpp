@@ -375,6 +375,14 @@ bool heater(const String& key, const String& value) {
     if (v != "eco" && v != "high" && v != "boost") return false;
   } else if (key == "water_mode") {
     if (v != "off" && v != "eco" && v != "high" && v != "boost") return false;
+  } else if (key == "aircon_mode") {
+    if (v != "off" && v != "cool" && v != "auto" && v != "fan_only") return false;
+    if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;   // aircon only via the heater-node
+  } else if (key == "aircon_setpoint") {
+    float t = v.toFloat();
+    if (t < 16 || t > 31) return false;
+    v = String((int)lroundf(t));
+    if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;
   } else if (key == "decoke" || key == "timer_active") {
     v.toUpperCase();
     if (v != "ON" && v != "OFF") return false;

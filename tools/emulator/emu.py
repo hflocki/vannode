@@ -1220,7 +1220,29 @@ class Emu:
                       D_FAN: self._c_fan, D_BLE: self._c_ble}.get(d)
                 if fn:
                     fn(sub, msg)
+                if d == D_HEATER:
+                    self._heater_result(sub, msg)
                 return
+
+    HT_KEYS = ("target_temp_room", "heating_mode", "target_temp_water", "water_mode", "energy_mix",
+               "el_power_level", "energy_select", "hvac_mode", "room_setpoint", "fan_mode", "decoke",
+               "decoke_minutes", "sync_clock", "timer", "timer_active", "aircon_mode", "aircon_setpoint",
+               "sniffer", "heater_model", "reboot")
+    HT_NO_WATCH = ("decoke_minutes", "sniffer", "heater_model", "reboot")
+
+    def _heater_result(self, sub, msg):
+        # Like mqtt_ha.cpp: <base>/cmd_result "accepted"/"rejected", then "applied" (the emulated CP Plus takes all)
+        if not sub.startswith("set/") or not self.sender:
+            return
+        key = sub[4:]
+        what = key + "=" + msg.strip()
+        topic = self.prefix(D_HEATER) + "/cmd_result"
+        if key not in self.HT_KEYS:
+            self.sender(topic, json.dumps({"cmd": what, "result": "rejected", "msg": "Unbekannter Befehl"}, ensure_ascii=False))
+            return
+        self.sender(topic, json.dumps({"cmd": what, "result": "accepted", "msg": ""}))
+        if key not in self.HT_NO_WATCH:
+            self.sender(topic, json.dumps({"cmd": what, "result": "applied", "msg": ""}))
 
     def _c_tank(self, sub, msg):
         for t, k in (("cmd/water/filter/set", "w_filter"), ("cmd/grey/filter/set", "g_filter")):

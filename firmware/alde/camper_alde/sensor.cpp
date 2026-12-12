@@ -101,6 +101,42 @@ static volatile bool sniffResetReq = false;
 static volatile bool dumpReq = false;
 static uint8_t cmdTries = 0;
 static bool cmdRegistered = false;
+// Check after sending: the panel must report the new values, otherwise the frame is sent again
+static AldeCiCommand verifyCmd;           // fields sent last; empty = nothing to check
+static uint8_t verifyPolls = 0;           // valid polls since the last control frame
+static uint8_t cmdSends = 0;              // control frames sent for the current command
+// Last outcome for MQTT (written by the loop task, read by the MQTT task)
+static portMUX_TYPE resMux = portMUX_INITIALIZER_UNLOCKED;
+static char resResult[12] = "";
+static char resCmd[48] = "";
+static char resMsg[48] = "";
+static volatile uint32_t resSeq = 0;
+static uint32_t resTaken = 0;
+
+static void cmdResult(const char* result, const AldeCiCommand& c, const char* msg) {
+    char txt[48];
+    aldeCiCommandText(c, txt, sizeof(txt));
+    portENTER_CRITICAL(&resMux);
+    strlcpy(resResult, result, sizeof(resResult));
+    strlcpy(resCmd, txt, sizeof(resCmd));
+    strlcpy(resMsg, msg ? msg : "", sizeof(resMsg));
+    resSeq++;
+    portEXIT_CRITICAL(&resMux);
+}
+
+bool sensorTakeCmdResult(char* result, size_t rsize, char* cmd, size_t csize, char* msg, size_t msize) {
+    bool fresh = false;
+    portENTER_CRITICAL(&resMux);
+    if (resSeq != resTaken) {
+        resTaken = resSeq;
+        strlcpy(result, resResult, rsize);
+        strlcpy(cmd, resCmd, csize);
+        strlcpy(msg, resMsg, msize);
+        fresh = true;
+    }
+    portEXIT_CRITICAL(&resMux);
+    return fresh;
+}
 // Guard against a second LIN master: before the first frame (and after the link was lost)
 // the ESP only listens. The Alde panel never sends on its own on this bus, so traffic here
 // means another master is attached (e.g. a Truma CP Plus or a second controller).
@@ -395,6 +431,7 @@ static void ciLoop(unsigned long now) {
     // Listen window (start, link lost): no frame leaves the ESP while it runs
     if (ciGuardLoop(now)) {
         if (cmdPending && ciForeign) {
+            cmdResult("dropped", pendingCmd, "fremder LIN-Master am Bus");
             portENTER_CRITICAL(&cmdMux);
             aldeCiCommandClear(pendingCmd);
             cmdPending = false;
@@ -406,12 +443,12 @@ static void ciLoop(unsigned long now) {
 
     // A new command from the web / MQTT task: merge it into the one being worked on
     if (cmdPending) {
+        // Fields of the previous command that are not confirmed yet go along with the new one
+        aldeCiCommandMerge(activeCmd, verifyCmd);
+        aldeCiCommandClear(verifyCmd);
+        cmdSends = 0;
         portENTER_CRITICAL(&cmdMux);
-        if (pendingCmd.hasTarget) { activeCmd.hasTarget = true; activeCmd.target = pendingCmd.target; }
-        if (pendingCmd.gas >= 0) activeCmd.gas = pendingCmd.gas;
-        if (pendingCmd.el_level >= 0) activeCmd.el_level = pendingCmd.el_level;
-        if (pendingCmd.water >= 0) activeCmd.water = pendingCmd.water;
-        if (pendingCmd.power >= 0) activeCmd.power = pendingCmd.power;
+        aldeCiCommandMerge(activeCmd, pendingCmd);
         aldeCiCommandClear(pendingCmd);
         cmdPending = false;
         portEXIT_CRITICAL(&cmdMux);
@@ -422,6 +459,7 @@ static void ciLoop(unsigned long now) {
 
     if (!aldeCiCommandEmpty(activeCmd)) {
         if (config.ci_mode != 2) {
+            cmdResult("dropped", activeCmd, "Steuerung aus");
             aldeCiCommandClear(activeCmd);
             evlog::add("Befehl verworfen: Steuerung aus");
             return;
@@ -438,8 +476,9 @@ static void ciLoop(unsigned long now) {
         if (ok) { ciLastOk = millis(); ciFails = 0; }
         if (!ok || aldeCiBlocked(ciState)) {
             if (++cmdTries >= CI_CMD_TRIES) {
-                aldeCiCommandClear(activeCmd);
                 const char* why = !ok ? "Bedienteil antwortet nicht" : ciState.error ? "Bedienteil meldet Störung" : "Bedienteil beschäftigt";
+                cmdResult("dropped", activeCmd, why);
+                aldeCiCommandClear(activeCmd);
                 evlog::add("Befehl verworfen: %s", why);
                 dbglogf("[CI] Command dropped: %s\n", why);
             } else {
@@ -451,6 +490,15 @@ static void ciLoop(unsigned long now) {
         aldeCiCommandClear(activeCmd);
         // Only send what differs from the panel's state
         if (!aldeCiCommandReduce(ciState, cmd)) {
+            if (cmdSends > 0) {
+                // A repeat that is no longer needed: the panel took the earlier frame after all
+                cmdResult("applied", activeCmd, "");
+                evlog::add("Befehl vom Bedienteil übernommen");
+                cmdSends = 0;
+                ciNextPoll = millis() + CI_POLL_MS;
+                return;
+            }
+            cmdResult("applied", activeCmd, "Wert schon eingestellt");
             evlog::add("Befehl: Wert schon eingestellt");
             dbglogf("[CI] Command skipped: panel already reports the value");
             ciNextPoll = millis() + CI_POLL_MS;
@@ -460,9 +508,12 @@ static void ciLoop(unsigned long now) {
         aldeCiBuildControl(ciState, cmd, d);
         ciSendFrame(ALDE_CI_ID_CONTROL, d, ciState.classic);
         ciCmdsSent++;
-        evlog::add("Befehl an Bedienteil: %02X %02X %02X", d[3], d[4], d[5]);
+        cmdSends++;
+        verifyCmd = cmd;
+        verifyPolls = 0;
+        evlog::add("Befehl an Bedienteil (%u/%u): %02X %02X %02X", (unsigned)cmdSends, (unsigned)CI_CMD_SENDS, d[3], d[4], d[5]);
         dbglogf("[CI] Control sent: 00 00 00 %02X %02X %02X FF FF\n", d[3], d[4], d[5]);
-        ciFastPolls = 5;                  // confirm quickly
+        ciFastPolls = CI_VERIFY_POLLS;    // confirm quickly
         ciNextPoll = millis() + 300;
         lastPublish = 0;                  // publish the confirmation right away
         return;
@@ -474,6 +525,30 @@ static void ciLoop(unsigned long now) {
     if (ok) {
         ciLastOk = now;
         ciFails = 0;
+        // Did the panel take the last control frame?
+        if (!aldeCiCommandEmpty(verifyCmd)) {
+            AldeCiCommand rest = verifyCmd;
+            if (!aldeCiCommandReduce(ciState, rest)) {
+                cmdResult("applied", verifyCmd, "");
+                evlog::add("Befehl vom Bedienteil übernommen");
+                aldeCiCommandClear(verifyCmd);
+                cmdSends = 0;
+            } else if (++verifyPolls >= CI_VERIFY_POLLS) {
+                if (cmdSends < CI_CMD_SENDS) {
+                    // Send the missing fields again (re-register first, the panel may have restarted)
+                    activeCmd = rest;
+                    cmdTries = 0;
+                    cmdRegistered = false;
+                    dbglogf("[CI] Not taken yet, sending again (%u/%u)\n", (unsigned)(cmdSends + 1), (unsigned)CI_CMD_SENDS);
+                } else {
+                    cmdResult("not_applied", rest, "Bedienteil hat den Wert nicht übernommen");
+                    evlog::add("Befehl NICHT übernommen nach %u Versuchen", (unsigned)cmdSends);
+                    dbglogf("[CI] Command not applied after %u frames\n", (unsigned)cmdSends);
+                    cmdSends = 0;
+                }
+                aldeCiCommandClear(verifyCmd);
+            }
+        }
     } else if (++ciFails >= 5 && now - ciLastRegister > 10000) {
         // Panel restarted or lost us: listen first, then register again
         ciFails = 0;
@@ -515,11 +590,7 @@ const char* sensorControl(const AldeCiCommand& cmd) {
         return inetxControl(c);
     }
     portENTER_CRITICAL(&cmdMux);
-    if (cmd.hasTarget) { pendingCmd.hasTarget = true; pendingCmd.target = cmd.target; }
-    if (cmd.gas >= 0) pendingCmd.gas = cmd.gas;
-    if (cmd.el_level >= 0) pendingCmd.el_level = cmd.el_level;
-    if (cmd.water >= 0) pendingCmd.water = cmd.water;
-    if (cmd.power >= 0) pendingCmd.power = cmd.power;
+    aldeCiCommandMerge(pendingCmd, cmd);
     cmdPending = true;
     portEXIT_CRITICAL(&cmdMux);
     return nullptr;
@@ -532,6 +603,7 @@ void sensorInit() {
     for (uint8_t i = 0; i < MAX_VALUES; i++) sensorData.values[i] = NAN;
     aldeCiCommandClear(pendingCmd);
     aldeCiCommandClear(activeCmd);
+    aldeCiCommandClear(verifyCmd);
 
     inetxMode = config.link == LINK_INETX;
     inetxModelClear(ix);

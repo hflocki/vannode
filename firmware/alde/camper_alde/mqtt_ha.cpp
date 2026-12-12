@@ -23,6 +23,8 @@
 //   <prefix>/cmd/el_level    0-el_max (kW, setting, max 3)       | sent to the Alde panel
 //   <prefix>/cmd/water       0 = off, 1 = on, 2 = boost          |  over the external bus
 //   <prefix>/cmd/power       1 / 0 (also ON / OFF): heater on / off /
+//   <prefix>/cmd_result      JSON {"cmd","result","msg"}, not retained: "accepted" / "rejected"
+//                            right after a command, later "applied" / "not_applied" / "dropped"
 //
 // Home Assistant: one device DEVICE_NAME, one sensor entity per value (keys in
 // BINARY_KEYS become binary sensors), plus WiFi signal, status and a "send now" button.
@@ -45,6 +47,18 @@ static String topic(const String& sub) {
 }
 
 static void publishStates();
+
+// Result of a command: {"cmd":"target=21.5","result":"accepted","msg":""}, not retained
+static void publishResult(const char* cmd, const char* result, const char* msg) {
+    if (!mqtt.connected()) return;
+    JsonDocument doc;
+    doc["cmd"] = cmd;
+    doc["result"] = result;
+    doc["msg"] = msg ? msg : "";
+    String out;
+    serializeJson(doc, out);
+    mqtt.publish(topic("cmd_result").c_str(), out.c_str(), false);
+}
 
 // Commands from MQTT (runs in loop(), so it may call everything)
 static void onMessage(char* t, byte* payload, unsigned int len) {
@@ -84,7 +98,9 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
         return;
     }
     const char* err = sensorControl(c);
+    String what = cmd + "=" + msg;
     if (err) Serial.printf("[MQTT] Command rejected: %s\n", err);
+    publishResult(what.c_str(), err ? "rejected" : "accepted", err);
 }
 
 void mqttInit() {
@@ -138,6 +154,10 @@ void mqttLoop() {
     mqtt.loop();
     if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+
+    // Outcome on the panel bus (applied / not applied / dropped)
+    char res[12], rcmd[48], rmsg[48];
+    if (sensorTakeCmdResult(res, sizeof(res), rcmd, sizeof(rcmd), rmsg, sizeof(rmsg))) publishResult(rcmd, res, rmsg);
 
     if (!discoveryPublished) {
         mqttPublishDiscovery();

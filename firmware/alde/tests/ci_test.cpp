@@ -155,6 +155,25 @@ int main() {
         AldeCiState t;
         CHECK(aldeCiParseInfo(b.data(), (int)b.size(), &t) && std::fabs(t.room - 21.0f) < 0.01f, "without sync byte");
     }
+    // 9. Command helpers: merge and text
+    {
+        AldeCiCommand a, b;
+        aldeCiCommandClear(a);
+        aldeCiCommandClear(b);
+        a.hasTarget = true; a.target = 20.0f; a.gas = 1;
+        b.hasTarget = true; b.target = 21.5f; b.water = 2;
+        aldeCiCommandMerge(a, b);
+        CHECK(a.hasTarget && std::fabs(a.target - 21.5f) < 0.01f && a.gas == 1 && a.water == 2 && a.el_level < 0, "merge");
+        char t[48];
+        aldeCiCommandText(a, t, sizeof(t));
+        CHECK(strcmp(t, "target=21.5 gas=1 water=2") == 0, "text '%s'", t);
+        aldeCiCommandClear(b);
+        aldeCiCommandText(b, t, sizeof(t));
+        CHECK(t[0] == 0, "empty text '%s'", t);
+        char small[8];
+        aldeCiCommandText(a, small, sizeof(small));
+        CHECK(strlen(small) < sizeof(small), "text overflow");
+    }
     if (failures) { printf("%d FAILURE(S)\n", failures); return 1; }
     printf("ALL CI TESTS PASSED\n");
     return 0;

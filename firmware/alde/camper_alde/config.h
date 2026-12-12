@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.11.0"
+#define FW_VERSION            "0.12.0"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -196,6 +196,12 @@
 #endif
 #ifndef CI_GUARD_MIN_BYTES
 #define CI_GUARD_MIN_BYTES    2      // Bytes in the window that count as another master (1 = noise)
+#endif
+#ifndef CI_VERIFY_POLLS
+#define CI_VERIFY_POLLS       5      // Polls (300 ms apart) after a control frame to see the new state
+#endif
+#ifndef CI_CMD_SENDS
+#define CI_CMD_SENDS          3      // Control frames per command before it counts as "not applied"
 #endif
 #ifndef CI_CMD_TRIES
 #define CI_CMD_TRIES          5      // Polls a command waits for a free panel (not busy, no error) before it is dropped

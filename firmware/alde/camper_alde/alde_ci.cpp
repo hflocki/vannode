@@ -6,6 +6,7 @@
 // Based on daviddootson/alde_3030_plus (MIT), see alde_ci.h.
 
 #include "alde_ci.h"
+#include <cstdio>
 #include <math.h>
 #include <string.h>
 
@@ -16,6 +17,26 @@ void aldeCiCommandClear(AldeCiCommand& c) {
     c.el_level = -1;
     c.water = -1;
     c.power = -1;
+}
+
+void aldeCiCommandMerge(AldeCiCommand& dst, const AldeCiCommand& src) {
+    if (src.hasTarget) { dst.hasTarget = true; dst.target = src.target; }
+    if (src.gas >= 0) dst.gas = src.gas;
+    if (src.el_level >= 0) dst.el_level = src.el_level;
+    if (src.water >= 0) dst.water = src.water;
+    if (src.power >= 0) dst.power = src.power;
+}
+
+void aldeCiCommandText(const AldeCiCommand& c, char* out, size_t size) {
+    int p = 0;
+    out[0] = 0;
+    if (c.hasTarget && p < (int)size) p += snprintf(out + p, size - p, "target=%.1f ", c.target);
+    if (c.gas >= 0 && p < (int)size) p += snprintf(out + p, size - p, "gas=%d ", c.gas);
+    if (c.el_level >= 0 && p < (int)size) p += snprintf(out + p, size - p, "el_level=%d ", c.el_level);
+    if (c.water >= 0 && p < (int)size) p += snprintf(out + p, size - p, "water=%d ", c.water);
+    if (c.power >= 0 && p < (int)size) p += snprintf(out + p, size - p, "power=%d ", c.power);
+    if (p > (int)size - 1) p = (int)size - 1;
+    if (p > 0 && out[p - 1] == ' ') out[p - 1] = 0;
 }
 
 bool aldeCiCommandEmpty(const AldeCiCommand& c) {

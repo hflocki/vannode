@@ -21,6 +21,7 @@
 #ifndef ALDE_CI_H
 #define ALDE_CI_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define ALDE_CI_ID_CONTROL  0x1A
@@ -57,6 +58,10 @@ struct AldeCiCommand {
 };
 
 void aldeCiCommandClear(AldeCiCommand& c);
+// Merge src into dst (fields set in src win)
+void aldeCiCommandMerge(AldeCiCommand& dst, const AldeCiCommand& src);
+// Short text of the fields set, e.g. "target=21.5 gas=1" (for logs and MQTT results)
+void aldeCiCommandText(const AldeCiCommand& c, char* out, size_t size);
 bool aldeCiCommandEmpty(const AldeCiCommand& c);
 
 // Enhanced checksum over the id as sent plus the data (carry wrap-around)

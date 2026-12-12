@@ -20,6 +20,7 @@
 #include "settings.h"
 #include "wifi_manager.h"
 #include "safeguard.h"
+#include "evlog.h"
 #include "truma_errors.h"
 
 using namespace truma;
@@ -39,6 +40,14 @@ static bool g_force = true;
 static bool g_discovery_pending = false;
 static uint32_t g_reboot_at = 0;
 static uint32_t g_log_seq = 0;  // next log line to forward to MQTT
+
+// Command check: after an accepted command the CP Plus must take it (update_pending set, then cleared)
+static bool g_watch = false;
+static String g_watch_cmd;
+static uint32_t g_watch_start = 0;
+static bool g_watch_seen = false;  // update_pending was seen after the command
+static const uint32_t WATCH_START_MS = 5000;   // no pending update by then: nothing had to be sent
+static const uint32_t WATCH_APPLY_MS = 30000;  // still pending after this: "not_applied"
 
 static String topic(const char *section, const char *key) { return g_settings.mqtt_base + "/" + section + "/" + key; }
 static String status_topic() { return g_settings.mqtt_base + "/status"; }
@@ -450,6 +459,39 @@ static void publish_discovery() {
 // Commands
 // ---------------------------------------------------------------------------------------------
 
+// Result of a command on <base>/cmd_result (not retained):
+// {"cmd":"target_temp_room=21","result":"accepted|rejected|applied|not_applied","msg":""}
+static void publish_result(const String &cmd, const char *result, const char *msg) {
+  if (!g_client.connected()) return;
+  JsonDocument doc;
+  doc["cmd"] = cmd;
+  doc["result"] = result;
+  doc["msg"] = msg;
+  String out;
+  serializeJson(doc, out);
+  g_client.publish((g_settings.mqtt_base + "/cmd_result").c_str(), out.c_str(), false);
+}
+
+static void watch_loop() {
+  if (!g_watch) return;
+  const uint32_t age = millis() - g_watch_start;
+  const bool pending = heater::state().update_pending;
+  if (pending) {
+    g_watch_seen = true;
+    if (age > WATCH_APPLY_MS) {
+      g_watch = false;
+      publish_result(g_watch_cmd, "not_applied", "CP Plus hat den Befehl nicht übernommen");
+      evlog::add("Befehl NICHT vom CP Plus übernommen: %s", g_watch_cmd.c_str());
+      LOGW(TAG, "Command not applied by the CP Plus: %s", g_watch_cmd.c_str());
+    }
+  } else if (g_watch_seen) {
+    g_watch = false;
+    publish_result(g_watch_cmd, "applied", "");
+  } else if (age > WATCH_START_MS) {
+    g_watch = false;  // only remembered (e.g. heating off), nothing went to the CP Plus
+  }
+}
+
 static void on_message(char *t, byte *payload, unsigned int length) {
   String tp(t);
   String value;
@@ -469,58 +511,74 @@ static void on_message(char *t, byte *payload, unsigned int length) {
   LOGI(TAG, "Command %s = %s", key.c_str(), value.c_str());
 
   const TrumaState &s = heater::state();
+  bool ok = true;     // command accepted by the heater module
+  bool watch = true;  // goes to the CP Plus: check that it is taken
 
   if (key == "target_temp_room") {
-    heater::set_room_temp(value.toFloat());
+    ok = heater::set_room_temp(value.toFloat());
   } else if (key == "heating_mode") {
-    heater::set_fan_mode(value, true);
+    ok = heater::set_fan_mode(value, true);
   } else if (key == "target_temp_water") {
-    heater::set_water_temp(value.toFloat());
+    ok = heater::set_water_temp(value.toFloat());
   } else if (key == "water_mode") {
-    heater::set_water_mode(value);
+    ok = heater::set_water_mode(value);
   } else if (key == "energy_mix") {
     uint16_t level = s.heater_valid ? (uint16_t) s.heater.el_power_level_a : 0;
-    heater::set_energy_mix(value, level);
+    ok = heater::set_energy_mix(value, level);
   } else if (key == "el_power_level") {
     uint16_t level = value.toInt();
     String mix = s.heater_valid ? energy_mix_to_str(s.heater.energy_mix_a) : "gas";
     if (level > 0 && (mix == "gas" || mix == "none")) mix = "mix";
-    heater::set_energy_mix(mix, level);
+    ok = heater::set_energy_mix(mix, level);
   } else if (key == "energy_select") {
     int sep = value.indexOf('_');
     String mix = sep > 0 ? value.substring(0, sep) : value;
     uint16_t level = sep > 0 ? value.substring(sep + 1).toInt() : 0;
-    heater::set_energy_mix(mix, level);
+    ok = heater::set_energy_mix(mix, level);
   } else if (key == "hvac_mode") {
-    heater::set_room_on(value.equalsIgnoreCase("heat"));
+    ok = heater::set_room_on(value.equalsIgnoreCase("heat"));
   } else if (key == "room_setpoint") {
-    heater::set_setpoint(value.toFloat());
+    ok = heater::set_setpoint(value.toFloat());
   } else if (key == "fan_mode") {
-    heater::set_fan_mode(value, false);
+    ok = heater::set_fan_mode(value, false);
   } else if (key == "decoke") {
-    if (value.equalsIgnoreCase("ON") || value == "1") heater::decoke_start();
+    if (value.equalsIgnoreCase("ON") || value == "1") ok = heater::decoke_start();
     else heater::decoke_stop(true);
   } else if (key == "decoke_minutes") {
+    watch = false;
     heater::set_decoke_minutes(value.toInt());
   } else if (key == "sync_clock") {
-    heater::sync_clock();
+    ok = heater::sync_clock();
   } else if (key == "timer") {
-    heater::set_timer(value);
+    ok = heater::set_timer(value);
   } else if (key == "timer_active") {
-    heater::set_timer_active(value.equalsIgnoreCase("ON") || value == "1");
+    ok = heater::set_timer_active(value.equalsIgnoreCase("ON") || value == "1");
   } else if (key == "aircon_mode") {
-    heater::set_aircon_mode(value);
+    ok = heater::set_aircon_mode(value);
   } else if (key == "aircon_setpoint") {
-    heater::set_aircon_temp(value.toFloat());
+    ok = heater::set_aircon_temp(value.toFloat());
   } else if (key == "sniffer") {
+    watch = false;
     const bool all = value.equalsIgnoreCase("ALL");
     heater::set_sniffer(all || value.equalsIgnoreCase("ON") || value == "1", all);
   } else if (key == "heater_model") {
-    heater::set_model(value);
+    watch = false;
+    ok = heater::set_model(value);
   } else if (key == "reboot") {
+    watch = false;
     g_reboot_at = millis() + 1000;
   } else {
     LOGW(TAG, "Unknown command topic %s", key.c_str());
+    publish_result(key + "=" + value, "rejected", "Unbekannter Befehl");
+    return;
+  }
+  const String what = key + "=" + value;
+  publish_result(what, ok ? "accepted" : "rejected", ok ? "" : "Wert ungültig oder nicht möglich");
+  if (ok && watch) {
+    g_watch = true;
+    g_watch_cmd = what;
+    g_watch_start = millis();
+    g_watch_seen = false;
   }
 }
 
@@ -604,6 +662,7 @@ void loop() {
     g_force = false;
   }
   publish_log();
+  watch_loop();
 }
 
 bool connected() { return g_client.connected(); }

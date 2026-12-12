@@ -46,6 +46,10 @@ void sensorDebugJson(JsonObject o);
 // Returns nullptr if accepted, otherwise a German error text for the user.
 const char* sensorControl(const AldeCiCommand& cmd);
 
+// Outcome of a panel command after sending: "applied", "not_applied" or "dropped".
+// Returns true once per new result (called by the MQTT task).
+bool sensorTakeCmdResult(char* result, size_t rsize, char* cmd, size_t csize, char* msg, size_t msize);
+
 // True while the external panel bus answers (ci_mode > 0), or the iNet X panel is connected
 bool sensorCiOk();
 // True while another LIN master was heard on the external panel bus (nothing is sent then)

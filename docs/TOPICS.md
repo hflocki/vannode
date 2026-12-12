@@ -145,6 +145,17 @@ Unterstruktur wie bei inetbox2mqtt (bis heater 1.0 lag sie unter `service/truma`
 
 Anders als bei inetbox2mqtt muss Temperatur und Lüfterstufe nicht gemeinsam gesendet werden – fehlende Werte werden sinnvoll ergänzt.
 
+**Rückmeldung** `…/cmd_result` (JSON, nicht retained) auf jeden Befehl, z. B. `{"cmd":"target_temp_room=21","result":"accepted","msg":""}`:
+
+| `result` | Bedeutung |
+|---|---|
+| `accepted` | Befehl angenommen (gleich nach dem Empfang) |
+| `rejected` | abgelehnt: unbekannter Befehl oder ungültiger Wert, Grund in `msg` |
+| `applied` | das CP Plus hat die Änderung übernommen |
+| `not_applied` | nach 30 s noch nicht vom CP Plus übernommen (auch im Ereignis-Log) |
+
+Nur gemerkte Werte (z. B. Solltemperatur bei ausgeschalteter Heizung) sowie `decoke_minutes`, `sniffer`, `heater_model` und `reboot` bekommen nur `accepted`/`rejected`.
+
 ## Alde-Heizung `camper/alde`
 
 Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen an ist), Spalte *Quelle* = LIN-Frame und Byte. Alle Werte retained. Ist der Heizbus aus (nur Bedienteil-Bus verdrahtet), fehlen diese Topics.
@@ -196,7 +207,19 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/cmd/water` | `0`/`1`/`2` bzw. `aus`/`an`/`boost` |
 | `…/cmd/power` | Heizung `1`/`0` bzw. `ON`/`OFF` (`an`/`aus`) |
 
-Unbekannte Werte werden verworfen (sie werden nie zu „aus“). Vor jedem Befehl meldet sich der Node am Bedienteil an und liest den Stand; gesendet wird nur, was sich ändert, und nie, solange das Bedienteil beschäftigt ist oder eine Störung meldet.
+Unbekannte Werte werden verworfen (sie werden nie zu „aus“). Vor jedem Befehl meldet sich der Node am Bedienteil an und liest den Stand; gesendet wird nur, was sich ändert, und nie, solange das Bedienteil beschäftigt ist oder eine Störung meldet. Nach dem Senden prüft der Node, ob das Bedienteil die neuen Werte meldet; wenn nicht, sendet er die fehlenden Werte erneut (höchstens 3 Steuerframes, `CI_CMD_SENDS`).
+
+**Rückmeldung** `…/cmd_result` (JSON, nicht retained), z. B. `{"cmd":"target=21.5","result":"applied","msg":""}`:
+
+| `result` | Bedeutung |
+|---|---|
+| `accepted` | Befehl angenommen (gleich nach dem Empfang, `cmd` = Befehl und Inhalt) |
+| `rejected` | abgelehnt, Grund in `msg` (z. B. Wert außerhalb, Steuerung aus, keine Verbindung) |
+| `applied` | das Bedienteil meldet die neuen Werte (`cmd` = gesendete Felder, z. B. `target=21.5 gas=1`) |
+| `not_applied` | nach 3 Steuerframes nicht übernommen (auch im Ereignis-Log) |
+| `dropped` | nicht gesendet: Bedienteil antwortet nicht, ist beschäftigt, meldet Störung, oder fremder LIN-Master |
+
+Rückmeldungen nach dem Senden kommen auch für Befehle aus der Web-Oberfläche. Beim Anschluss BLE (Truma iNet X) gibt es nur `accepted`/`rejected`.
 
 **Anschluss BLE (Truma iNet X):** dieselben Topics und Befehle, die Werte kommen dann vom iNet-X-Panel (Sollwert `AirHeating.TgtTemp`, Raum `AirHeating.Temp`, Außen `AirHeating.ExtTemp`, Gas / Heizstab `EnergySrc.*`, Warmwasser `WaterHeating.Active` / `BoostMode`, Heizung an `RoomClimate.Mode` ≠ 0, Störung `ErrorReset.ErrCode`). `…/pump` und `…/ac_input` fehlen, `…/ci_ok` = `1`, solange das Panel verbunden ist.
 

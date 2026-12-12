@@ -20,12 +20,15 @@
 struct TrumaLcCfg {
     char mac[18];
     int32_t interval;      // s between two measurements
+    uint8_t bottle;        // 0 = gas mass from the sensor, 1 = 5 kg, 2 = 11 kg
 };
 
 static const Field TLC_FIELDS[] = {
     FLD_MAC(TrumaLcCfg, mac, "mac", "Sensor-MAC", "Über \"Suchen\" aus der Liste wählen (Name beginnt mit \"T\", z. B. \"T…Alugas 11kg\")"),
     FLD_INT(TrumaLcCfg, interval, "interval", "Messintervall", "s", 60, 3600,
             "Wie oft gemessen wird. Jede Messung kostet Sensorbatterie, Standard 600 s"),
+    FLD_SELECT(TrumaLcCfg, bottle, "bottle", "Flaschengröße", "Sensorwert|5 kg|11 kg",
+               "5 kg / 11 kg: Gasmenge aus dem Füllstand in % berechnet"),
 };
 
 static const Entity TLC_ENTITIES[] = {
@@ -56,6 +59,7 @@ public:
     void setDefaults() override {
         memset(&c, 0, sizeof(c));
         c.interval = 600;
+        c.bottle = 0;
     }
     void onConfigChanged() override {
         if (strcmp(c.mac, lastMac) != 0) {
@@ -63,8 +67,8 @@ public:
             hasData = false;
             nextAt = 0;
             finish(false);
-            updates++;
         }
+        updates++;   // bottle size may have changed: publish right away
     }
 
     uint8_t bleUse() const override { return BLE_LINK; }
@@ -154,7 +158,7 @@ public:
         else g["v"] = nullptr;
         g["unit"] = "%";
         g["label"] = "Füllstand";
-        liveRowNum(o, "Gasmenge", hasData ? r.kg : NAN, 1, "kg");
+        liveRowNum(o, "Gasmenge", hasData ? tlcKg(r, c.bottle) : NAN, 1, "kg");
         liveRowNum(o, "Batterie", hasData ? (float)r.battery : NAN, 0, "%");
         liveRowNum(o, "Temperatur", hasData ? (float)r.temperature : NAN, 0, "°C");
         liveRowNum(o, "Messqualität", hasData && r.quality >= 0 ? (float)r.quality : NAN, 0, "/ 3");
@@ -182,7 +186,7 @@ public:
         if (rssi) out.integer("ble_rssi", rssi);
         if (!hasData) return;
         out.integer("level", r.level);
-        out.num("kg", r.kg, 1);
+        out.num("kg", tlcKg(r, c.bottle), 1);
         out.integer("battery", r.battery);
         out.integer("temperature", r.temperature);
         if (r.quality >= 0) out.integer("quality", r.quality);

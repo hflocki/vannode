@@ -78,4 +78,12 @@ static inline bool tlcDecode(const uint8_t key[5], uint8_t* data, size_t n, TlcR
     return true;
 }
 
+// Gas mass to show. bottle: 0 = value reported by the sensor, 1 = 5 kg, 2 = 11 kg
+// (then: level in percent of the net filling weight)
+static inline float tlcKg(const TlcReading& r, uint8_t bottle) {
+    if (bottle == 1) return r.level * 5.0f / 100.0f;
+    if (bottle == 2) return r.level * 11.0f / 100.0f;
+    return r.kg;
+}
+
 #endif // TRUMA_LC_DECODE_H

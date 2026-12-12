@@ -50,6 +50,11 @@ int main() {
     uint8_t wrong[5] = {0x10, 0x20, 0x30, 0x40, 0x50};
     check(!tlcDecode(wrong, d, 7, r), "wrong key rejected");
     check(!tlcDecode(key, d, 4, r), "short answer rejected");
+    // bottle size setting
+    r.level = 50;
+    r.kg = 5.5f;
+    check(std::fabs(tlcKg(r, 0) - 5.5f) < 0.01f && std::fabs(tlcKg(r, 1) - 2.5f) < 0.01f &&
+          std::fabs(tlcKg(r, 2) - 5.5f) < 0.01f, "gas mass per bottle size");
     if (fails) { printf("%d test(s) failed\n", fails); return 1; }
     printf("all tests passed\n");
     return 0;

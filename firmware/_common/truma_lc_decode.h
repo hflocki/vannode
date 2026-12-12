@@ -23,7 +23,7 @@
 #include <stdint.h>
 
 #define TLC_SERVICE_UUID   "22bfa601-6afe-4cc5-b3ff-3e140baedeb6"
-#define TLC_MEASURE_UUID   "22bfa610-6afe-4cc5-b3ff-3e140baedeb6"   // read / notify
+#define TLC_MEASURE_UUID   "22bfa610-6afe-4cc5-b3ff-3e140baedeb6"   // read
 #define TLC_TRIGGER_UUID   "22bfa617-6afe-4cc5-b3ff-3e140baedeb6"   // write
 #define TLC_PASSWORD_UUID  "22bfa619-6afe-4cc5-b3ff-3e140baedeb6"   // read, 5 bytes
 #define TLC_TRIGGER_INIT   0x03

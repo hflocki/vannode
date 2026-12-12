@@ -59,6 +59,7 @@ public:
     // tag: log prefix. Empty notify UUID = subscribe to every characteristic that can notify
     // (in the given service, or in all services if service is empty). Empty write UUID = read only,
     // "*" = the first writable characteristic of a service with a subscribed characteristic.
+    // Notify UUID "-" = subscribe to nothing (devices that are only read).
     void begin(const char* tag, const char* service, const char* notifyUuid, const char* writeUuid);
     void setUuids(const char* service, const char* notifyUuid, const char* writeUuid);
 

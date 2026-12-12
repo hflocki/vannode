@@ -76,7 +76,8 @@ public:
     const char* manufacturer() const override { return "Truma"; }
 
     void begin() override {
-        link.begin(id, TLC_SERVICE_UUID, TLC_MEASURE_UUID, TLC_TRIGGER_UUID);
+        // The measurement characteristic is read only (no notify): do not subscribe
+        link.begin(id, TLC_SERVICE_UUID, "-", TLC_TRIGGER_UUID);
         begun = true;
         nextAt = millis() + 5000;   // first measurement shortly after the start
     }
@@ -89,7 +90,7 @@ public:
             updates++;
         }
         BlePacket pkt;
-        while (link.receive(pkt)) {}   // the value is read, notifications are not needed
+        while (link.receive(pkt)) {}   // nothing is subscribed, the value is read
 
         switch (phase) {
             case P_IDLE:

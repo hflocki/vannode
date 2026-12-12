@@ -314,14 +314,18 @@ bool BleLink::finishConnect() {
     // Write UUID "*": the first writable characteristic of a service that also notifies
     // (serial-over-BLE adapters with different UUIDs, e.g. OBD adapters)
     bool anyWrite = !strcmp(writeUuid, "*");
+    // Notify UUID "-": nothing to subscribe, the plugin only reads and writes
+    const bool readOnly = !strcmp(notifyUuid, "-");
+    bool serviceFound = false;
     for (NimBLERemoteService* s : services) {
         if (service[0] && !(s->getUUID() == NimBLEUUID(service))) continue;
         if (!service[0] && !notifyUuid[0] && isStandardService(s->getUUID())) continue;
+        serviceFound = true;
         const std::vector<NimBLERemoteCharacteristic*>& chrs = s->getCharacteristics(false);   // Fetched above
         uint8_t subscribedBefore = subscribed;
         NimBLERemoteCharacteristic* serviceWrite = nullptr;
         for (NimBLERemoteCharacteristic* c : chrs) {
-            if (notifyUuid[0] ? (c->getUUID() == NimBLEUUID(notifyUuid)) : true) subscribeChr(c);
+            if (!readOnly && (notifyUuid[0] ? (c->getUUID() == NimBLEUUID(notifyUuid)) : true)) subscribeChr(c);
             if (anyWrite) {
                 if (!serviceWrite && (c->canWrite() || c->canWriteNoResponse())) serviceWrite = c;
             } else if (writeUuid[0] && !writeChr && (c->getUUID() == NimBLEUUID(writeUuid))) {
@@ -347,7 +351,7 @@ bool BleLink::finishConnect() {
         disconnect();
         return false;
     }
-    if (subscribed == 0 || (writeUuid[0] && !writeChr)) {
+    if ((readOnly ? !serviceFound : subscribed == 0) || (writeUuid[0] && !writeChr)) {
         if (pin != BLE_NO_PIN && variant == 3) pairFailedOnce();
         devlogf(tag, "Service / characteristics not found - wrong device?");
         lastReason = BLE_REASON_NO_SERVICE;

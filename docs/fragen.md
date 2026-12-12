@@ -1,6 +1,10 @@
-# Häufige Fragen
+---
+title: Häufige Fragen
+---
 
-[← Startseite](index.md)
+<a class="back" href="index.html">← Startseite</a>
+
+# Häufige Fragen
 
 ### Brauche ich Home Assistant?
 Nein. Er kann mitlesen, muss aber nicht laufen.

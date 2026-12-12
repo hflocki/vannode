@@ -1,0 +1,68 @@
+/* VanNode site: same tokens as the device web UIs (firmware/_common/web/camper-theme.css). */
+:root{
+ --bg:#0D1115;--bg2:#11161B;--card:#151B21;--hi:#1C242C;--line:#222B34;--line2:#2F3A45;
+ --acc:#4DA3F0;--ok:#46B97C;--warn:#E5A23B;--bad:#E5534B;
+ --ink:#E7ECF0;--ink2:#B4BEC8;--mute:#8B98A5;--r:14px;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+/* header */
+.top{position:sticky;top:0;z-index:10;background:rgba(13,17,21,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.brand{display:flex;align-items:center}
+.brand img{display:block;height:28px;width:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--ink2);font-size:.9rem;padding:6px 10px;border-radius:999px}
+nav a:hover{background:var(--hi);color:var(--ink);text-decoration:none}
+/* text */
+main{padding-top:28px;padding-bottom:40px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 12px;font-weight:650}
+h2{font-size:1.3rem;margin:36px 0 12px;font-weight:600}
+h3{font-size:1.05rem;margin:24px 0 6px;font-weight:600;color:var(--ink)}
+p,li{color:var(--ink2)}
+strong{color:var(--ink)}
+ol,ul{padding-left:1.4em}
+li{margin:4px 0}
+li::marker{color:var(--acc)}
+code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--hi);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;overflow-x:auto}
+pre code{background:none;border:0;padding:0}
+blockquote{margin:16px 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px}
+blockquote p{margin:0}
+table{border-collapse:collapse;width:100%;margin:12px 0;display:block;overflow-x:auto}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:.85rem}
+img{max-width:100%;height:auto}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+.back{display:inline-block;margin-bottom:12px;font-size:.9rem;color:var(--mute)}
+/* home */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;padding:12px 0 8px}
+.hero p.lead{font-size:1.1rem}
+.hero img{border:1px solid var(--line);border-radius:var(--r)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-block;padding:10px 18px;border-radius:999px;border:1px solid var(--line2);color:var(--ink);font-weight:600}
+.btn:hover{background:var(--hi);text-decoration:none}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#06131F}
+.btn.primary:hover{filter:brightness(1.08);background:var(--acc)}
+.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
+.point,.node{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.point b{display:block;color:var(--ink);margin-bottom:4px}
+.point span{font-size:.92rem;color:var(--ink2)}
+.nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.node h3{margin:0 0 2px}
+.node .hw{font-size:.8rem;color:var(--mute);margin-bottom:8px}
+.node p{margin:0 0 10px;font-size:.92rem}
+.node .links{font-size:.85rem;display:flex;gap:12px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.shots img{border:1px solid var(--line);border-radius:var(--r);display:block}
+.shots figcaption{font-size:.8rem;color:var(--mute);margin-top:6px}
+.shots figure{margin:0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+details p{margin:10px 0 0}
+.foot{border-top:1px solid var(--line);padding:20px 0;color:var(--mute);font-size:.85rem}
+.foot p{color:var(--mute);margin:0}
+@media (max-width:720px){.hero{grid-template-columns:1fr}h1{font-size:1.6rem}}

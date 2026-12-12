@@ -1,6 +1,10 @@
-# Von Null zum ersten Gerät
+---
+title: Von Null zum ersten Gerät
+---
 
-[← Startseite](index.md)
+<a class="back" href="index.html">← Startseite</a>
+
+# Von Null zum ersten Gerät
 
 ## 1. So hängt alles zusammen
 
@@ -45,7 +49,7 @@ Unter [Releases](https://github.com/hflocki/vannode/releases) beim Temperatur-No
 4. **Install** anklicken, die `-full.bin` wählen, Löschen bestätigen.
 5. Kurz die Taste **RST** drücken.
 
-Verbindet es nicht: **BOOT** gedrückt halten, kurz **RST** drücken, BOOT loslassen. Mehr Wege und Hilfe: [Flashen im Detail](FLASHEN.md).
+Verbindet es nicht: **BOOT** gedrückt halten, kurz **RST** drücken, BOOT loslassen. Mehr Wege und Hilfe: [Flashen im Detail](https://github.com/hflocki/vannode/blob/main/docs/FLASHEN.md).
 
 ## 6. Einrichten
 

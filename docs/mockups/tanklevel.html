@@ -855,6 +855,8 @@ nav button .ico{display:inline-flex}
     </div>
 
     <!-- MQTT TAB -->
+    <!-- vannode-net:begin -->
+<!-- Shared cards: MQTT, web login, connection, WiFi, access point (vannode-net.js) -->
     <div class="tab-content" id="tab-mqtt">
         <div class="card">
             <div class="card-title">MQTT Settings (Home Assistant)</div>
@@ -869,8 +871,8 @@ nav button .ico{display:inline-flex}
                 <div class="form-group"><label>Passwort</label><input type="password" id="cfg-mqtt-pass" placeholder="(unverändert)" autocomplete="new-password"></div>
             </div>
             <div class="form-group">
-                <label>Topic-Prefix</label><input type="text" id="cfg-mqtt-prefix" value="camper/tanklevel">
-                <div class="form-hint">Werte unter <code>&lt;prefix&gt;/water/…</code> und <code>&lt;prefix&gt;/gas/…</code></div>
+                <label>Topic-Prefix</label><input type="text" id="cfg-mqtt-prefix">
+                <div class="form-hint" id="mqtt-prefix-hint"></div>
             </div>
         </div>
         <div class="card">
@@ -892,9 +894,10 @@ nav button .ico{display:inline-flex}
             <div class="info-row"><span class="info-label">RSSI</span><span id="wifi-rssi">--</span></div>
             <div class="info-row"><span class="info-label">Firmware</span><span id="fw-version">--</span></div>
             <div class="info-row"><span class="info-label">Laufzeit</span><span id="uptime">--</span></div>
+            <div class="info-row" id="heap-row"><span class="info-label">Freier Speicher</span><span id="heap">--</span></div>
             <div class="info-row"><span class="info-label">Letzter Neustart</span><span id="reset-reason">--</span></div>
-            <div class="info-row"><span class="info-label">Absicherung</span><span id="guard">--</span></div>
             <div class="info-row"><span class="info-label">WLAN-Abbrüche</span><span id="wifi-drops">--</span></div>
+            <div class="info-row" id="guard-row" style="display:none"><span class="info-label">Absicherung</span><span id="guard">--</span></div>
             <div class="info-row"><span class="info-label">Letzter Abbruchgrund</span><span id="wifi-reason" style="text-align:right;word-break:break-all">--</span></div>
         </div>
 
@@ -908,7 +911,7 @@ nav button .ico{display:inline-flex}
                     <option value="34">8,5 dBm</option><option value="44">11 dBm</option><option value="52">13 dBm</option>
                     <option value="60">15 dBm</option><option value="70">17,5 dBm (Standard)</option><option value="78">19,5 dBm (Maximum)</option>
                 </select>
-                <div class="form-hint">Bricht die Verbindung oft ab, zuerst 8,5 dBm probieren. Manche Boards (z. B. ESP32-C3 Super Mini) laufen mit weniger Leistung stabiler.</div>
+                <div class="form-hint">Bricht die Verbindung oft ab, zuerst eine niedrigere Stufe probieren.</div>
             </div>
         </div>
 
@@ -919,7 +922,7 @@ nav button .ico{display:inline-flex}
             <div class="enable-row">
                 <div>
                     <div style="font-size:0.85rem">Access Point immer an</div>
-                    <div class="form-hint" style="margin-top:2px">Aus = AP nur als Notfall, wenn das WLAN 60 s nicht erreichbar ist. Stabilere WLAN-Verbindung; das Gerät ist dann über seine IP im WLAN oder <code>tanklevel-node.local</code> erreichbar.</div>
+                    <div class="form-hint" style="margin-top:2px">Aus = AP nur als Notfall, wenn das WLAN 60 s nicht erreichbar ist. Das Gerät ist dann über seine IP im WLAN oder <code id="vn-host">node.local</code> erreichbar.</div>
                 </div>
                 <label class="toggle"><input type="checkbox" id="cfg-ap-always"><span></span></label>
             </div>
@@ -927,6 +930,7 @@ nav button .ico{display:inline-flex}
 
         <div class="btn-row"><button class="btn btn-primary" onclick="saveWifi()">💾 Speichern & Verbinden</button></div>
     </div>
+<!-- vannode-net:end -->
 
     <!-- SYSTEM TAB: shared system cards (update, backup, events, device, about) -->
     <div class="tab-content" id="tab-system">
@@ -938,6 +942,7 @@ nav button .ico{display:inline-flex}
 </div>
 
 <script>
+const VN_NET = {prefix: 'camper/tanklevel', host: 'tanklevel-node', hint: 'Werte unter <code>&lt;prefix&gt;/water/…</code> und <code>&lt;prefix&gt;/gas/…</code>'};
 const MAX_CALIB_POINTS = 15;
 const SRC_NAMES = ['Herstellerdaten (Advertising)', 'Service Data (Advertising)'];
 let ws = null;
@@ -954,26 +959,12 @@ const enabled = { water: true, grey: false, gas: true };
 const tankType = { water: 0, grey: 0 };   // 0 / 1 = analog sender, 2 = SuperSense (Bluetooth)
 const SS = 2;
 
-const $ = (id) => document.getElementById(id);
-
-document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        tab.classList.add('active');
-        $('tab-' + tab.dataset.tab).classList.add('active');
-        // Poll the nearby BLE device list only while the gas tab is open
-        clearInterval(scanTimer);
-        if (tab.dataset.tab === 'gas' && enabled.gas) { loadScan(); scanTimer = setInterval(loadScan, 5000); }
-    });
+vnTabs((name) => {
+    // Poll the nearby BLE device list only while the gas tab is open
+    clearInterval(scanTimer);
+    if (name === 'gas' && enabled.gas) { loadScan(); scanTimer = setInterval(loadScan, 5000); }
 });
 
-// WebSocket with the login: Safari does not send the page login along with the WebSocket, so the
-// page fetches a token first (/api/wstoken) and passes it as ?t= (wsauth.h on the device)
-function wsOpen(cb) {
-    fetch('/api/wstoken', {cache: 'no-store'}).then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((j) =>
-        cb(new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' + (j && j.t ? '?t=' + encodeURIComponent(j.t) : ''))));
-}
 function connectWS() {
     wsOpen((s) => {
     ws = s;
@@ -982,11 +973,6 @@ function connectWS() {
     };
     ws.onclose = () => { setTimeout(connectWS, 3000); };
     });
-}
-
-function formatUptime(s) {
-    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-    return (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + m + ' min';
 }
 
 function formatAge(s) {
@@ -1072,25 +1058,7 @@ function updateLiveData(d) {
     $('dot-ble').className = 'status-dot ' + (ok ? 'active' : (g.has_data ? 'warning' : ''));
     $('dot-wifi').className = 'status-dot ' + (d.wifi === 'Verbunden' ? 'active' : '');
     $('dot-mqtt').className = 'status-dot ' + (d.mqtt ? 'active' : '');
-    $('wifi-state').textContent = d.wifi;
-    $('wifi-rssi').textContent = d.rssi ? d.rssi + ' dBm' : '--';
-    if (d.uptime !== undefined) $('uptime').textContent = formatUptime(d.uptime);
-    if (d.wifi_drops !== undefined) $('wifi-drops').textContent = d.wifi_drops;
-    if (d.wifi_reason !== undefined) $('wifi-reason').textContent = d.wifi_reason;
-}
-
-// POST a (partial) config object; throws with the device's error message if rejected
-async function postConfig(obj) {
-    const resp = await fetch('/api/config', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(obj)
-    });
-    if (!resp.ok) {
-        let msg = 'HTTP ' + resp.status;
-        try { msg = (await resp.json()).error || msg; } catch (e) {}
-        throw new Error(msg);
-    }
+    vnNetLive(d);
 }
 
 async function loadSetup() {
@@ -1099,20 +1067,7 @@ async function loadSetup() {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const cfg = await resp.json();
 
-        // Passwords are never sent by the device; the fields stay empty on purpose
-        $('cfg-mqtt-server').value = cfg.mqtt_server || '';
-        $('cfg-mqtt-port').value = cfg.mqtt_port || 1883;
-        $('cfg-mqtt-fb').value = cfg.mqtt_fb || '';
-        $('cfg-mqtt-user').value = cfg.mqtt_user || '';
-        $('cfg-mqtt-prefix').value = cfg.mqtt_prefix || 'camper/tanklevel';
-        $('cfg-web-user').value = cfg.web_user || '';
-        $('cfg-wifi-ssid').value = cfg.wifi_ssid || '';
-        $('cfg-ap-ssid').value = cfg.ap_ssid || '';
-        $('fw-version').textContent = cfg.version || '--';
-        $('reset-reason').textContent = cfg.reset_reason || '--';
-        $('guard').textContent = cfg.guard || 'OK';
-        $('cfg-tx-power').value = String(cfg.wifi_tx_power || 70);
-        $('cfg-ap-always').checked = cfg.ap_always !== false;
+        vnNetLoad(cfg);
 
         // Enabled sensors
         enabled.water = cfg.water_enabled !== false;
@@ -1619,68 +1574,6 @@ function renderDevices(devs) {
 
 // ---------- MQTT / WiFi ----------
 
-async function saveSetup() {
-    const cfg = {
-        mqtt_server: $('cfg-mqtt-server').value.trim(),
-        mqtt_port: parseInt($('cfg-mqtt-port').value) || 1883, mqtt_fb: $('cfg-mqtt-fb').value.trim(),
-        mqtt_user: $('cfg-mqtt-user').value,
-        mqtt_prefix: $('cfg-mqtt-prefix').value.trim()
-    };
-    // An empty password field means "keep the stored password"
-    const pass = $('cfg-mqtt-pass').value;
-    if (pass) cfg.mqtt_pass = pass;
-    cfg.web_user = $('cfg-web-user').value.trim();
-    const webPass = $('cfg-web-pass').value;
-    if (webPass) cfg.web_pass = webPass;
-
-    try {
-        await postConfig(cfg);
-        // MQTT settings are applied at boot, so restart the device
-        showToast('✓ MQTT gespeichert - Neustart...');
-        setTimeout(() => restartDevice(), 1500);
-    } catch (e) { showToast('Fehler: ' + e.message); }
-}
-
-async function saveWifi() {
-    const cfg = {
-        wifi_ssid: $('cfg-wifi-ssid').value,
-        wifi_tx_power: parseInt($('cfg-tx-power').value),
-        ap_always: $('cfg-ap-always').checked
-    };
-    // An empty password field means "keep the stored password"
-    const pass = $('cfg-wifi-pass').value;
-    if (pass) cfg.wifi_pass = pass;
-
-    // Access point: empty fields keep the stored values
-    const apSsid = $('cfg-ap-ssid').value.trim();
-    if (apSsid) cfg.ap_ssid = apSsid;
-    const apPass = $('cfg-ap-pass').value;
-    if (apPass) {
-        if (apPass.length < 8) { showToast('AP-Passwort: mindestens 8 Zeichen'); return; }
-        cfg.ap_pass = apPass;
-    }
-
-    try {
-        await postConfig(cfg);
-        showToast('✓ WiFi gespeichert - Neustart...');
-        setTimeout(() => restartDevice(), 1500);
-    } catch (e) { showToast('Fehler: ' + e.message); }
-}
-
-async function restartDevice() {
-    try {
-        await fetch('/api/restart', { method: 'POST' });
-        showToast('Gerät startet neu...');
-    } catch (e) {}
-}
-
-
-function showToast(msg) {
-    const t = $('toast');
-    t.textContent = msg; t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
-}
-
 connectWS();
 loadSetup();
 // i18n-en:begin
@@ -1755,6 +1648,147 @@ vnI18nAdd('en', {
   'SuperSense *: Bluetooth für App freigegeben': 'SuperSense *: Bluetooth released for app', 'SuperSense-Box * verbunden': 'SuperSense box * connected'
 });
 // i18n-en:end
+// vannode-net:begin
+// Shared basics + cards MQTT/login/WiFi/AP (with vannode-net.html). Page sets VN_NET {prefix, host, hint},
+// calls vnTabs(onSwitch), vnNetLoad(cfg) and vnNetLive(d). Function declarations only (hoisted).
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+function showToast(msg, isErr) {
+    if (!String(msg == null ? '' : msg).trim()) return;
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.toggle('err', !!isErr);
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function vnTabs(onSwitch) {
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            tab.classList.add('active');
+            const box = $('tab-' + tab.dataset.tab);
+            if (box) box.classList.add('active');
+            if (onSwitch) onSwitch(tab.dataset.tab);
+        });
+    });
+}
+// Safari sends no page login with the WebSocket: token from /api/wstoken as ?t= (wsauth.h)
+function wsOpen(cb) {
+    fetch('/api/wstoken', {cache: 'no-store'}).then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((j) =>
+        cb(new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' + (j && j.t ? '?t=' + encodeURIComponent(j.t) : ''))));
+}
+async function postConfig(obj) {
+    const resp = await fetch('/api/config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(obj)
+    });
+    if (!resp.ok) {
+        let msg = 'HTTP ' + resp.status;
+        try { msg = (await resp.json()).error || msg; } catch (e) {}
+        throw new Error(msg);
+    }
+    return resp.json().catch(() => ({}));
+}
+
+async function restartDevice() {
+    try { await fetch('/api/restart', {method: 'POST'}); } catch (e) {}
+    showToast('Neustart... Seite lädt in 10 s neu');
+    setTimeout(() => location.reload(), 10000);
+}
+
+function vnNetSet(id, v) { const e = $(id); if (e) e.textContent = v; }
+function vnNetLoad(cfg) {
+    const net = (typeof VN_NET !== 'undefined' && VN_NET) || {};
+    $('cfg-mqtt-server').value = cfg.mqtt_server || '';
+    $('cfg-mqtt-port').value = cfg.mqtt_port || 1883;
+    $('cfg-mqtt-fb').value = cfg.mqtt_fb || '';
+    $('cfg-mqtt-user').value = cfg.mqtt_user || '';
+    $('cfg-mqtt-prefix').value = cfg.mqtt_prefix || net.prefix || '';
+    $('cfg-web-user').value = cfg.web_user || '';
+    $('cfg-wifi-ssid').value = cfg.wifi_ssid || '';
+    $('cfg-ap-ssid').value = cfg.ap_ssid || '';
+    $('cfg-tx-power').value = String(cfg.wifi_tx_power || 70);
+    $('cfg-ap-always').checked = !!cfg.ap_always;
+    vnNetSet('fw-version', cfg.version || '--');
+    vnNetSet('reset-reason', cfg.reset_reason || '--');
+    const g = $('guard-row');
+    if (g) g.style.display = cfg.guard === undefined ? 'none' : '';
+    if (cfg.guard !== undefined) vnNetSet('guard', cfg.guard || 'OK');
+}
+
+function vnUptime(s) {
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + m + ' min';
+}
+function vnNetLive(d) {
+    if (d.wifi !== undefined) vnNetSet('wifi-state', d.wifi || '--');
+    if (d.rssi !== undefined) vnNetSet('wifi-rssi', d.rssi ? d.rssi + ' dBm' : '--');
+    if (d.uptime !== undefined) vnNetSet('uptime', vnUptime(d.uptime || 0));
+    const hr = $('heap-row');
+    if (hr) hr.style.display = d.heap === undefined ? 'none' : '';
+    if (d.heap !== undefined) vnNetSet('heap', Math.round((d.heap || 0) / 1024) + ' kB');
+    if (d.wifi_drops !== undefined) vnNetSet('wifi-drops', d.wifi_drops);
+    if (d.wifi_reason !== undefined) vnNetSet('wifi-reason', d.wifi_reason || '--');
+}
+// Empty password fields (and an empty AP name) keep the stored values
+async function saveSetup() {
+    const cfg = {
+        mqtt_server: $('cfg-mqtt-server').value.trim(),
+        mqtt_port: parseInt($('cfg-mqtt-port').value) || 1883,
+        mqtt_fb: $('cfg-mqtt-fb').value.trim(),
+        mqtt_user: $('cfg-mqtt-user').value.trim(),
+        mqtt_prefix: $('cfg-mqtt-prefix').value.trim().replace(/\/+$/, ''),
+        web_user: $('cfg-web-user').value.trim()
+    };
+    if ($('cfg-mqtt-pass').value) cfg.mqtt_pass = $('cfg-mqtt-pass').value;
+    if ($('cfg-web-pass').value) cfg.web_pass = $('cfg-web-pass').value;
+    try {
+        await postConfig(cfg);
+        showToast('Gespeichert – Neustart...');
+        setTimeout(restartDevice, 800);
+    } catch (e) {
+        showToast('Fehler: ' + e.message, true);
+    }
+}
+async function saveWifi() {
+    const cfg = {
+        wifi_ssid: $('cfg-wifi-ssid').value.trim(),
+        wifi_tx_power: parseInt($('cfg-tx-power').value),
+        ap_always: $('cfg-ap-always').checked
+    };
+    const apSsid = $('cfg-ap-ssid').value.trim();
+    if (apSsid) cfg.ap_ssid = apSsid;
+    if ($('cfg-wifi-pass').value) cfg.wifi_pass = $('cfg-wifi-pass').value;
+    const apPass = $('cfg-ap-pass').value;
+    if (apPass) {
+        if (apPass.length < 8) { showToast('AP-Passwort: mindestens 8 Zeichen', true); return; }
+        cfg.ap_pass = apPass;
+    }
+    try {
+        await postConfig(cfg);
+        showToast('Gespeichert – Neustart...');
+        setTimeout(restartDevice, 800);
+    } catch (e) {
+        showToast('Fehler: ' + e.message, true);
+    }
+}
+(function () {
+    const net = (typeof VN_NET !== 'undefined' && VN_NET) || {};
+    const p = $('cfg-mqtt-prefix');
+    if (p && net.prefix) p.placeholder = net.prefix;
+    const h = $('mqtt-prefix-hint');
+    if (h) h.innerHTML = net.hint || 'Werte unter <code>&lt;prefix&gt;/&lt;key&gt;</code>, Status unter <code>&lt;prefix&gt;/status</code>';
+    const n = $('vn-host');
+    if (n && net.host) n.textContent = net.host + '.local';
+})();
+// vannode-net:end
 // vannode-about:begin
 // VanNode "Über" card: logo, author, license, link to the third-party list and project link, placed right
 // below the firmware update card of every device page. Shared copy from firmware/_common/web

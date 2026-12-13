@@ -6,6 +6,7 @@ Die laufende Version steht in der Web-UI im Tab **WiFi** und in Home Assistant i
 
 | Version | Änderungen |
 | --- | --- |
+| 1.13.4 | **Gemeinsame Web-Bausteine:** Die Reiter *MQTT* und *WiFi* (MQTT, Web-Login, Verbindungsstatus, WLAN, Access Point) sowie Reiter-Umschaltung, Meldungen, WebSocket-Anmeldung und Speichern kommen jetzt aus einem gemeinsamen Baustein (`firmware/_common/web/vannode-net.*`) und sehen auf allen Nodes gleich aus. Funktion und Einstellungen bleiben unverändert. Fehlermeldungen jetzt rot, nach dem Neustart lädt die Seite von selbst neu; *Freier Speicher* erscheint nur, wenn das Gerät den Wert meldet. |
 | 1.13.3 | **Eigener Reiter Einstellungen:** Update, Sicherung, Ereignisse, Gerät und *Über VanNode* stehen jetzt in einem eigenen Reiter (wie bei alde und temp), nicht mehr unten im Reiter WiFi. |
 | 1.13.2 | Webseite nur Deutsch, Englisch als eigene Datei `tanklevel-node-web-en-v1.13.2.html.gz` im Release. |
 | 1.13.1 | **Sprache wählbar:** Auf der Karte *Über VanNode* gibt es jetzt *Sprache dieser Seite* (wie am Gerät, Deutsch, English). Die Wahl gilt in diesem Browser, ohne eigenes Kompilieren; `UI_LANG` in `config_local.h` ist nur noch die Werkseinstellung. Beim Kompilieren prüft `libcheck.cpp` Board-Paket und Bibliotheken. **Erstinstallation ohne Arduino IDE:** Das Release enthält zusätzlich `…-full.bin` (an Adresse 0x0 per USB, mit Webseite), Anleitung mit Web-Flashern, Flash Download Tool und esptool in `docs/FLASHEN.md`. Die Update-Seite lehnt diese Datei ab. |

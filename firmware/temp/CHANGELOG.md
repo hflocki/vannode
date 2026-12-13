@@ -6,6 +6,7 @@ Die laufende Version steht in der Web-UI im Tab **WiFi** und in Home Assistant i
 
 | Version | Änderungen |
 |---|---|
+| 1.7.3 | **Gemeinsame Web-Bausteine:** Die Reiter *MQTT* und *WiFi* (MQTT, Web-Login, Verbindungsstatus, WLAN, Access Point) sowie Reiter-Umschaltung, Meldungen, WebSocket-Anmeldung und Speichern kommen jetzt aus einem gemeinsamen Baustein (`firmware/_common/web/vannode-net.*`) und sehen auf allen Nodes gleich aus. Funktion und Einstellungen bleiben unverändert. |
 | 1.7.2 | **Eigener Reiter Einstellungen:** Update, Sicherung, Ereignisse, Gerät und *Über VanNode* stehen jetzt in einem eigenen Reiter wie beim alde-node, nicht mehr unten im Reiter WiFi. |
 | 1.7.1 | Webseite nur Deutsch, Englisch als eigene Datei `temp-node-web-en-v1.7.1.html.gz` im Release. |
 | 1.7.0 | **1-Wire-Pin in der Web-Oberfläche:** *Einstellungen → Messung → 1-Wire-Pin* (Änderung startet neu, ungeeignete GPIOs werden abgelehnt). `ONEWIRE_PIN` in `config_local.h` ist nur noch der Standard. **Sprache wählbar:** Auf der Karte *Über VanNode* gibt es jetzt *Sprache dieser Seite* (wie am Gerät, Deutsch, English). Die Wahl gilt in diesem Browser, ohne eigenes Kompilieren; `UI_LANG` in `config_local.h` ist nur noch die Werkseinstellung. Beim Kompilieren prüft `libcheck.cpp` Board-Paket und Bibliotheken. **Erstinstallation ohne Arduino IDE:** Das Release enthält zusätzlich `…-full.bin` (an Adresse 0x0 per USB, mit Webseite), Anleitung mit Web-Flashern, Flash Download Tool und esptool in `docs/FLASHEN.md`. Die Update-Seite lehnt diese Datei ab. |

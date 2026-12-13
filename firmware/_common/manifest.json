@@ -301,6 +301,32 @@
         "firmware/io/camper_io/web/index.html"
       ]
     },
+    "web/vannode-net.js": {
+      "begin": "// vannode-net:begin",
+      "end": "// vannode-net:end",
+      "before": "</script>",
+      "files": [
+        "firmware/_template/camper_example/web/index.html",
+        "firmware/alde/camper_alde/web/index.html",
+        "firmware/io/camper_io/web/index.html",
+        "firmware/level/camper_level/web/index.html",
+        "firmware/tanklevel/camper_tanklevel/web/index.html",
+        "firmware/temp/camper_temp/web/index.html"
+      ]
+    },
+    "web/vannode-net.html": {
+      "begin": "<!-- vannode-net:begin -->",
+      "end": "<!-- vannode-net:end -->",
+      "before": "<!-- vannode-net -->",
+      "files": [
+        "firmware/_template/camper_example/web/index.html",
+        "firmware/alde/camper_alde/web/index.html",
+        "firmware/io/camper_io/web/index.html",
+        "firmware/level/camper_level/web/index.html",
+        "firmware/tanklevel/camper_tanklevel/web/index.html",
+        "firmware/temp/camper_temp/web/index.html"
+      ]
+    },
     "web/camper-theme.css": {
       "begin": "/* camper-theme:begin */",
       "end": "/* camper-theme:end */",

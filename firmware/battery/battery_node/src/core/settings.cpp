@@ -36,6 +36,7 @@ static void setCoreDefaults() {
     strlcpy(config.web_user, DEFAULT_WEB_USER, sizeof(config.web_user));
     strlcpy(config.web_pass, DEFAULT_WEB_PASSWORD, sizeof(config.web_pass));
     strlcpy(config.node_name, DEFAULT_NODE_NAME, sizeof(config.node_name));
+    config.led_brightness = STATUS_LED_BRIGHTNESS;
 }
 
 // Node name = host name: 1-23 characters a-z, 0-9 and "-", not starting / ending with "-"
@@ -73,6 +74,8 @@ static void coreFromFile(JsonDocument& doc) {
     config.wifi_tx_power = isValidTxPower(tx) ? (int8_t)tx : DEFAULT_TX_POWER;
     config.ap_always = doc["ap_always"] | DEFAULT_AP_ALWAYS;
     config.debug = doc["debug"] | false;
+    int lb = doc["led_brightness"] | STATUS_LED_BRIGHTNESS;
+    config.led_brightness = (uint8_t)constrain(lb, 0, 255);
     strlcpy(config.mqtt_server, doc["mqtt_server"] | DEFAULT_MQTT_SERVER,   sizeof(config.mqtt_server));
     config.mqtt_port = doc["mqtt_port"] | DEFAULT_MQTT_PORT;
     strlcpy(config.mqtt_fb, doc["mqtt_fb"] | "", sizeof(config.mqtt_fb));
@@ -111,6 +114,7 @@ static void coreToFile(JsonDocument& doc) {
     doc["wifi_tx_power"] = config.wifi_tx_power;
     doc["ap_always"] = config.ap_always;
     doc["debug"] = config.debug;
+    doc["led_brightness"] = config.led_brightness;
     doc["mqtt_server"] = (const char*)config.mqtt_server;
     doc["mqtt_port"] = config.mqtt_port;
     doc["mqtt_fb"] = (const char*)config.mqtt_fb;
@@ -130,6 +134,9 @@ void coreConfigToJson(JsonObject o) {
     o["wifi_tx_power"] = config.wifi_tx_power;
     o["ap_always"] = config.ap_always;
     o["debug"] = config.debug;
+#if STATUS_LED_PIN >= 0
+    o["led_brightness"] = config.led_brightness;   // only sent when the board has a status LED
+#endif
     o["mqtt_server"] = (const char*)config.mqtt_server;
     o["mqtt_port"] = config.mqtt_port;
     o["mqtt_fb"] = (const char*)config.mqtt_fb;
@@ -189,6 +196,10 @@ const char* coreConfigCheck(JsonObjectConst in, bool& restart) {
         if (tx != config.wifi_tx_power) ch = true;
     }
     if (in["ap_always"].is<bool>() && in["ap_always"].as<bool>() != config.ap_always) ch = true;
+    if (!in["led_brightness"].isNull()) {   // applied at once, no restart
+        int lb = in["led_brightness"] | -1;
+        if (lb < 0 || lb > 255) return "LED-Helligkeit 0-255";
+    }
     restart = ch;
     return nullptr;
 }
@@ -216,6 +227,7 @@ void coreConfigApply(JsonObjectConst in) {
     if (!in["wifi_tx_power"].isNull()) config.wifi_tx_power = (int8_t)(in["wifi_tx_power"] | DEFAULT_TX_POWER);
     if (in["ap_always"].is<bool>()) config.ap_always = in["ap_always"].as<bool>();
     if (in["debug"].is<bool>()) config.debug = in["debug"].as<bool>();   // web UI only, no restart
+    if (!in["led_brightness"].isNull()) config.led_brightness = (uint8_t)constrain((int)(in["led_brightness"] | 0), 0, 255);
     // Web login: always on, empty user or password keeps the stored one
     applyStr(in, "web_user", config.web_user, sizeof(config.web_user), true);
     applyStr(in, "web_pass", config.web_pass, sizeof(config.web_pass), true);

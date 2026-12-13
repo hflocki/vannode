@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `battery-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.7.6 | Status-LED: Helligkeit in der Web-Oberfläche einstellbar (*System → Status-LED*, 0 = aus, wirkt sofort); bei 0 bleibt die LED auch beim Start dunkel. |
 | 2.7.5 | Gemeinsamer BLE-Kern auch für den neuen ecoflow-Node (EcoFlow-Powerstations); für diesen Node ändert sich nichts. |
 | 2.7.4 | Webseite nur Deutsch, Englisch als eigene Datei `battery-node-web-en-v2.7.4.html.gz` im Release. |
 | 2.7.3 | Gemeinsamer BLE-Teil: Reifendruck-Plugin heißt jetzt **Reifendruck Comworks TireCheck**. |

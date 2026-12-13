@@ -49,7 +49,7 @@ Lehnt die Powerstation die Anmeldung dreimal hintereinander ab (*Anmeldung abgel
 
 **ESP32-S3** (z. B. ESP32-S3-DevKitC-1, jede Speichervariante) – die CI baut `ecoflow-node-esp32s3-v<version>.bin`. Andere Boards gibt es als Release nicht. Der ESP32-S3 hat genug Speicher für den Schlüsseltausch und den Empfang der großen Datenpakete.
 
-Optional eine RGB-LED als Statusanzeige (`STATUS_LED_PIN` in `config_local.h`, beim DevKitC-1 meist 48): grün = Werte kommen, gelb = Powerstation fehlt, rot blinkend = kein WLAN/MQTT, blau = noch keine Powerstation angelegt.
+Optional eine RGB-LED als Statusanzeige (`STATUS_LED_PIN` in `config_local.h`, beim DevKitC-1 meist 48): grün = Werte kommen, gelb = Powerstation fehlt, rot blinkend = kein WLAN/MQTT, blau = noch keine Powerstation angelegt. Helligkeit unter *System → Status-LED* (0 = aus).
 
 ## Sprache der Webseite
 

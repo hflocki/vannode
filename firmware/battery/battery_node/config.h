@@ -79,7 +79,7 @@
 #ifndef UI_LANG
 #define UI_LANG               "de"
 #endif
-#define FW_VERSION            "2.7.5"
+#define FW_VERSION            "2.7.6"
 #define FW_DEVICE             "battery"   // device id in the firmware marker (fwcheck.h)
 #define NODE_TITLE            "Battery Node" // web page without index.html.gz, Home Assistant model, serial
 #define NODE_DIR              "battery"   // repo folder (about card)
@@ -286,6 +286,7 @@ struct AppConfig {
     int8_t wifi_tx_power;  // TX power in 0.25 dBm steps (see TX_POWER_OPTIONS)
     bool ap_always;        // true = own AP stays on while connected, false = fallback only
     bool debug;            // web UI shows the debug tab (node status, device logs)
+    uint8_t led_brightness; // status LED 0-255, 0 = off (factory default STATUS_LED_BRIGHTNESS)
 
     char mqtt_server[64];
     uint16_t mqtt_port;

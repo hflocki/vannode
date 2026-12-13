@@ -78,9 +78,15 @@ static void heapWatch() {
 
 // ---- Status LED (AtomS3 Lite or STATUS_LED_PIN in config_local.h) ---------
 #if STATUS_LED_PIN >= 0
+// Writes only on a change, so brightness 0 sends one explicit "off" and then leaves the LED alone
 static void ledColor(uint8_t r, uint8_t g, uint8_t b) {
-    const uint16_t k = STATUS_LED_BRIGHTNESS;
-    rgbLedWrite(STATUS_LED_PIN, r * k / 255, g * k / 255, b * k / 255);
+    static int32_t lastRgb = -1;
+    const uint16_t k = config.led_brightness;   // web UI setting, 0 = off
+    const uint8_t rr = r * k / 255, gg = g * k / 255, bb = b * k / 255;
+    const int32_t rgb = ((int32_t)rr << 16) | (gg << 8) | bb;
+    if (rgb == lastRgb) return;
+    lastRgb = rgb;
+    rgbLedWrite(STATUS_LED_PIN, rr, gg, bb);
 }
 
 // red blinking = no WiFi / MQTT, blue = no device, green = all devices deliver, yellow = one missing
@@ -88,6 +94,7 @@ static void statusLedLoop() {
     static unsigned long last = 0;
     static bool phase = false;
     if (millis() - last < 500) return;
+    if (config.led_brightness == 0) { ledColor(0, 0, 0); return; }
     last = millis();
     phase = !phase;
     if (!isConnected() || !mqttIsConnected()) {
@@ -163,6 +170,9 @@ static void printRead() {
 
 void setup() {
     Serial.begin(115200);
+#if STATUS_LED_PIN >= 0
+    rgbLedWrite(STATUS_LED_PIN, 0, 0, 0);   // dark until the stored brightness is known
+#endif
     evlog::begin();
     evlog::add("Start v%s, Grund: %s", FW_VERSION, evlog::resetReason());
     guard::begin();   // may boot the previous firmware (failed update)

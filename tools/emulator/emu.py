@@ -26,7 +26,7 @@ from pathlib import Path
 # Devices
 # ============================================================
 
-D_TANK, D_LEVEL, D_HEATER, D_FAN, D_TEMP, D_BATTERY, D_ROUTER, D_ZIGBEE, D_BLE = range(9)
+D_TANK, D_LEVEL, D_HEATER, D_FAN, D_TEMP, D_BATTERY, D_ROUTER, D_ZIGBEE, D_BLE, D_ECOFLOW = range(10)
 
 # id, German name for the web page, field holding the base topic, own connection with status + last will
 DEVS = [
@@ -39,6 +39,7 @@ DEVS = [
     ("router", "Router", "", False),      # sent over the emulator's own connection
     ("zigbee", "Zigbee", "", False),
     ("ble", "BLE-Node (Dachhaube)", "tb_pre", True),
+    ("ecoflow", "EcoFlow (Powerstation)", "ef_pre", True),
 ]
 D_COUNT = len(DEVS)
 
@@ -212,6 +213,25 @@ FIELDS = [
     NUM("rv_pos", D_BLE, "Dachhaube (Heki)", 0, "Position (102 = Lüften)", "", 0, 102, 1, 0, 0, "0"),
     NUM("rv_tgt", D_BLE, "Dachhaube (Heki)", FL_ADV, "Ziel (fährt dorthin)", "", 0, 102, 1, 0, 0, "0"),
     NUM("rv_speed", D_BLE, "Dachhaube (Heki)", FL_SET | FL_ADV, "Geschwindigkeit", "%/s", 1, 50, 1, 0, 0, "5"),
+
+    # ---- EcoFlow (ecoflow-node, plugin ecoflow, Delta 2 Max) ----
+    TXT("ef_pre", D_ECOFLOW, "", FL_SET | FL_TOPIC | FL_ADV, "Basis-Topic", "camper/ecoflow"),
+    TXT("ef_id", D_ECOFLOW, "Powerstation", FL_SET | FL_TOPIC, "ID (Topic)", "ecoflow"),
+    TXT("ef_name", D_ECOFLOW, "Powerstation", FL_SET, "Name", "Powerstation"),
+    BOOL("ef_conn", D_ECOFLOW, "Powerstation", 0, "Bluetooth verbunden", "ON"),
+    NUM("ef_soc", D_ECOFLOW, "Powerstation", 0, "Ladestand", "%", 0, 100, 1, 0, 0, "65"),
+    NUM("ef_solar", D_ECOFLOW, "Powerstation", 0, "Solar", "W", 0, 1000, 1, 0, 5, "180"),
+    NUM("ef_acin", D_ECOFLOW, "Powerstation", 0, "AC-Eingang", "W", 0, 2400, 1, 0, 0, "0"),
+    NUM("ef_acout", D_ECOFLOW, "Powerstation", 0, "AC-Ausgang (wenn an)", "W", 0, 2400, 1, 0, 3, "60"),
+    NUM("ef_usb", D_ECOFLOW, "Powerstation", 0, "USB (wenn an)", "W", 0, 200, 1, 0, 1, "12"),
+    NUM("ef_car", D_ECOFLOW, "Powerstation", 0, "12 V (wenn an)", "W", 0, 150, 1, 0, 1, "35"),
+    BOOL("ef_ac", D_ECOFLOW, "Powerstation", 0, "AC-Ausgang an", "ON"),
+    BOOL("ef_usbon", D_ECOFLOW, "Powerstation", 0, "USB an", "ON"),
+    BOOL("ef_caron", D_ECOFLOW, "Powerstation", 0, "12 V an", "ON"),
+    NUM("ef_cap", D_ECOFLOW, "Powerstation", FL_SET | FL_ADV, "Kapazität", "Wh", 200, 6000, 16, 0, 0, "2048"),
+    NUM("ef_temp", D_ECOFLOW, "Powerstation", FL_ADV, "Akkutemperatur", "°C", -10, 60, 1, 0, 0, "24"),
+    NUM("ef_max", D_ECOFLOW, "Powerstation", FL_ADV, "Laden bis", "%", 50, 100, 5, 0, 0, "100"),
+    NUM("ef_min", D_ECOFLOW, "Powerstation", FL_ADV, "Entladen bis", "%", 0, 30, 5, 0, 0, "10"),
 
     # ---- router (RUT956 "Data to Server") ----
     TXT("rut_t", D_ROUTER, "Topics", FL_SET | FL_TOPIC | FL_ADV, "GPS (JSON)", "camper/rut"),
@@ -927,7 +947,7 @@ class Emu:
             emit = lambda t, p: out.append((t, p))   # noqa: E731
             p = self.prefix(d)
             [self._b_tank, self._b_level, self._b_heater, self._b_fan, self._b_temp, self._b_battery,
-             lambda p, e: self._b_router(e), lambda p, e: self._b_zigbee(e), self._b_ble][d](p, emit)
+             lambda p, e: self._b_router(e), lambda p, e: self._b_zigbee(e), self._b_ble, self._b_ecoflow][d](p, emit)
             return out
 
     def _b_tank(self, p, emit):
@@ -1075,6 +1095,77 @@ class Emu:
         emit(r + "cover_position", str(min(pos, 100)))
         emit(r + "reported", str(pos))
 
+    # entity key, component, name, unit, device class (subset of plugin_ecoflow, enough for the display)
+    EF_ENTS = (("soc", "sensor", "Ladestand", "%", "battery"), ("input_w", "sensor", "Eingang", "W", "power"),
+               ("output_w", "sensor", "Ausgang", "W", "power"), ("remaining", "sensor", "Restzeit", "min", "duration"),
+               ("solar_w", "sensor", "Solar / XT60", "W", "power"), ("ac_in_w", "sensor", "AC-Eingang", "W", "power"),
+               ("ac_out_w", "sensor", "AC-Ausgang", "W", "power"), ("usb_w", "sensor", "USB", "W", "power"),
+               ("car_w", "sensor", "12 V", "W", "power"), ("temperature", "sensor", "Akkutemperatur", "°C", "temperature"),
+               ("ac", "switch", "AC-Ausgang", "", ""), ("usb", "switch", "USB-Ausgänge", "", ""),
+               ("car", "switch", "12-V-Ausgang", "", ""), ("connected", "binary_sensor", "Verbindung", "", "connectivity"))
+
+    def _b_ecoflow(self, p, emit):
+        """Same topics as plugin_ecoflow of ecoflow-node: <prefix>/<id>/..., plus its HA discovery"""
+        eid = self.V("ef_id")
+        b = f"{p}/{eid}/"
+        node = "".join(c.lower() if c.isalnum() else "_" for c in p)
+        for key, comp, name, unit, dc in self.EF_ENTS:
+            obj = f"{eid}_{key}"
+            d = {"name": name, "unique_id": f"{node}_{obj}", "state_topic": b + key,
+                 "device": {"identifiers": [f"{node}_{eid}"], "name": self.V("ef_name"), "model": "Delta 2 Max",
+                            "manufacturer": "EcoFlow", "via_device": node},
+                 "availability": [{"topic": p + "/status"}, {"topic": b + "available"}], "availability_mode": "all"}
+            if unit:
+                d["unit_of_measurement"] = unit
+                d["state_class"] = "measurement"
+            if dc:
+                d["device_class"] = dc
+            if comp in ("switch", "binary_sensor"):
+                d["payload_on"], d["payload_off"] = "ON", "OFF"
+            if comp == "switch":
+                d["command_topic"] = f"{p}/cmd/{eid}/{key}/set"
+            if key == "connected":
+                d["availability"] = d["availability"][:1]
+                d.pop("availability_mode")
+            emit(f"homeassistant/{comp}/{node}/{obj}/config", compact(d))
+        conn = self.B("ef_conn")
+        emit(b + "available", "online" if conn else "offline")
+        emit(b + "connected", "ON" if conn else "OFF")
+        emit(b + "login", "angemeldet" if conn else "getrennt")
+        emit(b + "release", "OFF")
+        if not conn:
+            return
+        soc = self.NN("ef_soc")
+        solar, acin = self.NN("ef_solar"), self.NN("ef_acin")
+        acout = self.NN("ef_acout") if self.B("ef_ac") else 0.0
+        usb = self.NN("ef_usb") if self.B("ef_usbon") else 0.0
+        car = self.NN("ef_car") if self.B("ef_caron") else 0.0
+        inp, out = solar + acin, acout + usb + car
+        wh = soc / 100 * self.N("ef_cap")
+        if inp > out + 1:
+            rem = (self.N("ef_cap") - wh) / (inp - out) * 60
+        elif out > inp + 1:
+            rem = wh / (out - inp) * 60
+        else:
+            rem = math.nan
+        emit(b + "soc", fmt(soc, 0))
+        emit(b + "input_w", fmt(inp, 0))
+        emit(b + "output_w", fmt(out, 0))
+        emit(b + "remaining", "None" if math.isnan(rem) else fmt(rem, 0))
+        emit(b + "solar_w", fmt(solar, 0))
+        emit(b + "solar2_w", "0")
+        emit(b + "ac_in_w", fmt(acin, 0))
+        emit(b + "ac_out_w", fmt(acout, 0))
+        emit(b + "usb_w", fmt(usb, 0))
+        emit(b + "car_w", fmt(car, 0))
+        emit(b + "voltage", fmt(48 + soc / 100 * 6, 1))
+        emit(b + "temperature", self.P("ef_temp"))
+        emit(b + "ac", "ON" if self.B("ef_ac") else "OFF")
+        emit(b + "usb", "ON" if self.B("ef_usbon") else "OFF")
+        emit(b + "car", "ON" if self.B("ef_caron") else "OFF")
+        emit(b + "charge_max", self.P("ef_max"))
+        emit(b + "discharge_min", self.P("ef_min"))
+
     def _b_temp(self, p, emit):
         lst, text = [], []
         for n in range(1, 5):
@@ -1217,7 +1308,7 @@ class Emu:
                     continue
                 sub = topic[len(p):]
                 fn = {D_TANK: self._c_tank, D_LEVEL: self._c_level, D_HEATER: self._c_heater,
-                      D_FAN: self._c_fan, D_BLE: self._c_ble}.get(d)
+                      D_FAN: self._c_fan, D_BLE: self._c_ble, D_ECOFLOW: self._c_ecoflow}.get(d)
                 if fn:
                     fn(sub, msg)
                 if d == D_HEATER:
@@ -1400,6 +1491,27 @@ class Emu:
             return
         if t >= 0:
             self.set_num("rv_tgt", t, True)
+
+    def _c_ecoflow(self, sub, msg):
+        # cmd/<id>/<key>/set as in plugin_ecoflow: ac / usb / car ON|OFF, charge_max / discharge_min number
+        pre = f"cmd/{self.V('ef_id')}/"
+        if not sub.startswith(pre) or not sub.endswith("/set") or not self.B("ef_conn"):
+            return
+        key, v = sub[len(pre):-4], msg.strip()
+        k = {"ac": "ef_ac", "usb": "ef_usbon", "car": "ef_caron"}.get(key)
+        if k:
+            on = self._on_off(v, self.B(k))
+            if on is not None:
+                self.set_bool(k, on, True)
+            return
+        lim = {"charge_max": ("ef_max", 50, 100), "discharge_min": ("ef_min", 0, 30)}.get(key)
+        if lim:
+            try:
+                n = int(float(v))
+            except ValueError:
+                return
+            if lim[1] <= n <= lim[2]:
+                self.set_num(lim[0], n, True)
 
     def _c_zigbee(self, rest, msg):
         # <ieee>/1/<cluster>[/<attribute>]

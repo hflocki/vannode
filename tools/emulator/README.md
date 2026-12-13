@@ -15,8 +15,9 @@ Nachgebildet werden:
 | Router | `camper/rut` (GPS-JSON wie der RUT956), `camper/door`, `camper/router/mobile` | – |
 | Zigbee | `camper/zigbee/data/<ieee>/1/…`: 3 Tür-/Fensterkontakte, 2 Klimasensoren, LED-Leiste | LED an/aus, Helligkeit, Farbe |
 | BLE-Node | `camper/ble/rvtech/…`: Dachhaube (Heki) mit `cover`, `cover_position`, `reported`, `connected` | Auf, Zu, Regen, Lüften, Position, `OPEN`/`CLOSE`; die Haube fährt mit einstellbarer Geschwindigkeit (Standard 5 %/s) |
+| EcoFlow | `camper/ecoflow/ecoflow/…`: Powerstation (Delta 2 Max) mit `soc`, Leistungen, `remaining`, `ac`/`usb`/`car`, `charge_max`, `discharge_min` | Ausgänge `ON`/`OFF`, Laden bis / Entladen bis |
 
-Die Formate sind dieselben wie bei der echten Firmware bzw. beim Router und SMLIGHT-Gateway (siehe [`docs/TOPICS.md`](../../docs/TOPICS.md)). Jedes Gerät hat eine eigene Broker-Verbindung mit eigenem Last Will, `…/status` und `…/info` (Version `emu-py-…`), daher erscheint es in der Geräteliste des Displays wie das echte. Home-Assistant-Discovery sendet der Emulator nicht, damit keine doppelten Entitäten entstehen.
+Die Formate sind dieselben wie bei der echten Firmware bzw. beim Router und SMLIGHT-Gateway (siehe [`docs/TOPICS.md`](../../docs/TOPICS.md)). Jedes Gerät hat eine eigene Broker-Verbindung mit eigenem Last Will, `…/status` und `…/info` (Version `emu-py-…`), daher erscheint es in der Geräteliste des Displays wie das echte. Home-Assistant-Discovery sendet der Emulator nicht, damit keine doppelten Entitäten entstehen. Ausnahme EcoFlow: Das Display lernt Plugin-Geräte nur über die Discovery, deshalb sendet der Emulator sie dafür mit (Kachel und Geräteseite *Gerät: Powerstation*); beim Beenden wird sie wieder gelöscht.
 
 ## Einrichten und starten
 
@@ -109,7 +110,7 @@ Wenn sich etwas Abgeleitetes ändert, rechnet der Emulator wie das Gerät: Liter
 | `name`, `desc` | Name (sonst die `id`) und Beschreibung für die Liste |
 | `start` | Werte, die beim Start einmal gesetzt werden |
 | `tracks` | Verlauf je Feld: `[[Sekunde, Wert], …]`. Zahlen laufen gleichmäßig zwischen den Punkten, Texte, ON/OFF und Auswahlfelder springen am Punkt. Vor dem ersten Punkt bleibt das Feld unverändert, nach dem letzten bleibt der letzte Wert. Zwei Punkte zur selben Sekunde = Sprung. `{"points": [...], "loop": 13}` wiederholt nach dem letzten Punkt den Teil ab Sekunde 13 |
-| `modes` | Zustand je Gerät über die Zeit: `on`, `offline` (Router/Zigbee: Pause), `off`. Geräte: `tanklevel`, `level`, `heater`, `maxxfan`, `temp`, `battery`, `router`, `zigbee`, `ble`; `$dev` = das in der Liste gewählte Gerät |
+| `modes` | Zustand je Gerät über die Zeit: `on`, `offline` (Router/Zigbee: Pause), `off`. Geräte: `tanklevel`, `level`, `heater`, `maxxfan`, `temp`, `battery`, `router`, `zigbee`, `ble`, `ecoflow`; `$dev` = das in der Liste gewählte Gerät |
 | `publish` | einmalige Nachrichten `[Sekunde, Topic, Payload]`, nicht retained. `@feld` nimmt das Topic aus dem Feld (z. B. `@awn_t` = Markisen-Befehl) |
 | `on_stop` | Nachrichten beim Stoppen `[Topic, Payload]` |
 | `end`, `keep` | optional: Szenario stoppt nach `end` Sekunden von selbst; `"keep": true` lässt dann den Endstand stehen |

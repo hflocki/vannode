@@ -12,7 +12,7 @@
 // Devices of all VanNode nodes, learned from their (retained) Home Assistant discovery messages
 // homeassistant/<component>/<node>/<object>/config - for the generic device page and the
 // "dev:<id>" home tiles (classes in tileview.*).
-//  - Plugin nodes (ble, ble2, ble3, battery): every plugin instance is one device
+//  - Plugin nodes (ble, ble2, ble3, battery, ecoflow): every plugin instance is one device
 //    (e.g. camper/ble/fridge, camper/ble/rvtech2), id = "<node prefix>/<plugin id>".
 //  - All other nodes (tanklevel, level, heater, fan, temp, alde, io): the whole node is one
 //    device, id = its prefix (e.g. camper/io), entity key = object id of the discovery.

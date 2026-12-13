@@ -39,7 +39,7 @@
 #ifndef UI_LANG
 #define UI_LANG                 "de"
 #endif
-#define FW_VERSION              "2.33.0"
+#define FW_VERSION              "2.34.0"
 #define FW_DEVICE               "display"   // device id in the firmware marker (fwcheck.h)
 #ifndef WIFI_TRIAL_MS
 #define WIFI_TRIAL_MS           50000   // a changed WiFi must connect this fast, else the old one returns
@@ -146,6 +146,9 @@
 #endif
 #ifndef DEFAULT_PREFIX_IO
 #define DEFAULT_PREFIX_IO       "camper/io"
+#endif
+#ifndef DEFAULT_PREFIX_ECOFLOW
+#define DEFAULT_PREFIX_ECOFLOW  "camper/ecoflow"
 #endif
 #ifndef DEFAULT_PREFIX_BATTERY
 #define DEFAULT_PREFIX_BATTERY  "camper/battery"

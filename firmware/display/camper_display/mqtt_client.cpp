@@ -53,7 +53,7 @@ String self(const char* sub) { return settings.prefixSelf + "/" + sub; }
 std::vector<String> ownPrefixes() {
   return {settings.prefixTank, settings.prefixLevel, settings.prefixHeater, settings.prefixFan, settings.prefixTemp,
           settings.prefixBattery, settings.prefixBle, settings.prefixBle2, settings.prefixBle3, settings.prefixAlde,
-          settings.prefixIo, settings.prefixSelf};
+          settings.prefixIo, settings.prefixEcoflow, settings.prefixSelf};
 }
 
 bool publish(const String& topic, const String& payload, bool retain = false) {
@@ -162,7 +162,7 @@ void subscribeAll() {
   const String* prefixes[] = {&settings.prefixTank, &settings.prefixLevel,
                               &settings.prefixHeater, &settings.prefixFan, &settings.prefixTemp,
                               &settings.prefixBattery, &settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3,
-                              &settings.prefixAlde, &settings.prefixIo};
+                              &settings.prefixAlde, &settings.prefixIo, &settings.prefixEcoflow};
   for (auto p : prefixes) {
     if (p->isEmpty()) continue;
     mqtt.subscribe((*p + "/#").c_str());

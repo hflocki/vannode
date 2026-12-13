@@ -370,6 +370,7 @@ void getSettings(AsyncWebServerRequest* r) {
   d["prefixBle3"] = settings.prefixBle3;
   d["prefixAlde"] = settings.prefixAlde;
   d["prefixIo"] = settings.prefixIo;
+  d["prefixEcoflow"] = settings.prefixEcoflow;
   d["fanPort"] = settings.fanPort;
   d["ntpServer"] = settings.ntpServer;
   d["tz"] = settings.tz;
@@ -552,6 +553,7 @@ bool applySettings(JsonObject o, bool apply) {
   str("prefixBle3", settings.prefixBle3, false);
   str("prefixAlde", settings.prefixAlde, false);
   str("prefixIo", settings.prefixIo, false);
+  str("prefixEcoflow", settings.prefixEcoflow, false);
   str("poToken", settings.poToken, false, true);
   str("poUser", settings.poUser, false, true);
   if (o["poOn"].is<bool>()) settings.poOn = o["poOn"];
@@ -653,6 +655,7 @@ bool applySettings(JsonObject o, bool apply) {
   settings.prefixBle3 = cleanPrefix(settings.prefixBle3);
   settings.prefixAlde = cleanPrefix(settings.prefixAlde);
   settings.prefixIo = cleanPrefix(settings.prefixIo);
+  settings.prefixEcoflow = cleanPrefix(settings.prefixEcoflow);
   if (o["fanPort"].is<int>()) settings.fanPort = constrain(o["fanPort"].as<int>(), 0, 1);
 
   if (o["brightness"].is<int>())    settings.brightness = constrain(o["brightness"].as<int>(), 5, 100);

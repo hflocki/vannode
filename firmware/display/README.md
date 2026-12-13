@@ -169,7 +169,7 @@ Die Webseite liegt als lesbare Datei in `web/index.html`. Nach Änderungen daran
 1. Nach dem ersten Flashen zeigt das Display die Seite **System** mit einem QR-Code. Scannen (oder WLAN `Display-Node-XXXXXX`, Passwort `display1234` – in `config.h` ändern) → die Einstellungsseite öffnet sich.
 2. **WLAN** eintragen (Suchen-Knopf listet Netze), **MQTT-Broker** = IP des RUT956 → *Einstellungen speichern*. Das Display startet neu und verbindet sich.
 3. Danach ist die Webseite unter `http://display-node.local` bzw. der IP erreichbar; die System-Seite am Display zeigt die Adresse auch als QR-Code.
-4. Unter **Topics der Geräte** prüfen, ob die Basis-Topics zu deinen Geräten passen (Standard: `camper/tanklevel`, `camper/level`, `camper/heater`, `camper/maxxfan`, `camper/temp`, `camper/battery`, `camper/ble`, `camper/alde`, `camper/io`; MaxxFan-Port 0/1). Leeres Feld = Gerät nicht vorhanden. Alde-Heizung und IO-Node erscheinen als Gerät mit Kachel und Geräteseite (siehe [Geräte aller Nodes](#geräte-aller-nodes-kachel-klassen)), haben aber keine eigene Seite wie die Truma-Heizung; ihre Home-Assistant-Anmeldungen blendet das Display im Topic-Finder aus.
+4. Unter **Topics der Geräte** prüfen, ob die Basis-Topics zu deinen Geräten passen (Standard: `camper/tanklevel`, `camper/level`, `camper/heater`, `camper/maxxfan`, `camper/temp`, `camper/battery`, `camper/ble`, `camper/alde`, `camper/io`, `camper/ecoflow`; MaxxFan-Port 0/1). Leeres Feld = Gerät nicht vorhanden. Alde-Heizung und IO-Node erscheinen als Gerät mit Kachel und Geräteseite (siehe [Geräte aller Nodes](#geräte-aller-nodes-kachel-klassen)), haben aber keine eigene Seite wie die Truma-Heizung; ihre Home-Assistant-Anmeldungen blendet das Display im Topic-Finder aus.
 5. Optional unter **System** ein Web-Passwort setzen – dann sind Einstellungen und Firmware-Update geschützt. Die Bedienseiten bleiben im eigenen WLAN offen.
 
 ## Seiten und Kacheln
@@ -276,7 +276,7 @@ Für einen Camper ohne Router mit MQTT-Broker oder zum Testen kann das Display s
 
 Jeder VanNode-Node meldet seine Werte per Discovery (`homeassistant/<typ>/<node>/<objekt>/config`, retained). Das Display liest diese Meldungen mit und kennt damit jedes Gerät mit allen Werten, Schaltern, Auswahlen und Tasten, auch neue Plugins und Nodes ohne neue Display-Firmware:
 
-- **BLE-Nodes und battery-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`).
+- **BLE-Nodes, battery- und ecoflow-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`, `camper/ecoflow/ecoflow`).
 - **Alle anderen Nodes** (tanklevel, level, heater, MaxxFan, temp, alde, io): der ganze Node ist ein Gerät (z. B. `camper/io`). Basis-Topics wie unter *Topics der Geräte*.
 
 Wie eine Kachel aussieht, entscheidet ihre **Klasse** (`tileview.*`):

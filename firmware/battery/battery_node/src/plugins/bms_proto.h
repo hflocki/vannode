@@ -31,6 +31,7 @@ enum BmsType : uint8_t {
     BMS_JBD    = 4,   // JBD / Xiaoxiang smart BMS (service FF00, many battery brands)
     BMS_JK     = 5,   // JK-BMS (JK02 protocol, service FFE0, 300-byte frames)
     BMS_LITIME = 6,   // LiTime / Redodo / PowerQueen batteries (service FFE0)
+    BMS_NOVA   = 7,   // Fritz Berger LiFePO4 / Wattstunde Nova Core (service FFF0, ASCII hex frames)
 };
 
 // Daly protocol variants
@@ -168,6 +169,14 @@ bool jkDecode(const uint8_t* d, size_t n, int swVersion, BmsSample& s);
 extern const uint8_t LITIME_REQUEST[8];
 int litimeExpectedLen(const uint8_t* d, size_t n);            // 0 = need more, -1 = not an answer
 bool litimeDecode(const uint8_t* d, size_t n, BmsSample& s);
+
+// ---- Fritz Berger / Wattstunde Nova Core -------------------------------
+// The battery sends ':' <ASCII hex> <2 hex checksum> '~' about every 3 s on FFF1 by itself
+// (some send a 0x00 before '~'). Data bytes are XORed with the byte at hex position 6..7,
+// decoded data starts 01 54. Positions as in aiobmsble ws_nova_bms.py.
+extern const uint8_t NOVA_REQUEST[14];
+#define NOVA_MAX_FRAME  300
+bool novaDecode(const uint8_t* d, size_t n, BmsSample& s);   // d = ':' ... '~'
 
 // Fills power, energy, delta, mean temperature and runtime from the raw values
 void bmsFinish(BmsSample& s);

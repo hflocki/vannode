@@ -16,6 +16,7 @@ Object.assign(M.config, {
           {type: 'bm2', name: 'Batterie: BM2 Batteriewächter', ble: 2},
           {type: 'jbd', name: 'Batterie: JBD / Xiaoxiang BMS', ble: 2}, {type: 'jk', name: 'Batterie: JK-BMS', ble: 2},
           {type: 'litime', name: 'Batterie: LiTime / Redodo / PowerQueen', ble: 2},
+          {type: 'nova', name: 'Batterie: Fritz Berger LiFePO4', ble: 2},
           {type: 'victron', name: 'Batterie: Victron SmartShunt / BMV, Solar, DC-DC (Instant Readout)', ble: 1}],
   max_devices: 6,
   max_links: 3

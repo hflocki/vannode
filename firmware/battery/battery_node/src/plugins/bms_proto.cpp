@@ -417,6 +417,62 @@ bool litimeDecode(const uint8_t* d, size_t n, BmsSample& s) {
 }
 
 // ============================================================
+// Fritz Berger / Wattstunde Nova Core
+// ============================================================
+
+const uint8_t NOVA_REQUEST[14] = {':', '0', '1', '5', '1', '5', '0', '0', '0', '0', 'E', 'F', 'E', '~'};
+
+static int hexVal(uint8_t c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+bool novaDecode(const uint8_t* d, size_t n, BmsSample& s) {
+    bmsClear(s);
+    if (n < 3 || d[0] != ':' || d[n - 1] != '~') return false;
+    // hex digits between ':' and '~', stray zero bytes dropped
+    static uint8_t hex[NOVA_MAX_FRAME];
+    size_t h = 0;
+    for (size_t i = 1; i < n - 1; i++) {
+        if (d[i] == 0) continue;
+        if (hexVal(d[i]) < 0 || h >= sizeof(hex)) return false;
+        hex[h++] = d[i];
+    }
+    if (h % 2 || h < 2 + 2 * 78) return false;
+    size_t bytes = (h - 2) / 2;   // last two digits: checksum (not reliable, not checked)
+    uint8_t key = hexVal(hex[6]) << 4 | hexVal(hex[7]);
+    static uint8_t m[NOVA_MAX_FRAME / 2];
+    for (size_t i = 0; i < bytes; i++) m[i] = (hexVal(hex[2 * i]) << 4 | hexVal(hex[2 * i + 1])) ^ key;
+    if (m[0] != 0x01 || m[1] != 0x54) return false;
+    auto be = [&](size_t o, uint8_t len) { uint32_t v = 0; for (uint8_t i = 0; i < len; i++) v = v << 8 | m[o + i]; return v; };
+    const size_t B = 44;
+    uint32_t cur = be(B + 10, 4);
+    s.current = (cur & 0x7FFFFFFF) / 1000.0f * ((cur >> 31) ? -1 : 1);
+    s.voltage = be(B + 18, 2) / 1000.0f;
+    s.cycles = be(B + 23, 2);
+    s.soc = m[B + 25];
+    float design = be(B + 26, 4) / 1000.0f;
+    float charge = be(B + 30, 4) / 1000.0f;
+    // some batteries report a counter here instead of the remaining capacity
+    s.charge_ah = (charge > 0 && charge <= design) ? charge : design * s.soc / 100.0f;
+    uint16_t prb = be(B, 2) & 0x0FFC;
+    s.problem_code = prb;
+    s.problem = prb != 0;
+    s.problem_fmt = 0;   // shown as code (bit meanings not verified on a battery yet)
+    s.cell_count = 0;
+    for (uint8_t i = 0; i < 16 && s.cell_count < BMS_MAX_CELLS; i++) {
+        uint16_t mv = be(12 + 2 * i, 2);
+        if (mv) s.cell_v[s.cell_count++] = mv / 1000.0f;
+    }
+    s.temp_count = 0;
+    for (uint8_t i = 0; i < 4 && s.temp_count < BMS_MAX_TEMPS; i++) s.temp_c[s.temp_count++] = (int)m[48 + i] - 40;
+    bmsFinish(s);
+    return true;
+}
+
+// ============================================================
 // Derived values
 // ============================================================
 
@@ -482,6 +538,7 @@ const char* bmsTypeName(uint8_t t) {
         case BMS_JBD:    return "JBD";
         case BMS_JK:     return "JK-BMS";
         case BMS_LITIME: return "LiTime";
+        case BMS_NOVA:   return "Fritz Berger";
         default:         return "-";
     }
 }

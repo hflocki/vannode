@@ -3,7 +3,7 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
-// Plugins "daly", "ective", "bm2", "jbd", "jk", "litime": batteries (BMS / battery monitors) over Bluetooth.
+// Plugins "daly", "ective", "bm2", "jbd", "jk", "litime", "nova": batteries (BMS / battery monitors) over Bluetooth.
 // Formerly the separate battery-node firmware (firmware/battery); protocol decoding in
 // bms_proto.cpp (ported from aiobmsble, Apache-2.0).
 //
@@ -15,6 +15,8 @@
 //   jk      JK-BMS (JK02): device info 0x97 once, then 0x96; the BMS then sends a 300-byte
 //           frame about every second on FFE1, the plugin takes one per interval
 //   litime  LiTime / Redodo / PowerQueen: one request over FFE0/FFE1/FFE2
+//   nova    Fritz Berger LiFePO4 (Wattstunde Nova Core): the battery sends a frame about every
+//           3 s on FFF1 by itself; asked again over FFF1 only when that stops
 //
 // Values: <prefix>/<id>/soc, voltage, current ... and, for all batteries of the node, the
 // JSON list <prefix>/batteries for the displays (bmsBatteryList(), published by mqtt_ha).
@@ -117,6 +119,9 @@ static const BmsUuids JK_LAYOUTS[] = {
 static const BmsUuids LITIME_LAYOUTS[] = {
     {"0000ffe0-0000-1000-8000-00805f9b34fb", "0000ffe1-0000-1000-8000-00805f9b34fb", "0000ffe2-0000-1000-8000-00805f9b34fb"},
 };
+static const BmsUuids NOVA_LAYOUTS[] = {
+    {"0000fff0-0000-1000-8000-00805f9b34fb", "0000fff1-0000-1000-8000-00805f9b34fb", "0000fff1-0000-1000-8000-00805f9b34fb"},
+};
 #define LAYOUT_COUNT(a) (uint8_t)(sizeof(a) / sizeof(a[0]))
 
 class BmsPlugin : public Plugin {
@@ -174,6 +179,7 @@ public:
                    (name && (!strncmp(name, "JBD-", 4) || !strncmp(name, "SX1", 3) || !strncmp(name, "xiaoxiang", 9)));
         if (kind == BMS_JK) return company == 0x0B65 || company == 0x4B4A || (name && !strncmp(name, "JK-", 3));
         if (kind == BMS_LITIME) return company == 0x585A;
+        if (kind == BMS_NOVA) return strstr(uuid, "fff0") != nullptr;
         return name && (!strcmp(name, "Battery Monitor") || !strncmp(name, "BM2", 3));
     }
     const char* manufacturer() const override {
@@ -183,6 +189,7 @@ public:
             case BMS_JBD:    return "JBD";
             case BMS_JK:     return "JK-BMS";
             case BMS_LITIME: return "LiTime";
+            case BMS_NOVA:   return "Fritz Berger";
             default:         return "BM2";
         }
     }
@@ -223,6 +230,8 @@ public:
             loopBm2(now);
         } else if (kind == BMS_JK) {
             loopJk(now);
+        } else if (kind == BMS_NOVA) {
+            loopNova(now);
         } else {
             BlePacket pkt;
             while (link.receive(pkt)) collect(pkt.data, pkt.len);
@@ -435,7 +444,7 @@ private:
 
     // BMS with cells, temperatures, cycles and problem bits (not Ective, BM2)
     bool fullBms() const {
-        return kind == BMS_DALY || kind == BMS_JBD || kind == BMS_JK || kind == BMS_LITIME;
+        return kind == BMS_DALY || kind == BMS_JBD || kind == BMS_JK || kind == BMS_LITIME || kind == BMS_NOVA;
     }
 
     const BmsUuids* layouts() const {
@@ -445,6 +454,7 @@ private:
             case BMS_JBD:    return JBD_LAYOUTS;
             case BMS_JK:     return JK_LAYOUTS;
             case BMS_LITIME: return LITIME_LAYOUTS;
+            case BMS_NOVA:   return NOVA_LAYOUTS;
             default:         return BM2_LAYOUTS;
         }
     }
@@ -455,6 +465,7 @@ private:
             case BMS_JBD:    return LAYOUT_COUNT(JBD_LAYOUTS);
             case BMS_JK:     return LAYOUT_COUNT(JK_LAYOUTS);
             case BMS_LITIME: return LAYOUT_COUNT(LITIME_LAYOUTS);
+            case BMS_NOVA:   return LAYOUT_COUNT(NOVA_LAYOUTS);
             default:         return LAYOUT_COUNT(BM2_LAYOUTS);
         }
     }
@@ -657,6 +668,51 @@ private:
         }
     }
 
+    // ---- Fritz Berger / Nova: the battery streams frames ':' ... '~' --------------
+    unsigned long novaReqAt = 0;    // last request sent
+    unsigned long novaFrameAt = 0;  // last good frame
+    bool novaLinked = false;
+
+    void collectNova(const uint8_t* data, size_t n) {
+        for (size_t i = 0; i < n; i++) {
+            uint8_t ch = data[i];
+            if (ch == ':') len = 0;                  // start of a frame
+            else if (len == 0) continue;             // middle of a frame we did not see start
+            if (len >= NOVA_MAX_FRAME) { len = 0; continue; }
+            buf[len++] = ch;
+            if (ch != '~') continue;
+            unsigned long now = millis();
+            BmsSample s;
+            bool ok = novaDecode(buf, len, s);
+            len = 0;
+            if (!ok) continue;
+            novaFrameAt = now ? now : 1;
+            // one reading per interval; the battery sends about every 3 s
+            if (hasData && now - lastOk < (unsigned long)c.interval * 1000UL) continue;
+            accept(s, link.rssi());
+        }
+    }
+
+    void loopNova(unsigned long now) {
+        static_assert(sizeof(buf) >= NOVA_MAX_FRAME, "buffer too small for Nova frames");
+        BlePacket pkt;
+        while (link.receive(pkt)) collectNova(pkt.data, pkt.len);
+        if (!link.connected()) { novaLinked = false; len = 0; return; }
+        if (!novaLinked) {           // new connection: wait for the stream first
+            novaLinked = true;
+            novaFrameAt = 0;
+            novaReqAt = now ? now : 1;
+            return;
+        }
+        // nothing arrives: ask once per interval
+        unsigned long wait = (unsigned long)c.interval * 1000UL + BMS_RESPONSE_TIMEOUT_MS;
+        if (now - novaReqAt >= wait && (novaFrameAt == 0 || now - novaFrameAt >= wait)) {
+            link.writeAuto(NOVA_REQUEST, sizeof(NOVA_REQUEST));
+            novaReqAt = now ? now : 1;
+            if (novaFrameAt || hasData) { devlogf(id, "No answer"); updates++; }
+        }
+    }
+
     void startDaly() {
         static const DalyProto PROTOS[2] = {DALY_D2, DALY_X81};
         while (tryIdx < 2 && dalyProto && dalyProto != PROTOS[tryIdx]) tryIdx++;
@@ -762,7 +818,7 @@ private:
 static Plugin* bmsAt(uint8_t i, BmsPlugin** out) {
     Plugin* p = pluginAt(i);
     if (!p || !p->enabled || p->removed) return nullptr;
-    static const char* const BMS_TYPES[] = {"daly", "ective", "bm2", "jbd", "jk", "litime"};
+    static const char* const BMS_TYPES[] = {"daly", "ective", "bm2", "jbd", "jk", "litime", "nova"};
     bool isBms = false;
     for (const char* t : BMS_TYPES) isBms |= !strcmp(p->type, t);
     if (!isBms) return nullptr;
@@ -823,6 +879,9 @@ Plugin* createJk(uint8_t index) { return new BmsPlugin(BMS_JK, "jk", "JK-BMS", "
 #endif
 #if PLUGIN_LITIME
 Plugin* createLitime(uint8_t index) { return new BmsPlugin(BMS_LITIME, "litime", "LiTime / Redodo", "Batterie", index); }
+#endif
+#if PLUGIN_NOVA
+Plugin* createNova(uint8_t index) { return new BmsPlugin(BMS_NOVA, "nova", "Fritz Berger LiFePO4", "Batterie", index); }
 #endif
 
 #endif // CT_BMS

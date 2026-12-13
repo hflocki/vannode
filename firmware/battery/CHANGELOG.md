@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `battery-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.8.0 | **Neuer Batterie-Typ Fritz Berger LiFePO4** (Protokoll *Wattstunde Nova Core*, Dienst FFF0): Ladestand, Spannung, Strom, Restkapazität, Zellspannungen, Temperaturen und Zyklen. Der Akku sendet von selbst etwa alle 3 s, übernommen wird ein Wert je Abfrageintervall. Geprüft an Mitschnitten zweier echter Berger-Akkus. |
 | 2.7.6 | Status-LED: Helligkeit in der Web-Oberfläche einstellbar (*System → Status-LED*, 0 = aus, wirkt sofort); bei 0 bleibt die LED auch beim Start dunkel. |
 | 2.7.5 | Gemeinsamer BLE-Kern auch für den neuen ecoflow-Node (EcoFlow-Powerstations); für diesen Node ändert sich nichts. |
 | 2.7.4 | Webseite nur Deutsch, Englisch als eigene Datei `battery-node-web-en-v2.7.4.html.gz` im Release. |

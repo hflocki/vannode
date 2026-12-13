@@ -4,5 +4,6 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ecoflow-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 0.1.2 | Gemeinsamer Code (Geräteliste) aktualisiert, ohne Änderung für diesen Node. |
 | 0.1.1 | Status-LED: Helligkeit in der Web-Oberfläche einstellbar (*System → Status-LED*, 0 = aus, wirkt sofort); bei 0 bleibt die LED auch beim Start dunkel. Nur mit `STATUS_LED_PIN`. |
 | 0.1.0 | **Erste Version, noch ohne Test an einer Powerstation.** EcoFlow Delta 2 Max (auch Delta 2, Delta 3 1500 und Delta 2 Black mit den gemeinsamen Werten) per Bluetooth, ohne Cloud: Ladestand, Ein- und Ausgangsleistung, Restzeit, AC-Eingang und -Ausgang, beide Solar-/XT60-Eingänge, USB, 12 V, Akkuspannung, Temperaturen, Zyklen, Zusatzakkus. Schalten von AC-, USB- und 12-V-Ausgang, Ladegrenzen (Laden bis, Entladen bis), AC-Laden an/aus und AC-Ladeleistung, Energiereserve. Anmeldung mit der Benutzer-ID des EcoFlow-Kontos oder durch lokales Binden. MQTT, Home-Assistant-Discovery und Web-Oberfläche wie beim ble-node, Release für ESP32-S3. Webseite nur Deutsch, Englisch als eigene Datei `ecoflow-node-web-en-v0.1.0.html.gz` im Release. |

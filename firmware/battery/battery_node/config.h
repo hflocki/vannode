@@ -43,6 +43,9 @@
 #ifndef PLUGIN_LITIME
 #define PLUGIN_LITIME         1      // Battery: LiTime / Redodo / PowerQueen, BLE connection
 #endif
+#ifndef PLUGIN_NOVA
+#define PLUGIN_NOVA           1      // Battery: Fritz Berger LiFePO4 (Wattstunde Nova Core), BLE connection
+#endif
 #ifndef PLUGIN_VICTRON
 #define PLUGIN_VICTRON        1      // Victron Instant Readout: battery monitor (SmartShunt, BMV), solar charger,
 #endif                               // DC-DC charger - passive BLE with the key from the VictronConnect app
@@ -62,7 +65,7 @@
 // Plugins of the ble-node are not part of this firmware.
 #define CT_BLE_PASSIVE  PLUGIN_VICTRON   // listen only, no connection slot
 #define CT_GAS          0
-#define CT_BMS          (PLUGIN_DALY + PLUGIN_ECTIVE + PLUGIN_BM2 + PLUGIN_JBD + PLUGIN_JK + PLUGIN_LITIME)
+#define CT_BMS          (PLUGIN_DALY + PLUGIN_ECTIVE + PLUGIN_BM2 + PLUGIN_JBD + PLUGIN_JK + PLUGIN_LITIME + PLUGIN_NOVA)
 #define CT_BLE_LINKS    CT_BMS
 #define CT_USE_BLE      ((CT_BLE_PASSIVE + CT_BLE_LINKS) > 0)
 #define CT_PLUGIN_COUNT (CT_BLE_PASSIVE + CT_BLE_LINKS)
@@ -79,7 +82,7 @@
 #ifndef UI_LANG
 #define UI_LANG               "de"
 #endif
-#define FW_VERSION            "2.7.6"
+#define FW_VERSION            "2.8.0"
 #define FW_DEVICE             "battery"   // device id in the firmware marker (fwcheck.h)
 #define NODE_TITLE            "Battery Node" // web page without index.html.gz, Home Assistant model, serial
 #define NODE_DIR              "battery"   // repo folder (about card)

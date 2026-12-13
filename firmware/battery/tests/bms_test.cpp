@@ -200,6 +200,19 @@ int main() {
         check(!litimeDecode(bad, sizeof(bad), s), "LiTime bad checksum rejected");
     }
 
+    // ---- Fritz Berger / Wattstunde Nova Core (frame from a real battery) ------------
+    {
+        const uint8_t* f = (const uint8_t*)NOVA_FRAME;
+        size_t n = sizeof(NOVA_FRAME) - 1;
+        BmsSample s;
+        bool ok = novaDecode(f, n, s);
+        check(ok && near(s.voltage, 13.611f) && near(s.current, 0) && near(s.soc, 99) && s.cycles == 14 &&
+              near(s.charge_ah, 100.98f) && !s.problem, "Nova values");
+        check(s.cell_count == 4 && near(s.cell_v[0], 3.406f) && near(s.delta_v, 0.006f) &&
+              s.temp_count == 4 && near(s.temp_c[0], 4), "Nova cells, temperatures");
+        check(!novaDecode(f, n - 1, s), "Nova incomplete frame rejected");
+    }
+
     if (fails) {
         printf("%d test(s) failed\n", fails);
         return 1;

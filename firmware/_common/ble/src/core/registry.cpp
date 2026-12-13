@@ -58,6 +58,9 @@ Plugin* createJk(uint8_t index);
 #if PLUGIN_LITIME
 Plugin* createLitime(uint8_t index);
 #endif
+#if PLUGIN_NOVA
+Plugin* createNova(uint8_t index);
+#endif
 #if PLUGIN_SHELLY
 Plugin* createShelly(uint8_t index);
 #endif
@@ -135,6 +138,9 @@ static const PluginType TYPES[] = {
 #endif
 #if PLUGIN_LITIME
     {"litime", "Batterie: LiTime / Redodo / PowerQueen", BLE_LINK, createLitime},
+#endif
+#if PLUGIN_NOVA
+    {"nova", "Batterie: Fritz Berger LiFePO4", BLE_LINK, createNova},
 #endif
 #if PLUGIN_DIMES
     {"dimes", "Gas: DIMES / SRG WAVE", BLE_PASSIVE, createDimes},

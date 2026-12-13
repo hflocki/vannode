@@ -191,6 +191,11 @@ void load() {
     prefs.getBytes("pages", buf.data(), len);
     pagesJson = buf.data();
   }
+  // 2.35.0: an aircon tile could be chosen while its page stayed off (tile did nothing);
+  // switch the page on once if the tile is already in use
+  if (!prefs.getBool("acpg", false) &&
+      ((("," + settings.ovTiles + ",").indexOf(",aircon,") >= 0) || (("," + settings.webTiles + ",").indexOf(",aircon,") >= 0)))
+    settings.builtin[BP_AIRCON] = true;
   prefs.end();
 
   if (settings.apPass.length() < 8) settings.apPass = DEFAULT_AP_PASSWORD;
@@ -325,6 +330,7 @@ void save() {
   prefs.putString("ovtsel", settings.ovTempSel);
   prefs.putString("ovbsel", settings.ovBatSel);
   prefs.putUChar("bpknown", BP_COUNT);
+  prefs.putBool("acpg", true);
   prefs.end();
 }
 

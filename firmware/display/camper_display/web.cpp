@@ -41,6 +41,13 @@
 
 namespace {
 
+// A newly chosen aircon tile switches the aircon page on, so the tile opens something
+// (the page itself is off by default and can be switched off again afterwards)
+static bool hasTile(const String& list, const char* t) { return ("," + list + ",").indexOf(String(",") + t + ",") >= 0; }
+static void tileAddsAircon(const String& before, const String& after) {
+  if (hasTile(after, "aircon") && !hasTile(before, "aircon")) settings.builtin[BP_AIRCON] = true;
+}
+
 // Home tiles shown on the panel and the web page (panel only in addition: status, clock, none)
 bool knownTile(const String& t) {
   static const char* const known[] = {"water", "grey", "gas", "heater", "level", "fan", "heki", "heki2", "temp", "bat",
@@ -703,7 +710,7 @@ bool applySettings(JsonObject o, bool apply) {
       start = c + 1;
     }
     if (out == DEFAULT_OV_TILES) out = "";
-    if (apply) settings.ovTiles = out;
+    if (apply) { tileAddsAircon(settings.ovTiles, out); settings.ovTiles = out; }
   }
   if (o["webTiles"].is<const char*>()) {
     // home of the web page: exactly 16 slots, unknown tokens become "none" so positions stay
@@ -724,7 +731,7 @@ bool applySettings(JsonObject o, bool apply) {
       out += ok ? t : String("none");
     }
     if (out == DEFAULT_WEB_TILES) out = "";
-    if (apply) settings.webTiles = out;
+    if (apply) { tileAddsAircon(settings.webTiles, out); settings.webTiles = out; }
   }
   if (o["pageNames"].is<JsonArray>()) {
     JsonArray pn = o["pageNames"];

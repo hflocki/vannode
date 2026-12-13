@@ -18,7 +18,7 @@ Jedes [Release](https://github.com/hflocki/vannode/releases) enthält zwei Datei
 | Datei | Wofür | Wie |
 | --- | --- | --- |
 | `tanklevel-node-esp32c3-v<version>-full.bin` | **Erstinstallation** per USB | Flash löschen, an Adresse **0x0** schreiben |
-| `tanklevel-node-esp32c3-v<version>.bin` | **Nur Updates** auf einem Gerät, auf dem VanNode schon läuft | über die Webseite (*WiFi → Firmware- & Web-Update*) |
+| `tanklevel-node-esp32c3-v<version>.bin` | **Nur Updates** auf einem Gerät, auf dem VanNode schon läuft | über die Webseite (*Einstellungen → Firmware- & Web-Update*) |
 
 Die normale `.bin` enthält weder Bootloader noch Partitionstabelle noch Webseite. Auf einem leeren ESP startet sie nicht, und der Access Point erscheint nie. Schritt für Schritt: [docs/FLASHEN.md](../../docs/FLASHEN.md).
 
@@ -213,13 +213,13 @@ Im Tab **MQTT** unter „Web-Oberfläche Login“ Benutzer und Passwort setzen. 
 
 | Was | Wie |
 |---|---|
-| Firmware | Arduino IDE → *Sketch → Kompilierte Binärdatei exportieren*, die `.bin` im Web-UI unter **WiFi → Firmware- & Web-Update** hochladen (Neustart), oder per Netzwerkport in der IDE (OTA-Passwort) |
+| Firmware | Arduino IDE → *Sketch → Kompilierte Binärdatei exportieren*, die `.bin` im Web-UI unter **Einstellungen → Firmware- & Web-Update** hochladen (Neustart), oder per Netzwerkport in der IDE (OTA-Passwort) |
 | Web-Oberfläche | `data/index.html.gz` im Web-UI hochladen – ersetzt nur die Seite, ohne Neustart, Einstellungen bleiben |
 | Komplettes LittleFS-Image | Nur per USB oder IDE-Netzwerkport; löscht dabei auch die Einstellungen (`config.json`) |
 
 ## Sicheres Firmware-Update und Ereignisse
 
-Seit 1.8.0 trägt jede Firmware eine Kennung (`CAMPER-FW:tanklevel:<version>:<chip>;`, `fwcheck.*` aus `firmware/_common`). Im Web-UI unter **WiFi → Firmware- & Web-Update** steht die installierte Version. Eine gewählte Datei wird schon im Browser geprüft und beim Hochladen im Gerät noch einmal, bevor etwas aktiviert wird:
+Seit 1.8.0 trägt jede Firmware eine Kennung (`CAMPER-FW:tanklevel:<version>:<chip>;`, `fwcheck.*` aus `firmware/_common`). Im Web-UI unter **Einstellungen → Firmware- & Web-Update** steht die installierte Version. Eine gewählte Datei wird schon im Browser geprüft und beim Hochladen im Gerät noch einmal, bevor etwas aktiviert wird:
 
 | Datei | Ergebnis |
 | --- | --- |

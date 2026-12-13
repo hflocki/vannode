@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `io-v<versi
 
 | Version | Änderungen |
 |---|---|
+| 1.1.1 | **Eigener Reiter Einstellungen:** Update, Sicherung, Ereignisse, Gerät und *Über VanNode* stehen jetzt in einem eigenen Reiter (wie bei alde und temp), nicht mehr unten im Reiter WiFi. |
 | 1.1.0 | **74HC595:** Knopf *Alle Ausgänge als Relais anlegen* im Tab *Hardware* – legt für jeden freien 595-Ausgang ein Relais an (`relais1` … `relais16` bei zwei Chips, schaltet bei LOW), danach nur noch umbenennen und speichern. |
 | 1.0.2 | Webseite nur Deutsch, Englisch als eigene Datei `io-node-web-en-v1.0.2.html.gz` im Release. |
 | 1.0.1 | **Sprache wählbar:** Auf der Karte *Über VanNode* gibt es jetzt *Sprache dieser Seite* (wie am Gerät, Deutsch, English). Die Wahl gilt in diesem Browser, ohne eigenes Kompilieren; `UI_LANG` in `config_local.h` ist nur noch die Werkseinstellung. Beim Kompilieren prüft `libcheck.cpp` Board-Paket und Bibliotheken. **Erstinstallation ohne Arduino IDE:** Das Release enthält zusätzlich `…-full.bin` (an Adresse 0x0 per USB, mit Webseite), Anleitung mit Web-Flashern, Flash Download Tool und esptool in `docs/FLASHEN.md`. Die Update-Seite lehnt diese Datei ab. |

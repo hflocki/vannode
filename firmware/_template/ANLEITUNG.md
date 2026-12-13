@@ -61,7 +61,7 @@ Alle Stellen, an denen du etwas tun musst, sind im Code mit **`TODO`** markiert 
 1. `config_local.h.example` → `config_local.h` kopieren, WLAN, MQTT (`192.168.8.2`) und Passwörter eintragen.
 2. Arduino IDE: Board **ESP32C3 Dev Module** (oder S3), USB CDC On Boot **Enabled**, Partition **Minimal SPIFFS**.
 3. Per USB hochladen. Danach `http://<ip>/` öffnen. Solange die Web-Oberfläche fehlt, steht dort ein Upload-Formular: `data/index.html.gz` hochladen.
-4. Ab dann Updates nur noch über das Web-UI (*WiFi → Firmware- & Web-Update*).
+4. Ab dann Updates nur noch über das Web-UI (*Einstellungen → Firmware- & Web-Update*).
 
 ## 4. Einbinden
 

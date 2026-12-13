@@ -105,13 +105,13 @@ Bestehende Dashboards mit `custom:wowa-level-card` funktionieren weiter.
 
 | Was | Wie |
 |---|---|
-| Firmware | Arduino IDE → *Sketch → Kompilierte Binärdatei exportieren*, die `.bin` im Web-UI unter **WiFi → Firmware- & Web-Update** hochladen (Neustart), oder per Netzwerkport in der IDE (OTA-Passwort) |
+| Firmware | Arduino IDE → *Sketch → Kompilierte Binärdatei exportieren*, die `.bin` im Web-UI unter **Einstellungen → Firmware- & Web-Update** hochladen (Neustart), oder per Netzwerkport in der IDE (OTA-Passwort) |
 | Web-Oberfläche | `data/index.html.gz` im Web-UI hochladen – ersetzt nur die Seite, ohne Neustart, Einstellungen bleiben |
 | Komplettes LittleFS-Image | Nur per USB oder IDE-Netzwerkport; löscht dabei auch die Einstellungen (`config.json`) |
 
 ## Sicheres Firmware-Update und Ereignisse
 
-Seit 2.3.0 trägt jede Firmware eine Kennung (`CAMPER-FW:level:<version>:<chip>;`, `fwcheck.*` aus `firmware/_common`). Im Web-UI unter **WiFi → Firmware- & Web-Update** steht die installierte Version. Eine gewählte Datei wird schon im Browser geprüft und beim Hochladen im Gerät noch einmal, bevor etwas aktiviert wird:
+Seit 2.3.0 trägt jede Firmware eine Kennung (`CAMPER-FW:level:<version>:<chip>;`, `fwcheck.*` aus `firmware/_common`). Im Web-UI unter **Einstellungen → Firmware- & Web-Update** steht die installierte Version. Eine gewählte Datei wird schon im Browser geprüft und beim Hochladen im Gerät noch einmal, bevor etwas aktiviert wird:
 
 | Datei | Ergebnis |
 | --- | --- |

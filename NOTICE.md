@@ -60,7 +60,7 @@ installation can damage devices, the vehicle or other property and can put peopl
 
 Product and company names used in this project – for example Truma, Combi, CP Plus, CaraWater,
 Shelly, Daly, Ective, JBD, JK-BMS, LiTime, Redodo, PowerQueen, Victron, Senso4s, Govee, Mopeka, SuperSense, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
-Teltonika, Tailscale, WireGuard and Home Assistant – are trademarks or registered trademarks of their respective owners.
+Teltonika, EcoFlow, Tailscale, WireGuard and Home Assistant – are trademarks or registered trademarks of their respective owners.
 They are used only to name compatible devices. VanNode is not affiliated with, endorsed, supported
 or certified by any of these owners. Protocols are taken from public open-source projects or were
 determined only to make the devices work together (interoperability).
@@ -91,6 +91,16 @@ added here, under its node, and nowhere else.
 | `firmware/alde` – Alde Compact 3020 HE LIN decoding (frame layout, offsets, encodings, plausibility gates) | ported, receive only | [Mellowgroup-dk/alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin), Copyright (c) 2026 Mellowgroup | MIT ([`firmware/alde/LICENSE-alde-MIT`](firmware/alde/LICENSE-alde-MIT)), documentation CC BY 4.0 |
 | `firmware/alde` – panel bus: classic checksum fallback, answer window | reference | [holdestmade/esphome-alde-3020](https://github.com/holdestmade/esphome-alde-3020) | MIT ([`firmware/alde/LICENSE-alde3020-MIT`](firmware/alde/LICENSE-alde3020-MIT)) |
 | `firmware/alde` – Truma iNet X over BLE (`inetx*.cpp`): GATT service, transport, frame layout, session order, Alde topic and parameter names | reference (own implementation, no code taken over) | [darenshaw/truma-inet-x-to-alde-3020](https://github.com/darenshaw/truma-inet-x-to-alde-3020), based on [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx) | GPL-3.0 |
+
+### EcoFlow-Node (`firmware/ecoflow`)
+
+| Part | Used for | Source | License |
+| --- | --- | --- | --- |
+| `firmware/ecoflow` – `ecoflow_proto.*`: frame and packet layout, CRCs, Delta 2 / 2 Max value structures (field offsets), commands, login order | ported | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) | Apache-2.0 ([`firmware/ecoflow/LICENSE-Apache-2.0`](firmware/ecoflow/LICENSE-Apache-2.0)) |
+| `firmware/ecoflow` – `ecoflow_keydata.h`: static key table of the session key | data | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) (`keydata.py`) | Apache-2.0 ([`firmware/ecoflow/LICENSE-Apache-2.0`](firmware/ecoflow/LICENSE-Apache-2.0)) |
+| `firmware/ecoflow/tests/ef_vectors.h` – reference packets, frames and structures | test data, generated with the Python code of | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) | Apache-2.0 ([`firmware/ecoflow/LICENSE-Apache-2.0`](firmware/ecoflow/LICENSE-Apache-2.0)) |
+| `firmware/ecoflow` – `ecoflow_crypto.*`: ECDH on secp160r1 as a custom mbedTLS group, session encryption | ported | [lollokara/ESP32-Ecoflow-BLE](https://github.com/lollokara/ESP32-Ecoflow-BLE) | GPL-3.0 |
+| `firmware/ecoflow` – local binding (35:85) | reference | [arselzer/ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) | MIT |
 
 ### Battery-Node (`firmware/battery`)
 

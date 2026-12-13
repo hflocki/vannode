@@ -44,6 +44,9 @@ DEVICES = [
      "firmware/ble/ble_node/web/index.html"),
     ("battery", "Battery Node", "Batterien Daly BMS, Ective BM X und BM2 (gleiche Oberfläche wie der BLE Node)",
      "firmware/battery/battery_node/web/index.html"),
+    ("ecoflow", "EcoFlow Node", "Powerstation EcoFlow Delta 2 Max: Ausgänge, Ladegrenzen, AC-Laden, Energiereserve "
+     "(gleiche Oberfläche wie der BLE Node)",
+     "firmware/ecoflow/ecoflow_node/web/index.html"),
     ("pocket", "Pocket-Node", "M5Stack Core2: Update-Seite im Browser (die Anzeige am Gerät zeichnet die Firmware)",
      "firmware/pocket/pocket/webota.cpp"),
     ("template", "Vorlage", "Muster für ein neues Gerät (firmware/_template)",

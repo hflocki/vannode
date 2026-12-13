@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ble-v<vers
 
 | Version | Änderungen |
 | --- | --- |
+| 2.9.4 | Gemeinsamer BLE-Kern auch für den neuen ecoflow-Node (EcoFlow-Powerstations); für diesen Node ändert sich nichts. |
 | 2.9.3 | **Truma LevelControl: neue Einstellung *Flaschengröße*** (Sensorwert, 5 kg, 11 kg; Standard Sensorwert wie bisher). Bei 5 kg / 11 kg wird die Gasmenge aus dem Füllstand in % berechnet. |
 | 2.9.2 | **Truma LevelControl: Fehler „Dienst nicht gefunden (falsches Gerät?)“ behoben.** Der Sensor meldet seinen Messwert nicht von selbst, er wird nur gelesen. Die Verbindung verlangte trotzdem ein Abonnement und brach deshalb ab. |
 | 2.9.1 | **Kühlschrank WCS: Batterieschutz nur noch im Expertenmodus änderbar.** Die Auswahl *Batterieschutz* (Stufe 1–3) war auf der Karte leicht versehentlich umzustellen. Neu im Expertenmodus der Geräte-Einstellungen: *Batterieschutz einstellbar* (Standard aus). Aus: Karte zeigt die Stufe nur an, `…/cmd/fridge/bpd/set` wird ignoriert (Hinweis im Log), die Auswahl verschwindet aus Home Assistant; `…/fridge/bpd` wird weiter gesendet. Webseite nur Deutsch, Englisch als eigene Datei `ble-node-web-en-v….html.gz` im Release. |

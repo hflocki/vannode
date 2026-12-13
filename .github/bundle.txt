@@ -8,6 +8,7 @@
 # skip: alde esp32s3      not tested on a real heater yet
 # skip: io esp32c3        new, not tested on hardware yet
 # skip: display esp32s3-7 new, not tested on hardware yet
+# skip: ecoflow esp32s3    new, not tested on a power station yet
 display   esp32s3
 heater    esp32
 maxxfan   esp32c3

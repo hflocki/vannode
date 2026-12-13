@@ -42,6 +42,7 @@ flowchart LR
   subgraph ble["Bluetooth – gemeinsamer Kern"]
     direction TB
     bat["battery<br/>Daly · Ective · BM2 · JBD · JK · LiTime · Victron"]
+    eco["ecoflow<br/>Powerstation Delta 2 Max"]
     tool["ble<br/>Dachhaube · Pumpe<br/>Kühlschrank · Thermometer"]
     more["ble2 / ble3<br/>(optional)"]
   end
@@ -67,6 +68,7 @@ flowchart LR
 | [`firmware/io`](firmware/io) | ESP32-C3 | Relais (GPIO, 74HC595, MCP23017/PCF8574), Eingänge, DS18B20 und Analogwerte, alles in der Web-Oberfläche eingerichtet | `camper/io` |
 | [`firmware/ble`](firmware/ble) | ESP32-C3 / ESP32-S3 | **ble-node**: Bluetooth-Geräte als Plugins – Dachhaube RV Tech (Heki), Wasserpumpe CaraWater, WCS-Kühlschrank, Alarm WiPro III und OBD2-Adapter (nur lesen), Comworks-Tanks (SuperSense) und -Reifendruck (TireCheck), Thermometer Govee / BTHome, optional Gas (DIMES, Mopeka, Senso4s, Truma LevelControl) und eigene BLE-Sensoren; weitere Nodes als `camper/ble2` … | `camper/ble` |
 | [`firmware/battery`](firmware/battery) | M5Stack AtomS3 Lite | **battery-node**: Batterien per Bluetooth (Daly BMS, Ective BM X, BM2, JBD, JK-BMS, LiTime/Redodo) und Victron Instant Readout (SmartShunt/BMV, Solarregler, Orion), Status-LED; gleicher Kern und gleiche Web-Oberfläche wie `ble` ([`firmware/_common/ble`](firmware/_common/ble)), eigene Releases | `camper/battery` |
+| [`firmware/ecoflow`](firmware/ecoflow) | ESP32-S3 | **ecoflow-node**: EcoFlow-Powerstation Delta 2 Max (auch Delta 2) per Bluetooth ohne Cloud – Ladestand, Leistungen, Restzeit, AC/USB/12 V schalten, Ladegrenzen, AC-Ladeleistung, Energiereserve; gleicher Kern wie `ble`, eigene Releases, in Entwicklung (noch ungetestet) | `camper/ecoflow` |
 | [`firmware/heater`](firmware/heater) | ESP32 + LIN-Transceiver | Truma Combi / Vario Heat als iNet Box am CP Plus | `camper/heater` |
 | [`firmware/alde`](firmware/alde) | ESP32 + LIN-Transceiver | Alde Compact 3020 HE: liest den Heizbus passiv (Raum, Glykol, Warmwasser, Gas, Heizstab …) und setzt optional Sollwert, Gas, Heizstab und Warmwasser über den Bedienteil-Bus, in Entwicklung (basiert auf [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin) und [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus), MIT) | `camper/alde` |
 | [`firmware/maxxfan`](firmware/maxxfan) | ESP32-C3 + VanTurtle | MaxxFan-Dachlüfter | `camper/maxxfan` |
@@ -107,6 +109,7 @@ Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. Verbinden, 
 | --- | --- | --- | --- | --- |
 | ble | `BLE-Node-XXXXXX` | `blenode1234` | `http://ble-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
 | battery | `Battery-Node-XXXXXX` | `battery1234` | `http://battery-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
+| ecoflow | `EcoFlow-Node-XXXXXX` | `ecoflow1234` | `http://ecoflow-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
 | tanklevel | `Tanklevel-Node-XXXXXX` | `tanklevel1234` | `http://tanklevel-node.local` | immer (abschaltbar) |
 | temp | `Temp-Node-XXXXXX` | `camptemp1234` | `http://temp-node.local` | immer (abschaltbar) |
 | level | `Level-Node-XXXXXX` | `level1234` | `http://level-node.local` | immer (abschaltbar) |
@@ -117,7 +120,7 @@ Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. Verbinden, 
 | display | `Display-Node-XXXXXX` | `display1234` | `http://display-node.local` | ohne WLAN oder 1 min ohne Verbindung |
 | pocket | `Pocket-Node-XXXXXX` | `pocket1234` | `http://pocket-node.local` (nur wach) | ohne WLAN, oder System-Seite: mittlere Taste 3 s |
 
-**Login der Web-Oberfläche:** Alle Geräte-Webseiten verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Geräte, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert. Benutzer und Passwort lassen sich im Web-UI ändern (Pocket-Node: auf seiner Einstellungsseite); leere Felder behalten den gespeicherten Wert. Ausschalten lässt sich die Anmeldung nur am Display (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, *Aus*). Login vergessen: über USB im seriellen Monitor `noauth` senden (ble, battery, tanklevel, temp, level, alde, io, display), dann gilt wieder der Werks-Login. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (Einstellungen sind dann weg).
+**Login der Web-Oberfläche:** Alle Geräte-Webseiten verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Geräte, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert. Benutzer und Passwort lassen sich im Web-UI ändern (Pocket-Node: auf seiner Einstellungsseite); leere Felder behalten den gespeicherten Wert. Ausschalten lässt sich die Anmeldung nur am Display (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, *Aus*). Login vergessen: über USB im seriellen Monitor `noauth` senden (ble, battery, ecoflow, tanklevel, temp, level, alde, io, display), dann gilt wieder der Werks-Login. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (Einstellungen sind dann weg).
 
 **Passwörter ändern:** Die Passwörter oben und der Werks-Login sind öffentlich (sie stehen hier). Vor dem ersten Flashen in `config_local.h` eigene setzen (`DEFAULT_AP_PASSWORD`, `DEFAULT_OTA_PASSWORD`, `DEFAULT_WEB_PASSWORD`), spätestens danach im Web-UI. Das OTA-Passwort gilt für den Netzwerk-Port der Arduino IDE.
 
@@ -185,7 +188,7 @@ Vorher `FW_VERSION` erhöhen und oben in `firmware/<gerät>/CHANGELOG.md` eine Z
 python3 tools/release/release.py temp
 ```
 
-Dann wird nur dieses Gerät gebaut und die `.bin` ans Release gehängt. Alle Geräte spielen sie über ihre Web-Oberfläche ein (Pocket-Node über ihre Update-Seite). Bei temp, tanklevel, level, maxxfan und ble liegt die Web-Oberfläche außerdem als `data/index.html.gz` im Sketch-Ordner; sie hängt als `<gerät>-node-web-v<version>.html.gz` mit am Release und wird nach dem Firmware-Update separat hochgeladen.
+Dann wird nur dieses Gerät gebaut und die `.bin` ans Release gehängt. Alle Geräte spielen sie über ihre Web-Oberfläche ein (Pocket-Node über ihre Update-Seite). Bei temp, tanklevel, level, maxxfan, ble, battery und ecoflow liegt die Web-Oberfläche außerdem als `data/index.html.gz` im Sketch-Ordner; sie hängt als `<gerät>-node-web-v<version>.html.gz` mit am Release und wird nach dem Firmware-Update separat hochgeladen.
 
 **Namen:** Jedes Gerät heißt `<gerät>-node` – Hostname (`temp-node.local`), Setup-WLAN (`Temp-Node-XXXXXX`) und Release-Datei mit der Firmware-Version (`temp-node-esp32c3-v1.4.2.bin`). Die MQTT-Topics bleiben `camper/<gerät>/…`, die Home-Assistant-IDs bleiben gleich.
 
@@ -301,7 +304,7 @@ Fahrzeug oder andere Sachen beschädigen und Menschen gefährden.
 ## Marken
 
 Produkt- und Firmennamen in diesem Projekt – zum Beispiel Truma, Combi, CP Plus, CaraWater, Daly,
-Ective, JBD, JK-BMS, LiTime, Redodo, Victron, Senso4s, Govee, Mopeka, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
+Ective, JBD, JK-BMS, LiTime, Redodo, Victron, EcoFlow, Senso4s, Govee, Mopeka, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
 Teltonika und Home Assistant – sind Marken oder eingetragene Marken ihrer Inhaber. Sie stehen hier
 nur, um passende Geräte zu benennen. VanNode hat keine Verbindung zu diesen Inhabern und wird von
 ihnen weder unterstützt noch geprüft oder empfohlen. Die Protokolle stammen aus öffentlichen
@@ -330,6 +333,7 @@ Fremde Teile behalten ihre Lizenz. Die vollständige Liste, nach Node sortiert, 
 | `firmware/heater` | Protokoll-Logik aus [esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) und Timer aus [esphome-truma](https://github.com/havanti/esphome-truma) (GPL-3.0), Test-Mitschnitte aus [WomoLIN](https://github.com/muccc/WomoLIN) (GPL-3.0) |
 | `firmware/alde` | LIN-Dekodierung aus [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin) (Code MIT, Dokumentation CC BY 4.0), Protokoll des Bedienteil-Busses aus [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus) (MIT), Prüfsummen-Erkennung nach [esphome-alde-3020](https://github.com/holdestmade/esphome-alde-3020) (MIT) |
 | `firmware/battery` | Batterie-Protokolle (Daly, Ective, BM2, JBD, JK-BMS, LiTime) und Test-Mitschnitte aus [aiobmsble](https://github.com/patman15/aiobmsble) (Apache-2.0), Victron Instant Readout nach [victron-ble](https://github.com/keshavdv/victron-ble) (Unlicense) |
+| `firmware/ecoflow` | Protokoll, Wertestrukturen, Befehle und Schlüsseltabelle nach [ha-ef-ble](https://github.com/rabits/ha-ef-ble) (Apache-2.0), Schlüsseltausch nach [ESP32-Ecoflow-BLE](https://github.com/lollokara/ESP32-Ecoflow-BLE) (GPL-3.0), lokales Binden nach [ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) (MIT) |
 | `firmware/ble` | Dachhauben-Protokoll aus [rvtech-hacs](https://github.com/C64Axel/rvtech-hacs) (MIT), Pumpen-Protokoll nach [toms2k84/Blackforest-Vanlife-SmartCamper](https://github.com/toms2k84/Blackforest-Vanlife-SmartCamper) (MIT) und [geierwally1978/carawater-isp15-ble](https://github.com/geierwally1978/carawater-isp15-ble) (eigene Umsetzung, kein Code übernommen), SuperSense-Tanksensor nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (MIT, eigene Umsetzung), Truma LevelControl nach [HAOS-Truma-Levelcontrol-Integration](https://github.com/cyclemat/HAOS-Truma-Levelcontrol-Integration) (GPL-3.0), Senso4s nach [senso4s_ble](https://github.com/ksanislo/senso4s_ble) (Apache-2.0) |
 | `firmware/tanklevel` | Mopeka-Dekodierung nach [mopeka-iot-ble](https://github.com/Bluetooth-Devices/mopeka-iot-ble), SuperSense-Tanksensor nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (beide MIT, eigene Umsetzung) |
 | `firmware/level` | basiert auf dem Levelsensor von [klehnst](https://github.com/klehnst/ESP32-Adrafruit-BNO085-HomeAssistant-Caravan-Levelsensor-MQTT) (MIT) |

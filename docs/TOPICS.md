@@ -26,6 +26,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste au
 | Dachlüfter (MaxxFan) | `camper/maxxfan` | maxxfan | [firmware/maxxfan](../firmware/maxxfan/README.md) |
 | Temperaturen (Kühlschrank …) | `camper/temp` | temp | [firmware/temp](../firmware/temp/README.md) |
 | Battery-Node (Batterien: Daly, Ective, BM2, JBD, JK-BMS, LiTime, Victron) | `camper/battery` | battery | [firmware/battery](../firmware/battery/README.md) |
+| EcoFlow-Node (Powerstation Delta 2 / 2 Max) | `camper/ecoflow` | ecoflow | [firmware/ecoflow](../firmware/ecoflow/README.md) |
 | BLE-Node (ble-node: Dachhaube, Pumpe, Kühlschrank, Thermometer, optional Gas; weitere als `camper/ble2`, `camper/ble3`; bis ble 2.5.0 `camper/ble…`) | `camper/ble` | ble (Gerätename ble-node) | [firmware/ble](../firmware/ble/README.md) |
 | Display (Wandpanel) | `camper/display` | display | [firmware/display](../firmware/display/README.md) |
 | Pocket-Node (M5Stack Core2, bis 1.5.8 Road Buddy) | `camper/pocket` | pocket | [firmware/pocket](../firmware/pocket/README.md) |
@@ -284,6 +285,24 @@ Der battery-node hat eine eigene Firmware (`firmware/battery`, bis ble 2.4.0 die
 | `…/victron/power`, `soc`, `consumed`, `runtime`, `alarm`, `temperature`, `starter`, `midpoint` | nur Batteriemonitor: W, %, entnommene Ah, Restlaufzeit min, Alarm `ON`/`OFF`; Temperatur, Starter- oder Mittelpunktspannung je nach Hilfseingang |
 | `…/victron/input`, `off_reason`, `mode`, `error` | nur Ladebooster: Eingangsspannung, Grund für Aus (z. B. `Motor aus`), Zustand, Fehlercode |
 | `…/batteries` | alle Batterien als JSON-Liste für Displays: `[{"id","name","ok","t","soc","v","a","w","st","rt","p","pt"}, …]` (`t` = Typ: 1 Daly, 2 Ective, 3 BM2, 4 JBD, 5 JK-BMS, 6 LiTime, 7 Victron-Batteriemonitor; Victron-Solarregler und -Ladebooster stehen nicht in der Liste) |
+
+## EcoFlow `camper/ecoflow`
+
+Eigene Firmware (`firmware/ecoflow`, Gerätename `ecoflow-node`). `<id>` ist die Geräte-ID: `ecoflow`, `ecoflow2` … Ab ecoflow 0.1.0, noch ungetestet.
+
+| Topic | Inhalt |
+| --- | --- |
+| `…/<id>/soc`, `input_w`, `output_w`, `remaining` | Ladestand %, Eingang und Ausgang gesamt W, Restzeit min (beim Laden bis voll, sonst bis leer; `None` ohne Angabe) |
+| `…/<id>/ac_in_w`, `ac_out_w`, `solar_w`, `solar2_w`, `usb_w`, `car_w` | Leistungen W: AC-Eingang, AC-Ausgang, Solar/XT60 1 und 2 (`solar2_w` nur Delta 2 Max), USB gesamt, 12 V |
+| `…/<id>/voltage`, `temperature`, `inv_temp`, `cycles`, `soh` | Akkuspannung V, Akku- und Wechselrichtertemperatur °C, Zyklen, Akkuzustand % |
+| `…/<id>/extra1_soc`, `extra2_soc` | Ladestand der Zusatzakkus %, nur wenn angeschlossen |
+| `…/<id>/ac`, `usb`, `car` | Ausgänge `ON`/`OFF`, Befehl `…/cmd/<id>/ac/set` usw. mit `ON`/`OFF` |
+| `…/<id>/charge_max`, `discharge_min` | Laden bis (50–100 %), Entladen bis (0–30 %); Befehl mit der Zahl |
+| `…/<id>/ac_charging`, `ac_charge_w` | nur Delta 2 Max: Laden über AC `ON`/`OFF`, AC-Ladeleistung W (200 bis Höchstleistung); Befehl mit `ON`/`OFF` bzw. der Zahl |
+| `…/<id>/backup`, `backup_soc` | nur Delta 2 Max: Energiereserve `ON`/`OFF` und bis % |
+| `…/<id>/connected`, `login`, `release`, `ble_rssi` | Bluetooth-Verbindung, Anmeldung (`angemeldet`, `meldet an`, `bindet`, `getrennt` oder der Fehler), für die App freigegeben, Signal |
+
+Die Auswahl-Werte (`charge_max`, `discharge_min`, `ac_charge_w`, `backup_soc`) werden auf die Schritte der Home-Assistant-Auswahl gerundet (5 % bzw. 100 W); Befehle nehmen jede Zahl im Bereich an.
 
 ## BLE-Node `camper/ble`
 

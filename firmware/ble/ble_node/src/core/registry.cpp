@@ -4,7 +4,7 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 // Shared source of the BLE nodes – edit only in firmware/_common/ble, then run
-// tools/common/sync_common.py (copies it into firmware/ble and firmware/battery).
+// tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/ecoflow).
 
 #include "registry.h"
 #include "mqtt_ha.h"
@@ -88,9 +88,15 @@ Plugin* createSenso4s(uint8_t index);
 #if PLUGIN_VICTRON
 Plugin* createVictron(uint8_t index);
 #endif
+#if PLUGIN_ECOFLOW
+Plugin* createEcoflow(uint8_t index);
+#endif
 
 // type id (= id of the first device of this type), name for the web UI, Bluetooth use
 static const PluginType TYPES[] = {
+#if PLUGIN_ECOFLOW
+    {"ecoflow", "Powerstation: EcoFlow Delta 2 / 2 Max", BLE_LINK, createEcoflow},
+#endif
 #if PLUGIN_RVTECH
     {"rvtech", "Dachhaube RV Tech", BLE_LINK, createRvTech},
 #endif

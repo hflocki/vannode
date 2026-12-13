@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `battery-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.7.5 | Gemeinsamer BLE-Kern auch für den neuen ecoflow-Node (EcoFlow-Powerstations); für diesen Node ändert sich nichts. |
 | 2.7.4 | Webseite nur Deutsch, Englisch als eigene Datei `battery-node-web-en-v2.7.4.html.gz` im Release. |
 | 2.7.3 | Gemeinsamer BLE-Teil: Reifendruck-Plugin heißt jetzt **Reifendruck Comworks TireCheck**. |
 | 2.7.2 | **Sprache wählbar:** Auf der Karte *Über VanNode* gibt es jetzt *Sprache dieser Seite* (wie am Gerät, Deutsch, English). Die Wahl gilt in diesem Browser, ohne eigenes Kompilieren; `UI_LANG` in `config_local.h` ist nur noch die Werkseinstellung. Beim Kompilieren prüft `libcheck.cpp` Board-Paket und Bibliotheken. **Erstinstallation ohne Arduino IDE:** Das Release enthält zusätzlich `…-full.bin` (an Adresse 0x0 per USB, mit Webseite), Anleitung mit Web-Flashern, Flash Download Tool und esptool in `docs/FLASHEN.md`. Die Update-Seite lehnt diese Datei ab. |

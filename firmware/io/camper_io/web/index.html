@@ -357,6 +357,10 @@ nav button .ico{display:inline-flex}
                 <div class="form-group"><label>OE (optional)</label><select id="hw-sr-oe" class="pinsel" data-role="74HC595 OE"></select></div>
             </div>
             <div class="form-hint">8 Ausgänge je Chip, dazwischen ein Treiber (z. B. ULN2803) oder ein fertiges 595-Relaisboard. Mit OE-Pin (und 10 kΩ nach 3,3 V) bleiben die Relais beim Start sicher aus, bis die Startwerte geladen sind.</div>
+            <div class="sr-only" style="margin-top:10px">
+                <button class="btn btn-secondary" onclick="addSrRelays()">Alle Ausgänge als Relais anlegen</button>
+                <div class="form-hint">Legt für jeden noch freien 595-Ausgang ein Relais an (Relais 1, Relais 2 …, schaltet bei LOW). Danach im Tab Kanäle umbenennen und speichern.</div>
+            </div>
         </div>
         <div class="card">
             <div class="card-title accent">I2C-Expander</div>
@@ -697,6 +701,26 @@ function addCh(type) {
     const cards = document.querySelectorAll('.ch-card');
     if (cards.length) cards[cards.length - 1].scrollIntoView({behavior: 'smooth'});
 }
+// One relay per unused 74HC595 output (relais1 ... relaisN), ids that already exist are skipped
+function addSrRelays() {
+    const n = (IO.hw.sr_chips || 0) * 8, max = IO.max_ch || 48;
+    const used = new Set(IO.ch.filter((c) => c.type === 'relay' && c.bus === 'sr').map((c) => c.pin));
+    const ids = new Set(IO.ch.map((c) => c.id));
+    let added = 0;
+    for (let k = 0; k < n; k++) {
+        if (used.has(k)) continue;
+        if (IO.ch.length >= max) { showToast('Maximal ' + max + ' Kanäle', true); break; }
+        let id = 'relais' + (k + 1), x = 2;
+        while (ids.has(id)) id = 'relais' + (k + 1) + '_' + x++;
+        ids.add(id);
+        IO.ch.push({type: 'relay', id, name: 'Relais ' + (k + 1), _autoId: false, bus: 'sr', chip: 0, pin: k, low: true, boot: 0, pulse: 0,
+                    pullup: true, debounce: 50, rom: '', offset: 0, raw1: 0, val1: 0, raw2: 1000, val2: 1, unit: 'V', dec: 2});
+        added++;
+    }
+    renderChannels();
+    renderPinMap();
+    showToast(added ? added + ' Relais angelegt – im Tab Kanäle speichern' : 'Alle 595-Ausgänge sind schon belegt');
+}
 function delCh(i) { IO.ch.splice(i, 1); renderChannels(); renderPinMap(); }
 function moveCh(i, d) { const j = i + d; if (j < 0 || j >= IO.ch.length) return; [IO.ch[i], IO.ch[j]] = [IO.ch[j], IO.ch[i]]; renderChannels(); }
 
@@ -936,6 +960,7 @@ vnI18nAdd('en', {
   'zugeordnet.': 'tab.', 'Intervall Temperatur und Analog (Sekunden)': 'Interval temperature and analog (seconds)', 'Relais und Eingänge melden jede Änderung sofort.': 'Relays and inputs report every change right away.',
   'Bus durchsuchen': 'Search the bus', 'Findet DS18B20 am 1-Wire-Pin und Geräte am I2C-Bus (mit den gespeicherten Pins).': 'Finds DS18B20 on the 1-Wire pin and devices on the I2C bus (with the saved pins).',
   '🔍 Suchen': '🔍 Search', 'Suchen': 'Search', 'Pin-Belegung': 'Pin assignment', 'frei': 'free', '* – doppelt!': '* – twice!', 'keine': 'none',
+  'Alle Ausgänge als Relais anlegen': 'Add all outputs as relays', 'Legt für jeden noch freien 595-Ausgang ein Relais an (Relais 1, Relais 2 …, schaltet bei LOW). Danach im Tab Kanäle umbenennen und speichern.': 'Adds a relay for every free 595 output (Relais 1, Relais 2 …, switches at LOW). Then rename them in the Channels tab and save.', '* Relais angelegt – im Tab Kanäle speichern': '* relays added – save in the Channels tab', 'Alle 595-Ausgänge sind schon belegt': 'All 595 outputs are already in use',
   'Kanäle unter': 'Channels under', 'Relais': 'Relays', 'Eingänge': 'Inputs', 'Temperaturen': 'Temperatures', 'Analog': 'Analog', 'antippen zum Schalten': 'tap to switch',
   'Eingang': 'Input', 'Temperatur': 'Temperature', 'Anschluss': 'Connection', 'GPIO': 'GPIO', 'I2C-Expander ': 'I2C expander', 'Ausgang': 'Output', 'Chip * · Q*': 'Chip * · Q*', 'Expander': 'Expander', 'Pin': 'Pin',
   'Relais schaltet bei': 'Relay switches at', 'Nach dem Start': 'After the start', 'letzter Zustand': 'last state', 'Impuls (ms, 0 = bleibt an)': 'Pulse (ms, 0 = stays on)',

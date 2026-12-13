@@ -2272,6 +2272,32 @@ nav button .ico{display:inline-flex}
             }),
           ),
         );
+        // Status LED brightness (only on boards with a status LED, applied at once)
+        if ("led_brightness" in c) {
+          const lbox = el("div");
+          lbox.append(
+            inp(
+              "LED-Helligkeit",
+              "led_brightness",
+              c.led_brightness,
+              "number",
+              "0 = aus, 255 = voll. Ab Werk 24, damit die LED nachts nicht stört. Wirkt sofort, ohne Neustart.",
+            ),
+          );
+          $("#main").append(
+            el(
+              "div",
+              { className: "card" },
+              el("h2", {}, "Status-LED"),
+              lbox,
+              el("button", {
+                className: "b",
+                textContent: "Speichern",
+                on: { click: saveCore(lbox) },
+              }),
+            ),
+          );
+        }
         // Debug tab on / off (web UI only, no restart)
         const dbg = el("input", { type: "checkbox", checked: !!c.debug });
         dbg.addEventListener("change", async () => {
@@ -2430,6 +2456,10 @@ function connect() {
   "Automatisch aktualisieren (alle 3 s)": "Refresh automatically (every 3 s)",
   "BLE-Suche": "BLE scan",
   "Bei Abbrüchen am ESP32-C3 zuerst 8,5 dBm probieren": "With drops on the ESP32-C3 try 8.5 dBm first",
+  "Status-LED": "Status LED",
+  "LED-Helligkeit": "LED brightness",
+  "0 = aus, 255 = voll. Ab Werk 24, damit die LED nachts nicht stört. Wirkt sofort, ohne Neustart.": "0 = off, 255 = full. Factory setting 24 so the LED does not disturb at night. Applies at once, no restart.",
+  "LED-Helligkeit 0-255": "LED brightness 0-255",
   "Bleibt erhalten": "Kept",
   "Blendet den Reiter Debug ein: Zustand des Nodes, aller Geräte und die Logs aller Geräte": "Shows the Debug tab: state of the node, of all devices and the logs of all devices",
   "Bluetooth ist aus (Plugin aktivieren und speichern).": "Bluetooth is off (enable a plugin and save).",

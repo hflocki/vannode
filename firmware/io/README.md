@@ -44,7 +44,7 @@ Beispiel: 1-Wire an GPIO 3, 74HC595 an 5/6/7 (16 Relais), I2C an 0/1 mit einem M
 
 ## Einrichten
 
-1. Tab **Hardware**: 1-Wire-Pin, 74HC595 (Anzahl und Pins) und I2C-Expander (Typ, Anzahl, Pins, Adresse) einstellen, **Speichern & Neustart**.
+1. Tab **Hardware**: 1-Wire-Pin, 74HC595 (Anzahl und Pins) und I2C-Expander (Typ, Anzahl, Pins, Adresse) einstellen, **Speichern & Neustart**. Bei einer 595-Kette legt *Alle Ausgänge als Relais anlegen* alle Relais auf einmal an.
 2. Tab **Hardware → Suchen**: zeigt die gefundenen DS18B20 und I2C-Adressen; neue Fühler lassen sich direkt als Kanal anlegen.
 3. Tab **Kanäle**: Relais, Eingänge, Temperaturen und Analogwerte anlegen. Die ID ist das MQTT-Topic, **Speichern & Neustart**.
 4. Tab **Live**: Relais antippen zum Schalten.

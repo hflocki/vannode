@@ -12,9 +12,9 @@
 #include <ArduinoJson.h>
 
 const char* const DEFAULT_PAGE_NAMES[BP_COUNT + 1] = {"Home", "Truma", "MaxxFan", "Level", "Temperatur", "Batterie", "Wetter",
-                                                       "Sensoren", "Warnungen", "Licht", "Schalter", "Energie", "Extra", "Dachhaube", "System"};
+                                                       "Sensoren", "Warnungen", "Licht", "Schalter", "Energie", "Extra", "Dachhaube", "Klima", "System"};
 const char* const PAGE_IDS[BP_COUNT] = {"overview", "heater", "fan", "level", "temp", "bat", "weather", "actors", "warn", "light",
-                                        "switch", "extra1", "extra2", "heki"};
+                                        "switch", "extra1", "extra2", "heki", "aircon"};
 const char* const WARN_CAT_IDS[WC_COUNT] = {"temp", "heater", "bat", "water", "gas", "frost", "weather",
                                             "depart", "tile", "rule", "contact"};
 
@@ -127,6 +127,8 @@ void load() {
   if (bknown <= BP_EXTRA1) settings.builtin[BP_EXTRA1] = settings.builtin[BP_EXTRA2] = false;
   // the roof hatch page (ble-node) too: not every camper has one
   if (bknown <= BP_HEKI) settings.builtin[BP_HEKI] = false;
+  // the aircon page (Truma Aventa via the heater-node) too: switched on in the page settings
+  if (bknown <= BP_AIRCON) settings.builtin[BP_AIRCON] = false;
   // page icons: fixed pages by index, the system page under its own key (does not move when pages are added)
   for (int i = 0; i < BP_COUNT; i++) settings.pageIcon[i] = prefs.getString((String("pgi") + i).c_str(), "");
   settings.pageIcon[BP_COUNT] = prefs.getString("pgisys", "");

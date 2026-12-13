@@ -291,9 +291,9 @@ const svgc=(k,c,sz)=>`<span style="color:${c};display:inline-flex;vertical-align
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ws,cfg=null,V={},S={},WX={},page=localStorage.getItem('page')||'',finder={on:false,l:{}};
 let pendingSet=null,setTimer=null,setHold=0;
-const BUILTIN=[['overview','Home'],['heater','Truma'],['fan','MaxxFan'],['level','Level'],['temp','Temperatur'],['bat','Batterie'],['weather','Wetter'],['actors','Sensoren'],['warn','Warnungen'],['light','Licht'],['switch','Schalter'],['extra1','Energie'],['extra2','Extra'],['heki','Dachhaube']];
+const BUILTIN=[['overview','Home'],['heater','Truma'],['fan','MaxxFan'],['level','Level'],['temp','Temperatur'],['bat','Batterie'],['weather','Wetter'],['actors','Sensoren'],['warn','Warnungen'],['light','Licht'],['switch','Schalter'],['extra1','Energie'],['extra2','Extra'],['heki','Dachhaube'],['aircon','Klima']];
 // default icons of the fixed pages (BUILTIN order, last = system page); own choice in cfg.pageIcons (keys of ICONS)
-const PICON_DEF=['home','fire','fan','level','therm','bat','cloud','door','warn','light','plug','bolt','box','hatch','sys'];
+const PICON_DEF=['home','fire','fan','level','therm','bat','cloud','door','warn','light','plug','bolt','box','hatch','snow','sys'];
 const picon=i=>{const k=cfg&&cfg.pageIcons&&cfg.pageIcons[i];return svg(k&&SVGP[k]?k:PICON_DEF[i]||'box')};
 // device pages: page id -> Show bit of the sensors (sensors.h)
 const DEVPAGE={actors:4,light:16,switch:32,extra1:64,extra2:128};
@@ -404,7 +404,7 @@ window.addEventListener('resize',()=>{clearTimeout(window._nvT);window._nvT=setT
   const n=navRoom();if(n===navW||!cfg)return;buildNav();render()},150)});
 function go(id){page=id;try{localStorage.setItem('page',page)}catch(e){}window.scrollTo(0,0);render()}
 // side bar on wide screens: all pages in groups
-const NAV_GROUPS=[['',['overview','warn']],['Steuern',['heater','fan','heki','light','switch']],['Ansehen',['temp','bat','level','weather','actors','extra1','extra2']],['Eigene Seiten',null],['Gerät',['settings','links','system']]];
+const NAV_GROUPS=[['',['overview','warn']],['Steuern',['heater','aircon','fan','heki','light','switch']],['Ansehen',['temp','bat','level','weather','actors','extra1','extra2']],['Eigene Seiten',null],['Gerät',['settings','links','system']]];
 function buildNav(){
   navW=navRoom();
   const P=pages(),btn=p=>`<button type="button" data-p="${p.id}" title="${esc(p.title)}"><span class="ic">${p.icon||svg('box')}</span><span class="lb">${esc(p.title)}</span></button>`;
@@ -427,6 +427,7 @@ function render(){
   else if(p.id==='heater')m.innerHTML=pgHeater();
   else if(p.id==='fan')m.innerHTML=pgFan();
   else if(p.id==='heki')m.innerHTML=pgHeki();
+  else if(p.id==='aircon')m.innerHTML=pgAircon();
   else if(p.id==='level')m.innerHTML=pgLevel();
   else if(p.id==='temp'){m.innerHTML=pgTemp();loadHist()}
   else if(p.id==='bat'){m.innerHTML=pgBat();loadHist()}
@@ -449,7 +450,7 @@ function ovTile(t){
   if(t==='grey')return tank('g','grey','var(--grey)','Grauwasser');
   if(t==='gas')return tank('gas','fire','#D9893A','Gas');
   if(t==='heater')return info('oh','fire','var(--heat)',esc(ptitle(1)),'heater');
-  if(t==='aircon')return info('oac','snow','var(--klima)','Klima','heater');
+  if(t==='aircon')return info('oac','snow','var(--klima)',esc(ptitle(14)),'aircon');
   if(t==='weather')return info('owx','cloud','var(--grey)',esc(ptitle(6)),'weather');
   if(t==='level')return info('ol','level','var(--grey)',esc(ptitle(3)),'level');
   if(t==='fan')return info('of','fan','var(--water)',esc(ptitle(2)),'fan');
@@ -851,9 +852,16 @@ function pgHeater(){
   <div class="card wide"><div class="row"><span class="grow mu">Gebläse</span><span class="seg" id="h_fan"><button class="btn" data-hk="fan_mode" data-hv="eco">Eco</button><button class="btn" data-hk="fan_mode" data-hv="high">High</button></span></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm"><button class="btn" data-hk="water_mode" data-hv="off">Aus</button><button class="btn" data-hk="water_mode" data-hv="eco">Eco</button><button class="btn" data-hk="water_mode" data-hv="high">High</button></span></div></div>
   <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div>
-  <div class="card wide" id="h_ac" hidden><div class="row"><div class="grow"><h3>${svg('snow')} Klimaanlage</h3><div class="big" id="ac_t">--</div><div class="mu" id="ac_s"></div></div></div>
-   <div class="row" style="margin-top:10px"><span class="seg grow" id="ac_m">${[['off','Aus'],['cool','Kühlen'],['auto','Auto'],['fan_only','Lüften']].map(m=>`<button class="btn" data-hk="aircon_mode" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div>
-   <div class="row" style="margin-top:10px"><span class="grow mu">Zieltemperatur</span><button class="btn" data-acset="-1">−</button><span class="big" id="ac_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-acset="1">+</button></div></div></div>`;
+  </div>`;
+}
+// aircon page, laid out like the heater page
+function pgAircon(){
+  return `<div class="grid">
+  <div class="card wide"><div class="row"><div class="grow"><div class="huge" id="ac_t">--</div><div class="mu" id="ac_s"></div></div>
+   <span style="color:var(--klima)">${svg('snow')}</span></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Betrieb</span><span class="seg" id="ac_m">${[['off','Aus'],['cool','Kühlen'],['auto','Auto'],['fan_only','Lüften']].map(m=>`<button class="btn" data-hk="aircon_mode" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-acset="-1">−</button><span class="big" id="ac_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-acset="1">+</button></div></div>
+  </div>`;
 }
 function pgFan(){
   const b=(k,t)=>`<button class="btn" data-fan="${k}">${t}</button>`;
@@ -1062,12 +1070,11 @@ function update(){
     const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
     const dc=V.heat_decoke==='ON';const de=$('#h_dec');de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
   }
-  if($('#h_ac')){
-    const has=!!V.ac_mode;$('#h_ac').hidden=!has;
-    if(has){set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',acText());
-      document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
-      if(pendingAc!==null&&!acTimer&&Date.now()>acHold)pendingAc=null;
-      if(pendingAc===null)set('ac_set',fmt(V.ac_set,0,'°C'))}
+  if($('#ac_t')){
+    set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',online('heat')&&!V.ac_mode?'Keine Klimaanlage gemeldet':acText());
+    document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
+    if(pendingAc!==null&&!acTimer&&Date.now()>acHold)pendingAc=null;
+    if(pendingAc===null)set('ac_set',fmt(V.ac_set,0,'°C'));
   }
   if($('#f_st'))set('f_st',svg('fan')+' '+(online('fan')?'Online':'Offline')+(V.fan_hold==='ON'?' · Auto-Hold':''));
   if($('#l_bub')){
@@ -1409,7 +1416,7 @@ function readLinks(){
 // builds each one once): choosing one that is already placed swaps the two.
 const OVN=()=>(cfg&&cfg.ovSlots)||9,OVC=()=>(cfg&&cfg.ovCols)||3;
 const OVI={water:['water','var(--water)'],grey:['grey','var(--grey)'],gas:['fire','#D9893A'],heater:['fire','var(--heat)'],
-  level:['level','var(--grey)'],fan:['fan','var(--water)'],heki:['hatch','var(--grey)'],heki2:['hatch','var(--grey)'],temp:['therm','var(--klima)'],
+  level:['level','var(--grey)'],fan:['fan','var(--water)'],heki:['hatch','var(--grey)'],heki2:['hatch','var(--grey)'],aircon:['snow','var(--klima)'],temp:['therm','var(--klima)'],
   bat:['bat','var(--ok)'],bat1:['bat','var(--ok)'],bat2:['bat','var(--ok)'],bat3:['bat','var(--ok)'],status:['ok','var(--ok)'],
   weather:['cloud','#E5C24B'],actors:['door','var(--grey)'],lights:['light','#E5C24B'],switches:['plug','var(--grey)'],clock:['clock','var(--ac)'],
   alarm:['warn','var(--grey)'],fridge:['therm','var(--water)'],pump:['water','var(--water)'],shelly:['plug','#E5C24B'],tpms:['ok','var(--grey)'],vehicle:['fire','#D9893A']};
@@ -1771,6 +1778,9 @@ connect();
 // page to English; German stays the original. The panel itself stays German.
 vnI18nAdd('en', {
   "Klimaanlage": "Air conditioner",
+  "Solltemperatur": "Setpoint",
+  "Keine Klimaanlage gemeldet": "No air conditioner reported",
+  "Betrieb": "Mode",
   "Klima (Truma Aventa)": "Aircon (Truma Aventa)",
   "Kühlen": "Cool",
   "Kühlt": "Cooling",

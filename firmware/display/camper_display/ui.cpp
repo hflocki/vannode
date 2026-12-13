@@ -144,9 +144,8 @@ const int BADGE = 36, VAL_Y = -2;
 const int LVL_RING = BADGE, LVL_DOT = 10;
 
 lv_obj_t *hRoom, *hWater, *hSet, *hPower, *hPowerLbl, *hFanBm, *hWaterBm, *hStatus, *hDecoke, *hDecokeLbl;
-// aircon (Truma Aventa) on the heater page, hidden until the heater-node reports one
-lv_obj_t *aCard = nullptr, *aModeCard = nullptr, *aSetCard = nullptr, *aTemp = nullptr, *aState = nullptr,
-         *aModeBm = nullptr, *aSet = nullptr;
+// aircon (Truma Aventa via the heater-node): own page
+lv_obj_t *aTemp = nullptr, *aState = nullptr, *aModeBm = nullptr, *aSet = nullptr;
 lv_obj_t *ovAcVal = nullptr, *ovAcSub = nullptr, *ovAcIcon = nullptr;
 lv_obj_t *fStatus, *fSpeed, *fSpeedLbl;
 // roof hatch (ble-node, plugin rvtech): page and overview tile
@@ -1141,8 +1140,8 @@ void buildOverview(lv_obj_t* tab) {
       lv_obj_t* c = infoCard(tab, ICON_FIRE, pageTitle(BP_HEATER).c_str(), ovHeatVal, ovHeatSub, BP_HEATER, C_HEAT);
       ovHeatIcon = badge(c, ICON_FIRE, C_HEAT);
     }
-    else if (t == "aircon") {   // Truma Aventa via the heater-node: opens the heater page
-      lv_obj_t* c = infoCard(tab, ICON_SNOW, "Klima", ovAcVal, ovAcSub, BP_HEATER, C_PURPLE);
+    else if (t == "aircon") {   // Truma Aventa via the heater-node: opens the aircon page
+      lv_obj_t* c = infoCard(tab, ICON_SNOW, pageTitle(BP_AIRCON).c_str(), ovAcVal, ovAcSub, BP_AIRCON, C_PURPLE);
       ovAcIcon = badge(c, ICON_SNOW, C_PURPLE);
     }
     else if (t == "level") {
@@ -1597,28 +1596,38 @@ void buildHeater(lv_obj_t* tab) {
   hDecokeLbl = lv_obj_get_child(hDecoke, 0);
   if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);   // not on the box
 
-  // aircon (left column under the status; on the 4" panel below everything)
+  gCW = PAGE_W - 20;
+}
+
+// aircon page, laid out like the heater page: 7" left temperature and state, right mode and setpoint
+void buildAircon(lv_obj_t* tab) {
+  pageContainer(tab);
   static const char* acMap[] = {"Aus", "K\xC3\xBChlen", "Auto", "L\xC3\xBC""ften", ""};
-  aCard = card(left, gCW, 76);
-  lv_obj_t* ai = label(aCard, &font_de_22, C_PURPLE, ICON_SNOW);
-  lv_obj_align(ai, LV_ALIGN_LEFT_MID, 0, 0);
-  aTemp = label(aCard, &font_de_28, C_TEXT, "--");
-  lv_obj_align(aTemp, LV_ALIGN_LEFT_MID, 40, 0);
-  aState = label(aCard, &font_de_18, C_MUTED, "");
-  lv_obj_align(aState, LV_ALIGN_RIGHT_MID, 0, 0);
-  aModeCard = rowCard(left, "Klima");
-  aModeBm = modeMatrix(aModeCard, acMap, onAcMode);
+  const int CW = COL_W;
+  lv_obj_t* left = column(tab);
+  lv_obj_t* right = column(tab);
+  lv_obj_t* top = card(left, CW, 130);
+  aTemp = label(top, &font_de_56, C_TEXT, "--");
+  lv_obj_align(aTemp, LV_ALIGN_TOP_LEFT, 0, -4);
+  aState = label(top, &font_de_18, C_MUTED, "");
+  lv_obj_set_width(aState, CW - 24 - BADGE - 24);
+  lv_label_set_long_mode(aState, LV_LABEL_LONG_DOT);
+  lv_obj_align(aState, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+  DotW d = iconDot(top, ICON_SNOW, C_PURPLE, BADGE + 12, &font_de_28);
+  lv_obj_align(d.dot, LV_ALIGN_RIGHT_MID, 0, 0);
+
+  lv_obj_t* mr = rowCard(right, "Betrieb");
+  aModeBm = modeMatrix(mr, acMap, onAcMode);
   lv_obj_set_style_bg_color(aModeBm, C_PURPLE, LV_PART_ITEMS | LV_STATE_CHECKED);
   lv_obj_align(aModeBm, LV_ALIGN_RIGHT_MID, 0, 0);
-  aSetCard = rowCard(left, "Klima-Soll");
-  lv_obj_t* am = button(aSetCard, LV_SYMBOL_MINUS, 70, 52, onAcSet, (void*)(intptr_t)-1);
-  lv_obj_align(am, LV_ALIGN_LEFT_MID, 120, 0);
-  aSet = label(aSetCard, &font_de_28, C_TEXT, "--");
-  lv_obj_align(aSet, LV_ALIGN_CENTER, 65, 0);
-  lv_obj_t* ap = button(aSetCard, LV_SYMBOL_PLUS, 70, 52, onAcSet, (void*)(intptr_t)1);
-  lv_obj_align(ap, LV_ALIGN_RIGHT_MID, 0, 0);
-  for (lv_obj_t* o : {aCard, aModeCard, aSetCard}) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-  gCW = PAGE_W - 20;
+
+  lv_obj_t* sp = rowCard(right, "Soll");
+  lv_obj_t* minus = button(sp, LV_SYMBOL_MINUS, 70, 52, onAcSet, (void*)(intptr_t)-1);
+  lv_obj_align(minus, LV_ALIGN_LEFT_MID, 90, 0);
+  aSet = label(sp, &font_de_28, C_TEXT, "--");
+  lv_obj_align(aSet, LV_ALIGN_CENTER, 50, 0);
+  lv_obj_t* plus = button(sp, LV_SYMBOL_PLUS, 70, 52, onAcSet, (void*)(intptr_t)1);
+  lv_obj_align(plus, LV_ALIGN_RIGHT_MID, 0, 0);
 }
 
 void buildFan(lv_obj_t* tab) {
@@ -2854,24 +2863,17 @@ void refreshValues() {
     lv_obj_set_style_bg_color(hDecoke, dec ? C_HEAT : C_CARD_HI, 0);
   }
 
-  // aircon on the heater page
-  if (aCard) {
+  // aircon page
+  if (aTemp) {
     String m = store::get(DP_AC_MODE);
-    bool shown = m.length() > 0;
-    for (lv_obj_t* o : {aCard, aModeCard, aSetCard}) {
-      if (shown) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-      else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-    }
-    if (shown) {
-      lv_label_set_text(aTemp, fmt(store::get(DP_AC_TEMP), 1, "\xC2\xB0""C").c_str());
-      lv_label_set_text(aState, acSummary(heatOn).c_str());
-      int idx = -1;
-      for (int i = 0; i < 4; i++) if (m == AC_MODES[i]) idx = i;
-      setMatrix(aModeBm, idx);
-      uint32_t now = millis();
-      if (!isnan(pendingAc) && pendingAcSentAt && now - pendingAcSentAt > SETPOINT_HOLD_MS) pendingAc = NAN;
-      if (isnan(pendingAc)) lv_label_set_text(aSet, fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C").c_str());
-    }
+    lv_label_set_text(aTemp, fmt(store::get(DP_AC_TEMP), 1, "\xC2\xB0""C").c_str());
+    lv_label_set_text(aState, (heatOn && !m.length()) ? "Keine Klimaanlage gemeldet" : acSummary(heatOn).c_str());
+    int idx = -1;
+    for (int i = 0; i < 4; i++) if (m == AC_MODES[i]) idx = i;
+    setMatrix(aModeBm, idx);
+    uint32_t now = millis();
+    if (!isnan(pendingAc) && pendingAcSentAt && now - pendingAcSentAt > SETPOINT_HOLD_MS) pendingAc = NAN;
+    if (isnan(pendingAc)) lv_label_set_text(aSet, fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C").c_str());
   }
 
   // fan
@@ -3198,7 +3200,7 @@ void clearHandles() {
   ovLvlRing = ovLvlDot = nullptr;
   ovHeatIcon = ovFanIcon = ovOkBadge = nullptr;
   hRoom = hWater = hSet = hPower = hPowerLbl = hFanBm = hWaterBm = hStatus = hDecoke = hDecokeLbl = nullptr;
-  aCard = aModeCard = aSetCard = aTemp = aState = aModeBm = aSet = nullptr;
+  aTemp = aState = aModeBm = aSet = nullptr;
   ovAcVal = ovAcSub = ovAcIcon = nullptr;
   fStatus = fSpeed = fSpeedLbl = nullptr;
   kState = kSub = kPos = kPosLbl = nullptr;
@@ -3264,6 +3266,7 @@ const char* builtinIcon(int bp) {
     case BP_EXTRA1:   return icons::glyph("bolt");
     case BP_EXTRA2:   return icons::glyph("box");
     case BP_HEKI:     return LV_SYMBOL_EJECT;
+    case BP_AIRCON:   return ICON_SNOW;
     case BP_COUNT:    return LV_SYMBOL_SETTINGS;
     default:          return LV_SYMBOL_LIST;
   }
@@ -3370,6 +3373,7 @@ void build() {
       case BP_HEATER:   buildHeater(tab); break;
       case BP_FAN:      buildFan(tab); break;
       case BP_HEKI:     buildHeki(tab); break;
+      case BP_AIRCON:   buildAircon(tab); break;
       case BP_LEVEL:    buildLevel(tab); break;
       case BP_TEMP:     buildTemp(tab); break;
       case BP_BATTERY:  buildBattery(tab); break;

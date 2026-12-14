@@ -19,4 +19,7 @@ level     esp32c3
 ble       esp32c3
 ble       esp32s3
 battery   atoms3
+battery   esp32
+battery   esp32c3
+battery   esp32s3
 pocket core2

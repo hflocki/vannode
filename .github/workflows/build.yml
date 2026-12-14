@@ -166,6 +166,25 @@ jobs:
             fqbn: esp32:esp32:m5stack_atoms3:CDCOnBoot=cdc,PartitionScheme=default_8MB
             sketch: firmware/battery/battery_node
             libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
+          # Same firmware on plain boards (no status LED unless STATUS_LED_PIN is set); web page only from atoms3
+          - device: battery
+            target: esp32
+            fqbn: esp32:esp32:esp32:PartitionScheme=min_spiffs
+            sketch: firmware/battery/battery_node
+            libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
+            noweb: 1
+          - device: battery
+            target: esp32c3
+            fqbn: esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
+            sketch: firmware/battery/battery_node
+            libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
+            noweb: 1
+          - device: battery
+            target: esp32s3
+            fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
+            sketch: firmware/battery/battery_node
+            libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
+            noweb: 1
           # EcoFlow node (Delta 2 / 2 Max) on a plain ESP32-S3 board; shares the core with ble
           - device: ecoflow
             target: esp32s3

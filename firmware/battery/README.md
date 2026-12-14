@@ -39,7 +39,7 @@ Wie die Web-Oberfläche aussieht, zeigt das klickbare Mockup [`docs/mockups/batt
 
 ## Hardware
 
-**M5Stack AtomS3 Lite** (ESP32-S3, 8 MB Flash) – die CI baut `battery-node-atoms3-v<version>.bin`. Andere Boards gibt es dafür nicht als Release. Der AtomS3 sitzt am besten in der Nähe der Batterien; Batteriekästen aus Metall dämpfen stark, die Signalstärke jeder Batterie steht in der Web-Oberfläche.
+**M5Stack AtomS3 Lite** (ESP32-S3, 8 MB Flash) – die CI baut `battery-node-atoms3-v<version>.bin`. Ab 2.8.2 gibt es dieselbe Firmware auch für **ESP32 (WROOM-32)**, **ESP32-C3** und **ESP32-S3** (`battery-node-esp32-…`, `-esp32c3-…`, `-esp32s3-…`); dort ohne Status-LED, außer man setzt `STATUS_LED_PIN` in `config_local.h`. Der AtomS3 sitzt am besten in der Nähe der Batterien; Batteriekästen aus Metall dämpfen stark, die Signalstärke jeder Batterie steht in der Web-Oberfläche.
 
 **Status-LED** (RGB-LED des AtomS3, Helligkeit unter *System → Status-LED*, 0 = aus; ab Werk `STATUS_LED_BRIGHTNESS`):
 

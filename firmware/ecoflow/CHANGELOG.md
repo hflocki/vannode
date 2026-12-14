@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ecoflow-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 0.2.1 | Web-Oberfläche: Beim Tippen in E-Mail- und Passwortfeldern (z. B. EcoFlow-Login) springt der Cursor nicht mehr nach einer halben Sekunde aus dem Feld; die Live-Ansicht wartet, bis das Feld verlassen wird. |
 | 0.2.0 | Benutzer-ID per Login holen: auf der Live-Seite E-Mail und Passwort des EcoFlow-Kontos eingeben, der Node fragt die Benutzer-ID einmal bei EcoFlow ab und speichert sie. Das Passwort wird nicht gespeichert. README: automatischer und manueller Weg zur Benutzer-ID. |
 | 0.1.2 | Gemeinsamer Code (Geräteliste) aktualisiert, ohne Änderung für diesen Node. |
 | 0.1.1 | Status-LED: Helligkeit in der Web-Oberfläche einstellbar (*System → Status-LED*, 0 = aus, wirkt sofort); bei 0 bleibt die LED auch beim Start dunkel. Nur mit `STATUS_LED_PIN`. |

@@ -503,7 +503,8 @@ nav button .ico{display:inline-flex}
         // Controls lose focus after a change, so the view never freezes afterwards.
         if (a && g.contains(a) && (a.type == "range" || a.tagName == "SELECT") && Date.now() - ctlTouch < 15000)
           return;
-        if (a && g.contains(a) && a.type == "text") return; // Text being typed: no redraw
+        // Text being typed (also login mail / password): no redraw, it would steal the focus
+        if (a && g.contains(a) && ["text", "email", "password"].includes(a.type)) return;
         g.replaceChildren(...LIVE.plugins.filter((p) => p.enabled).map(card));
       }
       function card(p) {

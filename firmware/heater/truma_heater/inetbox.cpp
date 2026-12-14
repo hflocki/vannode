@@ -543,6 +543,7 @@ void InetBox::reset_device_() {
   init_received_us_ = 0;
   update_time_us_ = 0;
   heater_valid_ = false;
+  heater_wake_skipped_ = false;
   heater_update_prepared_ = heater_update_unsubmitted_ = heater_update_stale_ = false;
   timer_valid_ = false;
   timer_update_prepared_ = timer_update_unsubmitted_ = timer_update_stale_ = false;
@@ -671,8 +672,25 @@ const uint8_t *InetBox::on_multiframe_(const uint8_t *msg, uint8_t len, uint8_t 
   const uint8_t mlen = hdr->message_length;
 
   if (type == STATUS_FRAME_HEATER && mlen == sizeof(StatusFrameHeater)) {
-    if (!heater_valid_ || memcmp(&heater_, &sf->heater, sizeof(heater_)) != 0) state_dirty_ = true;
-    heater_ = sf->heater;
+    StatusFrameHeater h = sf->heater;
+    // Room and water both 0 °C (0x0AAA): the CP Plus has no data from the heater yet (after a wake-up,
+    // idle Combi D). Shown as unknown instead of a false 0 °C (as in havanti/esphome-truma 1.0.48).
+    if (h.current_temp_room == TEMP_CODE_NO_DATA && h.current_temp_water == TEMP_CODE_NO_DATA) {
+      h.current_temp_room = 0;
+      h.current_temp_water = 0;
+    }
+    // Room 31.1 °C / water 50 °C right after a bus wake-up of a Combi 6: one status with fixed values,
+    // the next one is live again. Keep the last values, at most once in a row so real readings pass.
+    bool wake = h.current_temp_room == TEMP_CODE_WAKE_UP_ROOM && h.current_temp_water == TEMP_CODE_WAKE_UP_WATER &&
+                !heater_wake_skipped_;
+    if (wake) {
+      LOGD(TAG, "Wake-up temperatures 31.1/50 C ignored");
+      h.current_temp_room = heater_valid_ ? heater_.current_temp_room : 0;
+      h.current_temp_water = heater_valid_ ? heater_.current_temp_water : 0;
+    }
+    heater_wake_skipped_ = wake;
+    if (!heater_valid_ || memcmp(&heater_, &h, sizeof(heater_)) != 0) state_dirty_ = true;
+    heater_ = h;
     heater_valid_ = true;
     heater_update_stale_ = false;
     LOGD(TAG, "Heater status received");
@@ -978,6 +996,8 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp) {
     aircon_update_.operation = aircon_.operation;
     aircon_update_.energy_mix = aircon_.energy_mix;
     aircon_update_.target_temp = aircon_.target_temp;
+    // bytes 6-7: Aventa light, kept as it is (zeros would switch it off)
+    memcpy(aircon_update_.unknown_6, aircon_.unknown_6, sizeof(aircon_.unknown_6));
     memcpy(aircon_update_.unknown_10, aircon_.unknown_10, sizeof(aircon_update_.unknown_10));
     aircon_update_prepared_ = true;
   }
@@ -1012,6 +1032,14 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp) {
 
 void InetBox::aircon_create_update_(StatusFrame *f, uint8_t *len) {
   frame_create_empty_(f, STATUS_FRAME_AIRCON_MANUAL_RESPONSE, sizeof(StatusFrameAirconManualResponse));
+  // Bytes 10-11 are the water target: the CP Plus applies them, 0 switches the boiler off. Sent as the
+  // heater will have it, so a water change not yet in the last aircon status is kept (havanti 1.0.54).
+  if (heater_update_prepared_ || heater_update_unsubmitted_ || heater_valid_) {
+    uint16_t w = (uint16_t) ((heater_update_prepared_ || heater_update_unsubmitted_) ? heater_update_.target_temp_water
+                                                                                     : heater_.target_temp_water);
+    aircon_update_.unknown_10[0] = w & 0xFF;
+    aircon_update_.unknown_10[1] = w >> 8;
+  }
   f->airconManualResponse = aircon_update_;
   frame_finalize_(f);
   *len = sizeof(StatusFrameHeader) + sizeof(StatusFrameAirconManualResponse);

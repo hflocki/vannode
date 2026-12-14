@@ -205,6 +205,7 @@ class InetBox {
 
   // Heater status and pending update
   bool heater_valid_ = false;
+  bool heater_wake_skipped_ = false;      // wake-up temperatures skipped in the last heater status
   StatusFrameHeater heater_{};
   StatusFrameHeaterResponse heater_update_{};
   bool heater_update_prepared_ = false;     // update_ copied from status, being modified

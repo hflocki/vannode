@@ -77,7 +77,7 @@ added here, under its node, and nowhere else.
 | Part | Used for | Source | License |
 | --- | --- | --- | --- |
 | `firmware/heater` – LIN/iNet Box protocol logic | ported | [skrebber/esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox), fork of [Fabian-Schmidt/esphome-truma_inetbox](https://github.com/Fabian-Schmidt/esphome-truma_inetbox) | GPL-3.0 |
-| `firmware/heater` – setting the timer | ported | [havanti/esphome-truma](https://github.com/havanti/esphome-truma) | GPL-3.0 |
+| `firmware/heater` – setting the timer, aircon write (water target, light), filtered heater temperatures | ported | [havanti/esphome-truma](https://github.com/havanti/esphome-truma) | GPL-3.0 |
 | `firmware/heater` – protocol groundwork | reference | [danielfett/inetbox.py](https://github.com/danielfett/inetbox.py), [muccc/WomoLIN](https://github.com/muccc/WomoLIN) | GPL-3.0 |
 | `firmware/heater/tests/captures` – CP Plus / Combi D6 E recordings | test data | [muccc/WomoLIN](https://github.com/muccc/WomoLIN) | GPL-3.0 |
 | `firmware/heater` – MQTT topic layout `control_status/…`, `set/…` | naming only | [mc0110/inetbox2mqtt](https://github.com/mc0110/inetbox2mqtt) | MIT |

@@ -348,6 +348,11 @@ inline uint8_t data_checksum(const uint8_t *message, uint8_t length, uint16_t su
   return (uint8_t) (~sum);
 }
 
+// Current temperature codes (1/10 K) with a special meaning in the heater status
+constexpr uint16_t TEMP_CODE_NO_DATA = 0x0AAA;         // 0.0 °C: no data from the heater
+constexpr uint16_t TEMP_CODE_WAKE_UP_ROOM = 0x0BE1;    // 31.1 °C after a bus wake-up (Combi 6)
+constexpr uint16_t TEMP_CODE_WAKE_UP_WATER = 0x0C9E;   // 50.0 °C after a bus wake-up (Combi 6)
+
 inline float temp_code_to_decimal(uint16_t val, float zero = NAN) {
   if (val == 0) return zero;
   return ((float) val) / 10.0f - 273.0f;

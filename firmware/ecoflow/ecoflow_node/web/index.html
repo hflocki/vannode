@@ -657,7 +657,45 @@ nav button .ico{display:inline-flex}
         );
       }
       const textVal = {}; // last text of text controls, kept over live redraws
+      const loginVal = {}; // mail / password of login controls, kept over live redraws (never stored)
       function ctrl(id, x) {
+        if (x.t == "login") {
+          // Account login (e.g. EcoFlow user id): the node asks the cloud once, the password is not saved
+          const key = id + "/" + x.k,
+            v = loginVal[key] || (loginVal[key] = { m: "", p: "" });
+          const m = el("input", { type: "email", value: v.m, placeholder: "E-Mail", autocomplete: "username" });
+          const pw = el("input", { type: "password", value: v.p, placeholder: "Passwort", autocomplete: "current-password" });
+          m.addEventListener("input", () => (v.m = m.value));
+          pw.addEventListener("input", () => (v.p = pw.value));
+          const go = async () => {
+            const mail = m.value.trim(),
+              pass = pw.value;
+            if (!mail || !pass) return toast("E-Mail und Passwort eingeben", true);
+            if (mail.length > 47 || pass.length > 47) return toast("E-Mail oder Passwort zu lang (max. 47 Zeichen)", true);
+            v.p = "";
+            pw.value = "";
+            try {
+              await api("/api/cmd", { p: id, k: x.k.replace("login", "mail"), v: mail });
+              await api("/api/cmd", { p: id, k: x.k.replace("login", "pass"), v: pass });
+              await api("/api/cmd", { p: id, k: x.k, v: "1" });
+            } catch (e) {
+              toast(e.message, true);
+            }
+          };
+          const btn = el("button", { className: "b s", textContent: x.busy ? "Läuft …" : "ID holen", on: { click: go } });
+          btn.disabled = !!x.busy;
+          const d = el(
+            "details",
+            { open: !!x.open || !!loginVal[key].shown },
+            el("summary", {}, x.l),
+            el("div", { className: "row" }, m, pw, btn),
+            el("div", { className: "raw", textContent: "Das Passwort wird nur für diese eine Abfrage an EcoFlow gesendet und nicht gespeichert." }),
+            x.msg ? el("div", { className: "raw", textContent: x.msg }) : "",
+          );
+          d.addEventListener("toggle", () => (loginVal[key].shown = d.open));
+          d.style.flex = "1 1 100%";
+          return d;
+        }
         if (x.t == "text") {
           // Free text with a send button (diagnosis)
           const key = id + "/" + x.k;

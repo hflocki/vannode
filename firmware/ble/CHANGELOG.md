@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ble-v<vers
 
 | Version | Änderungen |
 | --- | --- |
+| 2.9.7 | Gemeinsame Webseite (neues Login-Bedienelement für den ecoflow-Node) aktualisiert, ohne Änderung für diesen Node. |
 | 2.9.6 | Gemeinsamer Code (Geräteliste) aktualisiert, ohne Änderung für diesen Node. |
 | 2.9.5 | Status-LED: Helligkeit in der Web-Oberfläche einstellbar (*System → Status-LED*, 0 = aus, wirkt sofort); bei 0 bleibt die LED auch beim Start dunkel. Nur auf Boards mit `STATUS_LED_PIN`. |
 | 2.9.4 | Gemeinsamer BLE-Kern auch für den neuen ecoflow-Node (EcoFlow-Powerstations); für diesen Node ändert sich nichts. |

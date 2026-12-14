@@ -29,6 +29,14 @@
 #include "ecoflow_proto.h"
 #include "ecoflow_crypto.h"
 #include "esp_random.h"
+#include <HTTPClient.h>
+#include <NetworkClientSecure.h>
+#include <ArduinoJson.h>
+#include "mbedtls/base64.h"
+
+// Root certificates that come with the ESP32 core (Mozilla bundle), used to verify api.ecoflow.com
+extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
+extern const uint8_t x509_crt_bundle_end[]   asm("_binary_x509_crt_bundle_end");
 
 #define EF_COMPANY 0xB5B5
 
@@ -45,7 +53,8 @@ static const Field EF_FIELDS[] = {
                "Lokal binden: der Node meldet die Powerstation einmalig auf sich an. Danach lehnt die EcoFlow-App "
                "sie unter Umständen ab, bis die Powerstation zurückgesetzt wird. Mit der Konto-ID bleibt die App nutzbar."),
     FLD_TEXT(EfCfg, userId, "user_id", "Benutzer-ID (Konto)",
-             "Nur bei \"Benutzer-ID aus dem EcoFlow-Konto\": die Zahl aus dem Konto, Anleitung in der README"),
+             "Nur bei \"Benutzer-ID aus dem EcoFlow-Konto\": die Zahl aus dem Konto. Am einfachsten auf der Live-Seite "
+             "über \"Benutzer-ID per Login holen\", sonst Anleitung in der README"),
     fieldExpert(FLD_TEXT(EfCfg, bindId, "bind_id", "Lokale Kennung",
                          "Wird beim ersten lokalen Binden erzeugt. Nicht ändern, sonst muss neu gebunden werden.")),
 };
@@ -174,6 +183,7 @@ public:
 
     void loop() override {
         unsigned long now = millis();
+        loginApply();
         // Connect only when the serial number is known (needed for the login)
         if (!targetSet && serialKnown()) applyTarget();
         link.loop();
@@ -275,6 +285,12 @@ public:
         if (failText[0]) liveRowText(o, "Letzter Fehler", failText);
         else if (link.lastError()) liveRowText(o, "Letzter BT-Fehler", link.lastErrorText());
         liveCtrl(o, "switch", "release", "Bluetooth für App freigeben")["v"] = link.released();
+        if (c.auth == 0) {
+            JsonObject l = liveCtrl(o, "login", "ef_login", "Benutzer-ID per Login holen");
+            l["open"] = !c.userId[0];
+            l["busy"] = lgState == LG_RUN;
+            if (lgMsg[0]) l["msg"] = lgMsg;
+        }
     }
 
     size_t entities(const Entity*& out) override {
@@ -330,6 +346,11 @@ public:
     }
 
     void command(const char* key, const char* value) override {
+        // Fetch the user id with the account login: mail, password, then start.
+        // The password stays in RAM only until the request is done; it is never saved.
+        if (!strcmp(key, "ef_mail")) { strlcpy(lgMail, value, sizeof(lgMail)); return; }
+        if (!strcmp(key, "ef_pass")) { strlcpy(lgPass, value, sizeof(lgPass)); return; }
+        if (!strcmp(key, "ef_login")) { loginStart(); return; }
         if (!strcmp(key, "release")) {
             link.setReleased(payloadOn(value));
             updates++;
@@ -392,6 +413,129 @@ private:
     bool bound = false;          // binding done in this connection
     uint8_t authFail = 0;
     char failText[64] = "";
+
+    // ---- user id via EcoFlow account login (web page, one-time) ----
+    enum LoginState : uint8_t { LG_IDLE, LG_RUN, LG_OK, LG_FAIL };
+    volatile uint8_t lgState = LG_IDLE;
+    char lgMail[48] = "";
+    char lgPass[48] = "";
+    char lgUid[24] = "";
+    char lgMsg[72] = "";
+
+    static void wipe(char* p, size_t n) {
+        volatile char* v = p;
+        while (n--) *v++ = 0;
+    }
+
+    void loginStart() {
+        if (lgState == LG_RUN) return;
+        if (!lgMail[0] || !lgPass[0]) {
+            wipe(lgPass, sizeof(lgPass));
+            strlcpy(lgMsg, "E-Mail und Passwort eingeben", sizeof(lgMsg));
+            updates++;
+            return;
+        }
+        lgState = LG_RUN;
+        strlcpy(lgMsg, "Anmeldung bei EcoFlow …", sizeof(lgMsg));
+        updates++;
+        if (xTaskCreate(loginTask, "ef_login", 8192, this, 1, nullptr) != pdPASS) {
+            wipe(lgPass, sizeof(lgPass));
+            strlcpy(lgMsg, "Zu wenig Speicher, später erneut versuchen", sizeof(lgMsg));
+            lgState = LG_FAIL;
+        }
+    }
+
+    static void loginTask(void* arg) {
+        static_cast<EcoflowPlugin*>(arg)->loginRun();
+        vTaskDelete(nullptr);
+    }
+
+    // Runs in its own task: POST https://api.ecoflow.com/auth/login, read data.user.userId
+    void loginRun() {
+        char msg[72] = "";
+        char uid[24] = "";
+        unsigned char b64[72];
+        size_t b64Len = 0;
+        int rc = mbedtls_base64_encode(b64, sizeof(b64) - 1, &b64Len, (const unsigned char*)lgPass, strlen(lgPass));
+        wipe(lgPass, sizeof(lgPass));
+        b64[rc == 0 ? b64Len : 0] = '\0';
+
+        String body;
+        {
+            JsonDocument req;
+            req["email"] = lgMail;
+            req["password"] = (const char*)b64;
+            req["scene"] = "IOT_APP";
+            req["userType"] = "ECOFLOW";
+            serializeJson(req, body);
+        }
+        wipe((char*)b64, sizeof(b64));
+
+        if (rc != 0) {
+            strlcpy(msg, "Passwort zu lang", sizeof(msg));
+        } else {
+            NetworkClientSecure client;
+            client.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
+            HTTPClient http;
+            http.setTimeout(10000);
+            if (!http.begin(client, "https://api.ecoflow.com/auth/login")) {
+                strlcpy(msg, "Verbindung zu EcoFlow fehlgeschlagen", sizeof(msg));
+            } else {
+                http.addHeader("Content-Type", "application/json");
+                http.addHeader("lang", "de-de");
+                int code = http.POST(body);
+                if (code == 200) {
+                    JsonDocument res;
+                    JsonDocument filter;
+                    filter["code"] = true;
+                    filter["message"] = true;
+                    filter["data"]["user"]["userId"] = true;
+                    if (deserializeJson(res, http.getStream(), DeserializationOption::Filter(filter))) {
+                        strlcpy(msg, "Antwort von EcoFlow nicht lesbar", sizeof(msg));
+                    } else {
+                        JsonVariant u = res["data"]["user"]["userId"];
+                        if (u.is<const char*>()) strlcpy(uid, u.as<const char*>(), sizeof(uid));
+                        else if (u.is<long long>()) snprintf(uid, sizeof(uid), "%lld", u.as<long long>());
+                        if (!uid[0]) {
+                            const char* m = res["message"] | "";
+                            snprintf(msg, sizeof(msg), "Login abgelehnt%s%s", m[0] ? ": " : "", m);
+                        }
+                    }
+                } else if (code < 0) {
+                    snprintf(msg, sizeof(msg), "Keine Verbindung zu EcoFlow (Internet?) (%d)", code);
+                } else {
+                    snprintf(msg, sizeof(msg), "EcoFlow antwortet mit HTTP %d", code);
+                }
+                http.end();
+            }
+        }
+        body = String();   // the request held the encoded password
+        if (uid[0]) {
+            strlcpy(lgUid, uid, sizeof(lgUid));
+            strlcpy(lgMsg, "Benutzer-ID geholt und gespeichert", sizeof(lgMsg));
+            lgState = LG_OK;
+        } else {
+            strlcpy(lgMsg, msg, sizeof(lgMsg));
+            lgState = LG_FAIL;
+        }
+    }
+
+    // Main task: take over the id from loginRun()
+    void loginApply() {
+        if (lgState == LG_OK) {
+            lgState = LG_IDLE;
+            strlcpy(c.userId, lgUid, sizeof(c.userId));
+            c.auth = 0;
+            saveConfig();
+            devlogf(id, "Account login: user id received");
+            onConfigChanged();
+            updates++;
+        } else if (lgState == LG_FAIL) {
+            lgState = LG_IDLE;
+            devlogf(id, "Account login: %s", lgMsg);
+            updates++;
+        }
+    }
     char token[33] = "";
 
     bool hasData = false;

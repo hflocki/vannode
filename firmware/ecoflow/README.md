@@ -40,10 +40,29 @@ Der Node verbindet sich erst, wenn er die Seriennummer der Powerstation im Funk 
 
 Die Powerstation nimmt nur Verbindungen an, die mit der Benutzer-ID ihres Besitzers angemeldet sind. Zwei Wege:
 
-- **Benutzer-ID aus dem EcoFlow-Konto** (empfohlen): Die Powerstation ist in der EcoFlow-App eingerichtet, App und Node funktionieren beide. Die Benutzer-ID (eine lange Zahl) im Feld *Benutzer-ID (Konto)* eintragen. Wie man sie findet, beschreibt das Wiki von [ha-ef-ble](https://github.com/rabits/ha-ef-ble/wiki).
+- **Benutzer-ID aus dem EcoFlow-Konto** (empfohlen): Die Powerstation ist in der EcoFlow-App eingerichtet und an das Konto gebunden, App und Node funktionieren beide. Die Benutzer-ID ist eine lange Zahl, die die App nirgends anzeigt – siehe [Benutzer-ID finden](#benutzer-id-finden).
 - **Lokal binden (ohne Konto)**: Der Node erzeugt eine eigene Kennung (Expertenmodus: *Lokale Kennung*) und meldet die Powerstation beim ersten Verbinden auf sich an, falls sie noch an niemanden gebunden ist. **Danach lehnt die EcoFlow-App die Powerstation unter Umständen ab, bis sie auf Werkseinstellungen zurückgesetzt wird.** Nur wählen, wenn die App nicht gebraucht wird.
 
 Lehnt die Powerstation die Anmeldung dreimal hintereinander ab (*Anmeldung abgelehnt*, Grund unter *Letzter Fehler*), versucht der Node es erst nach einer Änderung der Einstellungen wieder.
+
+### Benutzer-ID finden
+
+**Automatisch (empfohlen):** Auf der Live-Seite des Nodes bei der Powerstation *Benutzer-ID per Login holen* öffnen, E-Mail und Passwort des EcoFlow-Kontos eingeben und *ID holen* drücken. Der Node meldet sich einmal bei EcoFlow an (`api.ecoflow.com`, verschlüsselt, Zertifikat wird geprüft), trägt die Benutzer-ID in die Einstellungen ein und verbindet sich neu. Dafür braucht der Node Internet.
+
+- **Das Passwort wird nicht gespeichert** – weder in den Einstellungen noch in einer Sicherung. Es liegt nur für diese eine Abfrage im Arbeitsspeicher und wird danach gelöscht. Vom Browser zum Node geht es wie alle Einstellungen über das Heimnetz (Web-Login des Nodes).
+- E-Mail und Passwort dürfen je höchstens 47 Zeichen lang sein.
+- Klappt es nicht, steht der Grund unter dem Feld (z. B. *Login abgelehnt*, *Keine Verbindung zu EcoFlow*).
+
+**Manuell:** Am Rechner (Linux, macOS; unter Windows z. B. in WSL oder Git Bash) im Terminal, `MAIL` und `PASSWORT` ersetzen:
+
+```sh
+PW=$(printf '%s' 'PASSWORT' | base64)
+curl -s https://api.ecoflow.com/auth/login \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"MAIL\",\"password\":\"$PW\",\"scene\":\"IOT_APP\",\"userType\":\"ECOFLOW\"}"
+```
+
+In der Antwort steht unter `"user"` der Eintrag `"userId":"…"`. Diese Zahl ins Feld *Benutzer-ID (Konto)* eintragen. Danach mit `history -c` (bzw. Terminal schließen) den Befehl mit dem Passwort aus dem Verlauf entfernen.
 
 ## Hardware
 

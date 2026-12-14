@@ -48,10 +48,10 @@ Welcher Sensor dran ist, erkennt der Node beim Start selbst (zuerst BNO085, dann
 |---|---|
 | VIN | 3V3 |
 | GND | GND |
-| SDA | `PIN_I2C_SDA` (Standard GPIO2) |
-| SCL | `PIN_I2C_SCL` (Standard GPIO1) |
+| SDA | `PIN_I2C_SDA` (Standard GPIO2, ESP32-C3: GPIO4) |
+| SCL | `PIN_I2C_SCL` (Standard GPIO1, ESP32-C3: GPIO10) |
 
-Die Standard-Pins gelten für die fertige `.bin` aus den Releases. Andere Pins (z. B. SDA GPIO1 / SCL GPIO2 oder ESP32-C3 GPIO4/GPIO10) stellst du auf der Webseite unter *Einstellungen → Sensor* ein, das Gerät startet danach neu. `PIN_I2C_SDA` / `PIN_I2C_SCL` in `config_local.h` ändern nur den Standard.
+Die Standard-Pins gelten für die fertigen `.bin` aus den Releases (`level-node-esp32s3` bzw. `level-node-esp32c3`). Andere Pins (z. B. SDA GPIO1 / SCL GPIO2) stellst du auf der Webseite unter *Einstellungen → Sensor* ein, das Gerät startet danach neu. `PIN_I2C_SDA` / `PIN_I2C_SCL` in `config_local.h` ändern nur den Standard.
 
 Beim MPU-6050 bleiben `XDA`, `XCL` und `INT` frei, `AD0` offen (Adresse 0x68) oder an 3V3 (0x69).
 
@@ -63,7 +63,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 
 | Einstellung | Wert |
 |---|---|
-| Board | ESP32-S3 (Release-Datei `level-node-esp32s3`), ESP32-C3 und ESP32 DevKit gehen auch |
+| Board | ESP32-S3 (Release-Datei `level-node-esp32s3`) oder ESP32-C3 Super Mini (`level-node-esp32c3`), ESP32 DevKit geht auch |
 | Zusätzliche Bibliothek | SparkFun BNO08x Cortex Based IMU 1.0.6 (auch nötig, wenn nur ein MPU-6050 dran ist; der MPU-6050 braucht keine eigene Bibliothek) |
 | Sketch | `camper_level/camper_level.ino` |
 | Web-Oberfläche | als LittleFS-Image aus `data/` (Plugin siehe docs/ARDUINO.md). Danach startet das Gerät mit leeren Einstellungen bzw. den Werten aus `config_local.h` |

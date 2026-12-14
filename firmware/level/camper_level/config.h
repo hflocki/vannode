@@ -18,7 +18,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "2.8.2"
+#define FW_VERSION            "2.8.3"
 #define FW_DEVICE             "level"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -86,6 +86,7 @@
 // ============================================================
 // I2C - Adafruit BNO085 breakout or MPU-6050 module (GY-521), detected automatically
 // Default as wired in the reference build: SDA GPIO2, SCL GPIO1 (ESP32-S3), so the CI .bin works there.
+// The ESP32-C3 CI build sets SDA GPIO4 / SCL GPIO10 via build flags.
 // Other wiring (e.g. SDA 1 / SCL 2, ESP32-C3 Super Mini GPIO4 / GPIO10): set it in the web UI
 // (Einstellungen → Sensor, config.sda_pin / scl_pin); these are only the factory defaults.
 // ============================================================

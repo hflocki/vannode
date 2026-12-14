@@ -713,7 +713,10 @@ function autoIco(n,temp){n=(n||'').toLowerCase();const h=(...k)=>k.some(x=>n.inc
 function icoKey(n,temp){const sl=slotsOf(cfg&&(temp?cfg.ovTempSel:cfg.ovBatSel)).find(x=>x.n===n);return sl&&ICONS.some(x=>x[0]===sl.k)?sl.k:autoIco(n,temp)}
 const icoE=k=>svg(SVGP[k]?k:'therm');
 // entries of an overview tile: chosen slots, otherwise all temperatures / the first 3 batteries
-function ovSlots(list,temp){const sl=slotsOf(cfg&&(temp?cfg.ovTempSel:cfg.ovBatSel),temp?SLOTS_T:SLOTS_B);return (sl.length?sl:list.slice(0,temp?99:3).map(x=>({n:x.name,k:''}))).map(x=>({n:x.n,e:icoE(ICONS.some(i=>i[0]===x.k)?x.k:autoIco(x.n,temp)),it:list.find(y=>y.name===x.n)}))}
+function ovSlots(list,temp){let sl=slotsOf(cfg&&(temp?cfg.ovTempSel:cfg.ovBatSel),temp?SLOTS_T:SLOTS_B);
+  // chosen names that match nothing reported (e.g. other setup / emulator): fall back to automatic
+  if(sl.length&&list.length&&!sl.some(x=>list.some(y=>y.name===x.n)))sl=[];
+  return (sl.length?sl:list.slice(0,temp?99:3).map(x=>({n:x.name,k:''}))).map(x=>({n:x.n,e:icoE(ICONS.some(i=>i[0]===x.k)?x.k:autoIco(x.n,temp)),it:list.find(y=>y.name===x.n)}))}
 function ico(n,temp){return icoE(icoKey(n,temp))}
 const batIco=n=>ico(n,false);
 function bats(){try{const a=JSON.parse(V.bat_list||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
@@ -806,8 +809,10 @@ function drawHist(){
     for(let h=0;h*3600<=span;h+=span>43200?6:span>10800?3:1){const i=N-1-h*3600/step;if(i<0)break;
       const lbl=last?new Date((last-h*3600)*1000).toTimeString().slice(0,5):(h?'-'+h+' h':'jetzt');
       g+=`<text x="${X(i)}" y="${H-6}" text-anchor="${h?"middle":"end"}" font-size="11" fill="var(--mu)">${lbl}</text>`}
-    const lines=ss.map(s=>{let d='',pen=false;s.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});
-      return `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}).join('');
+    const lines=ss.map(s=>{let d='',dots='',pen=false;s.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);
+        // isolated sample (no neighbour on either side): a path with only 'M' is invisible, draw a dot
+        if(!pen&&(i+1>=s.v.length||s.v[i+1]==null))dots+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3" fill="${s.c}"/>`;pen=true});
+      return `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}`}).join('');
     const lastV=s=>{for(let i=s.v.length-1;i>=0;i--)if(s.v[i]!=null)return s.v[i];return null};
     box.querySelector('.hc').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf">${g}${lines}</svg>
       <div class="lg">${ss.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)} ${String(lastV(s)).replace('.',',')} ${unit}</span>`).join('')}</div>`;

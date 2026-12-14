@@ -99,9 +99,14 @@ Nur Bedienteil-Bus (ein LIN-Modul): Kanal 4 bleibt frei. Am ESP32 DevKit bleibt 
 
 | Weitere Leitungen | Nach |
 |---|---|
-| 12 V Bordnetz | LIN-Modul 12V, über den Step-down 12 V → 5 V auch ESP 5V |
-| gelbe RJ12-Buchse: Pin 4 LIN, Pin 2 Masse | LIN-Modul (Bedienteil) LIN / GND |
-| rote RJ12-Buchse per Splitter: Pin 4 LIN, Pin 2 Masse | LIN-Modul (Heizbus) LIN / GND |
+| 12 V: Bordnetz **oder** rote RJ12-Buchse Pin 5 (per Splitter) | LIN-Modul 12V, über den Step-down 12 V → 5 V auch ESP 5V |
+| Masse: Bordnetz **oder** rote RJ12-Buchse Pin 2 (per Splitter) | LIN-Modul GND, ESP GND |
+| gelbe RJ12-Buchse: **nur Pin 4 LIN** | LIN-Modul (Bedienteil) LIN |
+| rote RJ12-Buchse per Splitter: Pin 4 LIN | LIN-Modul (Heizbus) LIN |
+
+> ⚠️ **An der gelben Buchse gibt es weder 12 V noch Masse.** Dort nur Pin 4 (LIN) anschließen, alle anderen Pins bleiben frei. 12 V und Masse kommen aus dem Bordnetz oder von der roten Buchse (Pin 5 = 12 V, Pin 2 = Masse). Wer Versorgung an der gelben Buchse sucht, bekommt keine Spannung – oder legt sie im schlimmsten Fall verpolt an.
+>
+> **Vor dem Anschließen nachmessen** (Heizung an): Je nach Blickrichtung (auf die Buchse oder auf den Stecker) ist die Zählung gespiegelt, aus Pin 2 wird Pin 5 und umgekehrt. 12 V gegen Masse messen, bevor der Wandler drankommt; viele kleine Step-down-Module haben keinen Verpolungsschutz.
 
 Der 5V-Pin führt nur 5 V, wenn der ESP über USB oder einen Step-down versorgt wird.
 
@@ -123,12 +128,12 @@ Andere Pins stellst du auf der Webseite unter *Einstellungen → Pins* ein (Heiz
 
 Allgemein:
 
-- **12 V** an das LIN-Modul, **Masse** gemeinsam mit Heizung/Bedienteil und ESP.
+- **12 V** an das LIN-Modul, **Masse** gemeinsam mit Heizung/Bedienteil und ESP – beides aus dem Bordnetz oder von der roten Buchse, nie von der gelben.
 - **SLP/NSLP** auf High legen oder an einen GPIO (`*_SLP_PIN`), sonst ist der Transceiver aus.
-- **Heizbus:** nur RX anschließen, TX bleibt frei. **Kein Master-Widerstand** – Master ist das Alde-Bedienteil. Das Bedienteil muss angeschlossen bleiben, ohne es ist auf dem Bus Ruhe. LIN, Masse und 12 V kommen über das RJ12-Kabel.
+- **Heizbus:** nur RX anschließen, TX bleibt frei. **Kein Master-Widerstand** – Master ist das Alde-Bedienteil. Das Bedienteil muss angeschlossen bleiben, ohne es ist auf dem Bus Ruhe. LIN, Masse und 12 V kommen über das RJ12-Kabel der roten Buchse.
 - **Bedienteil-Bus:** RX und TX anschließen. Hier ist der ESP Master, also **Master-Widerstand 1 kΩ mit Diode von 12 V auf LIN** (bei vielen TJA1020-Modulen eine Lötbrücke oder ein Jumper).
 
-Bedienteil-Bus: An der 3030 Plus ist das die **gelbe RJ12-Buchse** (Pin 4 LIN, Pin 2 Masse), der Heizbus liegt dort an der roten Buchse (Pin 4 LIN, Pin 5 12 V, Pin 2 Masse). Im Service-Menü muss nichts freigeschaltet werden: Die Option „Remote Control“ unter *System Configuration* kann aus bleiben. Ist sie an, meldet das Bedienteil eventuell „Remote control missing“ – das ist nur kosmetisch.
+Bedienteil-Bus: An der 3030 Plus ist das die **gelbe RJ12-Buchse** (nur Pin 4 LIN, in Ruhe etwa 10,5 V; die übrigen Pins sind unbelegt), der Heizbus liegt dort an der roten Buchse (Pin 4 LIN, Pin 5 12 V, Pin 2 Masse). Im Service-Menü muss nichts freigeschaltet werden: Die Option „Remote Control“ unter *System Configuration* kann aus bleiben. Ist sie an, meldet das Bedienteil eventuell „Remote control missing“ – das ist nur kosmetisch.
 
 **3030:** Von einem Nutzer bestätigt: ESP mit **einem** LIN-Modul an der gelben Buchse, ESP als Master, läuft seit Tagen stabil. Das Alde-Bedienteil bleibt angeschlossen und lässt sich weiter ganz normal bedienen. Angemeldet wird dort mit Funktions-ID **3** (also Heizung „3030 Plus“) – ob ID 2 an der 3030 auch geht, ist nicht geprüft.
 

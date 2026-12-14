@@ -2696,9 +2696,15 @@ void refreshValues() {
     bool batOn = store::devOnline(DEV_BATTERY);
     std::vector<BatItem> items = batItems();
     std::vector<icons::Slot> sel = icons::slots(false);
+    auto find = [&](const String& n) -> const BatItem* { for (auto& x : items) if (x.name == n) return &x; return nullptr; };
+    // chosen names that match no reported battery (other setup / emulator): fall back to automatic, as on the web page
+    if (!sel.empty() && !items.empty()) {
+      bool any = false;
+      for (auto& s : sel) if (find(s.name)) { any = true; break; }
+      if (!any) sel.clear();
+    }
     if (sel.empty())
       for (size_t i = 0; i < items.size() && i < 3; i++) sel.push_back({items[i].name, ""});
-    auto find = [&](const String& n) -> const BatItem* { for (auto& x : items) if (x.name == n) return &x; return nullptr; };
     auto valueOf = [](const BatItem& b) -> String {
       return !b.ok ? String("--") : b.state.length() ? commaNum(b.v, 1) + " V"
            : isnan(b.soc) ? String("--") : String((int)lroundf(b.soc)) + " %";
@@ -2733,8 +2739,17 @@ void refreshValues() {
     for (size_t k = 1; k < sel.size() && shown < 2 && batOn; k++) {
       String kk = sel[k].key.length() ? sel[k].key : icons::autoKey(sel[k].name, false);
       const BatItem* x = find(sel[k].name);
-      setPair(ovBatT.pair[shown++], icons::glyph(kk), keyColor(kk), x ? valueOf(*x) : String("--"),
-              x && isBad(*x) ? C_WARN : C_TEXT, x && x->ok);
+      String v = x ? valueOf(*x) : String("--");
+      if (settings.ovBatName) {
+        // name instead of symbol: first word, short, so it fits the small pair
+        String n = sel[k].name; int sp = n.indexOf(' '); if (sp > 0) n = n.substring(0, sp);
+        if (n.length() > 10) n = n.substring(0, 10);
+        setPair(ovBatT.pair[shown], "", keyColor(kk), n + " " + v, x && isBad(*x) ? C_WARN : C_TEXT, x && x->ok);
+        lv_obj_add_flag(ovBatT.pair[shown].d.dot, LV_OBJ_FLAG_HIDDEN);
+        shown++;
+      } else {
+        setPair(ovBatT.pair[shown++], icons::glyph(kk), keyColor(kk), v, x && isBad(*x) ? C_WARN : C_TEXT, x && x->ok);
+      }
     }
     for (int k = shown; k < PAIR_N; k++) setPair(ovBatT.pair[k], "", C_ACCENT, "", C_TEXT, false);
     lv_label_set_text(ovBatT.sub, shown ? "" : dispText(sub).c_str());

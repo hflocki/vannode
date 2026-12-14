@@ -146,6 +146,7 @@ struct Settings {
   bool     dpCont = true;       // own contact sensors (windows, roof vents) are part of the check
   // overview tiles temperature / battery: "name=icon" lines (see icons.cpp), "" = all / first 3
   String   ovTempSel, ovBatSel;
+  bool     ovBatName = false;   // battery tile: name instead of symbol in front of each value
   // heater source: own heater-node firmware or a CampMatic box (topics <prefixHeater>/climate/truma_*/...)
   uint8_t  heaterSrc = 0;       // HEAT_SRC_*
   // display

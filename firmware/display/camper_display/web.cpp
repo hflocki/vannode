@@ -172,6 +172,7 @@ void buildCfg(JsonDocument& d) {
   d["webTiles"] = settings.webTiles.length() ? settings.webTiles : String(DEFAULT_WEB_TILES);
   d["ovTempSel"] = settings.ovTempSel;
   d["ovBatSel"] = settings.ovBatSel;
+  d["ovBatName"] = settings.ovBatName;
   d["navSel"] = settings.navSel;
   d["heaterSrc"] = settings.heaterSrc;
   JsonArray pn = d["pageNames"].to<JsonArray>();      // titles incl. defaults, last = system page
@@ -446,6 +447,7 @@ void getSettings(AsyncWebServerRequest* r) {
   d["webTiles"] = settings.webTiles.length() ? settings.webTiles : String(DEFAULT_WEB_TILES);
   d["ovTempSel"] = settings.ovTempSel;
   d["ovBatSel"] = settings.ovBatSel;
+  d["ovBatName"] = settings.ovBatName;
   d["navSel"] = settings.navSel;
   d["heaterSrc"] = settings.heaterSrc;
   d["fw"] = FW_VERSION;
@@ -649,6 +651,7 @@ bool applySettings(JsonObject o, bool apply) {
   if (o["dpCont"].is<bool>()) settings.dpCont = o["dpCont"];
   if (o["ovTempSel"].is<const char*>() && apply) settings.ovTempSel = icons::clean(o["ovTempSel"].as<const char*>(), icons::MAX_TEMP_SLOTS);
   if (o["ovBatSel"].is<const char*>() && apply) settings.ovBatSel = icons::clean(o["ovBatSel"].as<const char*>());
+  if (o["ovBatName"].is<bool>() && apply) settings.ovBatName = o["ovBatName"];
   settings.prefixSelf = cleanPrefix(settings.prefixSelf);
   if (settings.prefixSelf.isEmpty()) settings.prefixSelf = DEFAULT_PREFIX_SELF;
   settings.prefixTank = cleanPrefix(settings.prefixTank);

@@ -179,6 +179,7 @@ void load() {
   settings.dpCont       = prefs.getBool  ("dpcont", true);
   settings.ovTempSel    = prefs.getString("ovtsel", "");
   settings.ovBatSel     = prefs.getString("ovbsel", "");
+  settings.ovBatName    = prefs.getBool  ("ovbname", false);
   settings.ovTiles      = prefs.getString("ovt",    DEFAULT_OV_TILES);
   settings.webTiles     = prefs.getString("wbt",    "");
   settings.navSel       = prefs.getString("navsel", "");
@@ -329,6 +330,7 @@ void save() {
   prefs.putBool  ("dpcont", settings.dpCont);
   prefs.putString("ovtsel", settings.ovTempSel);
   prefs.putString("ovbsel", settings.ovBatSel);
+  prefs.putBool  ("ovbname", settings.ovBatName);
   prefs.putUChar("bpknown", BP_COUNT);
   prefs.putBool("acpg", true);
   prefs.end();

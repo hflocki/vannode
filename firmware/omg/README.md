@@ -1,13 +1,21 @@
-# camper-omg – Bluetooth-Sensoren über OpenMQTTGateway
+# OMG-Node – Bluetooth-Thermometer über OpenMQTTGateway
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr).
 
-> [!WARNING]
-> **Noch nicht auf Hardware getestet.** Die Konfiguration ist geprüft (PlatformIO löst sie korrekt auf), gebaut und geflasht wurde sie hier noch nicht.
+<!-- vannode-doc: device -->
 
-Ein ESP32 mit [OpenMQTTGateway](https://github.com/1technophile/OpenMQTTGateway) (OMG) hört Bluetooth-Thermometer im Camper ab und schickt ihre Werte per MQTT. Das Camper-Display liest sie direkt (*Einstellungen → 📡 Sensoren*).
+| | |
+| --- | --- |
+| **Hardware** | ESP32 DevKit oder ESP32-C3 |
+| **Status** | experimentell |
+| **Basis-Topic** | `camper/OMG` |
+| **Setup-WLAN** | `OMG…` (Portal von OpenMQTTGateway) |
+| **Mockup** | – |
+| **Versionen** | OpenMQTTGateway `v1.8.1` (`OMG_REF` in `setup.py`) |
 
-OpenMQTTGateway wird **nicht** umgebaut: `setup.py` holt das Original in einer festen Version und legt nur `camper_env.ini` daneben. OMG liest jede `*_env.ini` im eigenen Ordner von selbst.
+Ein ESP32 mit [OpenMQTTGateway](https://github.com/1technophile/OpenMQTTGateway) (OMG) hört Bluetooth-Thermometer im Camper ab und schickt ihre Werte per MQTT. Das Display liest sie direkt (*Einstellungen → 📡 Sensoren*). Anders als die übrigen Geräte ist das keine eigene VanNode-Firmware: `setup.py` holt das Original in einer festen Version und legt nur `camper_env.ini` daneben, gebaut wird mit PlatformIO. Noch nicht auf Hardware getestet.
+
+## Funktionen
 
 | Was | Wert |
 | --- | --- |
@@ -24,7 +32,17 @@ OpenMQTTGateway wird **nicht** umgebaut: `setup.py` holt das Original in einer f
 
 Versorgung über USB bzw. einen 12→5-V-Wandler. Mittig im Fahrzeug montieren, Bluetooth reicht je nach Ausbau 5–15 m.
 
-## Bauen und flashen (PlatformIO)
+## Einrichten
+
+1. Nach dem ersten Start öffnet OMG das WLAN **OMG…**. Verbinden, im Portal WLAN und MQTT-Broker (z. B. der RUT956) eintragen.
+2. Oder vorher fest einbauen: `camper_local_env.ini.example` nach `camper_local_env.ini` kopieren und ausfüllen. Die Datei geht nicht nach GitHub; `setup.py` kopiert sie mit.
+3. Am Display unter *Einstellungen → 📡 Sensoren* erscheinen gefundene Thermometer unter „Gefunden, aber noch nicht eingetragen“ → *+ übernehmen*, Namen geben, *Sensoren speichern*. Oder im Topic-Finder `camper/OMG/#` ansehen.
+
+## MQTT
+
+Topic je Thermometer `camper/OMG/BTtoMQTT/<MAC>` mit JSON (`tempc`, `hum`, `batt` …). Home Assistant bekommt die Sensoren wie bei OMG üblich per MQTT-Discovery mit. Alle Topics: [docs/TOPICS.md](../../docs/TOPICS.md).
+
+## Selbst bauen
 
 ```bash
 cd firmware/omg
@@ -35,15 +53,7 @@ python3 setup.py monitor camper-ble       # serielles Log
 
 `python3 setup.py build camper-ble` baut nur und nennt den Pfad der `firmware.bin`. Beim ersten Mal lädt PlatformIO die ESP32-Werkzeuge, das dauert einige Minuten.
 
-## Einrichtung
-
-1. Nach dem ersten Start öffnet OMG das WLAN **OMG…**. Verbinden, im Portal WLAN und MQTT-Broker (z. B. der RUT956) eintragen.
-2. Oder vorher fest einbauen: `camper_local_env.ini.example` nach `camper_local_env.ini` kopieren und ausfüllen. Die Datei geht nicht nach GitHub; `setup.py` kopiert sie mit.
-3. Am Display unter *Einstellungen → 📡 Sensoren* erscheinen gefundene Thermometer unter „Gefunden, aber noch nicht eingetragen“ → *+ übernehmen*, Namen geben, *Sensoren speichern*. Oder im Topic-Finder `camper/OMG/#` ansehen.
-
-Home Assistant bekommt die Sensoren wie bei OMG üblich per MQTT-Discovery mit.
-
-## Andere Version von OMG
+### Andere Version von OMG
 
 ```bash
 OMG_REF=v1.8.0 python3 setup.py build camper-ble
@@ -56,4 +66,3 @@ Die Umgebungen in `camper_env.ini` bauen auf `com-esp32`, `libraries.ble` und `l
 OpenMQTTGateway: GPL-3.0 (wird nur heruntergeladen, nicht mitgeliefert). Die Dateien in diesem Ordner: GNU GPL Version 3 mit den zusätzlichen Bedingungen aus [NOTICE.md](../../NOTICE.md).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.
-

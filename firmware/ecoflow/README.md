@@ -1,15 +1,23 @@
-> [!WARNING]
-> **IN ENTWICKLUNG – noch nicht an einer Powerstation getestet.** Rückmeldungen mit Log (Gerätekarte → *Log*) bitte als [Issue](https://github.com/hflocki/vannode/issues).
-
-# EcoFlow Node
+# EcoFlow-Node – Powerstation per Bluetooth, ohne Cloud
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr). Der Node schaltet Ausgänge und ändert Ladeeinstellungen der Powerstation. Er ersetzt keine Schutzfunktion der Powerstation.
+
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | ESP32-S3 |
+| **Status** | experimentell |
+| **Basis-Topic** | `camper/ecoflow` |
+| **Setup-WLAN** | `EcoFlow-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/ecoflow.html) |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
 Ein **ESP32-S3** verbindet sich per Bluetooth mit einer **EcoFlow-Powerstation** und stellt Werte und Schalter über eine Web-Oberfläche und MQTT (mit Home-Assistant-Discovery) bereit, ohne EcoFlow-Cloud und ohne App. Verdrahtet wird nichts, der ESP32-S3 braucht nur Strom (z. B. vom USB-Ausgang der Powerstation) und Bluetooth-Reichweite.
 
 Kern und Web-Oberfläche teilt sich der Node mit dem [ble-node](../ble) und dem [battery-node](../battery) aus [`firmware/_common/ble`](../_common/ble), siehe [Aufbau](#aufbau). Releases: `ecoflow-v…`.
 
-## Powerstations
+## Funktionen
 
 | Modell | Stand |
 | --- | --- |
@@ -18,7 +26,7 @@ Kern und Web-Oberfläche teilt sich der Node mit dem [ble-node](../ble) und dem 
 
 Andere EcoFlow-Geräte (Delta 3, Delta Pro, River, PowerStream …) sprechen andere Varianten des Protokolls und gehen mit diesem Node nicht. Für den PowerStream gibt es eine eigene Lösung: [Local-MQTT-EcoFlow-PowerStream-BLE-Bridge](https://github.com/Just-Zuul/Local-MQTT-EcoFlow-PowerStream-BLE-Bridge).
 
-## Werte und Schalter
+### Werte und Schalter
 
 | | Inhalt |
 | --- | --- |
@@ -28,7 +36,15 @@ Andere EcoFlow-Geräte (Delta 3, Delta Pro, River, PowerStream …) sprechen and
 
 In der Web-Oberfläche stehen die Schalter auf der Gerätekarte, die Einstellungen als Schieber darunter. In Home Assistant erscheinen sie als Schalter und Auswahl (Schritte 5 % bzw. 100 W). Die Powerstation schickt ihre Werte etwa jede Sekunde von selbst; MQTT sendet geänderte Werte höchstens alle 5 s (`EF_PUBLISH_MS`), alle anderen alle 30 s.
 
+## Hardware
+
+**ESP32-S3** (z. B. ESP32-S3-DevKitC-1, jede Speichervariante) – die CI baut `ecoflow-node-esp32s3-v<version>.bin`. Andere Boards gibt es als Release nicht. Der ESP32-S3 hat genug Speicher für den Schlüsseltausch und den Empfang der großen Datenpakete.
+
+Optional eine RGB-LED als Statusanzeige (`STATUS_LED_PIN` in `config_local.h`, beim DevKitC-1 meist 48): grün = Werte kommen, gelb = Powerstation fehlt, rot blinkend = kein WLAN/MQTT, blau = noch keine Powerstation angelegt. Helligkeit unter *System → Status-LED* (0 = aus).
+
 ## Einrichten
+
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
 
 1. Unter **Geräte** den Typ *Powerstation: EcoFlow Delta 2 / 2 Max* wählen, **+ Gerät hinzufügen**, MAC über **Suchen** übernehmen (Name `EF-R35…`, markiert als passendes Gerät), danach **Jetzt neu starten**.
 2. **Anmeldung** wählen (siehe unten) und speichern.
@@ -64,17 +80,17 @@ curl -s https://api.ecoflow.com/auth/login \
 
 In der Antwort steht unter `"user"` der Eintrag `"userId":"…"`. Diese Zahl ins Feld *Benutzer-ID (Konto)* eintragen. Danach mit `history -c` (bzw. Terminal schließen) den Befehl mit dem Passwort aus dem Verlauf entfernen.
 
-## Hardware
+## MQTT
 
-**ESP32-S3** (z. B. ESP32-S3-DevKitC-1, jede Speichervariante) – die CI baut `ecoflow-node-esp32s3-v<version>.bin`. Andere Boards gibt es als Release nicht. Der ESP32-S3 hat genug Speicher für den Schlüsseltausch und den Empfang der großen Datenpakete.
+`camper/ecoflow/<geräte-id>/…` (Geräte-ID `ecoflow`, weitere `ecoflow2` …), Befehle `camper/ecoflow/cmd/<geräte-id>/<wert>/set`. Alle Werte: [docs/TOPICS.md](../../docs/TOPICS.md#ecoflow-camperecoflow).
 
-Optional eine RGB-LED als Statusanzeige (`STATUS_LED_PIN` in `config_local.h`, beim DevKitC-1 meist 48): grün = Werte kommen, gelb = Powerstation fehlt, rot blinkend = kein WLAN/MQTT, blau = noch keine Powerstation angelegt. Helligkeit unter *System → Status-LED* (0 = aus).
+## Fehlersuche
 
-## Sprache der Webseite
+### Serieller Monitor
 
-Die Webseite auf dem Gerät ist auf Deutsch. Für Englisch die Datei `ecoflow-node-web-en-v….html.gz` aus dem Release auf der Karte *Firmware- & Web-Update* hochladen (oder selbst bauen mit `python3 tools/web/pack_web.py --lang en --out seite-en.html.gz ecoflow`). Zurück auf Deutsch: die normale `ecoflow-node-web-v….html.gz` hochladen.
+115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Die Gerätekarte hat eine Karte **Log** mit Download (Schlüsseltausch, Anmeldung, Befehle), der Reiter **Debug** (*System → Debug*) zeigt alle Logs auf einmal.
 
-## Arduino IDE
+## Selbst bauen
 
 Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen und erstes Flashen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
 
@@ -90,7 +106,9 @@ Eigene Passwörter, WLAN und Broker: `config_local.h.example` nach `config_local
 
 Ohne eingetragenes WLAN öffnet der ESP32-S3 das Setup-WLAN `EcoFlow-Node-XXXXXX` (Passwort `ecoflow1234`), die Seite liegt dann unter `http://192.168.4.1`. Ab Werk heißt der Node `ecoflow-node` mit Topic `camper/ecoflow`.
 
-## Aufbau
+## Technik
+
+### Aufbau
 
 | Pfad | Inhalt |
 | --- | --- |
@@ -102,33 +120,13 @@ Ohne eingetragenes WLAN öffnet der ESP32-S3 das Setup-WLAN `EcoFlow-Node-XXXXXX
 | `ecoflow_node/src/core/`, `ecoflow_node/web/` | Kopie des gemeinsamen BLE-Kerns aus `firmware/_common/ble` – **nicht hier ändern**, sondern dort, dann `python3 tools/common/sync_common.py` und `python3 tools/web/pack_web.py` |
 | `tests/` | Host-Test des Protokolls gegen Referenzdaten (`bash tests/run.sh`) |
 
-### Protokoll in Kürze
+#### Protokoll in Kürze
 
 - Funk: Herstellerkennung `0xB5B5`, darin Seriennummer (Bytes 1–16) und Verschlüsselungsart (Delta-2-Familie: Typ 7).
 - GATT: Schreiben auf `0002`, Benachrichtigungen von `0003` (ersatzweise Nordic UART).
 - Schlüsseltausch: öffentliche Schlüssel auf secp160r1 tauschen, gemeinsamer Schlüssel → AES-Schlüssel und IV (MD5), dann Sitzungsschlüssel aus Startwert und fester Tabelle.
 - Anmeldung: `35:89` (Status), `35:86` mit MD5(Benutzer-ID + Seriennummer) als Hex-Text; lokal binden mit `35:85` und gleichem Inhalt.
 - Werte: feste Strukturen der Module PD (`0x02`), EMS (`0x03`), Wechselrichter (`0x04`), MPPT (`0x05`) und BMS (`20:32`), Paketversion 2.
-
-## Topics
-
-`camper/ecoflow/<geräte-id>/…` (Geräte-ID `ecoflow`, weitere `ecoflow2` …), Befehle `camper/ecoflow/cmd/<geräte-id>/<wert>/set`. Alle Werte: [docs/TOPICS.md](../../docs/TOPICS.md#ecoflow-camperecoflow).
-
-## Serieller Monitor
-
-115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Die Gerätekarte hat eine Karte **Log** mit Download (Schlüsseltausch, Anmeldung, Befehle), der Reiter **Debug** (*System → Debug*) zeigt alle Logs auf einmal.
-
-## Sicheres Update, Ereignisse und Rückfall
-
-Kennung `CAMPER-FW:ecoflow:<version>:esp32s3;` und dieselbe Absicherung wie alle VanNode-Geräte (`fwcheck.*`, `evlog.*`, `safeguard.*` aus `firmware/_common`): Prüfung der Datei vor dem Update, Ereignisliste, Rückfall auf die vorherige Firmware, WLAN-Änderung mit Rückweg.
-
-## Versionen
-
-Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen je Version: [CHANGELOG.md](CHANGELOG.md).
-
-## Fertige Firmware
-
-Wird im Haupt-Repo per GitHub Actions gebaut, Tag `ecoflow-v<version>`, Datei `ecoflow-node-esp32s3-v<version>.bin` plus `ecoflow-node-web-v<version>.html.gz`. Siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

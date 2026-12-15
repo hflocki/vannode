@@ -1,9 +1,17 @@
-> [!WARNING]
-> **IN ENTWICKLUNG.**
-
-# BLE Node
+# BLE-Node – Bluetooth-Geräte im Camper als Plugins
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr). Pumpe und Dachhaube werden aus der Ferne geschaltet – vorher sicherstellen, dass niemand gefährdet wird.
+
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | ESP32-C3 oder ESP32-S3 |
+| **Status** | im Test |
+| **Basis-Topic** | `camper/ble` |
+| **Setup-WLAN** | `BLE-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/ble.html) |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
 Ein ESP32 als **Bluetooth-Gateway mit Plugins**: Er liest Bluetooth-Geräte im Camper aus bzw. steuert sie und stellt alles über eine Web-Oberfläche und MQTT (mit Home-Assistant-Discovery) bereit. Es wird nichts verdrahtet, nur ein ESP32 mit Strom.
 
@@ -13,9 +21,8 @@ Früher „Toolbox“ und davor ein eigenes Repo (`hflocki/camper_toolbox`), jet
 
 **Batterien haben einen eigenen Node.** Daly BMS, Ective BM X und BM2 laufen seit ble 2.5.0 auf dem **[battery-node](../battery)** (`firmware/battery`, M5Stack AtomS3 Lite, Topic `camper/battery`). Beide nutzen denselben Kern und dieselbe Web-Oberfläche aus [`firmware/_common/ble`](../_common/ble) (siehe [Aufbau](#aufbau-gemeinsamer-kern)), haben aber eigene Releases. Dieser Node heißt ab Werk **ble-node** (`camper/ble`, bis 2.5.0 `tool-node` / `camper/tool`, siehe [Umstieg auf 2.5.1](#umstieg-auf-251-tool--ble)); für mehr Geräte reicht ein weiterer ESP mit eigenem Namen und Topic (z. B. `ble2-node`, `camper/ble2`).
 
-Wie die Web-Oberfläche aussieht, zeigt das klickbare Mockup [`docs/mockups/ble.html`](../../docs/mockups/ble.html) (herunterladen und im Browser öffnen).
 
-## Geräte und Plugins
+## Funktionen
 
 Alle Plugin-Typen sind in der Release-`.bin` enthalten. Ab Werk ist kein Gerät angelegt – in der Web-Oberfläche unter **Geräte** wählst du einen Typ und tippst **+ Gerät hinzufügen**. Das neue Gerät öffnet sich gleich mit seinen Einstellungen; es läuft nach **Jetzt neu starten** (mehrere neue Geräte brauchen nur einen Neustart). **Einstellen** neben jedem Gerät öffnet dessen Einstellungen, **← Alle Geräte** führt zurück zur Liste. Vom selben Typ gehen beliebig viele, sie heißen dann z. B. „Dachhaube“ und „Dachhaube 2“ (IDs `rvtech`, `rvtech2`). **✕** entfernt ein Gerät samt Einstellungen und Einträgen in Home Assistant. Mit dem Schalter lässt sich ein Gerät auch nur vorübergehend ausschalten, die Einstellungen bleiben.
 
@@ -147,29 +154,11 @@ Liest Werte des Basisfahrzeugs über einen OBD2-Adapter mit **Bluetooth LE** und
 
 **ESP32-C3 Super Mini** oder **ESP32-S3** (z. B. DevKitC-1) – beide baut die CI: `ble-node-esp32c3-v<version>.bin`, `ble-node-esp32s3-v<version>.bin`. Der S3 hat mehr Arbeitsspeicher als der C3 und ist die bessere Wahl, wenn viele Bluetooth-Geräte gleichzeitig verbunden sind. Den M5Stack AtomS3 Lite gibt es ab 2.5.0 nur noch als [battery-node](../battery). Klassischer ESP32 geht ebenso (selbst bauen). Es wird nichts angeschlossen. Der ESP sollte in Bluetooth-Reichweite der Geräte sitzen, für die Dachhaube also oben im Fahrzeug.
 
-## Sprache der Webseite
+## Einrichten
 
-Die Webseite auf dem Gerät ist auf Deutsch. Für Englisch gibt es eine eigene Datei: `ble-node-web-en-v….html.gz` aus dem Release (oder selbst gebaut mit `python3 tools/web/pack_web.py --lang en --out seite-en.html.gz ble`) auf der Karte *Firmware- & Web-Update* hochladen, ohne Neustart. Zurück auf Deutsch: die normale `ble-node-web-v….html.gz` hochladen. Die Sprache steckt in der Datei, `UI_LANG` in `config_local.h` hat dafür keine Wirkung mehr.
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
 
-Die deutsche Seite enthält kein Wörterbuch mehr und ist dadurch rund 17 kB kleiner: Der Speicher für die Webseite (LittleFS) ist auf dem ESP32-C3 nur 128 kB groß, und beim Hochladen liegen alte und neue Seite kurz gleichzeitig darin. Die `-full.bin` für die Erstinstallation enthält die deutsche Seite; wer Englisch will, lädt danach die englische hoch.
-
-Die englische Seite übersetzt im Browser auch die Texte, die das Gerät schickt (Zustände, Einstellungen, Fehlermeldungen). Einstellungen, MQTT-Topics und Home-Assistant-Namen bleiben unverändert. Was noch nicht im Wörterbuch steht, bleibt Deutsch. Lizenz- und Haftungstext auf der Karte *Über VanNode* bleiben im deutschen Original.
-
-## Arduino IDE
-
-Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
-
-| Einstellung | Wert |
-| --- | --- |
-| Boards | ESP32-C3 Super Mini, ESP32-S3 (mehr Speicher für mehrere Bluetooth-Geräte) |
-| Release-Dateien | `ble-node-esp32c3-…`, `ble-node-esp32s3-…` – passend zum Board nehmen |
-| Zusätzliche Bibliothek | NimBLE-Arduino 2.5.1 |
-| Sketch | `ble_node/ble_node.ino` |
-| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **System → Firmware- & Web-Update** |
-
-Ohne eingetragenes WLAN öffnet der ESP das Setup-WLAN `BLE-Node-XXXXXX` (Passwort `blenode1234`), die Seite liegt dann unter `http://192.168.4.1`. Ab Werk heißt der Node `ble-node` mit Topic `camper/ble`; ein zweiter bekommt unter **MQTT** eigenen Namen und Topic (z. B. `ble2-node` / `camper/ble2`).
-
-## Bluetooth-Geräte einrichten
+### Bluetooth-Geräte einrichten
 
 **MAC-Adresse und PIN werden in der Web-UI eingetragen**, in den Einstellungen des jeweiligen Plugins, nicht in `config_local.h`.
 
@@ -188,7 +177,7 @@ Ohne eingetragenes WLAN öffnet der ESP das Setup-WLAN `BLE-Node-XXXXXX` (Passwo
 | `Warte auf Daten` | Verbunden, aber noch keine Werte. Kühlschrank: im Log nachsehen, ob „Password ok“ kommt |
 | `Verbunden` | Alles in Ordnung |
 
-## MQTT / Home Assistant
+## MQTT
 
 Basis-Topic `camper/ble` (in der Web-UI änderbar). Jedes Plugin hat eigene Topics unter `camper/ble/<plugin>/…`, Befehle unter `camper/ble/cmd/<plugin>/<key>/set`. Dazu `…/status` (Last Will) und `…/info` (Diagnose) wie bei allen Geräten. Alle Topics und Befehle der Plugins (Dachhaube, Pumpe, Kühlschrank, WiPro, OBD2, Thermometer …): **[docs/TOPICS.md](../../docs/TOPICS.md#ble-node-camperble)**.
 
@@ -228,21 +217,9 @@ Ab display-node 2.10.3 hat das Display eine eigene Seite **Dachhaube** und eine 
 - Basis-Topic am Display: *Einstellungen → Topics der Geräte → BLE-Node* (Standard `camper/ble`). Weitere BLE-Nodes trägst du bei *BLE-Node 2* und *BLE-Node 3* ein; die Dachhaube wird auf jedem davon gefunden.
 - Eine zweite Haube (`rvtech2`) kennt das Display noch nicht, ebenso der Abfahrtscheck.
 
-## Aufbau (gemeinsamer Kern)
+## Fehlersuche
 
-Kern und Web-Oberfläche teilt sich der ble-node mit dem [battery-node](../battery): Das Original liegt in [`firmware/_common/ble`](../_common/ble) (`src/core/` mit `main.cpp` für `setup()`/`loop()`, `web/index.html`). `python3 tools/common/sync_common.py` kopiert den Ordner in beide Sketches, danach `python3 tools/web/pack_web.py`. In `ble_node/src/core/` und `ble_node/web/` nichts von Hand ändern (CI prüft mit `--check`). Was ein Node kann, steht nur in seiner `config.h` (Plugin-Schalter, `NODE_TITLE`, Gerätename, Topic) und in seinem `src/plugins/`. Eine Änderung am Kern heißt: beide Nodes bekommen eine neue Version.
-
-## Neues Plugin schreiben
-
-1. Neue Datei `src/plugins/plugin_<name>.cpp`, Klasse von `Plugin` ableiten (`src/core/plugin.h`): Einstellungen `fields()`, HA-Entitäten `entities()`, MQTT-Werte `publish()`, Befehle `command()`, Web-Karte `live()`. Für Geräte mit Verbindung gibt es `BleLink` (`src/core/ble_link.h`), für passive Sensoren `onAdvertisement()`.
-2. Fabrik `Plugin* create<Name>(uint8_t index)` am Ende der Datei.
-3. `config.h`: Schalter `PLUGIN_<NAME> 1` und in `CT_BLE_PASSIVE` bzw. `CT_BLE_LINKS` aufnehmen.
-4. `firmware/_common/ble/src/core/registry.cpp` (dann `sync_common.py`): Fabrik deklarieren und eine Zeile in `TYPES` (Typ-ID, Name in der Web-UI, Bluetooth-Art). Danach steht der Typ unter „+ Gerät hinzufügen“ zur Auswahl.
-5. Topics in `docs/TOPICS.md` eintragen, Plugin-Tabelle oben ergänzen.
-
-Die Web-Oberfläche baut Karten, Knöpfe und Einstellungen aus `live()` und `fields()` selbst und braucht in der Regel keine Änderung. Selten gebrauchte Felder (z. B. UUIDs) mit `fieldExpert(FLD_…(…))` kennzeichnen: Sie erscheinen erst mit dem Schalter *Expertenmodus*.
-
-## Serieller Monitor
+### Serieller Monitor
 
 115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`.
 
@@ -252,30 +229,38 @@ Die Web-Oberfläche baut Karten, Knöpfe und Einstellungen aus `live()` und `fie
 
 Für eine Fehlermeldung den Monitor vom Einschalten an mitschneiden, bis das Problem auftritt (beim Kühlschrank mindestens 3 Minuten). Dort stehen u. a. Verbindungsaufbau und Trennungsgrund (`Reason 0x…`), das Ergebnis der Kopplung (`Security: …`), alle Dienste des Geräts (`GATT table:`) und die ersten empfangenen Pakete (`RX … bytes`). Den Log als Text schicken, MAC-Adressen dürfen geschwärzt werden.
 
-## Sicheres Update, Ereignisse und Rückfall
+## Selbst bauen
 
-Jede Firmware hat eine Kennung (`CAMPER-FW:ble:<version>:<chip>;`, bis 2.5.0 `toolbox`, siehe [Umstieg auf 2.5.1](#umstieg-auf-251-tool--ble)) und dieselbe Absicherung wie alle VanNode-Geräte (`fwcheck.*`, `evlog.*`, `safeguard.*` aus `firmware/_common`):
+Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
 
-- **Prüfung beim Update** (Tab **System → Firmware- & Web-Update**): Die installierte Version steht dabei. Eine gewählte Datei wird schon im Browser und beim Hochladen im Gerät geprüft. Abgelehnt werden eine `.merged.bin`, Firmware für ein anderes Gerät oder einen anderen Chip und zu große Dateien. Firmware aus dem alten Repo (ohne Kennung) geht nur mit „Ohne Kennung hochladen“.
-- **Ereignisse:** Start mit Grund, WLAN und MQTT, Uploads mit Ergebnis, Rückfall, gespeicherte Einstellungen. Bleibt bei Neustart, Absturz und Update erhalten, nicht bei Stromausfall.
-- **Rückfall nach Update:** Hat eine neue Firmware nach 5 Minuten kein WLAN oder startet sie mehr als dreimal neu, startet wieder die vorherige.
-- **WLAN-Änderung mit Rückweg:** Klappt ein geänderter WLAN-Zugang nach dem Neustart etwa 1 Minute lang nicht, kommen die alten Daten zurück.
+| Einstellung | Wert |
+| --- | --- |
+| Boards | ESP32-C3 Super Mini, ESP32-S3 (mehr Speicher für mehrere Bluetooth-Geräte) |
+| Release-Dateien | `ble-node-esp32c3-…`, `ble-node-esp32s3-…` – passend zum Board nehmen |
+| Zusätzliche Bibliothek | NimBLE-Arduino 2.5.1 |
+| Sketch | `ble_node/ble_node.ino` |
+| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **System → Firmware- & Web-Update** |
 
-Ein Update ersetzt nur das Programm: WLAN, MQTT, Login, Plugin-Einstellungen (MAC, PIN …) und Bluetooth-Kopplungen bleiben erhalten.
+Ohne eingetragenes WLAN öffnet der ESP das Setup-WLAN `BLE-Node-XXXXXX` (Passwort `blenode1234`), die Seite liegt dann unter `http://192.168.4.1`. Ab Werk heißt der Node `ble-node` mit Topic `camper/ble`; ein zweiter bekommt unter **MQTT** eigenen Namen und Topic (z. B. `ble2-node` / `camper/ble2`).
 
-**Umstieg vom alten Repo:** Die alte Firmware (0.1.x) prüft nichts und meldet bei Fehlern nur „Update failed“. Die neue `.bin` (`ble-node-esp32c3-…`) über das alte Update-Feld hochladen, danach `data/index.html.gz`. Die `.merged.bin` nur per USB.
+## Technik
 
-## Versionen
+### Aufbau (gemeinsamer Kern)
 
-Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen je Version: [CHANGELOG.md](CHANGELOG.md) (steht auch im jeweiligen GitHub-Release).
+Kern und Web-Oberfläche teilt sich der ble-node mit dem [battery-node](../battery): Das Original liegt in [`firmware/_common/ble`](../_common/ble) (`src/core/` mit `main.cpp` für `setup()`/`loop()`, `web/index.html`). `python3 tools/common/sync_common.py` kopiert den Ordner in beide Sketches, danach `python3 tools/web/pack_web.py`. In `ble_node/src/core/` und `ble_node/web/` nichts von Hand ändern (CI prüft mit `--check`). Was ein Node kann, steht nur in seiner `config.h` (Plugin-Schalter, `NODE_TITLE`, Gerätename, Topic) und in seinem `src/plugins/`. Eine Änderung am Kern heißt: beide Nodes bekommen eine neue Version.
 
-## Fertige Firmware
+### Neues Plugin schreiben
 
-Wird im Haupt-Repo per GitHub Actions gebaut, Tag `ble-v<version>`, Dateien `ble-node-esp32c3-v<version>.bin` und `ble-node-esp32s3-v<version>.bin`. Siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
+1. Neue Datei `src/plugins/plugin_<name>.cpp`, Klasse von `Plugin` ableiten (`src/core/plugin.h`): Einstellungen `fields()`, HA-Entitäten `entities()`, MQTT-Werte `publish()`, Befehle `command()`, Web-Karte `live()`. Für Geräte mit Verbindung gibt es `BleLink` (`src/core/ble_link.h`), für passive Sensoren `onAdvertisement()`.
+2. Fabrik `Plugin* create<Name>(uint8_t index)` am Ende der Datei.
+3. `config.h`: Schalter `PLUGIN_<NAME> 1` und in `CT_BLE_PASSIVE` bzw. `CT_BLE_LINKS` aufnehmen.
+4. `firmware/_common/ble/src/core/registry.cpp` (dann `sync_common.py`): Fabrik deklarieren und eine Zeile in `TYPES` (Typ-ID, Name in der Web-UI, Bluetooth-Art). Danach steht der Typ unter „+ Gerät hinzufügen“ zur Auswahl.
+5. Topics in `docs/TOPICS.md` eintragen, Plugin-Tabelle oben ergänzen.
+
+Die Web-Oberfläche baut Karten, Knöpfe und Einstellungen aus `live()` und `fields()` selbst und braucht in der Regel keine Änderung. Selten gebrauchte Felder (z. B. UUIDs) mit `fieldExpert(FLD_…(…))` kennzeichnen: Sie erscheinen erst mit dem Schalter *Expertenmodus*.
 
 ## Lizenz
 
 GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Fremde Teile: Dachhauben-Protokoll aus [rvtech-hacs](https://github.com/C64Axel/rvtech-hacs) (MIT, [LICENSE-rvtech-MIT](LICENSE-rvtech-MIT)), Pumpen-Protokoll (eigene Umsetzung, kein Code übernommen) nach [toms2k84/Blackforest-Vanlife-SmartCamper](https://github.com/toms2k84/Blackforest-Vanlife-SmartCamper) (Ordner `carawater-isp-ble`, MIT: Schaltbefehl `AA 39`, Statusrahmen `AA 45`), [geierwally1978/carawater-isp15-ble](https://github.com/geierwally1978/carawater-isp15-ble) (keine Lizenzangabe: Telemetrie `AA 93`, Status-Bits, Prüfsumme, Umrechnung) und der ersten HA-Integration carawater_isp15 eines Community-Mitglieds. SuperSense-Protokoll (eigene Umsetzung, kein Code übernommen) nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (MIT).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.
-

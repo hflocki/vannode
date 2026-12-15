@@ -1,6 +1,17 @@
-# IO Node
+# IO-Node – Relais, Eingänge und Messwerte frei belegt
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr).
+
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | ESP32-C3 Super Mini |
+| **Status** | im Test |
+| **Basis-Topic** | `camper/io` |
+| **Setup-WLAN** | `IO-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/io.html) |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
 Relais, Eingänge, Temperaturfühler und Analogwerte für das Wohnmobil auf einem ESP32-C3 Super Mini. Was an welchem Pin hängt, stellst du komplett in der Web-Oberfläche ein, im Code ist nichts fest verdrahtet.
 
@@ -44,6 +55,8 @@ Beispiel: 1-Wire an GPIO 3, 74HC595 an 5/6/7 (16 Relais), I2C an 0/1 mit einem M
 
 ## Einrichten
 
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
+
 1. Tab **Hardware**: 1-Wire-Pin, 74HC595 (Anzahl und Pins) und I2C-Expander (Typ, Anzahl, Pins, Adresse) einstellen, **Speichern & Neustart**. Bei einer 595-Kette legt *Alle Ausgänge als Relais anlegen* alle Relais auf einmal an.
 2. Tab **Hardware → Suchen**: zeigt die gefundenen DS18B20 und I2C-Adressen; neue Fühler lassen sich direkt als Kanal anlegen.
 3. Tab **Kanäle**: Relais, Eingänge, Temperaturen und Analogwerte anlegen. Die ID ist das MQTT-Topic, **Speichern & Neustart**.
@@ -51,7 +64,17 @@ Beispiel: 1-Wire an GPIO 3, 74HC595 an 5/6/7 (16 Relais), I2C an 0/1 mit einem M
 
 Einstellungen der Kanäle liegen in `/io.json` (LittleFS), der letzte Zustand der Relais im NVS.
 
-## Arduino IDE
+## MQTT
+
+Basis-Topic `camper/io`: `camper/io/<id>` je Kanal (Relais und Eingänge `ON` / `OFF`, Temperatur und Analog als Zahl), Relais schalten über `camper/io/cmd/<id>` mit `ON`, `OFF` oder `TOGGLE`. Home Assistant: Relais als Schalter, Eingänge als Binärsensor, Temperatur und Analog als Sensor. Gelöschte Kanäle verschwinden nach dem Neustart auch aus Home Assistant. Alle Topics: **[docs/TOPICS.md](../../docs/TOPICS.md#io-node-camperio)**.
+
+## Fehlersuche
+
+### Serieller Monitor (115200 Baud)
+
+`read` (alle Kanäle anzeigen), `<id> on|off|toggle` (Relais schalten), `noauth` (Web-Login auf Werks-Login zurücksetzen), `help`.
+
+## Selbst bauen
 
 Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
 
@@ -61,29 +84,8 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 | Zusätzliche Bibliotheken | OneWire, DallasTemperature (wie beim temp-node) |
 | Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`) |
 
-## Updates ohne USB
-
-| Was | Wie |
-|---|---|
-| Firmware | Arduino IDE → *Sketch → Kompilierte Binärdatei exportieren*, die `.bin` im Web-UI unter **Einstellungen → Firmware- & Web-Update** hochladen (Neustart), oder per Netzwerkport in der IDE (OTA-Passwort) |
-| Web-Oberfläche | `data/index.html.gz` im Web-UI hochladen – ersetzt nur die Seite, ohne Neustart, Einstellungen bleiben |
-| Komplettes LittleFS-Image | Nur per USB oder IDE-Netzwerkport; löscht dabei auch die Einstellungen (`config.json`, `io.json`) |
-
-## MQTT / Home Assistant
-
-Basis-Topic `camper/io`: `camper/io/<id>` je Kanal (Relais und Eingänge `ON` / `OFF`, Temperatur und Analog als Zahl), Relais schalten über `camper/io/cmd/<id>` mit `ON`, `OFF` oder `TOGGLE`. Home Assistant: Relais als Schalter, Eingänge als Binärsensor, Temperatur und Analog als Sensor. Gelöschte Kanäle verschwinden nach dem Neustart auch aus Home Assistant. Alle Topics: **[docs/TOPICS.md](../../docs/TOPICS.md#io-node-camperio)**.
-
-## Serieller Monitor (115200 Baud)
-
-`read` (alle Kanäle anzeigen), `<id> on|off|toggle` (Relais schalten), `noauth` (Web-Login auf Werks-Login zurücksetzen), `help`.
-
-## Sicheres Update, Ereignisse und Rückfall
-
-Wie bei allen VanNode-Geräten (`fwcheck.*`, `evlog.*`, `safeguard.*` aus `firmware/_common`): Prüfung der Datei beim Update, Ereignis-Log, Rückfall auf die vorherige Firmware, wenn eine neue kein WLAN bekommt oder in einer Neustart-Schleife hängt.
-
 ## Lizenz
 
 GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.
-

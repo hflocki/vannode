@@ -1,26 +1,38 @@
-> [!WARNING]
-> **IN ENTWICKLUNG – kein fertiges Projekt.** Am echten LIN-Bus noch nicht getestet. Nutzung auf eigenes Risiko.
-
-# heater-node
+# Heater-Node – Truma-Heizung und -Klimaanlage am LIN-Bus
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr). VanNode ersetzt keine Schutzfunktion der Heizung und keinen CO-Melder; Eingriffe an Heizung und Gasanlage nur durch Fachkundige.
 
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver |
+| **Status** | im Test |
+| **Basis-Topic** | `camper/heater` |
+| **Setup-WLAN** | `heater-node-XXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/heater.html) |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
+
 Truma-Heizung (Combi / Combi D, Vario Heat) und Truma-Klimaanlage (Aventa, über das CP Plus) per **MQTT** steuern – mit einem ESP32 am LIN-Bus, reines **Arduino**, ohne ESPHome.
+
+Protokoll-Logik portiert aus [skrebber/esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) (Fork von Fabian-Schmidt), basierend auf der Vorarbeit von [danielfett/inetbox.py](https://github.com/danielfett/inetbox.py) und [WomoLIN](https://github.com/muccc/WomoLIN).
+
+## Funktionen
 
 - Der ESP ist **LIN-Slave** und meldet sich am CP Plus als **iNet Box** (T23.70.0) an.
 - Das **CP Plus bleibt LIN-Master** und voll bedienbar. Änderungen am CP Plus erscheinen in MQTT, MQTT-Befehle erscheinen am CP Plus.
 - Topics unter `camper/heater/...` wie bei den anderen VanNode-Geräten, dazu Home-Assistant-Auto-Discovery (Klima-Entität zum Bedienen). Die Unterstruktur `control_status/...` und `set/...` folgt [mc0110/inetbox2mqtt](https://github.com/mc0110/inetbox2mqtt); wer dessen Topics braucht, stellt das Basis-Topic auf `service/truma`.
 - Web-Oberfläche für Bedienung, Einstellungen, Log und Firmware-Update.
 
-Protokoll-Logik portiert aus [skrebber/esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) (Fork von Fabian-Schmidt), basierend auf der Vorarbeit von [danielfett/inetbox.py](https://github.com/danielfett/inetbox.py) und [WomoLIN](https://github.com/muccc/WomoLIN).
+## Hardware
 
-## Voraussetzungen
+### Voraussetzungen
 
 - CP Plus **ab Version C4.xx** (ältere C3 können nur lesen, nicht schalten)
 - **Keine echte iNet Box** am Bus, **kein iNet X** Bedienteil
 - ESP32 mit LIN-Transceiver (TJA1020/TJA1021 o. ä.)
 
-## Unterstützte Boards
+### Unterstützte Boards
 
 In `truma_heater/config.h` ganz oben genau ein Board aktivieren. Ist keins aktiv, nimmt die Firmware das Standard-Board des Chips, für den gebaut wird. Die fertigen Releases gibt es deshalb für beide: `heater-node-esp32c3-v<version>.bin` (Super Mini) und `heater-node-esp32-v<version>.bin` (ESP32 DevKit, TX 16 / RX 17).
 
@@ -37,20 +49,9 @@ Pins lassen sich im jeweiligen Block in `config.h` anpassen. Optional: `LIN_CS_P
 
 **Verdrahtung, Bus-Anschluss, Pins und Fallstricke: siehe [HARDWARE.md](HARDWARE.md).**
 
-## Arduino IDE einrichten
+## Einrichten
 
-Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
-
-| Einstellung | Wert |
-|---|---|
-| Board | laut Tabelle *Unterstützte Boards* (ESP32C3 Dev Module bzw. ESP32 Dev Module) |
-| Zusätzliche Bibliotheken | keine |
-| Sketch | `truma_heater/truma_heater.ino` |
-| Web-Oberfläche | ist in die Firmware eingebettet, kein eigener Upload |
-
-Spätere Updates gehen ohne USB über die Weboberfläche unter **System → Firmware-Update**.
-
-## Inbetriebnahme
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
 
 1. Nach dem ersten Start öffnet der ESP den Access Point **`heater-node-XXXX`** (Passwort `truma1234`). Verbinden, die Seite öffnet sich automatisch (sonst `http://192.168.4.1`).
 2. Im Reiter **WiFi** WLAN (optional feste IP) eintragen → **Speichern & Verbinden**, danach im Reiter **MQTT** den Broker → **Speichern**. Der ESP32 kann nur **2,4-GHz-WLAN**.
@@ -62,7 +63,9 @@ Spätere Updates gehen ohne USB über die Weboberfläche unter **System → Firm
 5. Im Reiter **System** unter **Heizung** das Modell wählen (siehe [Heizungsmodell](#heizungsmodell)).
 6. In der Weboberfläche muss **„CP Plus verbunden“** grün sein. Nach ca. 30 s kommt der erste Heizungsstatus; die Uhrzeit wird dann automatisch per NTP ans CP Plus übertragen (und einmal täglich). Ohne Internet und ohne NTP am Router übernimmt die Webseite die Zeit vom Handy (System → Karte *Uhrzeit*, auch von Hand setzbar) und schickt sie gleich ans CP Plus.
 
-## Weboberfläche
+## Bedienung
+
+### Weboberfläche
 
 Aufbau und Optik wie bei [tanklevel-node](../tanklevel): Heizung, Timer, MQTT, WiFi, System.
 
@@ -77,6 +80,55 @@ Aufbau und Optik wie bei [tanklevel-node](../tanklevel): Heizung, Timer, MQTT, W
 Jeder Reiter speichert nur seine eigenen Felder, danach startet das Gerät neu. Leere Passwortfelder behalten den gespeicherten Wert.
 
 Zum Ausprobieren ohne Gerät: [`docs/mockup/truma-heater-mockup.html`](docs/mockup/truma-heater-mockup.html) herunterladen und im Browser öffnen. Das ist die echte Oberfläche aus der Firmware mit simulierten Daten; Knöpfe, Timer, Freibrennen und Sniffer reagieren. Nach Änderungen an `web_ui.h` neu erzeugen mit `python3 docs/gen_mockup.py` (nur Standardbibliothek). Dieselbe Seite steht zusammen mit allen anderen Geräten unter [`docs/mockups/`](../../docs/mockups/index.html).
+
+### Timer
+
+Der Timer des CP Plus lässt sich per MQTT (`set/timer`), in Home Assistant und in der Weboberfläche setzen: Start, Ende, Raumtemperatur, Lüfterstufe und optional Warmwasser. Das CP Plus führt den Timer selbst aus, der ESP muss dafür nicht laufen. Das Frame (Typ 0x3C, 18 Byte) ist gegen Community-Mitschnitte einer Original-iNet-Box (Timer per Truma-App setzen, ändern, ausschalten) geprüft und byte-gleich; esphome-truma_inetbox schickt 17 Byte, inetbox.py 24 Byte. Mit einer Diesel-Heizung noch nicht am Bus getestet.
+
+### Klimaanlage (Truma Aventa)
+
+Hängt eine Aventa am CP Plus, steuert derselbe ESP sie mit – über die Heizungs-Platine, ohne zusätzliche Hardware: Am LIN-Bus gibt es nur eine iNet Box, und über sie laufen Heizung und Klimaanlage. Die Karte **Klimaanlage** in der Weboberfläche und das Home-Assistant-Thermostat „Aircon“ erscheinen von selbst, sobald das CP Plus in seiner Geräteliste eine Klimaanlage meldet.
+
+- Betriebsarten **Aus**, **Kühlen** (16–31 °C), **Auto** (18–25 °C, kühlt und heizt zusammen mit der Heizung) und **Lüften**. Die Zieltemperatur wird bei ausgeschalteter Anlage gemerkt und beim Einschalten verwendet.
+- Die Aventa läuft nur mit 230 V. Ohne Landstrom meldet das CP Plus sie als nicht erreichbar; die Weboberfläche zeigt dann „kein Landstrom“ (`aircon_online` = OFF).
+- Ob der Kompressor gerade läuft, meldet das CP Plus nicht; „kühlt“ heißt: Temperatur am Fühler der Klimaanlage liegt über dem Ziel.
+- Das Frame (Typ 0x34, 12 Byte) ist für Auto 22 °C, Auto 24 °C, Lüften und Aus byte-gleich mit dem der Original-iNet-Box (Community-Mitschnitt, Truma-App). **Kühlen** und das Zusammenspiel am echten Bus sind noch nicht getestet.
+- Klimaautomatik (ACC, im Servicemenü des CP Plus): Ist sie an, regelt das CP Plus Raum und Warmwasser selbst; Ziele stehen dann in `acc_target_temp_room` / `acc_target_temp_water` und als Hinweis auf der Raum-Karte. Gesteuert wird ACC nicht.
+- Der Klima-Timer des CP Plus wird nicht unterstützt.
+
+Topics: [docs/TOPICS.md](../../docs/TOPICS.md#heizung-camperheater).
+
+### Freibrennen (Diesel)
+
+Setzt 30 °C mit Lüfter **high** (Boost gibt es beim Diesel nicht) für die eingestellte Dauer und stellt danach die vorherigen Einstellungen wieder her. Wird während des Freibrennens am CP Plus oder per MQTT etwas geändert, endet es ohne Wiederherstellung.
+
+### Heizungsmodell
+
+Nicht jede Truma kann alles. Das gewählte Modell bestimmt, was Weboberfläche und Home Assistant anbieten:
+
+| Modell (`key`) | Lüfter | Warmwasser | Energie | Freibrennen |
+|---|---|---|---|---|
+| Combi 4/6, Gas (`combi`) | Eco / High / Boost | Aus / Eco / Hot / Boost | – | – |
+| Combi 4/6 E, Gas + 230 V (`combi_e`) | Eco / High / Boost | Aus / Eco / Hot / Boost | Gas / Mix 900·1800 / Elektro 900·1800 | – |
+| Combi D 4/6, Diesel (`combi_d`, Standard) | Eco / High | Aus / Eco / Hot | – | ja |
+| Combi D 6 E, Diesel + 230 V (`combi_d_e`) | Eco / High | Aus / Eco / Hot | Diesel / Mix / Elektro | ja |
+| VarioHeat (`vario`) | Nacht / Auto / Boost | keins | – | – |
+
+- **Einstellen:** Weboberfläche → **System** → **Heizung**, in Home Assistant die Auswahl „Heater model“ (Konfiguration) oder per MQTT `set/heater_model`. Die Änderung wirkt sofort, ohne Neustart: Knöpfe, Timer-Auswahl und die Home-Assistant-Entitäten passen sich an, nicht mehr passende Entitäten werden in HA entfernt.
+- **Vorgabe ab Werk:** `DEFAULT_HEATER_MODEL` in `config.h` oder besser in `config_local.h`, z. B. `#define DEFAULT_HEATER_MODEL "combi_e"`. Gilt, solange im Gerät noch kein Modell gespeichert ist (erster Start, „Erase All Flash“).
+- **Plausibilität:** Das CP Plus meldet beim Anmelden die Heizungsfamilie (Combi 4, Combi 6 / D 6, VarioHeat). Passt die Auswahl offensichtlich nicht (VarioHeat ↔ Combi), erscheint ein Hinweis auf der Startseite. Gas oder Diesel und die E-Variante meldet das CP Plus nicht, die muss man selbst wählen.
+- Die früheren Schalter `HEATER_SUPPORTS_BOOST`, `WATER_SUPPORTS_BOOST` und `HEATER_HAS_ELECTRIC` gibt es nicht mehr. Stehen sie noch in einer alten `config_local.h`, wird daraus das passende Standardmodell.
+
+### Geräteoptionen
+
+In `config.h`:
+
+- `DEFAULT_HEATER_MODEL` – Heizungsmodell ab Werk (siehe oben), Standard `combi_d`
+- `LIN_OBSERVER_MODE` – nur mithören, nie antworten (Fehlersuche)
+
+**Eigene Werte ohne `config.h` zu ändern:** `truma_heater/config_local.h.example` nach `truma_heater/config_local.h` kopieren und dort z. B. ein eigenes AP-Passwort (`DEFAULT_AP_PASSWORD`) oder die Board-Auswahl eintragen. Die Datei wird automatisch eingebunden, von Git ignoriert und von Patches nie angefasst. Auch WLAN, Broker und Web-Login ab Werk lassen sich dort eintragen; sie gelten, solange im Gerät noch nichts gespeichert ist (erster Start, Werkseinstellungen, „Erase All Flash“).
+
+**Web-Login:** Die Webseite verlangt immer eine Anmeldung, ab Werk `admin` / `admin` (Geräte ohne Login bekommen ihn mit dem Update). Unter *System → Zeit & Zugriff* änderbar, leere Felder behalten den Wert; der Schalter „Web-Login auf Werks-Login zurücksetzen“ stellt `admin` / `admin` wieder her. Vergessen: Die Heizung hat keine serielle Konsole (die UART braucht der LIN-Bus), also mit „Erase All Flash“ neu flashen.
 
 ## MQTT
 
@@ -95,56 +147,9 @@ mosquitto_sub -h <broker> -t 'camper/heater/control_status/#' -v
 
 Mit aktivierter Auto-Discovery erscheint ein Gerät **„Truma Heater“** mit Thermostat (Aus/Heizen, Solltemperatur, Lüfterstufen je nach Modell), Warmwasser-Auswahl, Energie-Auswahl (E-Modelle), Modellauswahl, Timer (Textfeld `22:00-06:30,20,eco` plus Ein/Aus-Schalter), Freibrennen-Schalter, Sensoren und Diagnose. Die Heizungs-Entitäten sind nur verfügbar, wenn der ESP online ist **und** das CP Plus ihn abfragt.
 
-## Timer
-
-Der Timer des CP Plus lässt sich per MQTT (`set/timer`), in Home Assistant und in der Weboberfläche setzen: Start, Ende, Raumtemperatur, Lüfterstufe und optional Warmwasser. Das CP Plus führt den Timer selbst aus, der ESP muss dafür nicht laufen. Das Frame (Typ 0x3C, 18 Byte) ist gegen Community-Mitschnitte einer Original-iNet-Box (Timer per Truma-App setzen, ändern, ausschalten) geprüft und byte-gleich; esphome-truma_inetbox schickt 17 Byte, inetbox.py 24 Byte. Mit einer Diesel-Heizung noch nicht am Bus getestet.
-
-## Klimaanlage (Truma Aventa)
-
-Hängt eine Aventa am CP Plus, steuert derselbe ESP sie mit – über die Heizungs-Platine, ohne zusätzliche Hardware: Am LIN-Bus gibt es nur eine iNet Box, und über sie laufen Heizung und Klimaanlage. Die Karte **Klimaanlage** in der Weboberfläche und das Home-Assistant-Thermostat „Aircon“ erscheinen von selbst, sobald das CP Plus in seiner Geräteliste eine Klimaanlage meldet.
-
-- Betriebsarten **Aus**, **Kühlen** (16–31 °C), **Auto** (18–25 °C, kühlt und heizt zusammen mit der Heizung) und **Lüften**. Die Zieltemperatur wird bei ausgeschalteter Anlage gemerkt und beim Einschalten verwendet.
-- Die Aventa läuft nur mit 230 V. Ohne Landstrom meldet das CP Plus sie als nicht erreichbar; die Weboberfläche zeigt dann „kein Landstrom“ (`aircon_online` = OFF).
-- Ob der Kompressor gerade läuft, meldet das CP Plus nicht; „kühlt“ heißt: Temperatur am Fühler der Klimaanlage liegt über dem Ziel.
-- Das Frame (Typ 0x34, 12 Byte) ist für Auto 22 °C, Auto 24 °C, Lüften und Aus byte-gleich mit dem der Original-iNet-Box (Community-Mitschnitt, Truma-App). **Kühlen** und das Zusammenspiel am echten Bus sind noch nicht getestet.
-- Klimaautomatik (ACC, im Servicemenü des CP Plus): Ist sie an, regelt das CP Plus Raum und Warmwasser selbst; Ziele stehen dann in `acc_target_temp_room` / `acc_target_temp_water` und als Hinweis auf der Raum-Karte. Gesteuert wird ACC nicht.
-- Der Klima-Timer des CP Plus wird nicht unterstützt.
-
-Topics: [docs/TOPICS.md](../../docs/TOPICS.md#heizung-camperheater).
-
-## Freibrennen (Diesel)
-
-Setzt 30 °C mit Lüfter **high** (Boost gibt es beim Diesel nicht) für die eingestellte Dauer und stellt danach die vorherigen Einstellungen wieder her. Wird während des Freibrennens am CP Plus oder per MQTT etwas geändert, endet es ohne Wiederherstellung.
-
-## Heizungsmodell
-
-Nicht jede Truma kann alles. Das gewählte Modell bestimmt, was Weboberfläche und Home Assistant anbieten:
-
-| Modell (`key`) | Lüfter | Warmwasser | Energie | Freibrennen |
-|---|---|---|---|---|
-| Combi 4/6, Gas (`combi`) | Eco / High / Boost | Aus / Eco / Hot / Boost | – | – |
-| Combi 4/6 E, Gas + 230 V (`combi_e`) | Eco / High / Boost | Aus / Eco / Hot / Boost | Gas / Mix 900·1800 / Elektro 900·1800 | – |
-| Combi D 4/6, Diesel (`combi_d`, Standard) | Eco / High | Aus / Eco / Hot | – | ja |
-| Combi D 6 E, Diesel + 230 V (`combi_d_e`) | Eco / High | Aus / Eco / Hot | Diesel / Mix / Elektro | ja |
-| VarioHeat (`vario`) | Nacht / Auto / Boost | keins | – | – |
-
-- **Einstellen:** Weboberfläche → **System** → **Heizung**, in Home Assistant die Auswahl „Heater model“ (Konfiguration) oder per MQTT `set/heater_model`. Die Änderung wirkt sofort, ohne Neustart: Knöpfe, Timer-Auswahl und die Home-Assistant-Entitäten passen sich an, nicht mehr passende Entitäten werden in HA entfernt.
-- **Vorgabe ab Werk:** `DEFAULT_HEATER_MODEL` in `config.h` oder besser in `config_local.h`, z. B. `#define DEFAULT_HEATER_MODEL "combi_e"`. Gilt, solange im Gerät noch kein Modell gespeichert ist (erster Start, „Erase All Flash“).
-- **Plausibilität:** Das CP Plus meldet beim Anmelden die Heizungsfamilie (Combi 4, Combi 6 / D 6, VarioHeat). Passt die Auswahl offensichtlich nicht (VarioHeat ↔ Combi), erscheint ein Hinweis auf der Startseite. Gas oder Diesel und die E-Variante meldet das CP Plus nicht, die muss man selbst wählen.
-- Die früheren Schalter `HEATER_SUPPORTS_BOOST`, `WATER_SUPPORTS_BOOST` und `HEATER_HAS_ELECTRIC` gibt es nicht mehr. Stehen sie noch in einer alten `config_local.h`, wird daraus das passende Standardmodell.
-
-## Geräteoptionen
-
-In `config.h`:
-
-- `DEFAULT_HEATER_MODEL` – Heizungsmodell ab Werk (siehe oben), Standard `combi_d`
-- `LIN_OBSERVER_MODE` – nur mithören, nie antworten (Fehlersuche)
-
-**Eigene Werte ohne `config.h` zu ändern:** `truma_heater/config_local.h.example` nach `truma_heater/config_local.h` kopieren und dort z. B. ein eigenes AP-Passwort (`DEFAULT_AP_PASSWORD`) oder die Board-Auswahl eintragen. Die Datei wird automatisch eingebunden, von Git ignoriert und von Patches nie angefasst. Auch WLAN, Broker und Web-Login ab Werk lassen sich dort eintragen; sie gelten, solange im Gerät noch nichts gespeichert ist (erster Start, Werkseinstellungen, „Erase All Flash“).
-
-**Web-Login:** Die Webseite verlangt immer eine Anmeldung, ab Werk `admin` / `admin` (Geräte ohne Login bekommen ihn mit dem Update). Unter *System → Zeit & Zugriff* änderbar, leere Felder behalten den Wert; der Schalter „Web-Login auf Werks-Login zurücksetzen“ stellt `admin` / `admin` wieder her. Vergessen: Die Heizung hat keine serielle Konsole (die UART braucht der LIN-Bus), also mit „Erase All Flash“ neu flashen.
-
 ## Fehlersuche
+
+Der ausführliche Laufzeit-Log (LIN-Verkehr usw.) steht im Reiter **Debug** unter „Log“; die *Ereignisse* sind die kurze Liste darüber, die einen Neustart übersteht.
 
 Weboberfläche → **System**:
 
@@ -154,7 +159,7 @@ Weboberfläche → **System**:
 - **Abgelehnte Befehle** → das CP Plus hat eine Änderung abgelehnt (z. B. nicht unterstützter Modus).
 - **smartavan-Board läuft an USB, aber nicht an 12–14 V** → das ist ein Hardware-Problem (Spannungsregler / Versorgung), keine Firmware-Frage. 3,3 V am ESP bei 12-V-Betrieb messen, auch während WLAN sendet.
 
-## LIN-Diagnose
+### LIN-Diagnose
 
 Wird die Heizung nicht erkannt, sagt das Log alle 10 Sekunden, woran es liegt. Dieselbe Zeile steht im Web-UI unter *LIN-Bus*:
 
@@ -168,7 +173,7 @@ Wird die Heizung nicht erkannt, sagt das Log alle 10 Sekunden, woran es liegt. D
 
 Problem-Meldungen sind Warnungen und landen ohne Umstellen im Web-Log und im MQTT-Log. Mit dem Schalter **LIN-Rohdaten (60 s)** im Web-UI schreibt die Firmware zusätzlich jedes empfangene Byte als Hex ins Log (`RAW 00 55 20 …`), danach schaltet sie das selbst wieder ab.
 
-## LIN-Sniffer
+### LIN-Sniffer
 
 Zum Erforschen des Busses: Der Sniffer schreibt standardmäßig jeden Frame der übrigen PIDs (alles außer dem iNet-Box-Verkehr 0x18/0x3C/0x3D) ins Log, aber nur, wenn sich sein Inhalt ändert. Nach dem Einschalten kommt jeder PID einmal. Die Zeilen sind Warnungen (`SNIFF PID 07: 01 00 FF FF FF FF FF FF`), damit sie ohne Umstellen im Web-Log und im MQTT-Log landen.
 
@@ -189,7 +194,7 @@ Bekannt aus den WomoLIN-Mitschnitten (CP Plus + Combi D6 E): PID 0x03 Soll-Raumt
 
 **Lüftungsstufe suchen:** Sniffer an, am CP Plus Lüften Stufe 1 → 5 → 10 → aus schalten, jeweils ~20 s warten und die Uhrzeit notieren. Danach das Log herunterladen (Debug → Log → Herunterladen).
 
-## Logs ohne USB
+### Logs ohne USB
 
 - **Weboberfläche → Debug → Log** (Reiter Debug unter **System → Debug** einblenden): läuft live mit (alle 2 s), solange der Reiter offen ist. Log-Level wählbar, Ausgabe lässt sich leeren und als `.log`-Datei herunterladen – vorne mit Version, Einstellungen (ohne Zugangsdaten) und LIN-Status.
 - **MQTT:** Logzeilen gehen auf `camper/heater/log` (nicht retained). Standard: Warnungen und Fehler. Einstellbar im Reiter **MQTT → Log per MQTT** (Aus / Fehler / Warnungen / Info / Debug). In Home Assistant erscheint die letzte Meldung als Diagnose-Sensor.
@@ -197,7 +202,22 @@ Bekannt aus den WomoLIN-Mitschnitten (CP Plus + Combi D6 E): PID 0x03 Soll-Raumt
 
 Zeitstempel sind Uhrzeit (sobald NTP synchronisiert ist), davor Sekunden seit Start (`+12s`).
 
-## Web-Oberfläche
+## Selbst bauen
+
+Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
+
+| Einstellung | Wert |
+|---|---|
+| Board | laut Tabelle *Unterstützte Boards* (ESP32C3 Dev Module bzw. ESP32 Dev Module) |
+| Zusätzliche Bibliotheken | keine |
+| Sketch | `truma_heater/truma_heater.ino` |
+| Web-Oberfläche | ist in die Firmware eingebettet, kein eigener Upload |
+
+Spätere Updates gehen ohne USB über die Weboberfläche unter **System → Firmware-Update**.
+
+## Technik
+
+### Web-Oberfläche
 
 Die Seite liegt lesbar in `truma_heater/web/index.html` und wird in die Firmware eingebettet (keine Datei-Upload nötig). Nach Änderungen:
 
@@ -209,7 +229,7 @@ python3 firmware/heater/docs/gen_mockup.py   # Mockup aktualisieren
 
 CI prüft mit `embed_web.py --check`, dass `web_ui.h` zur Seite passt. Seit 1.5.1 im gemeinsamen Design aller VanNode-Geräte.
 
-## Aufbau des Codes
+### Aufbau des Codes
 
 ```
 truma_heater/
@@ -234,17 +254,7 @@ tests/                   Host-Tests und Replay der LIN-Mitschnitte (siehe tests/
 
 Der LIN-Teil läuft in einem eigenen Task mit hoher Priorität, damit Antworten an das CP Plus rechtzeitig (wenige Millisekunden) rausgehen – unabhängig von WLAN, MQTT und Weboberfläche.
 
-## Sicheres Update, Ereignisse und Rückfall
-
-Seit 1.4.0 hat jede Firmware eine Kennung (`CAMPER-FW:heater:<version>:<chip>;`) und dieselbe Absicherung wie alle VanNode-Geräte (`fwcheck.*`, `evlog.*`, `safeguard.*` aus `firmware/_common`):
-
-- **Prüfung beim Update** (Web-UI unter **System → Firmware-Update**): Die installierte Version steht dabei. Eine gewählte Datei wird schon im Browser und beim Hochladen im Gerät noch einmal geprüft, bevor etwas aktiviert wird. Abgelehnt werden eine `.merged.bin` (komplettes Flash-Abbild für USB), Firmware für ein anderes Gerät oder einen anderen Chip und zu große Dateien. Eine Datei ohne Kennung (Version vor 1.4.0) geht nur mit „Ohne Kennung hochladen“. Fehler stehen im Klartext da statt „Update failed“.
-- **Ereignisse:** Die letzten Ereignisse (Start mit Grund, WLAN und MQTT verbunden/getrennt, Uploads mit Ergebnis, Rückfall, gespeicherte Einstellungen) stehen in der Web-Oberfläche. Sie bleiben bei Neustart, Absturz und Update erhalten, nach einem Stromausfall ist das Log leer.
-- **Rückfall nach Update:** Hat eine neue Firmware nach 5 Minuten kein WLAN oder startet sie mehr als dreimal neu, startet wieder die vorherige. Kam das Update über den Setup-AP (ohne WLAN), wird nur auf Neustart-Schleifen geachtet.
-- **WLAN-Änderung mit Rückweg:** Werden die WLAN-Daten geändert, während das Gerät verbunden ist, merkt es sich die funktionierenden. Klappt die Verbindung mit den neuen nach dem Neustart etwa 1 Minute lang nicht, kommen die alten zurück.
-- Der ausführliche Laufzeit-Log (LIN-Verkehr usw.) steht im Reiter **Debug** unter „Log“; die Ereignisse sind die kurze Liste darüber, die einen Neustart übersteht.
-
-## Status
+### Status
 
 - Kompiliert mit Arduino-ESP32 3.x für ESP32, ESP32-S3 und ESP32-C3.
 - LIN/iNet-Box-Protokoll am PC gegen echte Beispiel-Frames simuliert (Anmeldung, INIT, Status, Befehl).
@@ -256,17 +266,8 @@ Seit 1.4.0 hat jede Firmware eine Kennung (`CAMPER-FW:heater:<version>:<chip>;`)
 - Uhrzeit: Die Original-iNet-Box stellt die Uhr nie selbst; das CP Plus meldet Änderungen sofort. Unser NTP-Uhrzeit-Setzen (Frame 0x14) ist nur gegen ESPHome geprüft.
 - **Am echten LIN-Bus noch nicht getestet.**
 
-## Versionen
-
-Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen je Version: [CHANGELOG.md](CHANGELOG.md) (steht auch im jeweiligen GitHub-Release).
-
-## Fertige Firmware
-
-Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
-
 ## Lizenz
 
 GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Die Protokoll-Logik ist aus [skrebber/esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) (GPL-3.0, Fork von Fabian-Schmidt/esphome-truma_inetbox) portiert, das Setzen des Timers sowie Korrekturen beim Schreiben der Klimaanlage und beim Filtern der Temperaturen aus [havanti/esphome-truma](https://github.com/havanti/esphome-truma) (GPL-3.0); die Mitschnitte in `tests/captures` stammen aus [WomoLIN](https://github.com/muccc/WomoLIN) (GPL-3.0).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.
-

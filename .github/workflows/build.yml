@@ -50,7 +50,7 @@ jobs:
       - run: python3 tools/common/sync_common.py --check
       - run: python3 tools/web/pack_web.py --check
       - run: python3 tools/docs/check_arduino.py
-      - run: python3 tools/docs/check_docs.py
+      - run: python3 tools/docs/check_docs.py --strict
       # bundle.txt fits the build matrix; on a tag: tag = FW_VERSION and a CHANGELOG row exists,
       # so a wrong tag stops before anything is built
       - run: python3 tools/release/check.py

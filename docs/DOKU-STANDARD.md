@@ -109,7 +109,7 @@ Die Website (GitHub Pages aus `docs/`) **ist** die Doku. `tools/docs/site.py` ho
 
 ```bash
 python3 tools/docs/check_docs.py            # Geräte mit Marker + alle Links
-python3 tools/docs/check_docs.py --strict   # auch: jede Geräte-README hat den Marker
+python3 tools/docs/check_docs.py --strict   # auch: jede Geräte-README hat den Marker (so läuft es in der CI)
 ```
 
 Geprüft werden: Titelform, Haftungs-Hinweis, Marker, Steckbrief, Reihenfolge und Pflicht-Abschnitte, verbotene Abschnitte, Basis-Topic in `docs/TOPICS.md`, und dass jeder relative Link in allen Markdown-Dateien auf eine vorhandene Datei zeigt.

@@ -1,10 +1,17 @@
-> [!WARNING]
-> **IN ENTWICKLUNG – kein fertiges Projekt.** Am echten LIN-Bus (Truma) noch nicht getestet. Nutzung auf eigenes Risiko.
-
-
-# Display Node – 4"- oder 7"-Wandpanel + Webseite per MQTT
+# Display-Node – 4″- oder 7″-Wandpanel und Webseite
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr). Warnungen am Display und per Pushover können falsch sein, zu spät kommen oder ausbleiben.
+
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | Guition ESP32-4848S040 (4″) oder ESP32-8048S070C (7″) |
+| **Status** | im Test |
+| **Basis-Topic** | `camper/display` |
+| **Setup-WLAN** | `Display-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/display.html) |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
 Firmware für das **Guition ESP32-4848S040** (4", 480×480 Touch, ESP32-S3, 16 MB Flash, 8 MB PSRAM), wahlweise für das **ESP32-8048S070C** (7", 800×480, kapazitiver Touch, sonst gleiche Ausstattung; neu, siehe [7"-Panel](#7-panel-esp32-8048s070c)). Das Display hängt fest an der Wand und zeigt alle Camper-Werte gesammelt an; dieselben Seiten gibt es zusätzlich als **Webseite** direkt vom Display – z. B. auf Handy oder Tablet im Bett. Beide werden live über **MQTT** versorgt und können steuern. Reines **Arduino**, ohne ESPHome und ohne Home Assistant als Voraussetzung.
 
@@ -17,7 +24,7 @@ Passt zu den anderen Projekten:
 | Truma Combi Heizung | [heater-node](../heater) oder CampMatic-Box, siehe [Heizung über CampMatic](#heizung-über-campmatic) | `camper/heater` ² |
 | MaxxFan (VanTurtle) | [maxxfan-node](../maxxfan) | `camper/maxxfan` |
 | Temperaturen (DS18B20) | [temp-node](../temp) | `camper/temp` |
-| Batterien (Daly, Ective, BM2) | [battery-node](../ble) | `camper/battery` |
+| Batterien (Daly, Ective, BM2 …) | [battery-node](../battery) | `camper/battery` |
 | Router (GPS, Mobilfunk) | Teltonika RUT956, siehe [Router-Daten](#router-daten-rut956) | frei |
 | Zigbee2MQTT & alles andere | eigene Seiten und Kacheln | frei |
 
@@ -66,40 +73,6 @@ Passt zu den anderen Projekten:
 - Eigene MQTT-Topics für Helligkeit, Bildschirm an/aus und Seitenwechsel (z. B. aus Home Assistant)
 - **Tailscale:** Das Display kann selbst ins Tailnet, Webseite und eigener Broker sind dann von unterwegs erreichbar, siehe [Fernzugriff mit Tailscale](#fernzugriff-mit-tailscale)
 
-## Ordner
-
-```
-camper_display/            Sketch für die Arduino IDE
-lv_conf.h                  LVGL-Konfiguration (muss in den libraries-Ordner, siehe unten)
-tools/embed_web.py         packt web/index.html in web_ui.h
-tools/make_fonts.py        erzeugt die Schriften font_de_*.c neu
-docs/                      Screenshots
-```
-
-| Datei | Inhalt |
-| --- | --- |
-| `config.h` | Pins, Panel-Variante, Drehung, Standardwerte, `FW_VERSION` |
-| `display_hw.*` | ST7701-RGB-Panel, GT911-Touch (ohne Library), Hintergrundlicht, LVGL-Treiber |
-| `ui.*` | Display-Oberfläche (alle Seiten) |
-| `datastore.*` | zentrale Werte aller Geräte und Kacheln, Topic-Zuordnung |
-| `mqtt_client.*` | MQTT, Befehle an die Geräte, Topic-Finder |
-| `discovery.h` | Zusammenfassung fremder Home-Assistant-Discovery-Meldungen für den Topic-Finder |
-| `web.*`, `web_ui.h`, `web/index.html` | Webserver, WebSocket, Einstellungs-API, Firmware-Update |
-| `wifi_manager.*` | WLAN, feste IP, Setup-AP, mDNS, NTP |
-| `settings.*` | Einstellungen, Seiten und Kacheln im NVS |
-| `notify.*` | Push-Nachrichten per Pushover (eigener Task, HTTPS mit Zertifikatsprüfung) |
-| `otaprog.*` | Fortschritt des Firmware-Uploads für den Update-Bildschirm |
-| `history.*` | 24-h-Verlauf der Temperaturen und Batterien im RAM |
-| `rules.*` | Automationen (Regeln, eigener NVS-Bereich) |
-| `sensors.*` | Eigene Zigbee- und Bluetooth-Sensoren (eigener NVS-Bereich) |
-| `icons.*` | Symbole und Auswahl für die Temperatur- und Batterie-Kachel |
-| `weather.*` | Wetter von Open-Meteo (eigener Task), GPS-Position per MQTT, Wetter-Warnungen |
-| `depart.*` | Abfahrtscheck: Fahrt aus dem GPS des Routers, Tür, Markise, Kontakte |
-| `tailscale.*` | Tailscale: startet microlink, Status und Anmelde-Link für die Webseite |
-| `src/microlink/` | [microlink](https://github.com/CamM2325/microlink) 2.3.0 (MIT) mit wireguard-lwip (BSD-3-Clause), Tailscale-kompatibler Client; Herkunft und Anpassungen in `src/microlink/README.md` |
-| `font_de_*.c` | Montserrat mit Umlauten + Font-Awesome-Icons, erzeugt mit `tools/make_fonts.py` |
-| `logo_img.c` | VanNode-Symbol für Kopfzeile und QR-Code, erzeugt mit `tools/logo/make_logo.py` im Repo |
-
 ## Hardware
 
 **Guition ESP32-4848S040** (4"-86-Box-Panel, ST7701S über 16-Bit-RGB, GT911-Touch). Belegung wie in der Arduino_GFX-Vorlage `ESP32_4848S040_86BOX_GUITION`:
@@ -131,48 +104,19 @@ Dieselbe Firmware läuft auch auf dem **ESP32-8048S070C** (7", 800×480 quer, RG
 - Flackert oder verrutscht das Bild bei viel WLAN-Verkehr: `#define LCD_BOUNCE_PX (LCD_WIDTH * 10)` (kostet 32 kB internen RAM) oder `LCD_PCLK_HZ` etwas kleiner.
 - Nur quer: `LCD_ROTATION` 0 oder 2.
 
-## Arduino IDE
+## Einrichten
 
-Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
-
-Das Display weicht von den anderen Geräten ab (16 MB Flash, PSRAM, eigenes Partitionsschema):
-
-| Einstellung | Wert |
-| --- | --- |
-| Board | ESP32S3 Dev Module |
-| USB CDC On Boot | Enabled |
-| Flash Size | 16MB (128Mb) |
-| PSRAM | **OPI PSRAM** |
-| Partition Scheme | 16M Flash (3MB APP/9.9MB FATFS) |
-| Upload Speed | 921600 |
-| Zusätzliche Bibliotheken | GFX Library for Arduino 1.6.0, lvgl **9.2.2** |
-
-Für das 7"-Panel: **USB CDC On Boot: Disabled** und `DISPLAY_BOARD 2`, siehe [7"-Panel](#7-panel-esp32-8048s070c).
-
-**Genau lvgl 9.2.2:** In der Bibliotheksverwaltung bei „lvgl“ die Version 9.2.2 auswählen und später nicht aktualisieren. Neuere Versionen (ab 9.3) haben eine geänderte API; der Build bricht dann mit `lvgl 9.2.2 needed` ab und nennt die installierte Version. Abhilfe: Ordner `libraries/lvgl` löschen und 9.2.2 neu installieren.
-
-**LVGL-Konfiguration:** `lv_conf.h` in den Arduino-Bibliotheksordner kopieren, **neben** den Ordner `lvgl` (nicht hinein):
-
-```
-~/Documents/Arduino/libraries/lv_conf.h
-~/Documents/Arduino/libraries/lvgl/
-```
-
-Dann `camper_display/camper_display.ino` öffnen, kompilieren, hochladen. Die Firmware belegt ca. 1,9 MB von 3 MB.
-
-Die Webseite liegt als lesbare Datei in `web/index.html`. Nach Änderungen daran `python3 tools/embed_web.py` ausführen (nur Python-Standardbibliothek, keine venv nötig) – das schreibt `web_ui.h` neu.
-
-**Schriften:** Wer weitere Zeichen oder Icons braucht, trägt sie in `tools/make_fonts.py` ein und führt `python3 tools/make_fonts.py` aus. Das Skript braucht Node.js (`npx` lädt `lv_font_conv` 1.5.3) und die Schriftdateien aus `lvgl/scripts/built_in_font` der LVGL-Bibliothek; sonst nur die Python-Standardbibliothek.
-
-## Einrichtung
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
 
 1. Nach dem ersten Flashen zeigt das Display die Seite **System** mit einem QR-Code. Scannen (oder WLAN `Display-Node-XXXXXX`, Passwort `display1234` – in `config.h` ändern) → die Einstellungsseite öffnet sich.
 2. **WLAN** eintragen (Suchen-Knopf listet Netze), **MQTT-Broker** = IP des RUT956 → *Einstellungen speichern*. Das Display startet neu und verbindet sich.
 3. Danach ist die Webseite unter `http://display-node.local` bzw. der IP erreichbar; die System-Seite am Display zeigt die Adresse auch als QR-Code.
 4. Unter **Topics der Geräte** prüfen, ob die Basis-Topics zu deinen Geräten passen (Standard: `camper/tanklevel`, `camper/level`, `camper/heater`, `camper/maxxfan`, `camper/temp`, `camper/battery`, `camper/ble`, `camper/alde`, `camper/io`, `camper/ecoflow`; MaxxFan-Port 0/1). Leeres Feld = Gerät nicht vorhanden. Alde-Heizung und IO-Node erscheinen als Gerät mit Kachel und Geräteseite (siehe [Geräte aller Nodes](#geräte-aller-nodes-kachel-klassen)), haben aber keine eigene Seite wie die Truma-Heizung; ihre Home-Assistant-Anmeldungen blendet das Display im Topic-Finder aus.
-5. Optional unter **System** ein Web-Passwort setzen – dann sind Einstellungen und Firmware-Update geschützt. Die Bedienseiten bleiben im eigenen WLAN offen.
+5. Optional unter **System** den Web-Login auf *Nur im WLAN* oder *Aus* stellen ([Einrichten](../../docs/einrichten.md#login-der-web-oberfläche)).
 
-## Seiten und Kacheln
+## Bedienung
+
+### Seiten und Kacheln
 
 Unter *Einstellungen → Seiten & Kacheln* beliebig viele eigene Seiten (max. 8) mit Kacheln (max. 40) anlegen. Jede Kachel erscheint auf dem Display und auf der Webseite.
 
@@ -199,7 +143,7 @@ Am schnellsten geht es mit dem **Topic-Finder**: Filter `zigbee2mqtt/#` starten,
 
 **Geräte mit Home-Assistant-Discovery** (ESPHome, Tasmota, Shelly, OpenMQTTGateway, zigbee2mqtt …): im Topic-Finder auf **Discovery** tippen. Das Display liest die Anmeldungen unter `homeassistant/…/config` (Sensor, Binärsensor, Schalter, Licht an/aus) und zeigt je Wert Name, Einheit und Topic. *+ Kachel* legt eine Kachel mit dem richtigen Status-Topic und Schlüssel an; Schalter bekommen das Befehls-Topic und die Befehle des Geräts, Binärsensoren einen deutschen Anzeigetext (z. B. `ON=offen,OFF=zu` bei Türen). Die Geräte müssen ihre Anmeldung „retained“ senden (bei ESPHome und Tasmota Standard). Eigene VanNode-Geräte erscheinen dort nicht.
 
-### Als App aufs Handy
+#### Als App aufs Handy
 
 Die Webseite des Displays lässt sich wie eine App auf den Startbildschirm legen: VanNode-Symbol, eigenes Fenster ohne Adressleiste.
 
@@ -209,7 +153,7 @@ Die Webseite des Displays lässt sich wie eine App auf den Startbildschirm legen
 - Ist der Login an, fragt die App beim ersten Start nach Benutzer und Passwort der Webseite. Ohne Netz zeigt sie nichts an, es gibt keine Offline-Kopie.
 - Kommt das Handy aus dem Ruhezustand zurück, baut die Seite die Verbindung von selbst neu auf (keine alten Werte mehr nach dem Aufwachen).
 
-### Warnung an einer Kachel (z. B. Landstrom)
+#### Warnung an einer Kachel (z. B. Landstrom)
 
 Kacheln vom Typ *Wert* und *Schalter* können eine Warnung auslösen. Sie erscheint wie die anderen Warnungen in der Status-Kachel, im gelben Band und per Pushover.
 
@@ -224,11 +168,11 @@ Kacheln vom Typ *Wert* und *Schalter* können eine Warnung auslösen. Sie ersche
 
 **Landstrom mit einer Tuya-Zigbee-Messzange** (über Zigbee2MQTT): Kachel *Wert* mit Status-Topic `zigbee2mqtt/<Name der Zange>`, Schlüssel `voltage`, Einheit `V`. Warnung *wenn Wert unter* `180`, Warntext `Landstrom weg`. Viele dieser Zangen hängen selbst am 230-V-Netz und schweigen, wenn der Landstrom fehlt. Deshalb zusätzlich *Warnen, wenn keine Daten seit* `10` Minuten eintragen; im Topic-Finder sieht man, wie oft die Zange sendet. Wer nur die Leistung hat, nimmt den Schlüssel `power` und warnt z. B. unter `1` W.
 
-### Sensorseiten (Sensoren, Energie, Extra)
+#### Sensorseiten (Sensoren, Energie, Extra)
 
 Lichter und Schalter stehen oben als große Karten zum Bedienen. Kontakte und Klimasensoren folgen als kleine Kacheln, 4 pro Reihe (16 ohne Scrollen): Symbol links oben in der Zustandsfarbe (grün zu, gelb offen, grau keine Daten), rechts oben „zu“/„offen“ bzw. die Temperatur, darunter der Name in bis zu zwei Zeilen. Ein offener Kontakt färbt die ganze Kachel dunkelgelb. 5 pro Reihe: `#define DEV_TILE_COLS 5` in `config_local.h` (Namen brechen dann früher um).
 
-### Farben in der Übersicht
+#### Farben in der Übersicht
 
 Panel, Webseite und Pocket-Node nutzen dieselbe Palette (ab 2.12.0): dunkle Flächen, Grün = OK, Gelb = bitte ansehen, Rot = Fehler, Blau = Bedienung. Die Werte stehen als `C_*` in `ui.cpp`, in `firmware/_common/web/camper-theme.css` und als `COL_*` im Road Buddy.
 
@@ -254,53 +198,7 @@ Gas wird als Gasflasche, Frisch- und Grauwasser als Tank mit Skala (25/50/75 %) 
 
 **Level-Seite** (Display und Webseite gleich, ebenso die Pocket-Node): das Fahrzeug von oben, „vorne“ oben. An jedem Rad steht die Keilhöhe in cm vom Levelsensor (`wedge_fl/fr/rl/rr`). Räder, die einen Keil brauchen, und ihre Zahl sind orange. In der Mitte ein Zielring, der Punkt wandert zur tiefen Seite (Rand = 3°) und ist grün, wenn das Fahrzeug eben steht. Rechts „Eben“ / „Nicht eben“, darunter *Quer* („0,9° rechts tief“) und *Längs* („eben“, innerhalb der Toleranz). Unten der Satz zum Unterlegen, z. B. „Rechts vorne 3 cm, links hinten 1 cm, rechts hinten 4 cm unterlegen“. Tara am Display lange drücken.
 
-## MQTT
-
-Das Display abonniert `<Basis-Topic>/#` jedes Geräts und die Topics der Kacheln, eigene Topics unter `camper/display` (Helligkeit, Bildschirm, Seite, Markise, Abfahrtscheck). Befehle werden nicht retained gesendet. Was das Display von welchem Gerät liest, welche Befehle es sendet und seine eigenen Topics: **[docs/TOPICS.md](../../docs/TOPICS.md#display-camperdisplay)**.
-
-Beispiel: `mosquitto_pub -h <broker> -t camper/display/cmd/screen -m OFF`
-
-### Eigener Broker (Notfall)
-
-Für einen Camper ohne Router mit MQTT-Broker oder zum Testen kann das Display selbst der Broker sein: *Einstellungen → Verbindung → MQTT-Broker → Eigener Broker im Display (Notfall)*. Ab Werk aus, das Einschalten startet das Display neu. Nur das Display hat diese Funktion.
-
-- Das Display lauscht auf dem eingestellten Port (Standard 1883), sein eigener Client verbindet sich intern. Das Feld *Broker* wird dann nicht gebraucht.
-- **Benutzer und Passwort** der MQTT-Einstellungen gelten als Anmeldung für alle Geräte; leer = ohne Anmeldung.
-- Bei den anderen Geräten als Broker die **IP-Adresse des Displays** eintragen. Dafür am besten eine feste IP am Display einstellen.
-- Unterstützt wird, was VanNode, Zigbee2MQTT und OpenMQTTGateway brauchen: Anmeldung, Letzter Wille (`…/status` = `offline`), gespeicherte Nachrichten (retained), Abos mit `+` und `#`, QoS 0/1/2 beim Empfang (gesendet wird immer mit QoS 0). Bis 16 Verbindungen, 2000 gespeicherte Nachrichten bzw. 1 MB.
-- Die gespeicherten Nachrichten liegen nur im Speicher. Nach einem Neustart des Displays senden die Geräte ihre Werte von selbst neu (spätestens beim nächsten Wert bzw. nach dem Neuverbinden).
-- Kein Ersatz für einen Broker im Router: Ist das Display aus, haben die anderen Geräte keinen Broker. Steht ein Router mit Broker zur Verfügung (z. B. RUT956), bleibt der Haken aus.
-- Stand auf der Systemseite (Display: Zeile *MQTT*; Webseite: *System*) und in den MQTT-Einstellungen: Anzahl Verbindungen und gespeicherte Nachrichten.
-
-### Geräte aller Nodes (Kachel-Klassen)
-
-Jeder VanNode-Node meldet seine Werte per Discovery (`homeassistant/<typ>/<node>/<objekt>/config`, retained). Das Display liest diese Meldungen mit und kennt damit jedes Gerät mit allen Werten, Schaltern, Auswahlen und Tasten, auch neue Plugins und Nodes ohne neue Display-Firmware:
-
-- **BLE-Nodes, battery- und ecoflow-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`, `camper/ecoflow/ecoflow`).
-- **Alle anderen Nodes** (tanklevel, level, heater, MaxxFan, temp, alde, io): der ganze Node ist ein Gerät (z. B. `camper/io`). Basis-Topics wie unter *Topics der Geräte*.
-
-Wie eine Kachel aussieht, entscheidet ihre **Klasse** (`tileview.*`):
-
-| Klasse | Wann | Kachel |
-| --- | --- | --- |
-| Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck, Fahrzeug | bekanntes Plugin (`wipro`, `fridge`, `pump`, `shelly`, `tpms`, `obd`, auch `fridge2` …) | eigene Texte und Farben (z. B. beide Kühlfächer, Alarmgrund) |
-| Zwei Werte | mindestens zwei Messwerte | beide gleich groß nebeneinander |
-| Wert | ein Messwert | Wert mit Einheit, Symbol nach Art (Temperatur, Batterie, Leistung …) |
-| Schalter | kein Messwert, aber ein Schalter oder Kontakt | An / Aus |
-| Zustand | sonst | erster Zustand |
-
-- **Kachel:** Unter *Kacheln der Übersicht* (und *Home auf der Webseite*) steht jedes gefundene Gerät als **Gerät: <Name>**. Die bisherigen Kacheln Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck und Fahrzeug bleiben wählbar; sie zeigen das erste Gerät des Plugins, auf jedem BLE-Node (bisher nur auf dem ersten).
-- **Geräteseite:** Antippen öffnet eine Seite mit allen Einträgen des Geräts: oben Schalter, Auswahlen und Tasten, darunter die Werte, unten die Diagnose. Die Dachhauben öffnen ihre eigene Seite.
-- **Namen:** *Einstellungen → Topics der Geräte → Gerätenamen*: eigener Name je Gerät, leer = Name vom Node.
-- Heizung (Klima-Eintrag), Zahlenfelder und Lichter der Nodes stehen nicht auf der Geräteseite; dafür gibt es die eigenen Seiten (Heizung, MaxxFan …).
-
-### Dachhaube (Heki über den ble-node)
-
-Die Seite **Dachhaube** zeigt den Zustand („Zu“, „Offen 40 %“, „Regen“, „Lüften“, „Öffnet …“) und die Bluetooth-Verbindung des BLE-Node zur Haube. Darunter die vier Voreinstellungen des BLE-Node (**Auf** 100 %, **Zu**, **Regen** 12 %, **Lüften**), die aktive ist hervorgehoben, und ein Regler für die Position. Der Regler folgt der Haube, während sie fährt, aber nicht, solange man ihn anfasst.
-
-Einschalten: *Einstellungen → 🖥 Anzeige → Seiten & Symbolleiste*, Haken bei **Dachhaube** (ab Werk aus). Die kleine Kachel für die Übersicht gibt es unter *Kacheln der Übersicht* → **Dachhaube**; sie zeigt den Zustand bzw. die Öffnung in %, gelb, solange die Haube offen ist. Antippen öffnet die Seite, das geht nur, wenn die Seite eingeschaltet ist. Basis-Topic unter *Topics der Geräte → BLE-Node* (Standard `camper/ble`, bis 2.21.4 `camper/tool` – wird beim Start umgestellt; leer = kein BLE-Node). **Namen:** Unter *Einstellungen → Topics der Geräte → Gerätenamen* lassen sich die Hauben umbenennen (Gerät `<BLE-Node>/rvtech` bzw. `/rvtech2`), z. B. „Heki vorne“ / „Heki hinten“. **Zweite Haube:** Meldet ein BLE-Node die zweite Instanz des Plugins (`rvtech2`), erscheinen oben auf der Seite die Knöpfe **Dachhaube 1** / **Dachhaube 2**; Anzeige, Voreinstellungen und Regler gelten dann für die gewählte Haube. Für die Übersicht gibt es zusätzlich die Kachel **Dachhaube 2**, sie öffnet die Seite mit der zweiten Haube.
-
-## Fernzugriff mit Tailscale
+### Fernzugriff mit Tailscale
 
 Das Display kann selbst in dein [Tailscale](https://tailscale.com)-Netz (Tailnet): Webseite, Live-Werte und ein eingeschalteter eigener Broker sind dann von unterwegs unter seiner 100.x-Adresse erreichbar – ohne Portfreigabe am Router und ohne zusätzlichen Rechner im Camper. Grundlage ist [microlink](https://github.com/CamM2325/microlink) (MIT), ein unabhängiger, Tailscale-kompatibler Client für den ESP32. Er stammt nicht von Tailscale Inc. und kann nur einen Teil dessen, was der offizielle Client kann.
 
@@ -318,7 +216,7 @@ Das Display kann selbst in dein [Tailscale](https://tailscale.com)-Netz (Tailnet
 - **RAM messen:** Die Karte zeigt neben dem freien internen RAM den größten freien Block (Wetter und Pushover brauchen rund 40–50 kB am Stück) und für jede microlink-Task die **Stack-Reserve** (nie benutzter Teil / Größe). Mit diesen Werten lassen sich die Stacks in `src/microlink/ml_arduino_config.h` verkleinern.
 - Ohne Tailscale bauen: `#define WITH_TAILSCALE 0` in `config_local.h` (kleinere Firmware, die Karte meldet dann „Nicht in dieser Firmware“).
 
-## Warnungen
+### Warnungen
 
 Die Status-Kachel der Übersicht wird rot und zeigt die Warnungen, solange etwas nicht stimmt:
 
@@ -350,7 +248,7 @@ Warnungen von Geräten, die `offline` sind, werden nicht gezeigt (alte retained 
 
 Ist während der Fahrt etwas offen, kommt je Teil eine Warnung („Tür offen während der Fahrt“) – im Display, im gelben Band und per Pushover. Die Liste mit allen Punkten steht auf der Seite **Warnungen** (Display und Webseite), auch im Stand. Einstellungen unter *Einstellungen → 🌦 Dienste → ⚠️ Warnungen → Abfahrtscheck*. Die Einheit von `speed` beim RUT956 ist km/h; bitte bei der ersten Fahrt gegenprüfen (Seite Warnungen zeigt die Geschwindigkeit). Zum Testen ohne Fahrt: `python3 tools/mqtt/sim.py --host <broker> depart`.
 
-### Push-Nachrichten (Pushover)
+#### Push-Nachrichten (Pushover)
 
 Das Display kann jede Warnung zusätzlich aufs Handy schicken, auch wenn niemand im Camper ist. Es läuft ohnehin immer und sieht alle Warnungen, deshalb sitzt das hier und nicht in den einzelnen Geräten.
 
@@ -371,7 +269,7 @@ Das Display kann jede Warnung zusätzlich aufs Handy schicken, auch wenn niemand
 
 Eine Warnung wird pro Ereignis nur einmal gesendet. Ändert sich nur der Wert („9,2 °C“ → „9,8 °C“), kommt keine neue Nachricht. Geht ein Gerät offline, gilt seine Warnung nicht als erledigt. Ohne WLAN oder bei einem Serverfehler versucht das Display es bis zu 5-mal im Minutenabstand. Token und User-Key lassen sich auch in `config_local.h` vorbelegen (`DEFAULT_PUSHOVER_TOKEN`, `DEFAULT_PUSHOVER_USER`).
 
-## Wetter
+### Wetter
 
 Die Wetterseite zeigt unter dem aktuellen Wetter Sonnenaufgang, Sonnenuntergang und die Tageslichtdauer für heute (aus derselben Open-Meteo-Abfrage).
 
@@ -399,10 +297,9 @@ Die Wetterseite zeigt das aktuelle Wetter mit gefühlter Temperatur, Höchst- un
 
 Vorbelegen in `config_local.h`: `DEFAULT_WX_LAT`, `DEFAULT_WX_LON`, `DEFAULT_WX_NAME`, `DEFAULT_WX_TOPIC`, `DEFAULT_WX_GUST`.
 
-## Einstellungen (Webseite)
+### Einstellungen (Webseite)
 
 **Aussehen der Webseite (ab 2.11.0):** dunkel und ruhig, Farbe nur für Zustände (grün OK, gelb Hinweis, rot Fehler) und Blau für Bedienung, Symbole als SVG statt Emojis. Am Handy unten die Symbolleiste wie am Panel, ab 1000 px Breite links eine Seitenleiste mit allen Seiten. Home gruppiert die Kacheln der Übersicht nach Tanks, Klima, Energie, Fahrzeug und eigene Kacheln; Warnungen stehen als gelbes Band oben. Die Einstellungen haben links eine Liste aller Bereiche mit Suchfeld und unten eine Leiste „Änderungen nicht gespeichert · Speichern“.
-
 
 Die Einstellungen sind in Gruppen geteilt, oben umschaltbar (die letzte Wahl merkt sich der Browser):
 
@@ -419,7 +316,7 @@ Die Einstellungen sind in Gruppen geteilt, oben umschaltbar (die letzte Wahl mer
 
 Neue Geräte starten ohne Beispielseite. Die frühere Beispielseite „Zigbee“ (Kacheln auf `zigbee2mqtt/…`) bleibt bei bestehenden Geräten erhalten und kann unter *Eigene Seiten & MQTT-Kacheln* gelöscht werden.
 
-## Sensoren (Zigbee & Bluetooth)
+### Sensoren (Zigbee & Bluetooth)
 
 *Einstellungen → 📡 Sensoren & Geräte → Sensoren*. Jeder Sensor hat Name, Funk und Typ (Zigbee-Kontakt, Zigbee-Klima, Bluetooth-Klima) und die Adresse.
 
@@ -469,7 +366,7 @@ Die Adresse darf die IEEE-Adresse (`0x00158d…`) oder die Short-ID (`9c68`) sei
 - Für Automationen mit einem Zigbee-Kontakt (SMLIGHT): *Wenn* Topic `camper/zigbee/data/<Adresse>/1/0006/0000`, Schlüssel `data.val`, = `1`.
 - Licht per Automation schalten (z. B. Eingangslicht): *Dann senden* an `camper/zigbee/cmd/<IEEE>/1/0006`, Payload `ON` bzw. `OFF`. Die Vorlage *Eingangslicht* trägt die IEEE des ersten angelegten Lichts schon ein, sofern die Sensorliste in dieser Sitzung geöffnet war.
 
-## Heizung über CampMatic
+### Heizung über CampMatic
 
 Statt der eigenen Firmware ([heater-node](../heater)) kann das Display auch eine **CampMatic-Box** steuern: *Einstellungen → Topics der Geräte → Heizung: Steuerung über* auf **CampMatic-Box** stellen und als Basis-Topic `campmatic/<Gerätenummer>` eintragen (dreistellige Nummer aus der CampMatic-App, z. B. `campmatic/003`).
 
@@ -498,7 +395,7 @@ Zugangsdaten stehen in der CampMatic-App auf der Status-Seite; sie gehören nur 
 
 Einschalten schickt nur die Solltemperatur (die zuletzt gesehene, sonst 20 °C): ein zusätzlicher Einschaltbefehl würde den Sollwert der Box auf den Mindestwert zurücksetzen. Freibrennen und Timer gibt es über die Box nicht. **IN ENTWICKLUNG:** Die Topics für Modus, Solltemperatur und Warmwasser stammen aus dem Home-Assistant-Paket von CampMatic; Raum-/Wassertemperatur und Gebläse folgen dem üblichen ESPHome-Schema und sind noch nicht an einer echten Box geprüft.
 
-## Automationen
+### Automationen
 
 Webseite → *Einstellungen* → **⚡ Automationen**. Jede Regel hat:
 
@@ -518,7 +415,7 @@ Webseite → *Einstellungen* → **⚡ Automationen**. Jede Regel hat:
 - Bis zu 16 Regeln, gespeichert im Display (auch in der Sicherung enthalten). Der Kasten über jeder Regel zeigt live, ob sie erfüllt ist und was sie zuletzt getan hat.
 - Nur ein Symbol ohne Aktion (z. B. 🚪 für einen Fensterkontakt): Befehls-Topic leer lassen.
 
-## Router-Daten (RUT956)
+### Router-Daten (RUT956)
 
 Der RUT956 kann GPS und Mobilfunkwerte selbst per MQTT senden, ganz ohne zusätzliche Firmware. Im Router unter **Services → Data to Server**:
 
@@ -533,7 +430,7 @@ Das GSM-Topic ist am Display unter *Einstellungen → 🌦 Wetter → Mobilfunk-
 
 Am Display dann im **Topic-Finder** `camper/router/#` starten und die gewünschten Werte per Klick als Kacheln anlegen. Die genauen JSON-Schlüssel hängen von der Router-Firmware ab; der Finder zeigt sie an.
 
-## Sichern, Update, Verlauf
+### Sichern, Update, Verlauf
 
 **Einstellungen sichern:** *Einstellungen → 🔧 System → Update & Sicherung → Sichern* lädt eine JSON-Datei mit allen Einstellungen, Seiten und Kacheln, Automationen und Sensoren herunter (Karten wie auf allen VanNode-Geräten, gemeinsamer Baustein `vannode-system.js` / `vannode-backup.js`). Ältere Sicherungsdateien des Displays lassen sich weiter einspielen. Passwörter und Tokens (WLAN, MQTT, Web, Setup-WLAN, Pushover) sind nicht enthalten. *Einspielen* (erst nach der Dateiwahl aktiv) übernimmt die Datei; vorhandene Passwörter bleiben. WLAN, feste IP und Gerätename werden nur übernommen, wenn der Haken dafür gesetzt ist, damit ein zweites Display nicht dieselbe Adresse bekommt.
 
@@ -549,15 +446,122 @@ Am Display dann im **Topic-Finder** `camper/router/#` starten und die gewünscht
 
 **Verlauf:** Alle 5 Minuten merkt sich das Display jeden Temperatursensor und jede Batterie (Ladestand, beim BM2 die Spannung), 24 Stunden lang. Die Seiten *Temperatur* und *Batterie* der Webseite zeigen daraus Kurven. Der Verlauf liegt nur im Arbeitsspeicher: Nach einem Neustart oder Stromausfall beginnt er neu. Schrittweite und Länge: `HISTORY_STEP_S`, `HISTORY_POINTS` in `config.h`.
 
-## Versionen
+## MQTT
 
-Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen je Version: [CHANGELOG.md](CHANGELOG.md) (steht auch im jeweiligen GitHub-Release).
+Das Display abonniert `<Basis-Topic>/#` jedes Geräts und die Topics der Kacheln, eigene Topics unter `camper/display` (Helligkeit, Bildschirm, Seite, Markise, Abfahrtscheck). Befehle werden nicht retained gesendet. Was das Display von welchem Gerät liest, welche Befehle es sendet und seine eigenen Topics: **[docs/TOPICS.md](../../docs/TOPICS.md#display-camperdisplay)**.
 
-## Fertige Firmware
+Beispiel: `mosquitto_pub -h <broker> -t camper/display/cmd/screen -m OFF`
 
-Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
+### Eigener Broker (Notfall)
 
-## Hinweise
+Für einen Camper ohne Router mit MQTT-Broker oder zum Testen kann das Display selbst der Broker sein: *Einstellungen → Verbindung → MQTT-Broker → Eigener Broker im Display (Notfall)*. Ab Werk aus, das Einschalten startet das Display neu. Nur das Display hat diese Funktion.
+
+- Das Display lauscht auf dem eingestellten Port (Standard 1883), sein eigener Client verbindet sich intern. Das Feld *Broker* wird dann nicht gebraucht.
+- **Benutzer und Passwort** der MQTT-Einstellungen gelten als Anmeldung für alle Geräte; leer = ohne Anmeldung.
+- Bei den anderen Geräten als Broker die **IP-Adresse des Displays** eintragen. Dafür am besten eine feste IP am Display einstellen.
+- Unterstützt wird, was VanNode, Zigbee2MQTT und OpenMQTTGateway brauchen: Anmeldung, Letzter Wille (`…/status` = `offline`), gespeicherte Nachrichten (retained), Abos mit `+` und `#`, QoS 0/1/2 beim Empfang (gesendet wird immer mit QoS 0). Bis 16 Verbindungen, 2000 gespeicherte Nachrichten bzw. 1 MB.
+- Die gespeicherten Nachrichten liegen nur im Speicher. Nach einem Neustart des Displays senden die Geräte ihre Werte von selbst neu (spätestens beim nächsten Wert bzw. nach dem Neuverbinden).
+- Kein Ersatz für einen Broker im Router: Ist das Display aus, haben die anderen Geräte keinen Broker. Steht ein Router mit Broker zur Verfügung (z. B. RUT956), bleibt der Haken aus.
+- Stand auf der Systemseite (Display: Zeile *MQTT*; Webseite: *System*) und in den MQTT-Einstellungen: Anzahl Verbindungen und gespeicherte Nachrichten.
+
+### Geräte aller Nodes (Kachel-Klassen)
+
+Jeder VanNode-Node meldet seine Werte per Discovery (`homeassistant/<typ>/<node>/<objekt>/config`, retained). Das Display liest diese Meldungen mit und kennt damit jedes Gerät mit allen Werten, Schaltern, Auswahlen und Tasten, auch neue Plugins und Nodes ohne neue Display-Firmware:
+
+- **BLE-Nodes, battery- und ecoflow-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`, `camper/ecoflow/ecoflow`).
+- **Alle anderen Nodes** (tanklevel, level, heater, MaxxFan, temp, alde, io): der ganze Node ist ein Gerät (z. B. `camper/io`). Basis-Topics wie unter *Topics der Geräte*.
+
+Wie eine Kachel aussieht, entscheidet ihre **Klasse** (`tileview.*`):
+
+| Klasse | Wann | Kachel |
+| --- | --- | --- |
+| Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck, Fahrzeug | bekanntes Plugin (`wipro`, `fridge`, `pump`, `shelly`, `tpms`, `obd`, auch `fridge2` …) | eigene Texte und Farben (z. B. beide Kühlfächer, Alarmgrund) |
+| Zwei Werte | mindestens zwei Messwerte | beide gleich groß nebeneinander |
+| Wert | ein Messwert | Wert mit Einheit, Symbol nach Art (Temperatur, Batterie, Leistung …) |
+| Schalter | kein Messwert, aber ein Schalter oder Kontakt | An / Aus |
+| Zustand | sonst | erster Zustand |
+
+- **Kachel:** Unter *Kacheln der Übersicht* (und *Home auf der Webseite*) steht jedes gefundene Gerät als **Gerät: <Name>**. Die bisherigen Kacheln Alarm, Kühlschrank, Wasserpumpe, Shelly, Reifendruck und Fahrzeug bleiben wählbar; sie zeigen das erste Gerät des Plugins, auf jedem BLE-Node (bisher nur auf dem ersten).
+- **Geräteseite:** Antippen öffnet eine Seite mit allen Einträgen des Geräts: oben Schalter, Auswahlen und Tasten, darunter die Werte, unten die Diagnose. Die Dachhauben öffnen ihre eigene Seite.
+- **Namen:** *Einstellungen → Topics der Geräte → Gerätenamen*: eigener Name je Gerät, leer = Name vom Node.
+- Heizung (Klima-Eintrag), Zahlenfelder und Lichter der Nodes stehen nicht auf der Geräteseite; dafür gibt es die eigenen Seiten (Heizung, MaxxFan …).
+
+### Dachhaube (Heki über den ble-node)
+
+Die Seite **Dachhaube** zeigt den Zustand („Zu“, „Offen 40 %“, „Regen“, „Lüften“, „Öffnet …“) und die Bluetooth-Verbindung des BLE-Node zur Haube. Darunter die vier Voreinstellungen des BLE-Node (**Auf** 100 %, **Zu**, **Regen** 12 %, **Lüften**), die aktive ist hervorgehoben, und ein Regler für die Position. Der Regler folgt der Haube, während sie fährt, aber nicht, solange man ihn anfasst.
+
+Einschalten: *Einstellungen → 🖥 Anzeige → Seiten & Symbolleiste*, Haken bei **Dachhaube** (ab Werk aus). Die kleine Kachel für die Übersicht gibt es unter *Kacheln der Übersicht* → **Dachhaube**; sie zeigt den Zustand bzw. die Öffnung in %, gelb, solange die Haube offen ist. Antippen öffnet die Seite, das geht nur, wenn die Seite eingeschaltet ist. Basis-Topic unter *Topics der Geräte → BLE-Node* (Standard `camper/ble`, bis 2.21.4 `camper/tool` – wird beim Start umgestellt; leer = kein BLE-Node). **Namen:** Unter *Einstellungen → Topics der Geräte → Gerätenamen* lassen sich die Hauben umbenennen (Gerät `<BLE-Node>/rvtech` bzw. `/rvtech2`), z. B. „Heki vorne“ / „Heki hinten“. **Zweite Haube:** Meldet ein BLE-Node die zweite Instanz des Plugins (`rvtech2`), erscheinen oben auf der Seite die Knöpfe **Dachhaube 1** / **Dachhaube 2**; Anzeige, Voreinstellungen und Regler gelten dann für die gewählte Haube. Für die Übersicht gibt es zusätzlich die Kachel **Dachhaube 2**, sie öffnet die Seite mit der zweiten Haube.
+
+## Selbst bauen
+
+Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
+
+Das Display weicht von den anderen Geräten ab (16 MB Flash, PSRAM, eigenes Partitionsschema):
+
+| Einstellung | Wert |
+| --- | --- |
+| Board | ESP32S3 Dev Module |
+| USB CDC On Boot | Enabled |
+| Flash Size | 16MB (128Mb) |
+| PSRAM | **OPI PSRAM** |
+| Partition Scheme | 16M Flash (3MB APP/9.9MB FATFS) |
+| Upload Speed | 921600 |
+| Zusätzliche Bibliotheken | GFX Library for Arduino 1.6.0, lvgl **9.2.2** |
+
+Für das 7"-Panel: **USB CDC On Boot: Disabled** und `DISPLAY_BOARD 2`, siehe [7"-Panel](#7-panel-esp32-8048s070c).
+
+**Genau lvgl 9.2.2:** In der Bibliotheksverwaltung bei „lvgl“ die Version 9.2.2 auswählen und später nicht aktualisieren. Neuere Versionen (ab 9.3) haben eine geänderte API; der Build bricht dann mit `lvgl 9.2.2 needed` ab und nennt die installierte Version. Abhilfe: Ordner `libraries/lvgl` löschen und 9.2.2 neu installieren.
+
+**LVGL-Konfiguration:** `lv_conf.h` in den Arduino-Bibliotheksordner kopieren, **neben** den Ordner `lvgl` (nicht hinein):
+
+```
+~/Documents/Arduino/libraries/lv_conf.h
+~/Documents/Arduino/libraries/lvgl/
+```
+
+Dann `camper_display/camper_display.ino` öffnen, kompilieren, hochladen. Die Firmware belegt ca. 1,9 MB von 3 MB.
+
+Die Webseite liegt als lesbare Datei in `web/index.html`. Nach Änderungen daran `python3 tools/embed_web.py` ausführen (nur Python-Standardbibliothek, keine venv nötig) – das schreibt `web_ui.h` neu.
+
+**Schriften:** Wer weitere Zeichen oder Icons braucht, trägt sie in `tools/make_fonts.py` ein und führt `python3 tools/make_fonts.py` aus. Das Skript braucht Node.js (`npx` lädt `lv_font_conv` 1.5.3) und die Schriftdateien aus `lvgl/scripts/built_in_font` der LVGL-Bibliothek; sonst nur die Python-Standardbibliothek.
+
+## Technik
+
+### Ordner
+
+```
+camper_display/            Sketch für die Arduino IDE
+lv_conf.h                  LVGL-Konfiguration (muss in den libraries-Ordner, siehe unten)
+tools/embed_web.py         packt web/index.html in web_ui.h
+tools/make_fonts.py        erzeugt die Schriften font_de_*.c neu
+docs/                      Screenshots
+```
+
+| Datei | Inhalt |
+| --- | --- |
+| `config.h` | Pins, Panel-Variante, Drehung, Standardwerte, `FW_VERSION` |
+| `display_hw.*` | ST7701-RGB-Panel, GT911-Touch (ohne Library), Hintergrundlicht, LVGL-Treiber |
+| `ui.*` | Display-Oberfläche (alle Seiten) |
+| `datastore.*` | zentrale Werte aller Geräte und Kacheln, Topic-Zuordnung |
+| `mqtt_client.*` | MQTT, Befehle an die Geräte, Topic-Finder |
+| `discovery.h` | Zusammenfassung fremder Home-Assistant-Discovery-Meldungen für den Topic-Finder |
+| `web.*`, `web_ui.h`, `web/index.html` | Webserver, WebSocket, Einstellungs-API, Firmware-Update |
+| `wifi_manager.*` | WLAN, feste IP, Setup-AP, mDNS, NTP |
+| `settings.*` | Einstellungen, Seiten und Kacheln im NVS |
+| `notify.*` | Push-Nachrichten per Pushover (eigener Task, HTTPS mit Zertifikatsprüfung) |
+| `otaprog.*` | Fortschritt des Firmware-Uploads für den Update-Bildschirm |
+| `history.*` | 24-h-Verlauf der Temperaturen und Batterien im RAM |
+| `rules.*` | Automationen (Regeln, eigener NVS-Bereich) |
+| `sensors.*` | Eigene Zigbee- und Bluetooth-Sensoren (eigener NVS-Bereich) |
+| `icons.*` | Symbole und Auswahl für die Temperatur- und Batterie-Kachel |
+| `weather.*` | Wetter von Open-Meteo (eigener Task), GPS-Position per MQTT, Wetter-Warnungen |
+| `depart.*` | Abfahrtscheck: Fahrt aus dem GPS des Routers, Tür, Markise, Kontakte |
+| `tailscale.*` | Tailscale: startet microlink, Status und Anmelde-Link für die Webseite |
+| `src/microlink/` | [microlink](https://github.com/CamM2325/microlink) 2.3.0 (MIT) mit wireguard-lwip (BSD-3-Clause), Tailscale-kompatibler Client; Herkunft und Anpassungen in `src/microlink/README.md` |
+| `font_de_*.c` | Montserrat mit Umlauten + Font-Awesome-Icons, erzeugt mit `tools/make_fonts.py` |
+| `logo_img.c` | VanNode-Symbol für Kopfzeile und QR-Code, erzeugt mit `tools/logo/make_logo.py` im Repo |
+
+### Hinweise
 
 - **Speicher:** LVGL legt alle Bildschirm-Objekte im PSRAM an (`lv_mem_psram.cpp`, in `lv_conf.h` `LV_USE_STDLIB_MALLOC = LV_STDLIB_CUSTOM`). Der interne RAM bleibt so für WLAN und verschlüsselte Verbindungen (Wetter, Pushover) frei; diese brauchen rund 40–50 kB am Stück. Die Zeile *Speicher* auf der Systemseite zeigt den freien internen RAM zuerst – liegt er unter etwa 50 kB, schlagen Wetterabfragen mit „Fehler -1“ fehl.
 - **Stack-Größen:** Wetter (`WX_TASK_STACK`) und Pushover (`PUSH_TASK_STACK`) stehen in `config.h`. Den Webserver-Stack (AsyncTCP) setzt die Release-.bin beim Bauen auf 8 kB (`-DCONFIG_ASYNC_TCP_STACK_SIZE=8192` in `build.yml`); in der Arduino IDE bleibt es ohne diesen Schalter bei 16 kB. Die Tailscale-Karte zeigt für alle diese Tasks die Stack-Reserve.
@@ -565,5 +569,9 @@ Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../doc
 - Der MaxxFan meldet keine Drehzahl zurück. Die Lüfterseite zeigt deshalb nur Online-Status und Auto-Hold; die Stufe wird gesetzt, nicht gelesen.
 - PubSubClient verwirft Nachrichten über 4 KB (`MQTT_BUFFER_SIZE`). Große Zigbee-Geräte-JSONs bitte in Zigbee2MQTT nicht unnötig aufblähen.
 - Bubble-Richtung: Neigt sich der Punkt falsch herum, im Levelsensor die Montagerichtung prüfen.
-- Lizenz: GNU GPL Version 3 mit zusätzlichen Bedingungen, siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md); Name und Logo: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Schriften: Montserrat (OFL) und Font Awesome 5 Free (OFL), wie in LVGL enthalten.
-- Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.
+
+## Lizenz
+
+GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Schriften: Montserrat (OFL) und Font Awesome 5 Free (OFL), wie in LVGL enthalten; Tailscale über microlink (MIT) mit wireguard-lwip (BSD-3-Clause).
+
+Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.

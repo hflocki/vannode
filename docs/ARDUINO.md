@@ -50,7 +50,7 @@ Typische falsche Versionen: AsyncWebServer/AsyncTCP von *me-no-dev* statt *ESP32
 
 ## Board-Einstellungen
 
-Das Display (ESP32-S3 mit 16 MB und PSRAM) hat eigene Werte, siehe [Display-README](../firmware/display/README.md#arduino-ide).
+Das Display (ESP32-S3 mit 16 MB und PSRAM) hat eigene Werte, siehe [Display-README](../firmware/display/README.md#selbst-bauen).
 
 | Einstellung | ESP32-C3 Super Mini | ESP32-S3 (DevKitC-1 o. Ä.) | ESP32 DevKit (WROOM-32) | M5Stack AtomS3 Lite | M5Stack Core2 | ESP8266 (NodeMCU, D1 mini) |
 | --- | --- | --- | --- | --- | --- | --- |

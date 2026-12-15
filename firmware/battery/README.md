@@ -1,15 +1,23 @@
-> [!WARNING]
-> **IN ENTWICKLUNG.**
-
-# Battery Node
+# Battery-Node – Batterien per Bluetooth
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr). Batteriewerte sind kein Schutz für die Batterie und ersetzen nicht die Schutzfunktionen des BMS.
+
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | M5Stack AtomS3 Lite |
+| **Status** | im Test |
+| **Basis-Topic** | `camper/battery` |
+| **Setup-WLAN** | `Battery-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/battery.html) |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
 Ein **M5Stack AtomS3 Lite** liest die Batterien im Camper per Bluetooth und stellt die Werte über eine Web-Oberfläche und MQTT (mit Home-Assistant-Discovery) bereit. Es wird nichts verdrahtet, nur der AtomS3 mit Strom, in Bluetooth-Reichweite der Batterien.
 
 Bis ble 2.4.0 lief der battery-node mit der Firmware des [ble-node](../ble). Seit 2.5.0 hat er eine eigene Firmware mit eigenen Releases (`battery-v…`); Kern und Web-Oberfläche teilen sich beide weiter aus [`firmware/_common/ble`](../_common/ble), siehe [Aufbau](#aufbau). Ein neues Plugin im ble-node braucht damit kein neues Release des battery-node und umgekehrt.
 
-## Batterien
+## Funktionen
 
 | Typ | Bluetooth | Einstellungen in der Web-UI |
 | --- | --- | --- |
@@ -35,7 +43,6 @@ Ab Werk ist keine Batterie angelegt: unter **Geräte** einen Typ wählen und **+
 
 Die Protokolle stammen aus [aiobmsble](https://github.com/patman15/aiobmsble) von Patrick Loschmidt (patman15), der Bibliothek hinter der Home-Assistant-Integration *BLE Battery Management* (Apache-2.0, `src/plugins/bms_proto.*`, [LICENSE-Apache-2.0](LICENSE-Apache-2.0)). Host-Test: `tests/run.sh`.
 
-Wie die Web-Oberfläche aussieht, zeigt das klickbare Mockup [`docs/mockups/battery.html`](../../docs/mockups/battery.html) (herunterladen und im Browser öffnen).
 
 ## Hardware
 
@@ -50,15 +57,29 @@ Wie die Web-Oberfläche aussieht, zeigt das klickbare Mockup [`docs/mockups/batt
 | rot, blinkend | kein WLAN oder keine MQTT-Verbindung |
 | blau | noch keine Batterie angelegt |
 
-## Sprache der Webseite
+## Einrichten
 
-Die Webseite auf dem Gerät ist auf Deutsch. Für Englisch gibt es eine eigene Datei: `battery-node-web-en-v….html.gz` aus dem Release (oder selbst gebaut mit `python3 tools/web/pack_web.py --lang en --out seite-en.html.gz battery`) auf der Karte *Firmware- & Web-Update* hochladen, ohne Neustart. Zurück auf Deutsch: die normale `battery-node-web-v….html.gz` hochladen. Die Sprache steckt in der Datei, `UI_LANG` in `config_local.h` hat dafür keine Wirkung mehr.
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Danach in der Web-Oberfläche die Batterien suchen und hinzufügen, wie beim [ble-node](../ble/README.md#bluetooth-geräte-einrichten).
 
-Die deutsche Seite enthält kein Wörterbuch mehr und ist dadurch rund 17 kB kleiner: Der Speicher für die Webseite (LittleFS) ist auf dem ESP32-C3 nur 128 kB groß, und beim Hochladen liegen alte und neue Seite kurz gleichzeitig darin. Die `-full.bin` für die Erstinstallation enthält die deutsche Seite; wer Englisch will, lädt danach die englische hoch.
+### Umstieg vom ble-node (bis ble 2.4.0)
 
-Die englische Seite übersetzt im Browser auch die Texte, die das Gerät schickt (Zustände, Einstellungen, Fehlermeldungen). Einstellungen, MQTT-Topics und Home-Assistant-Namen bleiben unverändert. Was noch nicht im Wörterbuch steht, bleibt Deutsch. Lizenz- und Haftungstext auf der Karte *Über VanNode* bleiben im deutschen Original.
+Die Update-Seite der ble-Firmware nimmt die battery-Datei nicht an (andere Gerätekennung `toolbox` statt `battery`). Deshalb **einmal** über die Arduino IDE flashen – per USB mit *Erase All Flash Before Sketch Upload: Disabled* oder über den Netzwerk-Port (OTA-Passwort wie bisher). Die Einstellungen bleiben erhalten: WLAN, MQTT (Gerätename `battery-node`, Topic `camper/battery`), Login und alle Batterien mit MAC und Abfrageintervall; Topics, Home-Assistant-Einträge und die Anzeige auf Wandpanel und Pocket-Node ändern sich nicht. Danach `data/index.html.gz` hochladen (gleiche Seite wie bisher, nur neu gepackt). Ab dann gehen Updates wieder über die Web-Oberfläche mit `battery-node-atoms3-…`.
 
-## Arduino IDE
+Geräte anderer Typen (z. B. eine Dachhaube), die auf dem AtomS3 angelegt waren, werden übersprungen und fallen beim nächsten Speichern aus der Konfiguration – die gehören auf den ble-node.
+
+Wer noch die alte battery-Firmware 1.x hat: Beim ersten Start wird ihre Batterieliste übernommen (wie bisher seit ble 2.0), einmal per USB flashen.
+
+## MQTT
+
+Basis-Topic `camper/battery`: Liste aller Batterien unter `camper/battery/batteries`, Einzelwerte unter `camper/battery/<geräte-id>/…`. Alle Topics: [docs/TOPICS.md](../../docs/TOPICS.md#batterien-camperbattery). In Home Assistant erscheint jede Batterie per Discovery.
+
+## Fehlersuche
+
+### Serieller Monitor
+
+115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Jede Batterie hat unter *Geräte* eine Karte **Log** mit Download, der Reiter **Debug** (*System → Debug*) zeigt alle Logs auf einmal.
+
+## Selbst bauen
 
 Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen (Spalte *M5Stack AtomS3 Lite*), erstes Flashen und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
 
@@ -74,15 +95,9 @@ Eigene Passwörter, WLAN und Broker: `config_local.h.example` nach `config_local
 
 Ohne eingetragenes WLAN öffnet der AtomS3 das Setup-WLAN `Battery-Node-XXXXXX` (Passwort `battery1234`), die Seite liegt dann unter `http://192.168.4.1`. Ab Werk heißt der Node `battery-node` mit Topic `camper/battery`.
 
-## Umstieg vom ble-node (bis ble 2.4.0)
+## Technik
 
-Die Update-Seite der ble-Firmware nimmt die battery-Datei nicht an (andere Gerätekennung `toolbox` statt `battery`). Deshalb **einmal** über die Arduino IDE flashen – per USB mit *Erase All Flash Before Sketch Upload: Disabled* oder über den Netzwerk-Port (OTA-Passwort wie bisher). Die Einstellungen bleiben erhalten: WLAN, MQTT (Gerätename `battery-node`, Topic `camper/battery`), Login und alle Batterien mit MAC und Abfrageintervall; Topics, Home-Assistant-Einträge und die Anzeige auf Wandpanel und Pocket-Node ändern sich nicht. Danach `data/index.html.gz` hochladen (gleiche Seite wie bisher, nur neu gepackt). Ab dann gehen Updates wieder über die Web-Oberfläche mit `battery-node-atoms3-…`.
-
-Geräte anderer Typen (z. B. eine Dachhaube), die auf dem AtomS3 angelegt waren, werden übersprungen und fallen beim nächsten Speichern aus der Konfiguration – die gehören auf den ble-node.
-
-Wer noch die alte battery-Firmware 1.x hat: Beim ersten Start wird ihre Batterieliste übernommen (wie bisher seit ble 2.0), einmal per USB flashen.
-
-## Aufbau
+### Aufbau
 
 | Pfad | Inhalt |
 | --- | --- |
@@ -92,22 +107,6 @@ Wer noch die alte battery-Firmware 1.x hat: Beim ersten Start wird ihre Batterie
 | `tests/` | Host-Test der Protokolle (`bash tests/run.sh`) |
 
 Neue Batterie-Typen kommen als Plugin wie beim ble-node dazu (siehe [Neues Plugin schreiben](../ble/README.md#neues-plugin-schreiben)), Schalter in `config.h` hier.
-
-## Serieller Monitor
-
-115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Jede Batterie hat unter *Geräte* eine Karte **Log** mit Download, der Reiter **Debug** (*System → Debug*) zeigt alle Logs auf einmal.
-
-## Sicheres Update, Ereignisse und Rückfall
-
-Kennung `CAMPER-FW:battery:<version>:atoms3;` und dieselbe Absicherung wie alle VanNode-Geräte (`fwcheck.*`, `evlog.*`, `safeguard.*` aus `firmware/_common`): Prüfung der Datei vor dem Update, Ereignisliste, Rückfall auf die vorherige Firmware, WLAN-Änderung mit Rückweg. Ein Update ersetzt nur das Programm, alle Einstellungen bleiben.
-
-## Versionen
-
-Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen je Version: [CHANGELOG.md](CHANGELOG.md) (steht auch im jeweiligen GitHub-Release).
-
-## Fertige Firmware
-
-Wird im Haupt-Repo per GitHub Actions gebaut, Tag `battery-v<version>`, Datei `battery-node-atoms3-v<version>.bin` plus `battery-node-web-v<version>.html.gz`. Siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

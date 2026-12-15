@@ -1,6 +1,17 @@
-# Example Node
+# Example-Node – TODO: kurz, was das Gerät tut
 
 > **Achtung:** Ohne Gewähr, Nutzung auf eigene Gefahr – siehe [Haftungsausschluss](../../README.md#haftungsausschluss--nutzung-auf-eigene-gefahr).
+
+<!-- vannode-doc: device -->
+
+| | |
+| --- | --- |
+| **Hardware** | ESP32-C3 Super Mini |
+| **Status** | experimentell |
+| **Basis-Topic** | `camper/example` |
+| **Setup-WLAN** | `Example-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
+| **Mockup** | – |
+| **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
 > TODO: Ein Satz, was das Gerät misst oder steuert.
 
@@ -23,7 +34,23 @@ ESP32-Firmware für das Wohnmobil im Verbund [VanNode](../../README.md): Werte p
 
 TODO: Anschlussplan / Foto.
 
-## Arduino IDE
+## Einrichten
+
+Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). TODO: Was bei diesem Gerät dazukommt (Sensoren zuordnen, Pins …).
+
+## MQTT
+
+Basis-Topic `camper/example`: ein Topic pro Wert (`VALUES[]` in `sensor.cpp`), dazu `status`, `info`, `rssi` und `…/cmd/measure`. Alle Topics: **[docs/TOPICS.md](../../docs/TOPICS.md#muster-gerät-camperexample)**.
+
+TODO: eigene Werte und Befehle in `docs/TOPICS.md` unter einem eigenen Abschnitt eintragen und hier nur das Basis-Topic nennen.
+
+## Fehlersuche
+
+### Serieller Monitor (115200 Baud)
+
+`read` (Werte anzeigen), `measure` (sofort messen), `noauth` (Web-Login auf Werks-Login zurücksetzen), `help`.
+
+## Selbst bauen
 
 Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, LittleFS-Plugin und Hilfe bei Upload-Problemen: **[docs/ARDUINO.md](../../docs/ARDUINO.md)**. Hier nur, was für dieses Gerät gilt.
 
@@ -33,40 +60,8 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 | Zusätzliche Bibliotheken | TODO: Sensor-Bibliothek (auch in `docs/ARDUINO.md` und `build.yml` eintragen) |
 | Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`) |
 
-## Updates ohne USB
-
-| Was | Wie |
-|---|---|
-| Firmware | Arduino IDE → *Sketch → Kompilierte Binärdatei exportieren*, die `.bin` im Web-UI unter **Einstellungen → Firmware- & Web-Update** hochladen (Neustart), oder per Netzwerkport in der IDE (OTA-Passwort) |
-| Web-Oberfläche | `data/index.html.gz` im Web-UI hochladen – ersetzt nur die Seite, ohne Neustart, Einstellungen bleiben |
-| Komplettes LittleFS-Image | Nur per USB oder IDE-Netzwerkport; löscht dabei auch die Einstellungen (`config.json`) |
-
-## MQTT / Home Assistant
-
-Basis-Topic `camper/example`: ein Topic pro Wert (`VALUES[]` in `sensor.cpp`), dazu `status`, `info`, `rssi` und `…/cmd/measure`. Alle Topics: **[docs/TOPICS.md](../../docs/TOPICS.md#muster-gerät-camperexample)**.
-
-TODO: eigene Werte und Befehle in `docs/TOPICS.md` unter einem eigenen Abschnitt eintragen und hier nur das Basis-Topic nennen.
-
-## Serieller Monitor (115200 Baud)
-
-`read` (Werte anzeigen), `measure` (sofort messen), `noauth` (Web-Login auf Werks-Login zurücksetzen), `help`.
-
-## Sicheres Update, Ereignisse und Rückfall
-
-Seit 1.1.0 hat jede Firmware eine Kennung (`CAMPER-FW:example:<version>:<chip>;`) und dieselbe Absicherung wie alle VanNode-Geräte (`fwcheck.*`, `evlog.*`, `safeguard.*` aus `firmware/_common`):
-
-- **Prüfung beim Update** (Web-UI unter **Einstellungen → Firmware- & Web-Update**): Die installierte Version steht dabei. Eine gewählte Datei wird schon im Browser und beim Hochladen im Gerät noch einmal geprüft, bevor etwas aktiviert wird. Abgelehnt werden eine `.merged.bin` (komplettes Flash-Abbild für USB), Firmware für ein anderes Gerät oder einen anderen Chip und zu große Dateien. Eine Datei ohne Kennung (Version vor 1.1.0) geht nur mit „Ohne Kennung hochladen“. Fehler stehen im Klartext da statt „Update failed“.
-- **Ereignisse:** Die letzten Ereignisse (Start mit Grund, WLAN und MQTT verbunden/getrennt, Uploads mit Ergebnis, Rückfall, gespeicherte Einstellungen) stehen in der Web-Oberfläche. Sie bleiben bei Neustart, Absturz und Update erhalten, nach einem Stromausfall ist das Log leer.
-- **Rückfall nach Update:** Hat eine neue Firmware nach 5 Minuten kein WLAN oder startet sie mehr als dreimal neu, startet wieder die vorherige. Kam das Update über den Setup-AP (ohne WLAN), wird nur auf Neustart-Schleifen geachtet.
-- **WLAN-Änderung mit Rückweg:** Werden die WLAN-Daten geändert, während das Gerät verbunden ist, merkt es sich die funktionierenden. Klappt die Verbindung mit den neuen nach dem Neustart etwa 1 Minute lang nicht, kommen die alten zurück.
-
-## Versionen
-
-Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen je Version: [CHANGELOG.md](CHANGELOG.md) (steht auch im jeweiligen GitHub-Release).
-
 ## Lizenz
 
 GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.
-

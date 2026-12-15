@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 hflocki - part of VanNode, https://github.com/hflocki/vannode
+# GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
+# See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
+
+# Builds the GitHub Pages site from docs/ and adds the web flasher (docs/flasher.html):
+# the -full.bin of the newest release of every device, copied onto the site with one
+# ESP Web Tools manifest each (tools/release/flasher.py). Runs after every successful
+# Build run (so a new device release shows up right away), on doc changes on main and
+# by hand. Needs Settings -> Pages -> Source: "GitHub Actions".
+name: Pages
+
+on:
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "tools/release/flasher.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Firmware for the web flasher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release/flasher.py --out docs/flasher
+      - uses: actions/configure-pages@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

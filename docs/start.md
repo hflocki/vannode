@@ -44,10 +44,11 @@ Unter [Releases](https://github.com/hflocki/vannode/releases) beim Temperatur-No
 ## 5. Auf das Board spielen
 
 1. Board per USB an den Computer stecken.
-2. [web.esphome.io](https://web.esphome.io) in Chrome oder Edge öffnen.
-3. **Connect** anklicken und den Anschluss wählen.
-4. **Install** anklicken, die `-full.bin` wählen, Löschen bestätigen.
-5. Kurz die Taste **RST** drücken.
+2. Den [Web-Flasher](flasher.html) in Chrome oder Edge öffnen.
+3. Gerät *Temperatur* und dein Board wählen, **Installieren** anklicken, Anschluss wählen, Löschen bestätigen.
+4. Kurz die Taste **RST** drücken.
+
+Den Download aus Schritt 4 brauchst du dafür nicht – der Web-Flasher holt die Datei selbst. Ohne Web-Flasher geht es auch mit [web.esphome.io](https://web.esphome.io): **Connect**, **Install**, die `-full.bin` wählen.
 
 Verbindet es nicht: **BOOT** gedrückt halten, kurz **RST** drücken, BOOT loslassen. Mehr Wege und Hilfe: [Flashen im Detail](https://github.com/hflocki/vannode/blob/main/docs/FLASHEN.md).
 

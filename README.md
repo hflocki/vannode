@@ -97,7 +97,7 @@ Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie 
 ## Schnellstart
 
 1. **Firmware holen:** Unter [Releases](https://github.com/hflocki/vannode/releases) die `-full.bin` des Geräts laden – oder selbst bauen (Arduino IDE oder `arduino-cli`, Einrichtung der Arduino IDE in [docs/ARDUINO.md](docs/ARDUINO.md), Besonderheiten in der README des Geräts).
-2. **Einmal per USB flashen:** die `-full.bin` an Adresse 0x0, im Browser (ESPHome Web, esptool-js), mit dem Flash Download Tool (Windows) oder mit esptool (Mac, Linux, Windows) – Schritt für Schritt in [docs/FLASHEN.md](docs/FLASHEN.md). **Nicht die normale `.bin` nehmen:** Sie ist nur für Updates über die Web-Oberfläche und startet auf einem leeren ESP nicht (kein Access Point). Die Datei muss außerdem zum Chip passen (`esp32c3`, `esp32s3` … im Namen).
+2. **Einmal per USB flashen:** am einfachsten mit dem [Web-Flasher](https://hflocki.github.io/vannode/flasher.html) (Chrome oder Edge, Gerät und Board wählen, *Installieren*). Sonst die `-full.bin` an Adresse 0x0, im Browser (ESPHome Web, esptool-js), mit dem Flash Download Tool (Windows) oder mit esptool (Mac, Linux, Windows) – Schritt für Schritt in [docs/FLASHEN.md](docs/FLASHEN.md). **Nicht die normale `.bin` nehmen:** Sie ist nur für Updates über die Web-Oberfläche und startet auf einem leeren ESP nicht (kein Access Point). Die Datei muss außerdem zum Chip passen (`esp32c3`, `esp32s3` … im Namen).
 3. **Einrichten:** Ohne WLAN-Daten startet ein Access Point `<Gerät>-Node-XXXXXX`. Verbinden, `http://192.168.4.1` öffnen, WLAN und MQTT-Broker eintragen.
 4. Das Gerät meldet sich unter `camper/<gerät>/…` am Broker, das Display findet es von selbst.
 
@@ -174,6 +174,8 @@ Die Pocket-Node hat keine Einstellungsseite, nur eine Update-Seite; WLAN und MQT
 ## Fertige Firmware
 
 Jeder Push baut alle Geräte per GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)), mit genau den Board-Paket- und Bibliotheksversionen aus [docs/ARDUINO.md](docs/ARDUINO.md) (geprüft von `tools/docs/check_arduino.py`). Die `.bin` liegt beim jeweiligen Lauf im Reiter **Actions** zum Download. Lokal genauso bauen und per USB oder WLAN flashen: [`tools/arduino/build.py`](tools/arduino/README.md).
+
+**Zwei Wege zur Firmware:** Wer nachvollziehen will, was auf dem Gerät läuft, baut selbst in der Arduino IDE – eigene Einstellungen und Passwörter stehen dann schon vor dem ersten Start in `config_local.h` und verlassen den eigenen Rechner nie. Für den schnellen Einstieg gibt es die fertigen Dateien an jedem Release und den [Web-Flasher](https://hflocki.github.io/vannode/flasher.html), der die `-full.bin` des neuesten Releases direkt im Browser aufspielt. Alle fertigen Dateien baut GitHub Actions aus dem Quellcode des jeweiligen Tags; der Web-Flasher nimmt genau diese Dateien (`.github/workflows/pages.yml`, `tools/release/flasher.py`).
 
 Ein Release für **ein** Gerät entsteht mit einem Tag `<gerät>-v<version>`:
 

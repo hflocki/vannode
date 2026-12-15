@@ -53,3 +53,6 @@ firmware/omg/.venv/
 
 # files the Claude desktop app drops into the working folder
 Claude outputs/
+
+# Web flasher files, generated in CI by tools/release/flasher.py
+docs/flasher/

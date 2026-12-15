@@ -12,6 +12,10 @@ Die `-full.bin` enthält Bootloader, Partitionstabelle, Firmware und – bei Ger
 
 Die Webseite des Geräts lehnt eine `-full.bin` beim Update ab; umgekehrt bringt eine normale `.bin` an Adresse 0x0 ein leeres Gerät nicht zum Laufen.
 
+## Am einfachsten: VanNode Web-Flasher
+
+[hflocki.github.io/vannode/flasher.html](https://hflocki.github.io/vannode/flasher.html) – in Chrome oder Edge öffnen, Gerät und Board wählen, *Installieren*. Die Seite nimmt immer die `-full.bin` des neuesten Releases, kein Download und keine Adresse nötig. Die anderen Wege unten gehen genauso, z. B. für eine ältere Version.
+
 ## Vorbereitung
 
 - **USB-Datenkabel** (reine Ladekabel gehen nicht).

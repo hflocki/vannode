@@ -73,10 +73,6 @@ Board per USB anstecken, Gerät und Board wählen, **Installieren** – fertig. 
 - **Verbindung bricht ab:** **BOOT** gedrückt halten, kurz **RST** drücken, BOOT loslassen, dann nochmal *Installieren*.
 - Andere Wege (esptool, Flash Download Tool, selbst kompilieren): [Flashen im Detail](https://github.com/hflocki/vannode/blob/main/docs/FLASHEN.md).
 
-## Woher kommt das Flash-Werkzeug?
-
-Der Knopf *Installieren* und das eigentliche Flashen stammen aus [ESP Web Tools](https://github.com/esphome/esp-web-tools) (ESPHome) und [esptool-js](https://github.com/espressif/esptool-js) (Espressif), beide Apache-2.0. Sie werden beim Öffnen dieser Seite im Browser geladen; die Firmware-Dateien kommen von dieser Seite selbst. Details in [NOTICE.md](https://github.com/hflocki/vannode/blob/main/NOTICE.md).
-
 ## Lieber selbst bauen?
 
 Wer genau wissen will, was auf dem Gerät läuft, kompiliert die Firmware selbst in der Arduino IDE ([Einrichtung](https://github.com/hflocki/vannode/blob/main/docs/ARDUINO.md)). Eigene Einstellungen und Passwörter stehen dann schon vor dem ersten Start in `config_local.h` und verlassen den eigenen Rechner nie. Beide Wege führen zur selben Firmware.

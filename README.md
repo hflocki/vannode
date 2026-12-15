@@ -5,6 +5,14 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://hflocki.github.io/vannode/"><img src="https://img.shields.io/badge/%F0%9F%93%96_Doku_%26_Anleitungen-4DA3F0?style=for-the-badge" alt="📖 Doku & Anleitungen" height="40"></a>
+  &nbsp;
+  <a href="https://hflocki.github.io/vannode/flasher.html"><img src="https://img.shields.io/badge/%E2%9A%A1_Web--Flasher-46B97C?style=for-the-badge" alt="⚡ Web-Flasher" height="40"></a>
+  &nbsp;
+  <a href="https://github.com/hflocki/vannode/releases"><img src="https://img.shields.io/badge/%E2%AC%87_Downloads-2F3A45?style=for-the-badge" alt="⬇ Downloads" height="40"></a>
+</p>
+
 # VanNode
 
 Elektronik für den Camper, die über **MQTT** zusammenspielt: Tanks, Temperaturen, Batterien, Heizung, Dachlüfter, Dachhaube, Ausrichtung und zwei Displays. Jedes Gerät ist ein ESP8266/ESP32 mit eigener **Arduino**-Firmware, eigener Web-Oberfläche und Home-Assistant-Discovery. Die Geräte und Displays reden direkt über den Broker miteinander, z. B. den MQTT-Broker des LTE-Routers. Home Assistant kann mitlesen, muss aber nicht laufen.
@@ -81,6 +89,9 @@ Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie 
 | --- | --- |
 | tanklevel-node | Gasflaschen mit **Senso4s** und **Truma LevelControl** als Gasquelle, damit Display und Pocket-Node sie wie DIMES und SuperSense zeigen (im ble-node lassen sie sich schon lesen) |
 | ble-node | Dieselheizungen **Vevor / Hcalory** und Kompressor-Kühlbox **Alpicool** (anzeigen und steuern) |
+| ble-node | Thermometer **Ruuvi** und **SwitchBot**, Tanksensoren **Simarine STRx** |
+| battery-node | Batterien **Eco-Worthy**, **ANT-BMS**, **Vatrer**, **Super B**, **Renogy**; Ladebooster/Batteriecomputer **Votronic** per Bluetooth; **Victron Smart Lithium** und **Smart BatteryProtect** |
+| ecoflow-node | weitere Powerstations: **Bluetti**, **Anker SOLIX**, **Allpowers** – der Node würde dann allgemein *powerstation-node* heißen |
 
 ## Danke
 

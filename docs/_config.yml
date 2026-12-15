@@ -8,3 +8,5 @@ defaults:
       type: pages
     values:
       layout: default
+exclude:
+  - DOKU-STANDARD.md

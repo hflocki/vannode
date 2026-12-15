@@ -18,6 +18,8 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "firmware/*/README.md"
+      - "tools/docs/site.py"
       - "tools/release/flasher.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -43,6 +45,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/release/flasher.py --out docs/flasher
+      - name: Device pages from the device READMEs
+        run: python3 tools/docs/site.py --out docs/geraete
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with:

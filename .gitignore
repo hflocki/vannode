@@ -56,3 +56,6 @@ Claude outputs/
 
 # Web flasher files, generated in CI by tools/release/flasher.py
 docs/flasher/
+
+# Device pages for the website, generated in CI by tools/docs/site.py
+docs/geraete/

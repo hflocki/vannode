@@ -27,5 +27,8 @@ Flashen im Browser braucht Chrome oder Edge.
 ### Ich habe das Passwort vergessen
 Beim Temp-Node über USB im seriellen Monitor `noauth` senden. Andere Geräte: siehe [README](https://github.com/hflocki/vannode#setup-wlan-und-passwörter-ab-werk).
 
+### Ich möchte mithelfen oder die Doku verbessern
+Gern! Wie die Doku aufgebaut ist und welche Regeln für Geräte-READMEs gelten, steht im [Doku-Standard](https://github.com/hflocki/vannode/blob/main/docs/DOKU-STANDARD.md). Fehler und Ideen am besten als [Issue](https://github.com/hflocki/vannode/issues).
+
 ### Meine Frage fehlt
 Stell sie als [Issue auf GitHub](https://github.com/hflocki/vannode/issues).

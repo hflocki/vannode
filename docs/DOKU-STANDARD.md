@@ -86,6 +86,8 @@ Ein Absatz: wofür ist das Gerät da?
 | **Versionen** | [CHANGELOG](CHANGELOG.md) |
 ```
 
+`Hardware` nennt die Hauptbauteile und **jedes Board, für das es fertige Firmware gibt** (Ziele in `build.yml`); Teile, Pins und Verdrahtung stehen im Abschnitt *Hardware*. Die Geräteübersicht der Website zeigt diese Zeile.
+
 `Status` ist eins von: **stabil** (läuft im Alltag), **im Test** (fertig, wartet auf Rückmeldung), **experimentell** (Teile fehlen oder ungetestet). Ein Gerät ohne Web-Oberfläche schreibt bei *Mockup* „–“.
 
 **Nicht** in die Geräte-README (steht zentral, siehe 2.): *Sicheres Update*, *Updates ohne USB*, *Absicherung gegen Aussperren*, *Web-Login*, *Fertige Firmware*, *Versionen*-Tabelle, *Sprache der Webseite*, allgemeine Arduino-Einrichtung. Gibt es beim Gerät eine Abweichung (z. B. kein serieller Monitor), steht sie als ein Satz im passenden Abschnitt.
@@ -112,4 +114,4 @@ python3 tools/docs/check_docs.py            # Geräte mit Marker + alle Links
 python3 tools/docs/check_docs.py --strict   # auch: jede Geräte-README hat den Marker (so läuft es in der CI)
 ```
 
-Geprüft werden: Titelform, Haftungs-Hinweis, Marker, Steckbrief, Reihenfolge und Pflicht-Abschnitte, verbotene Abschnitte, Basis-Topic in `docs/TOPICS.md`, und dass jeder relative Link in allen Markdown-Dateien auf eine vorhandene Datei zeigt.
+Geprüft werden: Titelform, Haftungs-Hinweis, Marker, Steckbrief (jedes Build-Ziel aus `build.yml` steht unter *Hardware*), Reihenfolge und Pflicht-Abschnitte, verbotene Abschnitte, Basis-Topic in `docs/TOPICS.md`, und dass jeder relative Link in allen Markdown-Dateien auf eine vorhandene Datei zeigt.

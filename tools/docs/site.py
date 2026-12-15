@@ -110,7 +110,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     devices = [d for d in (ROOT / "firmware").iterdir()
                if d.is_dir() and not d.name.startswith("_") and (d / "README.md").exists()]
-    devices.sort(key=lambda d: (ORDER.index(d.name) if d.name in ORDER else 99, d.name))
+    rank = {"stabil": 0, "im Test": 1, "experimentell": 2}
+
+    def status(d):
+        return rank.get(facts((d / "README.md").read_text(encoding="utf-8"))[1].get("Status", ""), 3)
+    # stable devices first, then in the usual order
+    devices.sort(key=lambda d: (status(d), ORDER.index(d.name) if d.name in ORDER else 99, d.name))
 
     rows, fallback = [], readme_table()
     for d in devices:
@@ -129,7 +134,8 @@ def main():
         rows.append(f"| [{title.split(' – ')[0]}]({d.name}.html) | {short} | {hw} | {status} |")
 
     index = ("---\ntitle: Geräte\n---\n\n# Geräte\n\n"
-             "Du brauchst nicht alle. Jedes Gerät funktioniert für sich allein.\n\n"
+             "Du brauchst nicht alle – jedes Gerät funktioniert auch allein. "
+             "Die Tabelle nennt die Hauptbauteile; Teile, Pins und Verdrahtung stehen auf der Seite des Geräts.\n\n"
              "| Gerät | Aufgabe | Hardware | Status |\n| --- | --- | --- | --- |\n"
              + "\n".join(rows) + "\n")
     (out / "index.md").write_text(index, encoding="utf-8")

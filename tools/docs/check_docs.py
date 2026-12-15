@@ -42,6 +42,22 @@ CENTRAL = re.compile(
 )
 FACTS = ["Hardware", "Status", "Basis-Topic", "Setup-WLAN", "Mockup", "Versionen"]
 STATUS = {"stabil", "im Test", "experimentell"}
+# Every release target of a device (build.yml matrix) must show up in its fact sheet "Hardware"
+TARGET_WORDS = {
+    "esp32": ["ESP32"], "esp32c3": ["C3"], "esp32s3": ["S3", "4848S040"], "esp32s3-7": ["8048S070", "7″"],
+    "esp8266": ["ESP8266"], "atoms3": ["AtomS3"], "core2": ["Core2"],
+}
+
+
+def build_targets():
+    """device -> set of release targets from .github/workflows/build.yml."""
+    wf = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    out = {}
+    for m in re.finditer(r"- device: (\S+)\n((?:[ \t]+\w+:.*\n)+)", wf):
+        t = re.search(r"target: (\S+)", m.group(2))
+        if t:
+            out.setdefault(m.group(1), set()).add(t.group(1))
+    return out
 
 SKIP_DIRS = {".git", "_local", "node_modules", "mockups", "microlink", "OpenMQTTGateway", ".venv", "_vorlagen", "geraete", "build"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
@@ -86,6 +102,11 @@ def check_device(readme, topics, errors):
     found = [k for k in facts if k in FACTS]
     if found != FACTS:
         err(f"fact sheet rows must be {FACTS} in this order, found {list(facts)}")
+    dev = readme.parent.name.lstrip("_")
+    for target in sorted(build_targets().get(dev, ())):
+        words = TARGET_WORDS.get(target)
+        if words and not any(w in facts.get("Hardware", "") for w in words):
+            err(f"build.yml builds target '{target}', but the fact sheet 'Hardware' does not name it ({' / '.join(words)})")
     if "Status" in facts and facts["Status"] not in STATUS:
         err(f"Status must be one of {sorted(STATUS)}, is '{facts['Status']}'")
     m = re.search(r"`(camper/[^`]+)`", text.split("\n## ", 1)[0])

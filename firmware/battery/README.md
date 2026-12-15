@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| **Hardware** | M5Stack AtomS3 Lite |
+| **Hardware** | M5Stack AtomS3 Lite, ESP32, ESP32-C3 oder ESP32-S3 |
 | **Status** | im Test |
 | **Basis-Topic** | `camper/battery` |
 | **Setup-WLAN** | `Battery-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |

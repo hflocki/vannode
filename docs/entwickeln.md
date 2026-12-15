@@ -31,6 +31,8 @@ python firmware/_template/tools/new_device.py waste "Abwasser"
 
 Die README des neuen Geräts folgt der Vorlage aus dem [Doku-Standard](DOKU-STANDARD.md#4-geräte-readme).
 
+Damit das Gerät überall auftaucht: Setup-WLAN in [`docs/einrichten.md`](einrichten.md), Zeile in der Gerätetabelle der `README.md`, Karte in `docs/index.md`, Abschnitt in [`docs/TOPICS.md`](TOPICS.md) und ein Eintrag in `NODES` von `tools/docs/graphic.py` (danach `python3 tools/docs/graphic.py`).
+
 ## Gemeinsamer Code
 
 Dateien, die mehrere Geräte nutzen, liegen als Original in `firmware/_common/` und als Kopie in jedem Sketch-Ordner, damit jeder Sketch für sich allein kompiliert. Nur das Original ändern, dann `python3 tools/common/sync_common.py`. Die CI bricht ab, wenn eine Kopie abweicht. Details: [`firmware/_common/README.md`](../firmware/_common/README.md).
@@ -85,7 +87,7 @@ Beispieldaten und simuliertes Verhalten stehen je Gerät in `tools/mockups/mock/
 | [`tools/mqtt`](../tools/mqtt/README.md) | Simulator, Recorder und Aufräumen am Broker |
 | [`tools/arduino`](../tools/arduino/README.md) | bauen und flashen mit `arduino-cli` wie die CI |
 | `tools/release` | Prüfungen, Release-Befehle, Bundle, Release-Text |
-| `tools/docs` | `check_arduino.py` (Versionen in `ARDUINO.md`), `check_docs.py` (Doku-Standard), `site.py` (Geräteseiten der Website) |
+| `tools/docs` | `check_arduino.py` (Versionen in `ARDUINO.md`), `check_docs.py` (Doku-Standard), `site.py` (Geräteseiten der Website), `graphic.py` (Grafik `docs/bilder/vannode-camper.svg`) |
 
 ## Nur ein Gerät nachbauen
 

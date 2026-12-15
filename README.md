@@ -24,40 +24,7 @@ Deshalb gilt hier:
 
 Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. Für dieses eine Fahrzeug passte ein schlankerer Aufbau einfach besser.
 
-```mermaid
-flowchart LR
-  subgraph sens["Sensoren"]
-    direction TB
-    tank["tanklevel<br/>Wasser, Grau, Gas"]
-    temp["temp<br/>DS18B20, Alarme"]
-    level["level<br/>BNO085, Keile"]
-    omg["omg<br/>BLE-Thermometer"]
-  end
-  subgraph clim["Klima"]
-    direction TB
-    heater["heater<br/>Truma Combi"]
-    alde["alde<br/>Alde 3020 HE / 3030"]
-    fan["maxxfan<br/>Dachlüfter"]
-  end
-  subgraph ble["Bluetooth – gemeinsamer Kern"]
-    direction TB
-    bat["battery<br/>Daly · Ective · BM2 · JBD · JK · LiTime · Victron"]
-    eco["ecoflow<br/>Powerstation Delta 2 Max"]
-    tool["ble<br/>Dachhaube · Pumpe<br/>Kühlschrank · Thermometer"]
-    more["ble2 / ble3<br/>(optional)"]
-  end
-  broker(("MQTT-Broker<br/>z. B. RUT956"))
-  subgraph ui["Anzeige"]
-    direction TB
-    display["display<br/>Wandpanel + Webseite"]
-    rb["pocket<br/>M5Stack Core2"]
-    ha["Home Assistant<br/>(optional)"]
-  end
-  sens --> broker
-  clim <--> broker
-  ble <--> broker
-  broker <--> ui
-```
+<p align="center"><img src="docs/bilder/vannode-camper.svg" alt="VanNode im Camper: das Display in der Mitte, die Geräte drumherum, alle über MQTT verbunden" width="900"></p>
 
 ## Geräte
 
@@ -82,8 +49,6 @@ Nicht in diesem Repo: **Router-Daten (GPS, Mobilfunk)** sendet der RUT956 selbst
 Jedes Gerät hat seine eigene Seite mit Hardware, Einrichtung und Bedienung – im Ordner des Geräts oder auf der [Website](https://hflocki.github.io/vannode/geraete/). Wie die Web-Oberflächen aussehen, zeigen die [klickbaren Mockups](https://hflocki.github.io/vannode/mockups/index.html).
 
 ## Loslegen
-
-Du brauchst nicht alle Geräte. Fang mit einem an – jedes funktioniert allein.
 
 1. **[Erstes Gerät](docs/start.md)** – Schritt für Schritt, ohne Vorwissen
 2. **[Flashen](docs/flasher.md)** – einmal per USB, am einfachsten mit dem [Web-Flasher](https://hflocki.github.io/vannode/flasher.html) im Browser

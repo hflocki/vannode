@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" role="img" aria-label="VanNode im Camper: das Display in der Mitte, die Geräte drumherum, alle über MQTT verbunden" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="1000" height="600" rx="22" fill="#0D1115"/>
+<defs><radialGradient id="glow"><stop offset="0" stop-color="#4DA3F0" stop-opacity=".35"/><stop offset="1" stop-color="#4DA3F0" stop-opacity="0"/></radialGradient></defs>
+<path d="M30 452H970" stroke="#2F3A45" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+<path d="M70 410V150q0-30 30-30h610q28 0 46 20l92 108q22 26 22 60v72q0 30-30 30H100q-30 0-30-30z" fill="#11161B" stroke="#2F3A45" stroke-width="3"/>
+<path d="M718 152h34l76 92H718z" fill="#1C242C" stroke="#2F3A45" stroke-width="2"/>
+<path d="M690 140V430" stroke="#2F3A45" stroke-width="2"/>
+<circle cx="215" cy="440" r="38" fill="#0D1115" stroke="#2F3A45" stroke-width="3"/><circle cx="215" cy="440" r="14" fill="#1C242C" stroke="#2F3A45" stroke-width="2"/>
+<circle cx="735" cy="440" r="38" fill="#0D1115" stroke="#2F3A45" stroke-width="3"/><circle cx="735" cy="440" r="14" fill="#1C242C" stroke="#2F3A45" stroke-width="2"/>
+<path d="M290 95Q336 128 381 186" stroke="#E5A23B" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M590 95Q544 128 499 186" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M165 200Q260 204 356 231" stroke="#E5A23B" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M165 320Q260 282 356 268" stroke="#E5A23B" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M300 205Q328 201 356 221" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M300 320Q328 293 356 290" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M610 205Q567 203 524 225" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M610 320Q567 289 524 282" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M380 390Q398 335 416 304" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M520 390Q496 335 473 304" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M780 330Q652 286 524 266" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M905 295Q860 205 524 231" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<circle cx="440" cy="245" r="120" fill="url(#glow)"/>
+<rect x="360" y="190" width="160" height="110" rx="12" fill="#151B21" stroke="#4DA3F0" stroke-width="3"/>
+<rect x="372" y="202" width="40" height="38" rx="6" fill="#1C242C"/><circle cx="383" cy="213" r="5" fill="#46B97C"/><rect x="379" y="224" width="24" height="5" rx="2.5" fill="#B4BEC8" opacity=".7"/>
+<rect x="418" y="202" width="40" height="38" rx="6" fill="#1C242C"/><circle cx="429" cy="213" r="5" fill="#E5A23B"/><rect x="425" y="224" width="24" height="5" rx="2.5" fill="#B4BEC8" opacity=".7"/>
+<rect x="464" y="202" width="40" height="38" rx="6" fill="#1C242C"/><circle cx="475" cy="213" r="5" fill="#4DA3F0"/><rect x="471" y="224" width="24" height="5" rx="2.5" fill="#B4BEC8" opacity=".7"/>
+<rect x="372" y="246" width="40" height="38" rx="6" fill="#1C242C"/><circle cx="383" cy="257" r="5" fill="#46B97C"/><rect x="379" y="268" width="24" height="5" rx="2.5" fill="#B4BEC8" opacity=".7"/>
+<rect x="418" y="246" width="40" height="38" rx="6" fill="#1C242C"/><circle cx="429" cy="257" r="5" fill="#4DA3F0"/><rect x="425" y="268" width="24" height="5" rx="2.5" fill="#B4BEC8" opacity=".7"/>
+<rect x="464" y="246" width="40" height="38" rx="6" fill="#1C242C"/><circle cx="475" cy="257" r="5" fill="#E5A23B"/><rect x="471" y="268" width="24" height="5" rx="2.5" fill="#B4BEC8" opacity=".7"/>
+<rect x="362" y="309" width="156" height="40" rx="8" fill="#11161B"/>
+<text x="440" y="325" text-anchor="middle" font-size="16" font-weight="650" fill="#E7ECF0">display</text>
+<text x="440" y="343" text-anchor="middle" font-size="12" fill="#8B98A5">zeigt und steuert alles</text>
+<circle cx="290" cy="95" r="26" fill="#151B21" stroke="#E5A23B" stroke-width="2.5"/><g transform="translate(278,83)" stroke="#E5A23B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><path d="M12 10c-1-4 1-7 3-6 2 1 0 4-3 6zM14 13c4 0 6 2 5 4-1 2-4 0-5-4zM10 13c-3 3-6 3-6 1 0-2 3-2 6-1z"/></g>
+<text x="290" y="139" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">maxxfan</text>
+<circle cx="590" cy="95" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(578,83)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></g>
+<text x="590" y="139" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">ble</text>
+<circle cx="165" cy="200" r="26" fill="#151B21" stroke="#E5A23B" stroke-width="2.5"/><g transform="translate(153,188)" stroke="#E5A23B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 1-5 0-8z"/></g>
+<text x="165" y="244" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">heater</text>
+<circle cx="165" cy="320" r="26" fill="#151B21" stroke="#E5A23B" stroke-width="2.5"/><g transform="translate(153,308)" stroke="#E5A23B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6v12M9 6v12M13 6v12M17 6v12M3 18h18M3 6h18"/></g>
+<text x="165" y="364" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">alde</text>
+<circle cx="300" cy="205" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(288,193)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></g>
+<text x="300" y="249" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">temp</text>
+<circle cx="300" cy="320" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(288,308)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12v9M8 21h8"/><circle cx="12" cy="10" r="2"/><path d="M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10"/></g>
+<text x="300" y="364" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">omg</text>
+<circle cx="610" cy="205" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(598,193)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="2"/></g>
+<text x="610" y="249" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">io</text>
+<circle cx="610" cy="320" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(598,308)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></g>
+<text x="610" y="364" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">ecoflow</text>
+<circle cx="380" cy="390" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(368,378)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></g>
+<text x="380" y="434" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">tanklevel</text>
+<circle cx="520" cy="390" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(508,378)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/></g>
+<text x="520" y="434" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">battery</text>
+<circle cx="780" cy="330" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(768,318)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="20" height="6" rx="3"/><circle cx="12" cy="12" r="1.5"/><path d="M9 9v6M15 9v6"/></g>
+<text x="780" y="374" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">level</text>
+<rect x="905" y="270" width="52" height="64" rx="9" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><rect x="913" y="279" width="36" height="34" rx="4" fill="#1C242C"/><circle cx="931" cy="296" r="6" fill="none" stroke="#46B97C" stroke-width="2"/><circle cx="931" cy="323" r="3" fill="#46B97C"/>
+<text x="931" y="356" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">pocket</text>
+<rect x="406" y="153" width="68" height="22" rx="11" fill="#1C242C" stroke="#2F3A45"/><text x="440" y="168" text-anchor="middle" font-size="12" font-weight="600" fill="#4DA3F0">MQTT</text>
+<text x="500.0" y="525" text-anchor="middle" font-size="24" font-weight="650" fill="#E7ECF0">Du brauchst nicht alle. Fang mit einem an – jedes funktioniert auch allein.</text>
+<text x="500.0" y="556" text-anchor="middle" font-size="15" fill="#8B98A5">Jedes Gerät hat seine eigene Webseite. Über MQTT spielen sie zusammen – lokal, ohne Cloud.</text>
+<circle cx="40" cy="40" r="6" fill="#46B97C"/><text x="54" y="45" font-size="13" fill="#8B98A5">Sensoren &amp; Schalten</text>
+<circle cx="200" cy="40" r="6" fill="#E5A23B"/><text x="214" y="45" font-size="13" fill="#8B98A5">Klima</text>
+<circle cx="290" cy="40" r="6" fill="#4DA3F0"/><text x="304" y="45" font-size="13" fill="#8B98A5">Bluetooth &amp; Energie</text>
+</svg>

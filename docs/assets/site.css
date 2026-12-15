@@ -72,3 +72,5 @@ details p{margin:10px 0 0}
 .flasher select{background:var(--hi);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-width:260px;font:inherit}
 .flasher button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer}
 .flasher #fl-info{color:var(--mute);font-size:.9em}
+.system{margin:28px 0 8px}
+.system img{display:block;width:100%;border-radius:18px;border:1px solid var(--line)}

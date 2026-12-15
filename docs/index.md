@@ -22,9 +22,9 @@ title: Start
 
 > VanNode ist ein Hobbyprojekt ohne Gewähr und keine Sicherheitseinrichtung. Lies vor dem Nachbau den [Haftungsausschluss](https://github.com/hflocki/vannode#haftungsausschluss--nutzung-auf-eigene-gefahr).
 
-## Geräte
+<p class="system"><img src="bilder/vannode-camper.svg" alt="VanNode im Camper: das Display in der Mitte, die Geräte drumherum, alle über MQTT verbunden. Du brauchst nicht alle – jedes funktioniert auch allein."></p>
 
-Du brauchst nicht alle. Fang mit einem an – jedes funktioniert allein.
+## Geräte
 
 <div class="nodes">
 <div class="node"><h3>tanklevel</h3><div class="hw">ESP32-C3</div><p>Frischwasser, Grauwasser und Gasflasche.</p><div class="links"><a href="geraete/tanklevel.html">Doku</a><a href="mockups/tanklevel.html">Mockup</a></div></div>

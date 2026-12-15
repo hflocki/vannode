@@ -15,7 +15,7 @@ title: Start
 
 <div class="points">
 <div class="point"><b>Jedes Gerät für sich</b><span>Eigene Webseite zum Einstellen und Anschauen, auch ohne Display und ohne Server.</span></div>
-<div class="point"><b>MQTT verbindet alles</b><span>Der Broker läuft oft schon auf dem Router. Displays lesen direkt von dort.</span></div>
+<div class="point"><b>MQTT verbindet alles</b><span>Der Broker läuft oft schon auf dem Router – sonst übernimmt das Display. Displays lesen direkt von dort.</span></div>
 <div class="point"><b>Updates im Browser</b><span>Mit Prüfung der Datei und Rückfall auf die alte Firmware, wenn etwas schiefgeht.</span></div>
 <div class="point"><b>Offen und frei</b><span>Arduino-Firmware unter GPL-3.0, fertige Dateien zum Flashen bei jedem Release.</span></div>
 </div>

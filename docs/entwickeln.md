@@ -107,4 +107,4 @@ git sparse-checkout set firmware/temp
 
 ## Herkunft
 
-Die Geräte waren vorher einzelne Repos (`camper-tanklevel`, `camper-temp`, `camper-heater`, `camper-maxxfan`, `camper-display`, `m5core2-roadbuddy`, `camper_toolbox`). Sie wurden hierher übernommen; die alten Repos sind archiviert. `firmware/battery` war von ble 2.0 bis 2.4 Teil von `firmware/ble` und hat seit 2.5.0 wieder eine eigene Firmware.
+Die Grundidee gibt es seit 2023, zuerst nur lokal im eigenen Camper. Ab Mitte 2026 wurden die einzelnen Projekte zu VanNode zusammengezogen. Die Geräte waren vorher einzelne Repos (`camper-tanklevel`, `camper-temp`, `camper-heater`, `camper-maxxfan`, `camper-display`, `m5core2-roadbuddy`, `camper_toolbox`). Sie wurden hierher übernommen; die alten Repos sind archiviert. `firmware/battery` war von ble 2.0 bis 2.4 Teil von `firmware/ble` und hat seit 2.5.0 wieder eine eigene Firmware.

@@ -17,10 +17,12 @@ Elektronik für den Camper, die über **MQTT** zusammenspielt: Tanks, Temperatur
 
 Angefangen hat alles mit Home Assistant und ESPHome. Für den Camper wurde mir das mit der Zeit zu viel: ein Server, der immer laufen muss, damit irgendetwas angezeigt wird, eine YAML-Konfiguration pro Gerät, Updates, die nebenbei etwas verändern, und viele Teile, die alle zusammenpassen müssen. Ein Fahrzeug ist oft tagelang ohne Netz und nur mit Batterie unterwegs, da wollte ich etwas Einfacheres und Robusteres.
 
+Die Grundidee gibt es seit 2023. Lange lief alles nur bei mir im Camper, lokal und nicht öffentlich, und es ist Stück für Stück gewachsen: Jedes Gerät war ein eigenes kleines Projekt mit eigener Firmware – Tanks, Temperaturen, Heizung, Dachlüfter, Display. Ab Mitte 2026 habe ich alles nach und nach in ein gemeinsames Projekt zusammengezogen, mit gleicher Web-Oberfläche, gleichem MQTT-Schema und gleichen Updates. Daraus ist **VanNode** geworden, in dem jetzt alles vereint läuft.
+
 Deshalb gilt hier:
 
 - **Jedes Gerät funktioniert für sich allein** – mit eigener Web-Oberfläche zum Einstellen und Anschauen, auch ohne Display und ohne Server.
-- **MQTT ist die einzige Verbindung.** Der Broker läuft ohnehin auf dem Router. Displays lesen direkt vom Broker.
+- **MQTT ist die einzige Verbindung.** Der Broker läuft meist ohnehin auf dem Router. Hat der Router keinen, kann das [Display selbst der Broker sein](firmware/display/README.md#eigener-broker-notfall). Displays lesen direkt vom Broker.
 - **Home Assistant ist eine Option, keine Voraussetzung.** Discovery ist eingebaut, wer HA nutzt, bekommt alle Geräte automatisch.
 - **Updates über den Browser**, mit Prüfung der Datei und Rückfall auf die alte Firmware, wenn etwas schiefgeht.
 

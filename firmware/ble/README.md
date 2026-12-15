@@ -271,7 +271,7 @@ Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen 
 
 ## Fertige Firmware
 
-Wird im Haupt-Repo per GitHub Actions gebaut, Tag `ble-v<version>`, Dateien `ble-node-esp32c3-v<version>.bin` und `ble-node-esp32s3-v<version>.bin`. Siehe [Fertige Firmware](../../README.md#fertige-firmware).
+Wird im Haupt-Repo per GitHub Actions gebaut, Tag `ble-v<version>`, Dateien `ble-node-esp32c3-v<version>.bin` und `ble-node-esp32s3-v<version>.bin`. Siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

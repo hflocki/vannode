@@ -25,7 +25,7 @@ Als erstes Projekt eignet sich der **Temperatur-Node**:
 - Computer mit Chrome oder Edge
 - WLAN, für die Werteübertragung zusätzlich ein MQTT-Broker
 
-Andere Geräte: [Übersicht mit Hardware](https://github.com/hflocki/vannode#geräte).
+Andere Geräte: [Übersicht mit Hardware](../README.md#geräte).
 
 ## 3. Anschließen
 
@@ -44,13 +44,13 @@ Unter [Releases](https://github.com/hflocki/vannode/releases) beim Temperatur-No
 ## 5. Auf das Board spielen
 
 1. Board per USB an den Computer stecken.
-2. Den [Web-Flasher](flasher.html) in Chrome oder Edge öffnen.
+2. Den [Web-Flasher](flasher.md) in Chrome oder Edge öffnen.
 3. Gerät *Temperatur* und dein Board wählen, **Installieren** anklicken, Anschluss wählen, Löschen bestätigen.
 4. Kurz die Taste **RST** drücken.
 
 Den Download aus Schritt 4 brauchst du dafür nicht – der Web-Flasher holt die Datei selbst. Ohne Web-Flasher geht es auch mit [web.esphome.io](https://web.esphome.io): **Connect**, **Install**, die `-full.bin` wählen.
 
-Verbindet es nicht: **BOOT** gedrückt halten, kurz **RST** drücken, BOOT loslassen. Mehr Wege und Hilfe: [Flashen im Detail](https://github.com/hflocki/vannode/blob/main/docs/FLASHEN.md).
+Verbindet es nicht: **BOOT** gedrückt halten, kurz **RST** drücken, BOOT loslassen. Mehr Wege und Hilfe: [Flashen](flasher.md#andere-wege).
 
 ## 6. Einrichten
 
@@ -58,10 +58,12 @@ Verbindet es nicht: **BOOT** gedrückt halten, kurz **RST** drücken, BOOT losla
 2. Öffnet sich keine Seite, `http://192.168.4.1` eingeben.
 3. Anmelden mit `admin` / `admin`.
 4. Dein WLAN eintragen, dann die Adresse deines MQTT-Brokers, speichern.
-5. **Passwörter ändern** – die Werkspasswörter sind öffentlich.
+5. **Passwörter ändern** – die Werkspasswörter sind öffentlich ([Einrichten](einrichten.md#passwörter-ändern)).
 
 ## 7. Prüfen
 
 Handy wieder ins normale WLAN, dann `http://temp-node.local` öffnen. Siehst du eine Temperatur, ist alles fertig.
 
-Weitere Einstellungen: [Temp-Node im Detail](https://github.com/hflocki/vannode/tree/main/firmware/temp).
+Weitere Einstellungen: [Temp-Node im Detail](../firmware/temp/README.md).
+
+**Weiter:** [Betrieb](betrieb.md) – Updates, Sicherung und was alle Geräte gemeinsam haben.

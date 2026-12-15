@@ -25,7 +25,7 @@ Anderes USB-Kabel probieren. Bei Boards mit CH340 oder CP210x den Treiber instal
 Flashen im Browser braucht Chrome oder Edge.
 
 ### Ich habe das Passwort vergessen
-Beim Temp-Node über USB im seriellen Monitor `noauth` senden. Andere Geräte: siehe [README](https://github.com/hflocki/vannode#setup-wlan-und-passwörter-ab-werk).
+Über USB im seriellen Monitor `noauth` senden, dann gilt wieder `admin` / `admin`. Ausnahmen: [Login vergessen](einrichten.md#login-vergessen).
 
 ### Ich möchte mithelfen oder die Doku verbessern
 Gern! Wie die Doku aufgebaut ist und welche Regeln für Geräte-READMEs gelten, steht im [Doku-Standard](https://github.com/hflocki/vannode/blob/main/docs/DOKU-STANDARD.md). Fehler und Ideen am besten als [Issue](https://github.com/hflocki/vannode/issues).

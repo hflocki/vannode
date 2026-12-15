@@ -100,7 +100,7 @@ Live-Seite: Kacheln im Alarm haben einen roten Rahmen, darüber steht der Alarmt
 
 ## Web-Login
 
-Im Tab **MQTT** unter „Web-Oberfläche Login“ Benutzer und Passwort setzen. Dann fragt der Browser beim Öffnen danach (HTTP Basic Auth, gilt auch für die Live-Daten). Die Anmeldung ist immer an, ab Werk `admin` / `admin` (siehe [README](../../README.md#setup-wlan-und-passwörter-ab-werk)); leere Felder behalten den gespeicherten Wert. Login vergessen: im seriellen Monitor `noauth` senden, dann gilt wieder der Werks-Login.
+Im Tab **MQTT** unter „Web-Oberfläche Login“ Benutzer und Passwort setzen. Dann fragt der Browser beim Öffnen danach (HTTP Basic Auth, gilt auch für die Live-Daten). Die Anmeldung ist immer an, ab Werk `admin` / `admin` (siehe [README](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)); leere Felder behalten den gespeicherten Wert. Login vergessen: im seriellen Monitor `noauth` senden, dann gilt wieder der Werks-Login.
 
 ## Serieller Monitor
 
@@ -130,7 +130,7 @@ Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen 
 
 ## Fertige Firmware
 
-Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../README.md#fertige-firmware).
+Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

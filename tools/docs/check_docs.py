@@ -109,6 +109,26 @@ def check_device(readme, topics, errors):
             err(f"required section '## {name}' missing")
 
 
+def slug_set(md, cache={}):
+    """GitHub-style anchors of all headings of a Markdown file."""
+    if md not in cache:
+        seen, out = {}, set()
+        fenced = False
+        for line in md.read_text(encoding="utf-8").splitlines():
+            if FENCE.match(line.strip()):
+                fenced = not fenced
+            m = None if fenced else re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
+            if not m:
+                continue
+            text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1))
+            s = re.sub(r"[^\w\- ]", "", text.lower().replace("`", "")).replace(" ", "-")
+            n = seen.get(s, 0)
+            seen[s] = n + 1
+            out.add(s if n == 0 else f"{s}-{n}")
+        cache[md] = out
+    return cache[md]
+
+
 def check_links(errors):
     count = 0
     for md in sorted(ROOT.rglob("*.md")):
@@ -119,16 +139,25 @@ def check_links(errors):
                 target = (a or b).strip("<>")
                 if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith(("#", "{{", "/")):
                     continue
-                path = target.split("#", 1)[0].split("?", 1)[0]
+                path, _, anchor = target.partition("#")
+                path = path.split("?", 1)[0]
                 if not path:
+                    if anchor and md.suffix == ".md" and anchor.lower() not in slug_set(md) and "<a" not in md.read_text(encoding="utf-8"):
+                        errors.append(f"{md.relative_to(ROOT)}:{n}: unknown anchor '#{anchor}'")
                     continue
                 count += 1
                 dest = (md.parent / path).resolve()
+                if dest.is_relative_to(ROOT / "docs" / "geraete"):
+                    continue  # generated in CI by tools/docs/site.py
                 if not dest.exists():
                     # Pages served by the site only (flasher.html, mockups) exist as .md or in docs/
                     alt = dest.with_suffix(".md") if dest.suffix == ".html" else None
                     if not (alt and alt.exists()):
                         errors.append(f"{md.relative_to(ROOT)}:{n}: broken link '{target}'")
+                        continue
+                    dest = alt
+                if anchor and dest.suffix == ".md" and anchor.lower() not in slug_set(dest):
+                    errors.append(f"{md.relative_to(ROOT)}:{n}: unknown anchor '{target}'")
     return count
 
 

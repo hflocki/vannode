@@ -92,7 +92,7 @@ def main():
         "",
         "First install: write the `-full.bin` over USB at address 0x0 (erase the flash first), "
         "e.g. with ESPHome Web, the esptool-js page of Espressif or esptool. It already contains the web page. "
-        "See docs/FLASHEN.md in the repository.",
+        "See docs/flasher.md in the repository or https://hflocki.github.io/vannode/flasher.html.",
     ]
     (out / "NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
     print("\n".join(rows))

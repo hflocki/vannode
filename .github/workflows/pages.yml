@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/release/flasher.py --out docs/flasher
       - name: Device pages from the device READMEs
-        run: python3 tools/docs/site.py --out docs/geraete
+        run: python3 tools/docs/site.py --out docs/geraete --docs
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with:

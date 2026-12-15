@@ -101,7 +101,7 @@ Gleicher Aufbau und gleiche Optik wie bei tanklevel-node, temp-node und heater-n
 - **MQTT:** Broker, Topic-Prefix, Home-Assistant-Discovery, Web-Login (immer an, ab Werk `admin` / `admin`; vergessen: mit Erase All Flash neu flashen)
 - **WiFi:** Verbindungsstatus, WLAN, feste IP, Access Point, Firmware-Update, Neustart, Werkseinstellungen
 
-Zum Ausprobieren ohne Gerät: [`docs/mockups/maxxfan.html`](../../docs/mockups/maxxfan.html) im Repo-Hauptordner (siehe [Mockups](../../README.md#mockups)).
+Zum Ausprobieren ohne Gerät: [`docs/mockups/maxxfan.html`](../../docs/mockups/maxxfan.html) im Repo-Hauptordner (siehe [Mockups](../../docs/entwickeln.md#web-oberflächen-und-mockups)).
 
 ## Sicheres Firmware-Update und Ereignisse
 
@@ -161,7 +161,7 @@ Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen 
 
 ## Fertige Firmware
 
-Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../README.md#fertige-firmware).
+Wird im Haupt-Repo per GitHub Actions gebaut, siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

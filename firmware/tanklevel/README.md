@@ -20,7 +20,7 @@ Jedes [Release](https://github.com/hflocki/vannode/releases) enthält zwei Datei
 | `tanklevel-node-esp32c3-v<version>-full.bin` | **Erstinstallation** per USB | Flash löschen, an Adresse **0x0** schreiben |
 | `tanklevel-node-esp32c3-v<version>.bin` | **Nur Updates** auf einem Gerät, auf dem VanNode schon läuft | über die Webseite (*Einstellungen → Firmware- & Web-Update*) |
 
-Die normale `.bin` enthält weder Bootloader noch Partitionstabelle noch Webseite. Auf einem leeren ESP startet sie nicht, und der Access Point erscheint nie. Schritt für Schritt: [docs/FLASHEN.md](../../docs/FLASHEN.md).
+Die normale `.bin` enthält weder Bootloader noch Partitionstabelle noch Webseite. Auf einem leeren ESP startet sie nicht, und der Access Point erscheint nie. Schritt für Schritt: [Flashen](../../docs/flasher.md).
 
 **Nur für ESP32-C3:** Fertige Dateien gibt es nur für den ESP32-C3. Eine C3-Datei läuft nicht auf einem ESP32-S3 oder klassischen ESP32. Für diese Boards selbst bauen ([Arduino IDE](#arduino-ide)).
 
@@ -203,7 +203,7 @@ Der ESP scannt **passiv**: Er hört nur die Advertising-Pakete mit, die der Sens
 
 ## Web-Login
 
-Im Tab **MQTT** unter „Web-Oberfläche Login“ Benutzer und Passwort setzen. Dann fragt der Browser beim Öffnen danach (HTTP Basic Auth, gilt auch für die Live-Daten). Die Anmeldung ist immer an, ab Werk `admin` / `admin` (siehe [README](../../README.md#setup-wlan-und-passwörter-ab-werk)); leere Felder behalten den gespeicherten Wert. Login vergessen: im seriellen Monitor `noauth` senden, dann gilt wieder der Werks-Login.
+Im Tab **MQTT** unter „Web-Oberfläche Login“ Benutzer und Passwort setzen. Dann fragt der Browser beim Öffnen danach (HTTP Basic Auth, gilt auch für die Live-Daten). Die Anmeldung ist immer an, ab Werk `admin` / `admin` (siehe [README](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)); leere Felder behalten den gespeicherten Wert. Login vergessen: im seriellen Monitor `noauth` senden, dann gilt wieder der Werks-Login.
 
 ## Serieller Monitor
 
@@ -247,7 +247,7 @@ Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen 
 
 ## Fertige Firmware
 
-Wird im Haupt-Repo per GitHub Actions gebaut (nur ESP32-C3), siehe [Fertige Firmware](../../README.md#fertige-firmware). Welche Datei wofür: [Flashen – welche Datei?](#flashen--welche-datei)
+Wird im Haupt-Repo per GitHub Actions gebaut (nur ESP32-C3), siehe [Fertige Firmware](../../docs/entwickeln.md#releases). Welche Datei wofür: [Flashen – welche Datei?](#flashen--welche-datei)
 
 ## Lizenz
 

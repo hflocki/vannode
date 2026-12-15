@@ -128,7 +128,7 @@ Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen 
 
 ## Fertige Firmware
 
-Wird im Haupt-Repo per GitHub Actions gebaut, Tag `ecoflow-v<version>`, Datei `ecoflow-node-esp32s3-v<version>.bin` plus `ecoflow-node-web-v<version>.html.gz`. Siehe [Fertige Firmware](../../README.md#fertige-firmware).
+Wird im Haupt-Repo per GitHub Actions gebaut, Tag `ecoflow-v<version>`, Datei `ecoflow-node-esp32s3-v<version>.bin` plus `ecoflow-node-web-v<version>.html.gz`. Siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

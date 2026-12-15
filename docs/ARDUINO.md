@@ -1,9 +1,15 @@
+---
+title: Selbst bauen
+---
+
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-# Arduino IDE – gemeinsame Einrichtung
+<a class="back" href="index.html">← Startseite</a>
 
-Gilt für alle VanNode-Geräte. Was nur ein Gerät betrifft (Board, zusätzliche Bibliotheken, Besonderheiten), steht im Abschnitt **Arduino IDE** seiner README. Die Versionen hier sind die, mit denen GitHub Actions baut (`.github/workflows/build.yml`); `tools/docs/check_arduino.py` prüft, dass beide übereinstimmen.
+# Selbst bauen (Arduino IDE)
 
-Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vannode/releases) – selbst bauen ist nur nötig, wenn du etwas ändern willst. Die Erstinstallation ohne Arduino IDE (`-full.bin`, Web-Flasher, esptool) steht in [FLASHEN.md](FLASHEN.md).
+Gilt für alle VanNode-Geräte. Was nur ein Gerät betrifft (Board, zusätzliche Bibliotheken, Besonderheiten), steht auf seiner Seite unter **Selbst bauen**. Die Versionen hier sind die, mit denen GitHub Actions baut (`.github/workflows/build.yml`); `tools/docs/check_arduino.py` prüft, dass beide übereinstimmen.
+
+Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vannode/releases) – selbst bauen ist nur nötig, wenn du etwas ändern willst. Die Erstinstallation ohne Arduino IDE (`-full.bin`, Web-Flasher, esptool) steht unter [Flashen](flasher.md).
 
 ## Arduino IDE und Board-Pakete
 
@@ -59,9 +65,30 @@ Immer ein Schema **mit OTA** wählen: WLAN und Bluetooth brauchen zusammen gut 1
 
 Die Release-Dateien heißen `<gerät>-node-<board>-v<version>.bin` (z. B. `ble-node-esp32c3-v2.1.21.bin`). Beim Update über die Web-Oberfläche die Datei für **dein** Board nehmen – eine AtomS3-Datei läuft nicht auf einem anderen S3-Board.
 
-## Eigene Einstellungen
+## Eigene Einstellungen (`config_local.h`)
 
-Passwörter, WLAN und Broker kommen in `config_local.h` im Sketch-Ordner (Vorlage `config_local.h.example` kopieren). Die Datei geht nicht nach GitHub. Details in der [Haupt-README](../README.md#eigene-einstellungen-config_localh). Das gilt auch für die Pocket-Node (ab 1.5.8).
+Passwörter, WLAN und Broker gehören nicht ins Repo. Jedes Gerät hat dafür neben seiner `config.h` eine Vorlage `config_local.h.example`:
+
+```bash
+cd firmware/temp/camper_temp
+cp config_local.h.example config_local.h   # then edit
+```
+
+Alles, was in `config_local.h` steht, gilt statt des Standardwerts aus `config.h`. Die Datei ist per `.gitignore` ausgeschlossen, landet also nie auf GitHub, und Updates oder Patches überschreiben sie nicht. Typisch:
+
+| Wert | Wirkung |
+| --- | --- |
+| `DEFAULT_AP_PASSWORD` | Passwort des Setup-Access-Points |
+| `DEFAULT_OTA_PASSWORD` | Passwort für Updates über den Netzwerk-Port der Arduino IDE |
+| `DEFAULT_WIFI_SSID` / `DEFAULT_WIFI_PASSWORD` | WLAN, mit dem sich ein frisch geflashtes Gerät sofort verbindet |
+| `DEFAULT_MQTT_SERVER`, `_USER`, `_PASSWORD` | Broker ab Werk |
+| `DEFAULT_WEB_USER` / `DEFAULT_WEB_PASSWORD` | Login für die Web-Oberfläche ab Werk |
+
+Außerdem lässt sich jeder andere Wert aus `config.h` überschreiben (Pins, Prefix, Tankgröße …).
+
+Wichtig: WLAN, MQTT und Login ab Werk wirken nur, solange auf dem Gerät noch nichts gespeichert ist (Ausnahme: ein Gerät ganz ohne gespeicherten Login bekommt beim Start den Werks-Login). Ein normales Update über bestehende Einstellungen ändert sie nicht. Neu übernommen werden sie nach **Werkseinstellungen** im Web-UI, nach dem Flashen mit **Erase All Flash Before Sketch Upload: Enabled** (Arduino IDE, Menü Werkzeuge) bzw. bei temp, tanklevel und level nach dem Hochladen des LittleFS-Images. Die Passwörter für Access Point und OTA gelten dagegen immer sofort.
+
+Die Pocket-Node hat keine Einstellungsseite, nur eine Update-Seite; WLAN und MQTT kommen deshalb nur über `config_local.h` (Namen siehe seine README). Eine Firmware mit eigener `config_local.h` speichert die Zugangsdaten im Flash, damit die Actions-Firmware danach per Update-Seite installiert werden kann.
 
 ## Erstes Flashen (USB)
 
@@ -154,3 +181,5 @@ esptool --chip esp32c3 --port /dev/cu.usbmodemXXXX write-flash 0x3D0000 mklittle
 | Netzwerk-Port `<gerät>-node` erscheint nicht | Rechner und ESP müssen im selben Netz sein. mDNS wird manchmal von Routern oder Gastnetzen blockiert. Unter macOS beim ersten Mal die Firewall-Abfrage für die Arduino IDE erlauben. |
 | Passwortabfrage schlägt fehl | Es gilt `DEFAULT_OTA_PASSWORD` der Firmware, die **gerade auf dem ESP läuft**. |
 | LittleFS per WLAN | Geht mit dem Arduino-Plugin nicht. Die Web-Oberfläche (`data/index.html.gz`) lässt sich aber über die Web-Oberfläche des Geräts (Firmware- & Web-Update) hochladen. |
+
+**Weiter:** [Entwickeln](entwickeln.md) – neues Gerät, gemeinsamer Code, Releases.

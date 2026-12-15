@@ -107,7 +107,7 @@ Die laufende Version steht in der Web-Oberfläche des Geräts. Alle Änderungen 
 
 ## Fertige Firmware
 
-Wird im Haupt-Repo per GitHub Actions gebaut, Tag `battery-v<version>`, Datei `battery-node-atoms3-v<version>.bin` plus `battery-node-web-v<version>.html.gz`. Siehe [Fertige Firmware](../../README.md#fertige-firmware).
+Wird im Haupt-Repo per GitHub Actions gebaut, Tag `battery-v<version>`, Datei `battery-node-atoms3-v<version>.bin` plus `battery-node-web-v<version>.html.gz`. Siehe [Fertige Firmware](../../docs/entwickeln.md#releases).
 
 ## Lizenz
 

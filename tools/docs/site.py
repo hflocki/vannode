@@ -5,12 +5,14 @@
 # See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 """Put the device READMEs on the website (docs/DOKU-STANDARD.md, part 6).
 
-Usage: site.py [--out docs/geraete]
+Usage: site.py [--out docs/geraete] [--docs]
 
 Writes one page per device (firmware/<device>/README.md -> <out>/<device>.md) and an
 overview <out>/index.md built from the fact sheets. Relative links are rewritten:
 Markdown pages under docs/ become site pages (.html), everything else points to the
-file on GitHub. Runs in the Pages workflow; the output folder is git-ignored.
+file on GitHub. With --docs the pages in docs/ get the same treatment in place (links to
+the device READMEs, the repo README or other repo files). Runs in the Pages workflow;
+the output folder is git-ignored, --docs changes tracked files and is meant for CI only.
 Standard library only.
 """
 import argparse
@@ -25,8 +27,17 @@ ORDER = ["tanklevel", "temp", "io", "ble", "battery", "ecoflow", "heater", "alde
          "maxxfan", "level", "omg", "display", "pocket"]
 
 
-def rewrite(text, src_dir, out_dir):
-    """Rewrite relative links of a README in src_dir for a page in out_dir."""
+def excluded():
+    """Files listed under exclude: in docs/_config.yml (not on the site)."""
+    cfg = (ROOT / "docs" / "_config.yml").read_text(encoding="utf-8")
+    m = re.search(r"^exclude:\n((?:\s+-.*\n?)+)", cfg, re.M)
+    return {l.strip()[1:].strip() for l in m.group(1).splitlines()} if m else set()
+
+
+def rewrite(text, src_dir, top):
+    """Rewrite relative links of a file in src_dir for a site page; top = path to the site root."""
+    skip = excluded()
+
     def fix(m):
         bang, label, target = m.groups()
         if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith(("#", "/")):
@@ -43,12 +54,15 @@ def rewrite(text, src_dir, out_dir):
                 rel.endswith("/README.md") and len(parts) == 3 or len(parts) == 2 and dest.is_dir()):
             dev = parts[1]
             if not dev.startswith("_") and (ROOT / "firmware" / dev / "README.md").exists():
-                return f"{bang}[{label}]({dev}.html{anchor})"
-        if rel.startswith("docs/") and rel.endswith(".md"):
-            page = Path(rel[len("docs/"):]).with_suffix(".html").as_posix()
-            return f"{bang}[{label}](../{page}{anchor})"
-        if rel.startswith("docs/") and dest.exists():
-            return f"{bang}[{label}](../{rel[len('docs/'):]}{anchor})"
+                return f"{bang}[{label}]({top}geraete/{dev}.html{anchor})"
+        if rel == "README.md" and anchor == "#geräte":
+            return f"{bang}[{label}]({top}geraete/index.html)"
+        site = rel[len("docs/"):] if rel.startswith("docs/") else None
+        if site and site not in skip and site.endswith(".md"):
+            page = Path(site).with_suffix(".html").as_posix()
+            return f"{bang}[{label}]({top}{page}{anchor})"
+        if site and site not in skip and dest.exists():
+            return f"{bang}[{label}]({top}{site}{anchor})"
         kind = "raw/main" if bang else ("tree/main" if dest.is_dir() else "blob/main")
         return f"{bang}[{label}]({REPO}/{kind}/{rel}{anchor})"
     out, fenced = [], False
@@ -85,7 +99,14 @@ def readme_table():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="docs/geraete")
-    out = (ROOT / ap.parse_args().out).resolve()
+    ap.add_argument("--docs", action="store_true",
+                    help="also rewrite links leaving docs/ in docs/*.md in place (CI only)")
+    args = ap.parse_args()
+    out = (ROOT / args.out).resolve()
+    if args.docs:
+        for md in sorted((ROOT / "docs").glob("*.md")):
+            if md.name not in excluded():
+                md.write_text(rewrite(md.read_text(encoding="utf-8"), md.parent, ""), encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
     devices = [d for d in (ROOT / "firmware").iterdir()
                if d.is_dir() and not d.name.startswith("_") and (d / "README.md").exists()]
@@ -96,7 +117,7 @@ def main():
         text = (d / "README.md").read_text(encoding="utf-8")
         title, f = facts(text)
         short = title.split(" – ", 1)[-1] if " – " in title else ""
-        body = rewrite(text, d, out)
+        body = rewrite(text, d, "../")
         page = (f"---\ntitle: {title.split(' – ')[0]}\n---\n\n"
                 f"<a class=\"back\" href=\"index.html\">← Alle Geräte</a>\n\n"
                 "{% raw %}\n" + body + "{% endraw %}\n\n"

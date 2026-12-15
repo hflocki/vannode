@@ -132,7 +132,7 @@ In `config.h`:
 
 ## MQTT
 
-Basis-Topic standardmäßig `camper/heater` (in den Einstellungen änderbar; bis Version 1.0 war es `service/truma`, bestehende Geräte behalten ihre Einstellung). Zustände unter `…/control_status/<key>` (retained, Änderungen innerhalb einer Sekunde, alles einmal pro Minute), Befehle unter `…/set/<key>`. Alle Keys mit Werten und Bedeutung: **[docs/TOPICS.md](../../docs/TOPICS.md#heizung-camperheater)**.
+Basis-Topic standardmäßig `camper/heater` (in den Einstellungen änderbar). Zustände unter `…/control_status/<key>` (retained, Änderungen innerhalb einer Sekunde, alles einmal pro Minute), Befehle unter `…/set/<key>`. Alle Keys mit Werten und Bedeutung: **[docs/TOPICS.md](../../docs/TOPICS.md#heizung-camperheater)**.
 
 Anders als bei inetbox2mqtt muss Temperatur und Lüfterstufe nicht gemeinsam gesendet werden – fehlende Werte werden sinnvoll ergänzt.
 
@@ -227,7 +227,7 @@ python3 firmware/heater/tools/embed_web.py   # web/index.html -> web_ui.h
 python3 firmware/heater/docs/gen_mockup.py   # Mockup aktualisieren
 ```
 
-CI prüft mit `embed_web.py --check`, dass `web_ui.h` zur Seite passt. Seit 1.5.1 im gemeinsamen Design aller VanNode-Geräte.
+CI prüft mit `embed_web.py --check`, dass `web_ui.h` zur Seite passt.
 
 ### Aufbau des Codes
 

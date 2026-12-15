@@ -90,6 +90,8 @@ Ein Absatz: wofür ist das Gerät da?
 
 `Status` ist eins von: **stabil** (läuft im Alltag), **im Test** (fertig, wartet auf Rückmeldung), **experimentell** (Teile fehlen oder ungetestet). Ein Gerät ohne Web-Oberfläche schreibt bei *Mockup* „–“.
 
+**Viel Bedienung:** Wird *Bedienung* sehr lang (wie beim Display), kommen die Themen als eigene Seiten nach `firmware/<gerät>/doku/<thema>.md` (Titel `# <Name>-Node: <Thema>`, erste Zeile ein Link zurück auf die README). Der Abschnitt *Bedienung* der README ist dann eine Tabelle Seite → Inhalt. Die Website zeigt sie unter `geraete/<gerät>/<thema>.html`.
+
 **Nicht** in die Geräte-README (steht zentral, siehe 2.): *Sicheres Update*, *Updates ohne USB*, *Absicherung gegen Aussperren*, *Web-Login*, *Fertige Firmware*, *Versionen*-Tabelle, *Sprache der Webseite*, allgemeine Arduino-Einrichtung. Gibt es beim Gerät eine Abweichung (z. B. kein serieller Monitor), steht sie als ein Satz im passenden Abschnitt.
 
 ## 5. Schreibregeln
@@ -99,13 +101,13 @@ Ein Absatz: wofür ist das Gerät da?
 - Gerätenamen generisch, keine persönlichen Daten (Fahrzeug, Orte, Namen).
 - Pfade, Topics, Dateien, Befehle in `Code`, Bedienelemente der Oberfläche *kursiv* (*Einstellungen → Verbindung*).
 - Links **relativ** innerhalb des Repos (`../../docs/TOPICS.md`), damit sie auf GitHub und auf der Website funktionieren. Auf Abschnitte mit Anker verlinken, nicht „siehe oben“.
-- Keine Versionsnummern im Fließtext („seit 2.31“), außer bei Umstiegshinweisen; Versionen stehen im CHANGELOG.
+- Keine Versionsnummern im Fließtext („seit 2.31“, „früher …“); Versionen stehen im CHANGELOG. Hinweise für den Umstieg von alten Versionen gebündelt unter *Einrichten → Umstieg …*.
 - Hersteller-Protokolle neutral beschreiben, Herkunft nur über `NOTICE.md`.
 - Bilder unter `docs/bilder/` (Website) oder `firmware/<gerät>/…`.
 
 ## 6. Website
 
-Die Website (GitHub Pages aus `docs/`) **ist** die Doku. `tools/docs/site.py` holt beim Bauen die Geräte-READMEs als `geraete/<gerät>.html` und eine Geräteübersicht `geraete/index.html` aus den Steckbriefen dazu (nicht von Hand anlegen, `docs/geraete/` ist ignoriert). Der Doku-Standard selbst ist nur für Mitmacher und steht nicht auf der Website (in `_config.yml` ausgeschlossen, verlinkt unter *Häufige Fragen*). Die Navigation folgt dem Leseweg: *Loslegen · Geräte · Betrieb · Selbst bauen · Entwickeln · Fragen*.
+Die Website (GitHub Pages aus `docs/`) **ist** die Doku. `tools/docs/site.py` holt beim Bauen die Geräte-READMEs als `geraete/<gerät>.html` und eine Geräteübersicht `geraete/index.html` aus den Steckbriefen dazu (nicht von Hand anlegen, `docs/geraete/` ist ignoriert). Der Doku-Standard selbst ist nur für Mitmacher und steht nicht auf der Website (in `_config.yml` ausgeschlossen, verlinkt unter *Häufige Fragen*). Die **Geräteliste der README** und die **Gerätekarten der Startseite** erzeugt `tools/docs/devices.py` aus den Steckbriefen (zwischen `<!-- devices:start -->` und `<!-- devices:end -->`, sortiert nach Status, nicht von Hand ändern; die CI prüft mit `--check`). Die Bilder der Web-Oberflächen (`docs/bilder/geraete/`, `docs/bilder/startseite.png`) macht `tools/docs/screens.py` aus den Mockups. Die Navigation folgt dem Leseweg: *Loslegen · Geräte · Betrieb · Selbst bauen · Entwickeln · Fragen*.
 
 ## 7. Prüfen
 

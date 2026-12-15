@@ -17,10 +17,7 @@ Ein ESP32 als **Bluetooth-Gateway mit Plugins**: Er liest Bluetooth-Geräte im C
 
 Jedes Gerät ist ein **Plugin**. Welche in die Firmware kommen, legst du in `config.h` bzw. `config_local.h` fest. Neue Bluetooth-Geräte kommen als weiteres Plugin dazu und nutzen den fertigen Rahmen (WLAN, MQTT, Web-Oberfläche, Bluetooth-Verbindung, Updates).
 
-Früher „Toolbox“ und davor ein eigenes Repo (`hflocki/camper_toolbox`), jetzt Teil von VanNode mit derselben Update-Absicherung wie die übrigen Geräte. Ein ESP32 für alle Bluetooth-Geräte im Camper, jedes als Plugin.
-
-**Batterien haben einen eigenen Node.** Daly BMS, Ective BM X und BM2 laufen seit ble 2.5.0 auf dem **[battery-node](../battery)** (`firmware/battery`, M5Stack AtomS3 Lite, Topic `camper/battery`). Beide nutzen denselben Kern und dieselbe Web-Oberfläche aus [`firmware/_common/ble`](../_common/ble) (siehe [Aufbau](#aufbau-gemeinsamer-kern)), haben aber eigene Releases. Dieser Node heißt ab Werk **ble-node** (`camper/ble`, bis 2.5.0 `tool-node` / `camper/tool`, siehe [Umstieg auf 2.5.1](#umstieg-auf-251-tool--ble)); für mehr Geräte reicht ein weiterer ESP mit eigenem Namen und Topic (z. B. `ble2-node`, `camper/ble2`).
-
+**Batterien haben einen eigenen Node.** Daly BMS, Ective BM X, BM2 und die übrigen Batterien laufen auf dem **[battery-node](../battery/README.md)** (Topic `camper/battery`). Beide nutzen denselben Kern und dieselbe Web-Oberfläche aus [`firmware/_common/ble`](../_common/ble) (siehe [Aufbau](#aufbau-gemeinsamer-kern)), haben aber eigene Releases. Dieser Node heißt ab Werk **ble-node** (`camper/ble`); für mehr Geräte reicht ein weiterer ESP mit eigenem Namen und Topic (z. B. `ble2-node`, `camper/ble2`).
 
 ## Funktionen
 
@@ -55,8 +52,6 @@ Alle Plugin-Typen sind in der Release-`.bin` enthalten. Ab Werk ist kein Gerät 
 - Einzelne Typen weglassen (kleinere Firmware): in `config_local.h` z. B. `#define PLUGIN_MOPEKA_STD 0`.
 
 ### Batterien
-
-Die Batterie-Plugins (Daly, Ective, BM2) sind ab 2.5.0 nicht mehr in dieser Firmware, sondern im eigenen **[battery-node](../battery)**. Wer sie bisher auf einem ble-node hatte: Nach dem Update werden diese Geräte beim Start übersprungen (`Unknown device … skipped` im Seriellen Monitor), erscheinen nicht mehr in der Web-Oberfläche und fallen beim nächsten Speichern aus der Konfiguration. Auf dem battery-node neu anlegen; ihre alten Einträge in Home Assistant von Hand löschen.
 
 ### BTHome-Sensor
 
@@ -152,7 +147,7 @@ Liest Werte des Basisfahrzeugs über einen OBD2-Adapter mit **Bluetooth LE** und
 
 ## Hardware
 
-**ESP32-C3 Super Mini** oder **ESP32-S3** (z. B. DevKitC-1) – beide baut die CI: `ble-node-esp32c3-v<version>.bin`, `ble-node-esp32s3-v<version>.bin`. Der S3 hat mehr Arbeitsspeicher als der C3 und ist die bessere Wahl, wenn viele Bluetooth-Geräte gleichzeitig verbunden sind. Den M5Stack AtomS3 Lite gibt es ab 2.5.0 nur noch als [battery-node](../battery). Klassischer ESP32 geht ebenso (selbst bauen). Es wird nichts angeschlossen. Der ESP sollte in Bluetooth-Reichweite der Geräte sitzen, für die Dachhaube also oben im Fahrzeug.
+**ESP32-C3 Super Mini** oder **ESP32-S3** (z. B. DevKitC-1) – beide baut die CI: `ble-node-esp32c3-v<version>.bin`, `ble-node-esp32s3-v<version>.bin`. Der S3 hat mehr Arbeitsspeicher als der C3 und ist die bessere Wahl, wenn viele Bluetooth-Geräte gleichzeitig verbunden sind. Den M5Stack AtomS3 Lite gibt es nur als [battery-node](../battery/README.md). Klassischer ESP32 geht ebenso (selbst bauen). Es wird nichts angeschlossen. Der ESP sollte in Bluetooth-Reichweite der Geräte sitzen, für die Dachhaube also oben im Fahrzeug.
 
 ## Einrichten
 
@@ -177,6 +172,21 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 | `Warte auf Daten` | Verbunden, aber noch keine Werte. Kühlschrank: im Log nachsehen, ob „Password ok“ kommt |
 | `Verbunden` | Alles in Ordnung |
 
+### Umstieg von älteren Versionen
+
+**tool → ble:**
+
+Bis 2.5.0 hieß der Node `tool-node` mit Topic `camper/tool` und Firmware-Kennung `toolbox`. Seit 2.5.1 heißt alles **ble**:
+
+1. **Einmal über die Arduino IDE flashen** (per USB ohne *Erase All Flash* oder über den Netzwerk-Port): Die Update-Seite von 2.5.0 und älter nimmt die neue Datei nicht an, weil die Kennung jetzt `ble` statt `toolbox` ist. Danach `data/index.html.gz` hochladen. Alle weiteren Updates gehen wieder über die Web-Oberfläche.
+2. Beim ersten Start stellt der Node gespeicherte Standardnamen selbst um: `camper/tool` → `camper/ble`, `camper/tool2` → `camper/ble2` …, `tool-node` → `ble-node`, `tool2-node` → `ble2-node` …, dazu das alte Toolbox-Topic `camper/toolbox` → `camper/ble`. Selbst gewählte Namen bleiben.
+3. Das **Display ab 2.21.5** stellt seine Topics genauso um (`camper/tool…` → `camper/ble…`). Ältere Displays: unter *Einstellungen → Topics der Geräte* von Hand ändern.
+4. **Aufräumen:** Home Assistant legt den Node als `camper_ble` neu an. Die alten retained Topics und HA-Einträge löschen: `python3 tools/mqtt/clean.py --host <broker> camper/tool homeassistant/+/camper_tool` (venv, siehe [tools/mqtt](../../tools/mqtt)) bzw. die alten Geräte in Home Assistant entfernen.
+
+Noch ältere Stände (Toolbox bis 1.2.x, Topic `camper/toolbox`) springen direkt auf `camper/ble`.
+
+**Batterien:** Die Batterie-Plugins (Daly, Ective, BM2) sind nicht mehr in dieser Firmware, sondern im eigenen **[battery-node](../battery/README.md)**. Wer sie bisher auf einem ble-node hatte: Nach dem Update werden diese Geräte beim Start übersprungen (`Unknown device … skipped` im Seriellen Monitor), erscheinen nicht mehr in der Web-Oberfläche und fallen beim nächsten Speichern aus der Konfiguration. Auf dem battery-node neu anlegen; ihre alten Einträge in Home Assistant von Hand löschen.
+
 ## MQTT
 
 Basis-Topic `camper/ble` (in der Web-UI änderbar). Jedes Plugin hat eigene Topics unter `camper/ble/<plugin>/…`, Befehle unter `camper/ble/cmd/<plugin>/<key>/set`. Dazu `…/status` (Last Will) und `…/info` (Diagnose) wie bei allen Geräten. Alle Topics und Befehle der Plugins (Dachhaube, Pumpe, Kühlschrank, WiPro, OBD2, Thermometer …): **[docs/TOPICS.md](../../docs/TOPICS.md#ble-node-camperble)**.
@@ -198,17 +208,6 @@ Basis-Topic `camper/ble` (in der Web-UI änderbar). Jedes Plugin hat eigene Topi
 **OBD2-Adapter** (nur lesen): Es kommen nur die Werte, die das Fahrzeug meldet. Fehlercodes neu lesen mit `…/cmd/obd/read_dtc/set`.
 
 In Home Assistant erscheint ein Gerät „BLE Node“ (WLAN, Status) und je Plugin ein eigenes Gerät, die Dachhaube als Abdeckung (`cover`).
-
-### Umstieg auf 2.5.1 (tool → ble)
-
-Bis 2.5.0 hieß der Node `tool-node` mit Topic `camper/tool` und Firmware-Kennung `toolbox`. Seit 2.5.1 heißt alles **ble**:
-
-1. **Einmal über die Arduino IDE flashen** (per USB ohne *Erase All Flash* oder über den Netzwerk-Port): Die Update-Seite von 2.5.0 und älter nimmt die neue Datei nicht an, weil die Kennung jetzt `ble` statt `toolbox` ist. Danach `data/index.html.gz` hochladen. Alle weiteren Updates gehen wieder über die Web-Oberfläche.
-2. Beim ersten Start stellt der Node gespeicherte Standardnamen selbst um: `camper/tool` → `camper/ble`, `camper/tool2` → `camper/ble2` …, `tool-node` → `ble-node`, `tool2-node` → `ble2-node` …, dazu das alte Toolbox-Topic `camper/toolbox` → `camper/ble`. Selbst gewählte Namen bleiben.
-3. Das **Display ab 2.21.5** stellt seine Topics genauso um (`camper/tool…` → `camper/ble…`). Ältere Displays: unter *Einstellungen → Topics der Geräte* von Hand ändern.
-4. **Aufräumen:** Home Assistant legt den Node als `camper_ble` neu an. Die alten retained Topics und HA-Einträge löschen: `python3 tools/mqtt/clean.py --host <broker> camper/tool homeassistant/+/camper_tool` (venv, siehe [tools/mqtt](../../tools/mqtt)) bzw. die alten Geräte in Home Assistant entfernen.
-
-Noch ältere Stände (Toolbox bis 1.2.x, Topic `camper/toolbox`) springen direkt auf `camper/ble`.
 
 ### Dachhaube am Display
 

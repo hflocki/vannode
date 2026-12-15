@@ -13,8 +13,6 @@
 | **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/pocket.html) |
 | **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
-> Bis Version 1.5.8 hieß das Gerät **Road Buddy** (`firmware/roadbuddy`, Topic `camper/roadbuddy`), siehe [Umstieg vom Road Buddy](#umstieg-vom-road-buddy).
-
 Kleines Touch-Display mit Akku für das Wohnmobil auf Basis des **M5Stack Core2**, zum Mitnehmen: mit Magnet hängt es im Cockpit, am Küchenschrank am Eingang oder beim Wasserfüllen am Einfüllstutzen, damit man sieht, wie viel schon im Tank ist. Gedacht für den schnellen Blick: Stehe ich gerade, reichen Wasser und Gas? Dazu zeigt es per MQTT Neigung (Wasserwaage), Frischwassertank, Gasflasche, Temperaturen und Batterien. Zum Akku-Sparen schaltet sich das Display automatisch aus, danach geht das Gerät in den Deep Sleep, WLAN und MQTT sind dann komplett aus.
 
 Optik und Farben entsprechen dem großen Wandpanel [display-node](../display): dunkle Karten mit dünnem Rand, farbiger Kreis mit Symbol, Dezimalkomma, gleiche Zustandsfarben und dieselbe Segmentanzeige für Batterien.
@@ -148,7 +146,7 @@ Der Pocket-Node hat eine kleine Webseite für Firmware-Updates. Sie ist nur erre
 
 1. Display antippen und zur **System-Seite** blättern. Dort stehen IP-Adresse und Version. Solange die Seite offen ist, bleibt der Pocket-Node bis zu 15 Minuten wach.
 2. Im Browser `http://pocket-node.local` oder die angezeigte IP öffnen.
-3. Die `.bin` aus den GitHub Actions bzw. dem Release (`pocket-node-core2-v<version>.bin`, bis 1.5.8 `roadbuddy-node-core2-…`) auswählen und hochladen.
+3. Die `.bin` aus den GitHub Actions bzw. dem Release (`pocket-node-core2-v<version>.bin`) auswählen und hochladen.
 4. Während des Uploads zeigt das Display den Fortschritt, danach startet er neu.
 
 Prüfung, Rückfall und Ereignisse wie bei allen Geräten ([Betrieb](../../docs/betrieb.md#update)). Aufwachen aus dem Deep Sleep zählt nicht als Neustart; eine neue Firmware gilt nach 15 s mit WLAN als gut. Falsche WLAN-Daten lassen sich jederzeit über den Einrichtungs-Hotspot korrigieren (System-Seite, mittlere Taste 3 s).

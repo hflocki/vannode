@@ -31,7 +31,13 @@ python firmware/_template/tools/new_device.py waste "Abwasser"
 
 Die README des neuen Geräts folgt der Vorlage aus dem [Doku-Standard](DOKU-STANDARD.md#4-geräte-readme).
 
-Damit das Gerät überall auftaucht: Setup-WLAN in [`docs/einrichten.md`](einrichten.md), Zeile in der Gerätetabelle der `README.md`, Karte in `docs/index.md`, Abschnitt in [`docs/TOPICS.md`](TOPICS.md) und ein Eintrag in `NODES` von `tools/docs/graphic.py` (danach `python3 tools/docs/graphic.py`).
+Damit das Gerät überall auftaucht: Setup-WLAN in [`docs/einrichten.md`](einrichten.md), Abschnitt in [`docs/TOPICS.md`](TOPICS.md), Eintrag in `NODES` von `tools/docs/graphic.py`, dann die erzeugten Teile neu bauen:
+
+```bash
+python3 tools/docs/devices.py      # Gerätetabelle der README, Karten der Startseite (aus dem Steckbrief)
+python3 tools/docs/graphic.py      # Grafik im Camper
+python3 tools/mockups/make_mockups.py && python3 tools/docs/screens.py   # Mockup und Bild der Web-Oberfläche (venv, siehe screens.py)
+```
 
 ## Gemeinsamer Code
 
@@ -87,7 +93,7 @@ Beispieldaten und simuliertes Verhalten stehen je Gerät in `tools/mockups/mock/
 | [`tools/mqtt`](../tools/mqtt/README.md) | Simulator, Recorder und Aufräumen am Broker |
 | [`tools/arduino`](../tools/arduino/README.md) | bauen und flashen mit `arduino-cli` wie die CI |
 | `tools/release` | Prüfungen, Release-Befehle, Bundle, Release-Text |
-| `tools/docs` | `check_arduino.py` (Versionen in `ARDUINO.md`), `check_docs.py` (Doku-Standard), `site.py` (Geräteseiten der Website), `graphic.py` (Grafik `docs/bilder/vannode-camper.svg`) |
+| `tools/docs` | `check_arduino.py` (Versionen in `ARDUINO.md`), `check_docs.py` (Doku-Standard), `site.py` (Geräteseiten der Website), `graphic.py` (Grafik `docs/bilder/vannode-camper.svg`), `devices.py` (Gerätelisten aus den Steckbriefen), `screens.py` (Bilder der Web-Oberflächen aus den Mockups, braucht Playwright in einer venv) |
 
 ## Nur ein Gerät nachbauen
 

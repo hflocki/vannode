@@ -30,23 +30,25 @@ Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. F
 
 ## Geräte
 
-| Ordner | Hardware | Aufgabe | Basis-Topic |
-| --- | --- | --- | --- |
-| [`firmware/tanklevel`](firmware/tanklevel) | ESP32-C3 | Frischwasser + Grauwasser (Votronic), Gasflasche (BLE) | `camper/tanklevel` |
-| [`firmware/temp`](firmware/temp) | ESP8266 / ESP32-C3 | bis zu 8 DS18B20 (Kühlschrank, Gefrierfach …) mit Alarm-Grenzwerten | `camper/temp` |
-| [`firmware/maxxfan`](firmware/maxxfan) | ESP32-C3 + VanTurtle | MaxxFan-Dachlüfter | `camper/maxxfan` |
-| [`firmware/level`](firmware/level) | ESP32 + BNO085 oder MPU-6050 | Längs-/Querneigung und Keilhöhe für jedes Rad (basiert auf dem [Levelsensor von klehnst](https://github.com/klehnst/ESP32-Adrafruit-BNO085-HomeAssistant-Caravan-Levelsensor-MQTT), MIT) | `camper/level` |
-| [`firmware/pocket`](firmware/pocket) | M5Stack Core2 | kleines mobiles Akku-Display mit Magnet (Cockpit, Küche, beim Wasserfüllen): Ausrichtung, Wasser, Gas, Temperaturen, Batterien; bis 1.5.8 „Road Buddy“ | `camper/pocket` (nur Empfänger) |
-| [`firmware/io`](firmware/io) | ESP32-C3 | Relais (GPIO, 74HC595, MCP23017/PCF8574), Eingänge, DS18B20 und Analogwerte, alles in der Web-Oberfläche eingerichtet | `camper/io` |
-| [`firmware/ble`](firmware/ble) | ESP32-C3 / ESP32-S3 | **ble-node**: Bluetooth-Geräte als Plugins – Dachhaube RV Tech (Heki), Wasserpumpe CaraWater, WCS-Kühlschrank, Alarm WiPro III und OBD2-Adapter (nur lesen), Comworks-Tanks (SuperSense) und -Reifendruck (TireCheck), Thermometer Govee / BTHome, optional Gas (DIMES, Mopeka, Senso4s, Truma LevelControl) und eigene BLE-Sensoren; weitere Nodes als `camper/ble2` … | `camper/ble` |
-| [`firmware/battery`](firmware/battery) | M5Stack AtomS3 Lite, ESP32, ESP32-C3, ESP32-S3 | **battery-node**: Batterien per Bluetooth (Daly BMS, Ective BM X, BM2, JBD, JK-BMS, LiTime/Redodo) und Victron Instant Readout (SmartShunt/BMV, Solarregler, Orion), Status-LED; gleicher Kern und gleiche Web-Oberfläche wie `ble` ([`firmware/_common/ble`](firmware/_common/ble)), eigene Releases | `camper/battery` |
-| [`firmware/heater`](firmware/heater) | ESP32 + LIN-Transceiver | Truma Combi / Vario Heat als iNet Box am CP Plus | `camper/heater` |
-| [`firmware/display`](firmware/display) | Guition ESP32-4848S040 oder ESP32-8048S070C | 4"- oder 7"-Wandpanel + gleiche Webseite fürs Handy, zeigt und steuert alles, Wetter, Warnungen, Pushover | `camper/display` |
-| [`firmware/ecoflow`](firmware/ecoflow) | ESP32-S3 | **ecoflow-node**: EcoFlow-Powerstation Delta 2 Max (auch Delta 2) per Bluetooth ohne Cloud – Ladestand, Leistungen, Restzeit, AC/USB/12 V schalten, Ladegrenzen, AC-Ladeleistung, Energiereserve; gleicher Kern wie `ble`, eigene Releases, in Entwicklung (noch ungetestet) | `camper/ecoflow` |
-| [`firmware/alde`](firmware/alde) | ESP32 + LIN-Transceiver | Alde Compact 3020 HE, 3030 und 3030 Plus: liest den Heizbus passiv (Raum, Glykol, Warmwasser, Gas, Heizstab …) und setzt optional Sollwert, Gas, Heizstab und Warmwasser über den Bedienteil-Bus, in Entwicklung (basiert auf [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin) und [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus), MIT) | `camper/alde` |
-| [`firmware/omg`](firmware/omg) | ESP32 / ESP32-C3 | Bluetooth-Thermometer (Govee, Ruuvi, Xiaomi …) über OpenMQTTGateway | `camper/OMG` |
+<!-- devices:start -->
+| Gerät | Aufgabe | Hardware | Status | Basis-Topic |
+| --- | --- | --- | --- | --- |
+| [Tanklevel-Node](firmware/tanklevel/README.md) | Frischwasser, Grauwasser und Gas | ESP32-C3 Super Mini (oder klassischer ESP32) | stabil | `camper/tanklevel` |
+| [Temp-Node](firmware/temp/README.md) | bis zu 8 Temperaturfühler mit Alarm-Grenzwerten | ESP32-C3 Super Mini oder ESP8266 (NodeMCU, Wemos D1 mini) + DS18B20 | stabil | `camper/temp` |
+| [MaxxFan-Node](firmware/maxxfan/README.md) | Dachlüfter über das VanTurtle-Board | ESP32-C3 + VanTurtle-Board | stabil | `camper/maxxfan` |
+| [Level-Node](firmware/level/README.md) | Neigung und Keilhöhe für jedes Rad | ESP32 (S3, C3 oder klassisch) + BNO085 oder MPU-6050 | stabil | `camper/level` |
+| [Pocket-Node](firmware/pocket/README.md) | kleines mobiles Display (M5Stack Core2) | M5Stack Core2 | stabil | `camper/pocket` |
+| [IO-Node](firmware/io/README.md) | Relais, Eingänge und Messwerte frei belegt | ESP32-C3 Super Mini | im Test | `camper/io` |
+| [BLE-Node](firmware/ble/README.md) | Bluetooth-Geräte im Camper als Plugins | ESP32-C3 oder ESP32-S3 | im Test | `camper/ble` |
+| [Battery-Node](firmware/battery/README.md) | Batterien per Bluetooth | M5Stack AtomS3 Lite, ESP32, ESP32-C3 oder ESP32-S3 | im Test | `camper/battery` |
+| [Heater-Node](firmware/heater/README.md) | Truma-Heizung und -Klimaanlage am LIN-Bus | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | im Test | `camper/heater` |
+| [Display-Node](firmware/display/README.md) | 4″- oder 7″-Wandpanel und Webseite | Guition ESP32-4848S040 (4″) oder ESP32-8048S070C (7″) | im Test | `camper/display` |
+| [EcoFlow-Node](firmware/ecoflow/README.md) | Powerstation per Bluetooth, ohne Cloud | ESP32-S3 | experimentell | `camper/ecoflow` |
+| [Alde-Node](firmware/alde/README.md) | Alde-Heizung auslesen und steuern | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | experimentell | `camper/alde` |
+| [OMG-Node](firmware/omg/README.md) | Bluetooth-Thermometer über OpenMQTTGateway | ESP32 DevKit oder ESP32-C3 | experimentell | `camper/OMG` |
+<!-- devices:end -->
 
-Nicht in diesem Repo: **Router-Daten (GPS, Mobilfunk)** sendet der RUT956 selbst per MQTT, siehe [Router-Daten im Display-README](firmware/display/README.md#router-daten-rut956).
+Nicht in diesem Repo: **Router-Daten (GPS, Mobilfunk)** sendet der RUT956 selbst per MQTT, siehe [Router-Daten im Display-README](firmware/display/doku/quellen.md#router-daten-rut956).
 
 Jedes Gerät hat seine eigene Seite mit Hardware, Einrichtung und Bedienung – im Ordner des Geräts oder auf der [Website](https://hflocki.github.io/vannode/geraete/). Wie die Web-Oberflächen aussehen, zeigen die [klickbaren Mockups](https://hflocki.github.io/vannode/mockups/index.html).
 

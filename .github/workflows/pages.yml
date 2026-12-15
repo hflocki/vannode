@@ -19,6 +19,7 @@ on:
     paths:
       - "docs/**"
       - "firmware/*/README.md"
+      - "firmware/*/doku/**"
       - "tools/docs/site.py"
       - "tools/release/flasher.py"
       - ".github/workflows/pages.yml"

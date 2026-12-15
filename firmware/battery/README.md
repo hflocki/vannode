@@ -15,7 +15,7 @@
 
 Ein **M5Stack AtomS3 Lite** liest die Batterien im Camper per Bluetooth und stellt die Werte über eine Web-Oberfläche und MQTT (mit Home-Assistant-Discovery) bereit. Es wird nichts verdrahtet, nur der AtomS3 mit Strom, in Bluetooth-Reichweite der Batterien.
 
-Bis ble 2.4.0 lief der battery-node mit der Firmware des [ble-node](../ble). Seit 2.5.0 hat er eine eigene Firmware mit eigenen Releases (`battery-v…`); Kern und Web-Oberfläche teilen sich beide weiter aus [`firmware/_common/ble`](../_common/ble), siehe [Aufbau](#aufbau). Ein neues Plugin im ble-node braucht damit kein neues Release des battery-node und umgekehrt.
+Kern und Web-Oberfläche teilt er sich mit dem [ble-node](../ble/README.md) aus [`firmware/_common/ble`](../_common/ble), siehe [Aufbau](#aufbau), hat aber eigene Releases (`battery-v…`): Ein neues Plugin im ble-node braucht kein neues Release des battery-node und umgekehrt.
 
 ## Funktionen
 
@@ -43,10 +43,9 @@ Ab Werk ist keine Batterie angelegt: unter **Geräte** einen Typ wählen und **+
 
 Die Protokolle stammen aus [aiobmsble](https://github.com/patman15/aiobmsble) von Patrick Loschmidt (patman15), der Bibliothek hinter der Home-Assistant-Integration *BLE Battery Management* (Apache-2.0, `src/plugins/bms_proto.*`, [LICENSE-Apache-2.0](LICENSE-Apache-2.0)). Host-Test: `tests/run.sh`.
 
-
 ## Hardware
 
-**M5Stack AtomS3 Lite** (ESP32-S3, 8 MB Flash) – die CI baut `battery-node-atoms3-v<version>.bin`. Ab 2.8.2 gibt es dieselbe Firmware auch für **ESP32 (WROOM-32)**, **ESP32-C3** und **ESP32-S3** (`battery-node-esp32-…`, `-esp32c3-…`, `-esp32s3-…`); dort ohne Status-LED, außer man setzt `STATUS_LED_PIN` in `config_local.h`. Der AtomS3 sitzt am besten in der Nähe der Batterien; Batteriekästen aus Metall dämpfen stark, die Signalstärke jeder Batterie steht in der Web-Oberfläche.
+**M5Stack AtomS3 Lite** (ESP32-S3, 8 MB Flash) – Release-Datei `battery-node-atoms3-v<version>.bin`. Dieselbe Firmware gibt es auch für **ESP32 (WROOM-32)**, **ESP32-C3** und **ESP32-S3** (`battery-node-esp32-…`, `-esp32c3-…`, `-esp32s3-…`); dort ohne Status-LED, außer man setzt `STATUS_LED_PIN` in `config_local.h`. Der AtomS3 sitzt am besten in der Nähe der Batterien; Batteriekästen aus Metall dämpfen stark, die Signalstärke jeder Batterie steht in der Web-Oberfläche.
 
 **Status-LED** (RGB-LED des AtomS3, Helligkeit unter *System → Status-LED*, 0 = aus; ab Werk `STATUS_LED_BRIGHTNESS`):
 
@@ -61,7 +60,7 @@ Die Protokolle stammen aus [aiobmsble](https://github.com/patman15/aiobmsble) vo
 
 Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Danach in der Web-Oberfläche die Batterien suchen und hinzufügen, wie beim [ble-node](../ble/README.md#bluetooth-geräte-einrichten).
 
-### Umstieg vom ble-node (bis ble 2.4.0)
+### Umstieg vom ble-node
 
 Die Update-Seite der ble-Firmware nimmt die battery-Datei nicht an (andere Gerätekennung `toolbox` statt `battery`). Deshalb **einmal** über die Arduino IDE flashen – per USB mit *Erase All Flash Before Sketch Upload: Disabled* oder über den Netzwerk-Port (OTA-Passwort wie bisher). Die Einstellungen bleiben erhalten: WLAN, MQTT (Gerätename `battery-node`, Topic `camper/battery`), Login und alle Batterien mit MAC und Abfrageintervall; Topics, Home-Assistant-Einträge und die Anzeige auf Wandpanel und Pocket-Node ändern sich nicht. Danach `data/index.html.gz` hochladen (gleiche Seite wie bisher, nur neu gepackt). Ab dann gehen Updates wieder über die Web-Oberfläche mit `battery-node-atoms3-…`.
 

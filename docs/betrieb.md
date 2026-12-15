@@ -79,6 +79,6 @@ Home Assistant ist eine Option, keine Voraussetzung. Jedes Gerät meldet sich pe
 
 ## Warnungen
 
-Grenzwerte, Heizungsfehler, Batterie-, Tank-, Frost- und Wetter-Warnungen zeigt das Display in der Status-Kachel und als Band in der Kopfzeile, auf Wunsch auch per Pushover aufs Handy: [Display – Warnungen](../firmware/display/README.md#warnungen). In Home Assistant gibt es dieselben Alarme als Binärsensoren.
+Grenzwerte, Heizungsfehler, Batterie-, Tank-, Frost- und Wetter-Warnungen zeigt das Display in der Status-Kachel und als Band in der Kopfzeile, auf Wunsch auch per Pushover aufs Handy: [Display – Warnungen](../firmware/display/doku/warnungen.md#warnungen). In Home Assistant gibt es dieselben Alarme als Binärsensoren.
 
 **Weiter:** [Selbst bauen](ARDUINO.md) – mit eigenen Einstellungen kompilieren.

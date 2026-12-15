@@ -17,14 +17,16 @@ Standard library only.
 """
 import argparse
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import devices  # noqa: E402  (fact sheets, sorting)
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "https://github.com/hflocki/vannode"
 MARKER = "<!-- vannode-doc: device -->"
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
-ORDER = ["tanklevel", "temp", "io", "ble", "battery", "ecoflow", "heater", "alde",
-         "maxxfan", "level", "omg", "display", "pocket"]
 
 
 def excluded():
@@ -55,6 +57,8 @@ def rewrite(text, src_dir, top):
             dev = parts[1]
             if not dev.startswith("_") and (ROOT / "firmware" / dev / "README.md").exists():
                 return f"{bang}[{label}]({top}geraete/{dev}.html{anchor})"
+        if parts[0] == "firmware" and len(parts) == 4 and parts[2] == "doku" and rel.endswith(".md"):
+            return f"{bang}[{label}]({top}geraete/{parts[1]}/{parts[3][:-3]}.html{anchor})"
         if rel == "README.md" and anchor == "#geräte":
             return f"{bang}[{label}]({top}geraete/index.html)"
         site = rel[len("docs/"):] if rel.startswith("docs/") else None
@@ -73,27 +77,9 @@ def rewrite(text, src_dir, top):
     return "\n".join(out) + "\n"
 
 
-def facts(text):
-    head = text.split("\n## ", 1)[0]
-    rows = dict(re.findall(r"^\|\s*\*\*([^*]+)\*\*\s*\|\s*(.*?)\s*\|\s*$", head, re.M))
-    title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), "")
-    return title, rows
-
-
-def readme_table():
-    """Fallback until a device has its fact sheet: hardware and task from the README table."""
-    rows = {}
-    for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\|\s*\[`firmware/([\w-]+)`\]\([^)]*\)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|", line)
-        if m:
-            task = re.sub(r"\*\*[^*]+\*\*:\s*", "", m.group(3))
-            task = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", task)
-            task = re.split(r";|, (?:gleicher|in Entwicklung|basiert)| \(basiert", task)[0].strip()
-            task = re.split(r" – |: ", task)[0]
-            if len(task) > 70 and len(task.split(" (")[0]) >= 15:
-                task = task.split(" (")[0]
-            rows[m.group(1)] = (m.group(2), task)
-    return rows
+def page(title, back, body, github):
+    return (f"---\ntitle: {title}\n---\n\n{back}\n\n" "{% raw %}\n" + body + "{% endraw %}\n\n"
+            f"[Diese Seite auf GitHub]({REPO}/blob/main/{github})\n")
 
 
 def main():
@@ -108,30 +94,27 @@ def main():
             if md.name not in excluded():
                 md.write_text(rewrite(md.read_text(encoding="utf-8"), md.parent, ""), encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
-    devices = [d for d in (ROOT / "firmware").iterdir()
-               if d.is_dir() and not d.name.startswith("_") and (d / "README.md").exists()]
-    rank = {"stabil": 0, "im Test": 1, "experimentell": 2}
 
-    def status(d):
-        return rank.get(facts((d / "README.md").read_text(encoding="utf-8"))[1].get("Status", ""), 3)
-    # stable devices first, then in the usual order
-    devices.sort(key=lambda d: (status(d), ORDER.index(d.name) if d.name in ORDER else 99, d.name))
-
-    rows, fallback = [], readme_table()
-    for d in devices:
-        text = (d / "README.md").read_text(encoding="utf-8")
-        title, f = facts(text)
-        short = title.split(" – ", 1)[-1] if " – " in title else ""
-        body = rewrite(text, d, "../")
-        page = (f"---\ntitle: {title.split(' – ')[0]}\n---\n\n"
-                f"<a class=\"back\" href=\"index.html\">← Alle Geräte</a>\n\n"
-                "{% raw %}\n" + body + "{% endraw %}\n\n"
-                f"[Diese Seite auf GitHub]({REPO}/blob/main/firmware/{d.name}/README.md)\n")
-        (out / f"{d.name}.md").write_text(page, encoding="utf-8")
-        hw = f.get("Hardware") or fallback.get(d.name, ("", ""))[0]
-        short = short or fallback.get(d.name, ("", ""))[1]
-        status = f.get("Status", "") if MARKER in text else ""
-        rows.append(f"| [{title.split(' – ')[0]}]({d.name}.html) | {short} | {hw} | {status} |")
+    rows = []
+    for d in devices.load():
+        src = ROOT / "firmware" / d["id"]
+        body = rewrite((src / "README.md").read_text(encoding="utf-8"), src, "../")
+        if d["shot"]:
+            # screenshot of the web UI next to the fact sheet
+            m = re.search(r"^\| \*\*Versionen\*\* \|.*\n", body, re.M)
+            img = f'\n<img class="shot" src="../{d["shot"]}" alt="Web-Oberfläche von {d["name"]} (Mockup)">\n'
+            body = body[:m.end()] + img + body[m.end():] if m else body
+        (out / f"{d['id']}.md").write_text(
+            page(d["name"], '<a class="back" href="index.html">← Alle Geräte</a>', body,
+                 f"firmware/{d['id']}/README.md"), encoding="utf-8")
+        for sub in sorted((src / "doku").glob("*.md")):
+            (out / d["id"]).mkdir(exist_ok=True)
+            text = sub.read_text(encoding="utf-8")
+            title = next((l[2:].strip() for l in text.splitlines() if l.startswith("# ")), sub.stem)
+            (out / d["id"] / f"{sub.stem}.md").write_text(
+                page(title, f'<a class="back" href="../{d["id"]}.html">← {d["name"]}</a>',
+                     rewrite(text, sub.parent, "../../"), f"firmware/{d['id']}/doku/{sub.name}"), encoding="utf-8")
+        rows.append(f"| [{d['name']}]({d['id']}.html) | {d['task']} | {d['hardware']} | {d['status']} |")
 
     index = ("---\ntitle: Geräte\n---\n\n# Geräte\n\n"
              "Du brauchst nicht alle – jedes Gerät funktioniert auch allein. "

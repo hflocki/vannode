@@ -35,7 +35,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste au
 | Muster-Gerät | `camper/example` | template | [firmware/_template](../firmware/_template/README.md) |
 | Router RUT956 | `camper/rut`, `camper/door` | Teltonika „Data to Server“ | – |
 | Victron Cerbo GX (GPS) | `N/<portal-id>/gps/0/…` | Venus OS | – |
-| Zigbee-Gateway (SMLIGHT) | `camper/zigbee/data`, `camper/zigbee/cmd` | Gateway | [firmware/display](../firmware/display/README.md#sensoren-zigbee--bluetooth) |
+| Zigbee-Gateway (SMLIGHT) | `camper/zigbee/data`, `camper/zigbee/cmd` | Gateway | [firmware/display](../firmware/display/doku/quellen.md#sensoren-zigbee--bluetooth) |
 | Bluetooth-Gateway (OpenMQTTGateway) | `camper/OMG` | omg | [firmware/omg](../firmware/omg/README.md) |
 
 ## Tanks `camper/tanklevel`

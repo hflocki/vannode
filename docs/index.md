@@ -10,7 +10,7 @@ title: Start
 <a class="btn" href="mockups/index.html">Weboberflächen ausprobieren</a>
 </div>
 </div>
-<img src="bilder/7zoll-home.png" alt="Startseite auf dem 7-Zoll-Display">
+<img src="bilder/startseite.png" alt="Web-Oberfläche des Displays: Startseite mit Tanks, Klima und Temperaturen">
 </section>
 
 <div class="points">
@@ -26,21 +26,23 @@ title: Start
 
 ## Geräte
 
+<!-- devices:start -->
 <div class="nodes">
-<div class="node"><h3>tanklevel</h3><div class="hw">ESP32-C3</div><p>Frischwasser, Grauwasser und Gasflasche.</p><div class="links"><a href="geraete/tanklevel.html">Doku</a><a href="mockups/tanklevel.html">Mockup</a></div></div>
-<div class="node"><h3>temp</h3><div class="hw">ESP8266 / ESP32-C3</div><p>Bis zu 8 Temperatursensoren (DS18B20) mit Alarm-Grenzwerten, z. B. für den Kühlschrank.</p><div class="links"><a href="geraete/temp.html">Doku</a><a href="mockups/temp.html">Mockup</a></div></div>
-<div class="node"><h3>maxxfan</h3><div class="hw">ESP32-C3 + VanTurtle</div><p>MaxxFan-Dachlüfter schalten.</p><div class="links"><a href="geraete/maxxfan.html">Doku</a><a href="mockups/maxxfan.html">Mockup</a></div></div>
-<div class="node"><h3>level</h3><div class="hw">ESP32 + BNO085 oder MPU-6050</div><p>Neigung längs und quer, Keilhöhe für jedes Rad.</p><div class="links"><a href="geraete/level.html">Doku</a><a href="mockups/level.html">Mockup</a></div></div>
-<div class="node"><h3>pocket</h3><div class="hw">M5Stack Core2</div><p>Kleines mobiles Akku-Display mit Magnet, z. B. beim Wasserfüllen.</p><div class="links"><a href="geraete/pocket.html">Doku</a><a href="mockups/pocket.html">Mockup</a></div></div>
-<div class="node"><h3>io</h3><div class="hw">ESP32-C3</div><p>Relais, Eingänge und Messwerte, komplett in der Weboberfläche eingerichtet.</p><div class="links"><a href="geraete/io.html">Doku</a><a href="mockups/io.html">Mockup</a></div></div>
-<div class="node"><h3>ble</h3><div class="hw">ESP32-C3 / ESP32-S3</div><p>Bluetooth-Geräte als Plugins: Dachhaube, Wasserpumpe, Kühlschrank, Tank- und Reifendrucksensoren, Thermometer.</p><div class="links"><a href="geraete/ble.html">Doku</a><a href="mockups/ble.html">Mockup</a></div></div>
-<div class="node"><h3>battery</h3><div class="hw">AtomS3 Lite, ESP32, C3 oder S3</div><p>Batterien per Bluetooth: Daly, JBD, JK, LiTime, Victron und weitere.</p><div class="links"><a href="geraete/battery.html">Doku</a><a href="mockups/battery.html">Mockup</a></div></div>
-<div class="node"><h3>heater</h3><div class="hw">ESP32 + LIN-Transceiver</div><p>Truma Combi / Vario Heat anzeigen und steuern.</p><div class="links"><a href="geraete/heater.html">Doku</a><a href="mockups/heater.html">Mockup</a></div></div>
-<div class="node"><h3>display</h3><div class="hw">Guition 4″ oder 7″</div><p>Wandpanel und gleiche Webseite fürs Handy: zeigt und steuert alles, mit Wetter, Warnungen und Pushover.</p><div class="links"><a href="geraete/display.html">Doku</a><a href="mockups/display.html">Mockup</a></div></div>
-<div class="node"><h3>ecoflow</h3><div class="hw">ESP32-S3</div><p>EcoFlow-Powerstation Delta 2 Max per Bluetooth, ohne Cloud. In Entwicklung.</p><div class="links"><a href="geraete/ecoflow.html">Doku</a><a href="mockups/ecoflow.html">Mockup</a></div></div>
-<div class="node"><h3>alde</h3><div class="hw">ESP32 + LIN-Transceiver</div><p>Alde Compact 3020 HE und 3030 auslesen und optional steuern. In Entwicklung.</p><div class="links"><a href="geraete/alde.html">Doku</a><a href="mockups/alde.html">Mockup</a></div></div>
-<div class="node"><h3>omg</h3><div class="hw">ESP32 / ESP32-C3</div><p>Bluetooth-Thermometer (Govee, Ruuvi, Xiaomi …) über OpenMQTTGateway.</p><div class="links"><a href="geraete/omg.html">Doku</a></div></div>
+<div class="node"><img src="bilder/geraete/tanklevel.png" alt="" loading="lazy"><h3>Tanklevel-Node</h3><div class="hw">ESP32-C3 Super Mini (oder klassischer ESP32)</div><p>Frischwasser, Grauwasser und Gas</p><div class="links"><span class="st st-0">stabil</span><a href="geraete/tanklevel.html">Doku</a><a href="mockups/tanklevel.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/temp.png" alt="" loading="lazy"><h3>Temp-Node</h3><div class="hw">ESP32-C3 Super Mini oder ESP8266 (NodeMCU, Wemos D1 mini) + DS18B20</div><p>bis zu 8 Temperaturfühler mit Alarm-Grenzwerten</p><div class="links"><span class="st st-0">stabil</span><a href="geraete/temp.html">Doku</a><a href="mockups/temp.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/maxxfan.png" alt="" loading="lazy"><h3>MaxxFan-Node</h3><div class="hw">ESP32-C3 + VanTurtle-Board</div><p>Dachlüfter über das VanTurtle-Board</p><div class="links"><span class="st st-0">stabil</span><a href="geraete/maxxfan.html">Doku</a><a href="mockups/maxxfan.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/level.png" alt="" loading="lazy"><h3>Level-Node</h3><div class="hw">ESP32 (S3, C3 oder klassisch) + BNO085 oder MPU-6050</div><p>Neigung und Keilhöhe für jedes Rad</p><div class="links"><span class="st st-0">stabil</span><a href="geraete/level.html">Doku</a><a href="mockups/level.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/pocket.png" alt="" loading="lazy"><h3>Pocket-Node</h3><div class="hw">M5Stack Core2</div><p>kleines mobiles Display (M5Stack Core2)</p><div class="links"><span class="st st-0">stabil</span><a href="geraete/pocket.html">Doku</a><a href="mockups/pocket.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/io.png" alt="" loading="lazy"><h3>IO-Node</h3><div class="hw">ESP32-C3 Super Mini</div><p>Relais, Eingänge und Messwerte frei belegt</p><div class="links"><span class="st st-1">im Test</span><a href="geraete/io.html">Doku</a><a href="mockups/io.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/ble.png" alt="" loading="lazy"><h3>BLE-Node</h3><div class="hw">ESP32-C3 oder ESP32-S3</div><p>Bluetooth-Geräte im Camper als Plugins</p><div class="links"><span class="st st-1">im Test</span><a href="geraete/ble.html">Doku</a><a href="mockups/ble.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/battery.png" alt="" loading="lazy"><h3>Battery-Node</h3><div class="hw">M5Stack AtomS3 Lite, ESP32, ESP32-C3 oder ESP32-S3</div><p>Batterien per Bluetooth</p><div class="links"><span class="st st-1">im Test</span><a href="geraete/battery.html">Doku</a><a href="mockups/battery.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/heater.png" alt="" loading="lazy"><h3>Heater-Node</h3><div class="hw">ESP32 (DevKit, S3 oder C3) + LIN-Transceiver</div><p>Truma-Heizung und -Klimaanlage am LIN-Bus</p><div class="links"><span class="st st-1">im Test</span><a href="geraete/heater.html">Doku</a><a href="mockups/heater.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/display.png" alt="" loading="lazy"><h3>Display-Node</h3><div class="hw">Guition ESP32-4848S040 (4″) oder ESP32-8048S070C (7″)</div><p>4″- oder 7″-Wandpanel und Webseite</p><div class="links"><span class="st st-1">im Test</span><a href="geraete/display.html">Doku</a><a href="mockups/display.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/ecoflow.png" alt="" loading="lazy"><h3>EcoFlow-Node</h3><div class="hw">ESP32-S3</div><p>Powerstation per Bluetooth, ohne Cloud</p><div class="links"><span class="st st-2">experimentell</span><a href="geraete/ecoflow.html">Doku</a><a href="mockups/ecoflow.html">Mockup</a></div></div>
+<div class="node"><img src="bilder/geraete/alde.png" alt="" loading="lazy"><h3>Alde-Node</h3><div class="hw">ESP32 (DevKit, S3 oder C3) + LIN-Transceiver</div><p>Alde-Heizung auslesen und steuern</p><div class="links"><span class="st st-2">experimentell</span><a href="geraete/alde.html">Doku</a><a href="mockups/alde.html">Mockup</a></div></div>
+<div class="node"><h3>OMG-Node</h3><div class="hw">ESP32 DevKit oder ESP32-C3</div><p>Bluetooth-Thermometer über OpenMQTTGateway</p><div class="links"><span class="st st-2">experimentell</span><a href="geraete/omg.html">Doku</a></div></div>
 </div>
+<!-- devices:end -->
 
 ## Weiter
 

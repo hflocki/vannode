@@ -11,6 +11,8 @@ Elektronik für den Camper, die über **MQTT** zusammenspielt: Tanks, Temperatur
 
 > **Nutzung auf eigene Gefahr.** VanNode ist ein unentgeltliches Hobbyprojekt ohne Gewähr und ohne Haftung und keine Sicherheitseinrichtung. Lies den [Haftungsausschluss](#haftungsausschluss--nutzung-auf-eigene-gefahr), bevor du etwas nachbaust oder einbaust.
 
+**📖 Doku, Anleitungen und Web-Flasher: [hflocki.github.io/vannode](https://hflocki.github.io/vannode/)** · [Erstes Gerät](docs/start.md) · [Alle Geräte](#geräte) · [Häufige Fragen](docs/fragen.md)
+
 ## Warum?
 
 Angefangen hat alles mit Home Assistant und ESPHome. Für den Camper wurde mir das mit der Zeit zu viel: ein Server, der immer laufen muss, damit irgendetwas angezeigt wird, eine YAML-Konfiguration pro Gerät, Updates, die nebenbei etwas verändern, und viele Teile, die alle zusammenpassen müssen. Ein Fahrzeug ist oft tagelang ohne Netz und nur mit Batterie unterwegs, da wollte ich etwas Einfacheres und Robusteres.

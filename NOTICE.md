@@ -155,6 +155,15 @@ added here, under its node, and nowhere else.
 | --- | --- | --- | --- |
 | `firmware/omg` – OpenMQTTGateway | downloaded at build time, not included | [1technophile/OpenMQTTGateway](https://github.com/1technophile/OpenMQTTGateway) | GPL-3.0 |
 
+### Web flasher (`docs/flasher.md`)
+
+Not part of the repository: loaded by the visitor's browser from unpkg.com when the page is opened, not stored or changed here.
+
+| Part | Used for | Source | License |
+| --- | --- | --- | --- |
+| Install button and install dialog (`esp-web-install-button`) | loaded at runtime, version 10.x | [esphome/esp-web-tools](https://github.com/esphome/esp-web-tools) (ESPHome / Open Home Foundation) | Apache-2.0 |
+| Flashing over Web Serial (used inside ESP Web Tools) | loaded at runtime | [espressif/esptool-js](https://github.com/espressif/esptool-js) (Espressif Systems) | Apache-2.0 |
+
 ### Whole project
 
 | Part | Used for | Source | License |

@@ -52,7 +52,7 @@ DEVICES = {
     "pocket": "Pocket-Node",
 }
 
-SKIP = {"template", "bundle"}
+SKIP = {"template", "bundle", "emulator"}
 FULL_RE = re.compile(r"^(?P<device>[a-z0-9]+)-node-(?P<target>[a-z0-9-]+)-v(?P<ver>[0-9][0-9.]*)-full\.bin$")
 TAG_RE = re.compile(r"^(?P<device>[a-z0-9]+)-v(?P<ver>[0-9][0-9.]*)$")
 
@@ -61,22 +61,31 @@ def gh(*args):
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def latest_tags():
-    """Newest non-draft, non-prerelease tag per device (gh lists the newest first)."""
+def release_tags():
+    """Non-draft, non-prerelease tags per device, newest first (gh lists the newest first)."""
     out = gh("release", "list", "--limit", "300", "--exclude-drafts", "--exclude-pre-releases",
              "--json", "tagName", "--jq", ".[].tagName")
     tags = {}
     for tag in out.split():
         m = TAG_RE.match(tag)
-        if m and m["device"] not in SKIP and m["device"] not in tags:
-            tags[m["device"]] = tag
+        if m and m["device"] not in SKIP:
+            tags.setdefault(m["device"], []).append(tag)
     return tags
 
 
-def download(tags, dest):
-    for device, tag in sorted(tags.items()):
-        print(f"{device}: {tag}")
-        gh("release", "download", tag, "--pattern", "*-full.bin", "--dir", str(dest), "--clobber")
+def download(tags, dest, tries=3):
+    """Take the newest release of each device that has -full.bin files; devices without
+    any (e.g. the emulator) or older releases from before -full.bin are skipped."""
+    for device, device_tags in sorted(tags.items()):
+        for tag in device_tags[:tries]:
+            r = subprocess.run(["gh", "release", "download", tag, "--pattern", "*-full.bin",
+                                "--dir", str(dest), "--clobber"], capture_output=True, text=True)
+            if r.returncode == 0:
+                print(f"{device}: {tag}")
+                break
+            print(f"{device}: {tag} has no -full.bin ({r.stderr.strip()})", file=sys.stderr)
+        else:
+            print(f"warning: {device} skipped, no -full.bin in its newest {tries} releases", file=sys.stderr)
 
 
 def build(src, out):
@@ -131,7 +140,7 @@ def main():
         build(args.from_dir, args.out)
         return
     with tempfile.TemporaryDirectory() as tmp:
-        download(latest_tags(), Path(tmp))
+        download(release_tags(), Path(tmp))
         build(Path(tmp), args.out)
 
 

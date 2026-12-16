@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.36.2 | Einstellungen am breiten Bildschirm: Die Gruppen stehen nur noch links im Menü (mit Punkt bei ungespeicherten Änderungen), oben bleiben die Bereiche der Gruppe und das Suchfeld. Am Handy unverändert. |
 | 2.36.1 | **Einstellungen wie die anderen Bereiche:** Gruppen als Reiter oben, darunter die Bereiche der Gruppe; am breiten Bildschirm klappen die Gruppen zusätzlich links im Menü unter *Einstellungen* auf. Suchtreffer zeigen die Gruppe mit an. |
 | 2.36.0 | **Webseite neu aufgebaut:** fünf feste Bereiche (Home, Steuern, Ansehen, Geräte, Einstellungen) mit Reitern statt der langen Seitenliste; die Seite *System* entfällt. **Geräte:** alle Geräte im Netz mit Status, Version, Link zur Webseite und Hinweis auf neue Firmware (der Browser fragt GitHub), dazu die Ereignisse. **Schnell** oben: Helligkeit, Bildschirm, Nachtmodus, Neustart. **Einstellungen** als Baum mit Suche, Markierung geänderter Felder und einer Leiste *Verwerfen / Alle speichern* für alle Bereiche (auch Sensoren, eigene Seiten, Regeln); Warnungen jetzt unter *Automationen*, Pushover unter *Benachrichtigungen*. **Nachtmodus:** im Zeitfenster höchstens die Nachthelligkeit, über *Schnell* sofort umschaltbar. **MQTT: Verbindung testen** prüft eingetragene Werte, ohne zu speichern. |
 | 2.35.5 | Gemeinsame Update-Karte aktualisiert (zeigt eine Sprachdatei an); bei diesem Gerät ohne Wirkung, die Seite steckt mit Deutsch und Englisch in der Firmware. |

@@ -228,6 +228,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .setsrow .subtabs{flex:1 1 420px;margin:0;min-width:0}
 .setsrow .search{flex:0 1 260px;margin:0!important}
 @media (min-width:561px){#setg{flex-wrap:wrap;overflow:visible}}
+@media (min-width:1000px){#setg{display:none}.setsrow{justify-content:flex-end}.setsrow .search{flex:0 1 320px}}
 .subtabs.s2{margin:12px 0 8px}
 .subtabs.s2 button{height:32px;font-size:13px;border-color:var(--line)}
 .subtabs.s2 button.on{background:var(--hi);color:var(--tx);border-color:var(--line2)}
@@ -1361,7 +1362,7 @@ function updNavSub(){
   const b=side.querySelector('[data-a="settings"]');if(!b||page!=='settings')return;
   const cur=[...document.querySelectorAll('#sets>[data-g]')].find(e=>e.dataset.sec===setSec),cg=cur?cur.dataset.g:setGroup;
   const d=document.createElement('div');d.className='nsub';
-  d.innerHTML=SET_GROUPS.filter(([g])=>document.querySelector(`#sets>[data-g="${g}"]`)).map(([g,t])=>`<button type="button" data-ng="${g}" class="${g===cg?'on':''}">${esc(t)}</button>`).join('');
+  d.innerHTML=SET_GROUPS.filter(([g])=>document.querySelector(`#sets>[data-g="${g}"]`)).map(([g,t])=>`<button type="button" data-ng="${g}" class="${g===cg?'on':''}">${esc(t)}${[...document.querySelectorAll(`#sets>[data-g="${g}"]`)].some(e=>DIRTY.has(e.dataset.sec))?'<span class="ydot">●</span>':''}</button>`).join('');
   b.after(d);
   d.querySelectorAll('[data-ng]').forEach(x=>x.onclick=e=>{e.stopPropagation();showGroup(x.dataset.ng)});
 }

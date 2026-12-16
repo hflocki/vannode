@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.35.5 | Gemeinsame Update-Karte aktualisiert (zeigt eine Sprachdatei an); bei diesem Gerät ohne Wirkung, die Seite steckt mit Deutsch und Englisch in der Firmware. |
 | 2.35.4 | Gemeinsame Web-Bausteine aktualisiert (Update-Karte erkennt Sprachdateien, neue Übersetzungen). Die Seite steckt bei diesem Gerät in der Firmware und hat Deutsch und Englisch schon dabei – eine Sprachdatei ist hier nicht nötig. |
 | 2.35.3 | **Batterie-Kachel am Panel:** Wie seit 2.35.2 auf der Webseite zeigt jetzt auch die Kachel am Display automatisch die ersten Batterien, wenn keiner der gewählten Namen zu einer gemeldeten Batterie passt (vorher nur `--`). Neue Option *Einstellungen → Übersicht → Batterie-Kachel: Name statt Symbol*: Die Kachel *Batterie* zeigt dann vor jedem Wert den Namen der Batterie (Webseite: voller Name; Display: erstes Wort, bei den kleinen Werten unter der großen Anzeige). Ab Werk aus, wie bisher mit Symbolen. |
 | 2.35.2 | **Batterie-Kachel und Verlauf:** Passen die unter *Übersicht* gewählten Batterienamen zu keiner gemeldeten Batterie (z. B. anderes Fahrzeug oder Emulator), zeigt die Kachel *Batterie* wieder automatisch die ersten Batterien statt nur `--`. Im 24-h-Verlauf erscheint ein einzelner Messwert jetzt als Punkt; vorher blieb das Diagramm leer, bis zwei Werte da waren. |

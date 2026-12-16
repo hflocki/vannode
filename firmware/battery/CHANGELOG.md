@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `battery-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.9.1 | Update-Karte zeigt eine eingespielte Sprachdatei jetzt direkt unter *Installiert* an (z. B. „Sprachdatei: English“), mit Knopf **Sprachdatei entfernen** – bisher nur auf *Über VanNode*. Das Hochladen einer neuen Web-Oberfläche lässt die Sprachdatei absichtlich liegen. |
 | 2.9.0 | **Sprachdatei:** Neben der deutschen Web-Oberfläche lässt sich jetzt eine Sprachdatei hochladen (`battery-node-lang-<xx>-v….json.gz` aus dem Release, Karte *Firmware- & Web-Update*, ohne Neustart). Die Seite lädt sie von `/lang.json` und erscheint dann in dieser Sprache; auf der Karte *Über VanNode* lässt sie sich wieder entfernen (`POST /api/lang_clear`). Erste Sprache ist Englisch; die englische Seite `battery-node-web-en-v….html.gz` gibt es vorerst weiterhin. Firmware nötig, weil das Gerät die Datei speichern und ausliefern muss (`langfile.h`). |
 | 2.8.2 | Neue Release-Dateien für weitere Boards: `battery-node-esp32-…` (ESP32-WROOM-32), `battery-node-esp32c3-…` und `battery-node-esp32s3-…`, jeweils mit `-full.bin` für die Erstinstallation. Gleiche Firmware wie auf dem AtomS3, nur ohne Status-LED (eigene LED per `STATUS_LED_PIN` in `config_local.h`). Die Update-Seite wählt die passende Datei automatisch. |
 | 2.8.1 | Web-Oberfläche: Beim Tippen in E-Mail- und Passwortfeldern (z. B. EcoFlow-Login) springt der Cursor nicht mehr nach einer halben Sekunde aus dem Feld; die Live-Ansicht wartet, bis das Feld verlassen wird. |

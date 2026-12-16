@@ -235,7 +235,7 @@ vnI18nAdd('en', {
   'über das Internet (NTP)': 'from the internet (NTP)', 'vom Browser übernommen': 'taken from the browser', 'von Hand gesetzt': 'set manually', 'min vom Browser ab': 'min off the browser',
   'Über VanNode': 'About VanNode', 'Über': 'About', 'Teil von VanNode – Camper-Elektronik über MQTT': 'Part of VanNode – camper electronics over MQTT',
   'Lizenz:': 'License:', 'Lizenztext (GPL-3.0)': 'License text (GPL-3.0)', 'Hinweise und fremde Teile': 'Notices and third-party parts', 'Ohne Gewähr.': 'No warranty.',
-  'Sprachdatei auf dem Gerät:': 'Language file on the device:', 'Sprachdatei entfernen': 'Remove language file',
+  'Sprachdatei auf dem Gerät:': 'Language file on the device:', 'Sprachdatei:': 'Language file:', 'Sprachdatei entfernen': 'Remove language file',
   'Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.': 'Delete the language file from the device? The page is German again afterwards.',
   'Sprachdatei * (*), ohne Neustart': 'Language file * (*), no restart', 'Sprachdatei (*), ohne Neustart': 'Language file (*), no restart',
   'Sprachdatei für „*“, dieses Gerät ist „*“': 'Language file for "*", this device is "*"',

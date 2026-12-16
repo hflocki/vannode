@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `io-v<versi
 
 | Version | Änderungen |
 |---|---|
+| 1.2.1 | Update-Karte zeigt eine eingespielte Sprachdatei jetzt direkt unter *Installiert* an (z. B. „Sprachdatei: English“), mit Knopf **Sprachdatei entfernen** – bisher nur auf *Über VanNode*. Das Hochladen einer neuen Web-Oberfläche lässt die Sprachdatei absichtlich liegen. |
 | 1.2.0 | **Sprachdatei:** Neben der deutschen Web-Oberfläche lässt sich jetzt eine Sprachdatei hochladen (`io-node-lang-<xx>-v….json.gz` aus dem Release, Karte *Firmware- & Web-Update*, ohne Neustart). Die Seite lädt sie von `/lang.json` und erscheint dann in dieser Sprache; auf der Karte *Über VanNode* lässt sie sich wieder entfernen (`POST /api/lang_clear`). Erste Sprache ist Englisch; die englische Seite `io-node-web-en-v….html.gz` gibt es vorerst weiterhin. Firmware nötig, weil das Gerät die Datei speichern und ausliefern muss (`langfile.h`). |
 | 1.1.2 | **Gemeinsame Web-Bausteine:** Die Reiter *MQTT* und *WiFi* (MQTT, Web-Login, Verbindungsstatus, WLAN, Access Point) sowie Reiter-Umschaltung, Meldungen, WebSocket-Anmeldung und Speichern kommen jetzt aus einem gemeinsamen Baustein (`firmware/_common/web/vannode-net.*`) und sehen auf allen Nodes gleich aus. Funktion und Einstellungen bleiben unverändert. |
 | 1.1.1 | **Eigener Reiter Einstellungen:** Update, Sicherung, Ereignisse, Gerät und *Über VanNode* stehen jetzt in einem eigenen Reiter (wie bei alde und temp), nicht mehr unten im Reiter WiFi. |

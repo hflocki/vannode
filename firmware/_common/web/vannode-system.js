@@ -105,8 +105,32 @@
       (c > 0 ? 'neuer als die installierte' : c === 0 ? 'gleiche Version wie installiert' : 'ÄLTER als die installierte (Downgrade)')};
   }
 
+  // Language file on the device (vnLang.pack, vannode-i18n.js): shown under "Installiert", with a remove button
+  function showLang(cur) {
+    if (!cur || typeof vnLang === 'undefined' || !vnLang.pack || !vnLang.ready) return;
+    vnLang.ready.then(() => {
+      const l = vnLang.pack();
+      let row = $('vnc-lang');
+      if (!l) { if (row) row.remove(); return; }
+      if (!row) {
+        row = document.createElement('div');
+        row.id = 'vnc-lang';
+        row.className = 'vnc-cur';
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+        cur.insertAdjacentElement('afterend', row);
+      }
+      const NAMES = {en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
+      row.innerHTML = '<span>Sprachdatei: <b>' + esc(NAMES[l] || l) + '</b></span>' +
+        '<button type="button" class="vnc-b btn btn-danger" style="min-height:34px;padding:0 12px">Sprachdatei entfernen</button>';
+      row.querySelector('button').onclick = () => {
+        if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
+      };
+    });
+  }
+
   function showInfo() {
     const cur = $('fwu-cur');
+    showLang(cur);
     if (cur && FWI) cur.innerHTML = `Installiert: <b>${esc(FWI.dev)} v${esc(FWI.ver)}</b> · ${FW_CHIPS[FWI.chip_id] || esc(FWI.chip)}` +
       (FWI.max ? ` · Platz ${Math.round(FWI.max / 1024)} kB` : '');
     const hint = $('vnc-uhint');

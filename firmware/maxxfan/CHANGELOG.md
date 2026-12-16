@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `maxxfan-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 1.12.1 | Update-Karte zeigt eine eingespielte Sprachdatei jetzt direkt unter *Installiert* an (z. B. „Sprachdatei: English“), mit Knopf **Sprachdatei entfernen** – bisher nur auf *Über VanNode*. Das Hochladen einer neuen Web-Oberfläche lässt die Sprachdatei absichtlich liegen. |
 | 1.12.0 | **Sprachdatei:** Neben der deutschen Web-Oberfläche lässt sich jetzt eine Sprachdatei hochladen (`maxxfan-node-lang-<xx>-v….json.gz` aus dem Release, Karte *Firmware- & Web-Update*, ohne Neustart). Die Seite lädt sie von `/lang.json` und erscheint dann in dieser Sprache; auf der Karte *Über VanNode* lässt sie sich wieder entfernen (`POST /api/lang_clear`). Erste Sprache ist Englisch; die englische Seite `maxxfan-node-web-en-v….html.gz` gibt es vorerst weiterhin. Firmware nötig, weil das Gerät die Datei speichern und ausliefern muss (`langfile.h`). |
 | 1.11.3 | **Eigener Reiter Einstellungen:** Update, Sicherung, Ereignisse, Gerät und *Über VanNode* stehen jetzt in einem eigenen Reiter (wie bei den anderen Nodes), nicht mehr unten im Reiter WiFi. |
 | 1.11.2 | Webseite nur Deutsch, Englisch als eigene Datei `maxxfan-node-web-en-v1.11.2.html.gz` im Release. |

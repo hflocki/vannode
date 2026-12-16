@@ -18,7 +18,7 @@ Login ab Werk und Login vergessen: [Einrichten](einrichten.md#login-der-web-ober
 
 ## Sprache
 
-Die Webseite auf dem Gerät ist auf Deutsch. Für eine andere Sprache die **Sprachdatei** `<gerät>-node-lang-<xx>-v<version>.json.gz` aus dem Release (z. B. `temp-node-lang-en-v1.8.0.json.gz`) auf der Karte *Firmware- & Web-Update* dazu hochladen, ohne Neustart. Die Seite erscheint danach in dieser Sprache. Zurück auf Deutsch: auf *Über VanNode* **Sprachdatei entfernen**. Die Auswahl *Sprache dieser Seite* dort gilt nur im eigenen Browser.
+Die Webseite auf dem Gerät ist auf Deutsch. Für eine andere Sprache die **Sprachdatei** `<gerät>-node-lang-<xx>-v<version>.json.gz` aus dem Release (z. B. `temp-node-lang-en-v1.8.0.json.gz`) auf der Karte *Firmware- & Web-Update* dazu hochladen, ohne Neustart. Die Seite erscheint danach in dieser Sprache. Eine eingespielte Sprachdatei steht auf der Karte *Firmware- & Web-Update* unter *Installiert*. Sie bleibt liegen, wenn eine neue Web-Oberfläche hochgeladen wird. Zurück auf Deutsch: dort (oder auf *Über VanNode*) **Sprachdatei entfernen**. Die Auswahl *Sprache dieser Seite* dort gilt nur im eigenen Browser.
 
 Die Sprachdatei gehört zur Version des Geräts: Nach einem Update der Web-Oberfläche auch die neue Sprachdatei hochladen, sonst bleiben neue Texte deutsch. Sie braucht je nach Gerät 7–20 kB. Ältere Firmware (vor den Versionen mit Sprachdatei) kennt sie noch nicht; dort geht weiter die englische Seite `<gerät>-node-web-en-v….html.gz` statt der deutschen.
 

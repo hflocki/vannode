@@ -33,6 +33,7 @@ Deshalb gilt hier:
 - **MQTT ist die einzige Verbindung.** Der Broker läuft meist ohnehin auf dem Router. Hat der Router keinen, kann das [Display selbst der Broker sein](firmware/display/README.md#eigener-broker-notfall). Displays lesen direkt vom Broker.
 - **Home Assistant ist eine Option, keine Voraussetzung.** Discovery ist eingebaut, wer HA nutzt, bekommt alle Geräte automatisch.
 - **Updates über den Browser**, mit Prüfung der Datei und Rückfall auf die alte Firmware, wenn etwas schiefgeht.
+- **Web-Oberfläche auf Deutsch, andere Sprachen per [Sprachdatei](docs/betrieb.md#sprache)** – einfach dazu hochladen, ohne neue Firmware.
 
 Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. Für dieses eine Fahrzeug passte ein schlankerer Aufbau einfach besser.
 
@@ -75,7 +76,7 @@ Die ganze Doku gibt es auch als Website: **[hflocki.github.io/vannode](https://h
 | Du willst … | Seite |
 | --- | --- |
 | ein Gerät kennenlernen, anschließen und bedienen | `firmware/<gerät>/README.md` (Tabelle oben) |
-| wissen, was alle Geräte gemeinsam haben: Update, Rückfall, Sicherung, Ereignisse, Ersatz-Broker, Home Assistant | [Betrieb](docs/betrieb.md) |
+| wissen, was alle Geräte gemeinsam haben: Update, Rückfall, Sicherung, Ereignisse, Ersatz-Broker, Sprache, Home Assistant | [Betrieb](docs/betrieb.md) |
 | selbst kompilieren, mit eigenen Passwörtern in `config_local.h` | [Selbst bauen](docs/ARDUINO.md) |
 | ein Topic nachschlagen | [MQTT-Topics](docs/TOPICS.md) |
 | ein neues Gerät bauen, ein Release machen, Mockups erzeugen | [Entwickeln](docs/entwickeln.md) |

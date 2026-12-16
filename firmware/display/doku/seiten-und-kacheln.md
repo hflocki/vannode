@@ -86,19 +86,38 @@ Gas wird als Gasflasche, Frisch- und Grauwasser als Tank mit Skala (25/50/75 %) 
 
 ## Einstellungen (Webseite)
 
-**Aussehen der Webseite:** dunkel und ruhig, Farbe nur für Zustände (grün OK, gelb Hinweis, rot Fehler) und Blau für Bedienung, Symbole als SVG statt Emojis. Am Handy unten die Symbolleiste wie am Panel, ab 1000 px Breite links eine Seitenleiste mit allen Seiten. Home gruppiert die Kacheln der Übersicht nach Tanks, Klima, Energie, Fahrzeug und eigene Kacheln; Warnungen stehen als gelbes Band oben. Die Einstellungen haben links eine Liste aller Bereiche mit Suchfeld und unten eine Leiste „Änderungen nicht gespeichert · Speichern“.
+**Aufbau der Webseite:** dunkel und ruhig, Farbe nur für Zustände (grün OK, gelb Hinweis, rot Fehler) und Blau für Bedienung, Symbole als SVG statt Emojis. Fünf feste Bereiche, am Handy als Leiste unten, ab 1000 px Breite links:
 
-Die Einstellungen sind in Gruppen geteilt, oben umschaltbar (die letzte Wahl merkt sich der Browser):
+| Bereich | Inhalt |
+| --- | --- |
+| Home | Übersicht (Kacheln nach Tanks, Klima, Energie, Fahrzeug und eigene Kacheln, Warnungen als gelbes Band oben) · Warnungen |
+| Steuern | Truma · Klima · MaxxFan · Dachhaube · Licht · Schalter |
+| Ansehen | Temperatur · Batterie · Level · Wetter · Sensoren · Energie · Extra · eigene Seiten |
+| Geräte | alle Geräte im Netz mit Status, Version, Signal, Laufzeit, Link zur Webseite und Hinweis auf neue Firmware · Ereignisse · weitere Links |
+| Einstellungen | alles, was sich einstellen lässt (siehe unten) |
+
+Hat ein Bereich mehrere Seiten, stehen sie als Reiter über dem Inhalt; abgeschaltete Seiten fehlen. Die Symbolleiste des Panels stellst du davon unabhängig unter *Anzeige → Seiten & Symbolleiste* ein.
+
+**Schnell** oben rechts öffnet die Schnellaktionen: Helligkeit, Bildschirm aus/an, Nachtmodus, IP, Firmware und Verbindung, Neustart.
+
+**Geräte:** Die Liste kommt aus `camper/+/status` und `camper/+/info`. Antippen einer Zeile zeigt IP, letzten Neustart, Topics und den Namen der Firmware-Datei. Ob es neuere Firmware gibt, fragt der Browser bei GitHub nach (Releases `<gerät>-v<version>`, 6 Stunden zwischengespeichert); ohne Internet am Handy fehlt nur dieser Hinweis. *Löschen* entfernt einen alten Eintrag vom Broker.
+
+**Einstellungen:** links ein Baum mit Gruppen und ihren Bereichen, darüber ein Suchfeld (sucht in Titeln, Beschriftungen und Werten, Treffer gelb markiert, Enter springt zum ersten). Geänderte Felder werden gelb umrandet, im Baum steht ein Punkt am Bereich und an der Gruppe. Unten erscheint eine Leiste mit **Verwerfen** und **Alle speichern** – sie speichert alle geänderten Bereiche zusammen, auch Sensoren, eigene Seiten und Regeln. Wer die Einstellungen mit offenen Änderungen verlassen will, wird gefragt.
 
 | Gruppe | Inhalt |
 | --- | --- |
-| 🖥 Anzeige | Display (Helligkeit, Dimmen, Anzeigename) · Seiten & Symbolleiste · Home am Display · Home auf der Webseite · eigene Seiten & MQTT-Kacheln |
-| 📡 Sensoren & Geräte | Sensoren (Zigbee/Bluetooth) · Topics der Geräte (inkl. Heizung/CampMatic) · Geräte-Links · Topic-Finder |
-| ⚡ Automationen | Regeln mit eigenem Speichern-Knopf, siehe [Automationen](warnungen.md#automationen) |
-| 🔌 Verbindung | WLAN · MQTT-Broker · Tailscale |
-| 🌦 Dienste | Wetter · Pushover |
-| 🔧 System | Gerätename, Login (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, oder *Aus*; ab Werk *Immer* mit `admin` / `admin`; vergessen: `noauth` über USB setzt ihn zurück und stellt *Immer* ein), Zeit, Firmware-Update, Sichern/Wiederherstellen, Neustart (immer aufgeklappt) |
+| Anzeige | Display (Helligkeit, Dimmen, Nachtmodus, Anzeigename) · Seiten & Symbolleiste · Home am Display · Home auf der Webseite · eigene Seiten & MQTT-Kacheln |
+| Geräte & Sensoren | Sensoren (Zigbee/Bluetooth) · Topics der Geräte (inkl. Heizung/CampMatic) · Gerätenamen · weitere Links · Topic-Finder |
+| Automationen | Regeln, siehe [Automationen](warnungen.md#automationen) · Warnungen & Abfahrtscheck |
+| Benachrichtigungen | Pushover |
+| Verbindung | WLAN · MQTT-Broker (mit *Verbindung testen*) · Tailscale |
+| Dienste | Wetter |
+| System | Gerätename, Login (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, oder *Aus*; ab Werk *Immer* mit `admin` / `admin`; vergessen: `noauth` über USB setzt ihn zurück und stellt *Immer* ein), Zeit, Firmware-Update, Sichern/Wiederherstellen, Neustart · Über VanNode |
 
-**Einstellungen speichern** steht immer unten am Bildschirmrand. Sensoren, eigene Seiten & Kacheln und Automationen haben jeweils einen eigenen Speichern-Knopf. In der Sensorliste ist jeder Sensor eine Zeile mit Typ, Name und aktuellem Wert; Antippen klappt ihn zum Bearbeiten auf.
+**Nachtmodus** (*Anzeige → Display*): Zwischen *von* und *bis* (volle Stunden, Ortszeit, auch über Mitternacht) leuchtet das Display höchstens mit der Nachthelligkeit. Ohne gültige Uhrzeit bleibt er aus. *Schnell → Nachtmodus* schaltet ihn sofort ein oder aus; das gilt bis zur nächsten Schaltzeit.
+
+**Verbindung testen** (*Verbindung → MQTT-Broker*): Das Display versucht einmal, sich mit den eingetragenen, noch nicht gespeicherten Werten anzumelden, und meldet das Ergebnis (verbunden, Anmeldung falsch, nicht erreichbar). Die laufende Verbindung bleibt dabei bestehen. Leeres Passwortfeld = das gespeicherte.
+
+In der Sensorliste ist jeder Sensor eine Zeile mit Typ, Name und aktuellem Wert; Antippen klappt ihn zum Bearbeiten auf.
 
 Neue Geräte starten ohne Beispielseite. Die frühere Beispielseite „Zigbee“ (Kacheln auf `zigbee2mqtt/…`) bleibt bei bestehenden Geräten erhalten und kann unter *Eigene Seiten & MQTT-Kacheln* gelöscht werden.

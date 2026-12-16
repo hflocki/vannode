@@ -12,7 +12,7 @@ const M = {
     prefixFan: 'camper/maxxfan', prefixTemp: 'camper/temp', prefixBattery: 'camper/battery', prefixBle: 'camper/tool', prefixBle2: '', prefixBle3: '', prefixAlde: 'camper/alde', prefixIo: 'camper/io', fanPort: 1,
     ntpServer: 'pool.ntp.org', tz: 'CET-1CEST,M3.5.0,M10.5.0/3',
     poOn: true, poClear: true, poPrio: 0, poCat: {temp: 2, heater: 1, bat: 1, water: 3, gas: 1, frost: 1, weather: 1, depart: 1, tile: 3, rule: 3, contact: -3}, poRetry: 300, poExpire: 3600, poToken: '********', poUser: '********', poStatus: 'OK 14:02',
-    brightness: 80, dimBrightness: 10, screenTimeout: 120, warnWake: false, dimLogo: true,
+    brightness: 80, dimBrightness: 10, screenTimeout: 120, warnWake: false, dimLogo: true, nightOn: true, nightFrom: 22, nightTo: 7, nightBri: 15,
     wxOn: true, wxLat: '47.6600', wxLon: '9.1750', wxName: 'Stellplatz am See', wxTopic: '', wxGust: 60, wxEvery: 60, wxGustHyst: 10, wnWater: 10, wnGas: 15, wnBat: 20, wnHystPct: 3, wnFrostOn: false, wnFrost: 3, wnHystT: 1, poQuiet: 30, outName: '', fgName: '', fgLimit: 7, awnSrc: '', awnGust: 40, dpOn: true, dpTopic: 'camper/rut', dpDoor: 'camper/door', dpDoorInv: false, dpSpeed: 5, dpSecs: 10, dpCont: true, ovTempSel: '', ovBatSel: '',
     builtin: [true, true, true, true, true, true, true, true, true, true, true, false, false, true, true],
     pageNames: ['Home', 'Truma', 'MaxxFan', 'Level', 'Temperatur', 'Batterie', 'Wetter', 'Sensoren', 'Warnungen', 'Licht', 'Schalter', 'Energie', 'Extra', 'Dachhaube', 'Klima', 'System'],
@@ -33,7 +33,7 @@ const M = {
   H: {hvac: 'heat', set: 21, fan: 'eco', wmode: 'eco', room: 18.6, decoke: false, drem: 0},
   AC: {mode: 'off', set: 22, temp: 26.4},
   T: {t0: 'ON', t1: '180', t2: '0'},
-  awake: true, bri: 80, finderOn: false, awn: 0,
+  awake: true, bri: 80, night: false, mqTest: 0, finderOn: false, awn: 0,
   sensors: {zbBase: 'camper/zigbee/data', bleBase: 'camper/OMG/BTtoMQTT', tempDiv: 10, humDiv: 1, devices: [
     {name: 'Küche', bus: 0, kind: 1, addr: '0x00158d0000000001', alt: '1a01', icon: '', warn: false, show: 3},
     {name: 'Heki', bus: 0, kind: 0, addr: '0x00158d0000000002', alt: '1a02', icon: 'door', warn: false, show: 6},
@@ -127,7 +127,7 @@ const M = {
       {n: 'Govee Außen', k: 1, b: 1, t: 8.6, h: 81, bat: 100, age: 8, i: '', sh: 8},
       {n: 'LED Eingang', k: 2, b: 0, o: door ? 1 : 0, lv: 180, col: '#ff8000', age: 20, i: '', sh: 16},
       {n: 'Steckdose Kühlbox', k: 3, b: 0, o: 1, age: 30, i: '', sh: 32}];
-    return {t: 'v', d, s: {wifi: true, rssi: -52, mqtt: true, ip: '192.168.1.17', bri: M.bri, finder: M.finderOn, awake: M.awake, ind: [], open: door ? 2 : 1, sen, awn: M.awn, awnSw: true, dp: {drv: false, gps: true, spd: 0, it: [{n: 'Tür', s: 'zu', ok: 1}, {n: 'Markise', s: M.awn === 1 ? 'ausgefahren' : 'eingefahren', ok: M.awn === 1 ? 0 : 1}, {n: 'Heki', s: door ? 'offen' : 'zu', ok: door ? 0 : 1}]}, outd: {n: 'Außen', t: 6.4, h: 81, st: false}}};
+    return {t: 'v', d, s: {wifi: true, rssi: -52, mqtt: true, ip: '192.168.1.17', bri: M.bri, night: M.night, finder: M.finderOn, awake: M.awake, ind: [], open: door ? 2 : 1, sen, awn: M.awn, awnSw: true, dp: {drv: false, gps: true, spd: 0, it: [{n: 'Tür', s: 'zu', ok: 1}, {n: 'Markise', s: M.awn === 1 ? 'ausgefahren' : 'eingefahren', ok: M.awn === 1 ? 0 : 1}, {n: 'Heki', s: door ? 'offen' : 'zu', ok: door ? 0 : 1}]}, outd: {n: 'Außen', t: 6.4, h: 81, st: false}}};
   },
   wsCmd(o) {
     const H = M.H;
@@ -144,6 +144,7 @@ const M = {
       else if (o.i === 1) M.T.t1 = String(o.v);
     } else if (o.c === 'bri') M.bri = +o.v;
     else if (o.c === 'screen') M.awake = o.v !== 'off';
+    else if (o.c === 'night') M.night = o.v === 'on';
     else if (o.c === 'awning') M.awn = M.awn === 1 ? 0 : 1;
     else if (o.c === 'devdel') M.gone.push(o.v);
     else if (o.c === 'dev') {   // BLE plugin device: switch, select, button
@@ -205,6 +206,8 @@ const M = {
         S('Starter', 'v', i => 12.6 + (i > 210 && i < 260 ? 1.6 : 0) - i * 0.0005)]};
     }
     if (path === '/update') return {ok: true, msg: 'Update ok – Neustart (simuliert)'};
+    if (path === '/api/mqtttest') { M.mqTest = Date.now(); M.mqHost = body.host; return {ok: true, msg: 'Teste die Verbindung ...'}; }
+    if (path === '/api/mqtttest/state') return Date.now() - M.mqTest < 1500 ? {st: 1, msg: 'Teste ...'} : M.mqHost ? {st: 2, msg: 'Verbunden mit ' + M.mqHost + ':1883.'} : {st: 3, msg: 'Keine Broker-Adresse eingetragen.'};
     if (path === '/api/reboot' || path === '/api/factory') return {ok: true, msg: 'Neustart (simuliert)'};
   }
 };

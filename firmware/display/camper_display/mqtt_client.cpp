@@ -232,9 +232,50 @@ String tileCmdTopic(const Tile& t) {
   return t.topic + "/set";
 }
 
+// ---- connection test (settings page)
+String   tHost, tUser, tPass, tMsg;
+uint16_t tPort = 1883;
+uint8_t  tState = 0;
+
+void runTest() {
+  WiFiClient c;
+  PubSubClient p(c);
+  p.setServer(tHost.c_str(), tPort);
+  p.setSocketTimeout(4);
+  String id = clientId + "-test";
+  bool ok = tUser.isEmpty() ? p.connect(id.c_str()) : p.connect(id.c_str(), tUser.c_str(), tPass.c_str());
+  int rc = p.state();
+  if (ok) p.disconnect();
+  c.stop();
+  if (ok)            tMsg = "Verbunden mit " + tHost + ":" + String(tPort) + ".";
+  else if (rc == 4)  tMsg = "Broker erreicht, aber Benutzer oder Passwort falsch.";
+  else if (rc == 5)  tMsg = "Broker erreicht, aber nicht berechtigt.";
+  else if (rc == -4) tMsg = "Keine Antwort vom Broker (Zeitüberschreitung).";
+  else if (rc == -2) tMsg = "Broker nicht erreichbar – Adresse und Port prüfen.";
+  else               tMsg = "Broker lehnt ab (Code " + String(rc) + ").";
+  tState = ok ? 2 : 3;
+  Serial.printf("[mqtt] test %s:%u -> %s\n", tHost.c_str(), tPort, ok ? "ok" : "failed");
+}
+
 } // namespace
 
 namespace mqttc {
+
+bool testStart(const String& host, uint16_t port, const String& user, const String& pass) {
+  if (tState == 1) return false;
+  tHost = host;
+  tHost.trim();
+  tPort = port ? port : 1883;
+  tUser = user;
+  tPass = (pass.isEmpty() || pass == "********") ? settings.mqttPass : pass;
+  if (tHost.isEmpty()) { tMsg = "Keine Broker-Adresse eingetragen."; tState = 3; return true; }
+  if (!wifimgr::staConnected()) { tMsg = "Kein WLAN – Test nicht möglich."; tState = 3; return true; }
+  tMsg = "Teste ...";
+  tState = 1;
+  return true;
+}
+uint8_t testState() { return tState; }
+const String& testMsg() { return tMsg; }
 
 void begin() {
   clientId = String(FW_NAME) + "-" + wifimgr::apSsid().substring(strlen(AP_SSID_PREFIX));
@@ -245,6 +286,7 @@ void begin() {
 }
 
 void loop() {
+  if (tState == 1) runTest();
   if (!mqtt.connected()) {
     if (wasConnected) Serial.println("[mqtt] disconnected");
     wasConnected = false;

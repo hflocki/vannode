@@ -24,6 +24,13 @@ namespace mqttc {
   const String& finderFilter();
   std::vector<Found> finderTake();       // new / changed topics since the last call
   std::vector<Found> finderAll();
+
+  // Connection test from the settings page with entered but not yet saved values; runs once in
+  // loop() with its own client, the running connection stays as it is. Empty or masked password =
+  // the saved one. State: 0 idle, 1 waiting, 2 ok, 3 failed; msg = text for the page.
+  bool testStart(const String& host, uint16_t port, const String& user, const String& pass);
+  uint8_t testState();
+  const String& testMsg();
 }
 
 // Commands shared by the touch UI and the web page. Only known commands are

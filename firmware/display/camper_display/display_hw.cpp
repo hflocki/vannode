@@ -225,8 +225,34 @@ bool begin() {
   return true;
 }
 
+// brightness while awake: night mode caps it
+bool    nightSched = false;   // scheduled state at the last check
+uint8_t nightMode = 0;
+uint32_t nightCheck = 0;
+
+bool schedNight() {
+  if (!settings.nightOn) return false;
+  time_t now = time(nullptr);
+  if (now < 1700000000) return false;          // no clock yet
+  struct tm t;
+  localtime_r(&now, &t);
+  uint8_t f = settings.nightFrom, e = settings.nightTo, h = t.tm_hour;
+  if (f == e) return false;
+  return f < e ? (h >= f && h < e) : (h >= f || h < e);
+}
+
+uint8_t awakeDuty() {
+  return nightActive() ? min(settings.brightness, settings.nightBri) : settings.brightness;
+}
+
 void loop() {
   lv_timer_handler();
+  if (millis() - nightCheck > 20000) {
+    nightCheck = millis();
+    bool s = schedNight();
+    if (s != nightSched) { nightSched = s; nightMode = 0; }   // a manual choice ends at the next switch time
+    if (awake) applyBacklight(awakeDuty());
+  }
   if (awake && settings.screenTimeout > 0 &&
       millis() - lastActivity > (uint32_t)settings.screenTimeout * 1000UL) {
     sleep();
@@ -235,14 +261,14 @@ void loop() {
 
 void setBrightness(uint8_t pct) {
   settings.brightness = constrain(pct, 5, 100);
-  if (awake) applyBacklight(settings.brightness);
+  if (awake) applyBacklight(awakeDuty());
 }
 
 void wake() {
   lastActivity = millis();
   if (awake) return;
   awake = true;
-  applyBacklight(settings.brightness);
+  applyBacklight(awakeDuty());
 }
 
 void sleep() {
@@ -252,6 +278,19 @@ void sleep() {
 }
 
 bool isAwake() { return awake; }
+
+bool nightActive() {
+  if (nightMode == 1) return true;
+  if (nightMode == 2) return false;
+  return nightSched;
+}
+
+void setNight(uint8_t mode) {
+  nightSched = schedNight();
+  nightMode = mode > 2 ? 0 : mode;
+  if (awake) applyBacklight(awakeDuty());
+  Serial.printf("[disp] night mode %s\n", nightActive() ? "on" : "off");
+}
 bool touchOk() { return gtAddr != 0; }
 
 } // namespace disp

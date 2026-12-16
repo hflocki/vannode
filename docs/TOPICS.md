@@ -13,7 +13,7 @@ Alle Topics der VanNode-Geräte auf einen Blick. Die Tabellen nennen die Vorgabe
 | `camper/<gerät>/cmd/…` bzw. `…/set/…` | Befehle, **nicht** retained |
 | `homeassistant/<komponente>/<node>/<id>/config` | Home-Assistant-Discovery, retained (wer HA nicht nutzt, kann sie ignorieren) |
 
-Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste auf der System-Seite.
+Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste (Webseite: *Geräte*, Display: System-Seite).
 
 ## Übersicht
 

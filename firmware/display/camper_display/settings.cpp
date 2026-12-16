@@ -117,6 +117,10 @@ void load() {
   settings.screenTimeout= prefs.getUShort("sto",    DEFAULT_SCREEN_TIMEOUT);
   settings.warnWake     = prefs.getBool  ("wwake",  false);
   settings.dimLogo      = prefs.getBool  ("dlogo",  true);
+  settings.nightOn      = prefs.getBool  ("ngon",   false);
+  settings.nightFrom    = prefs.getUChar ("ngfr",   22);
+  settings.nightTo      = prefs.getUChar ("ngto",   7);
+  settings.nightBri     = prefs.getUChar ("ngbr",   15);
   // 16 bit mask since 9 fixed pages; older versions stored 8 bits in "bpages"
   uint16_t bmask        = prefs.isKey("bpmask") ? prefs.getUShort("bpmask", 0xFFFF) : prefs.getUChar("bpages", 0xFF);
   // Pages added in later versions start switched on (older masks do not have their bit)
@@ -279,6 +283,10 @@ void save() {
   prefs.putUShort("sto",    settings.screenTimeout);
   prefs.putBool  ("wwake",  settings.warnWake);
   prefs.putBool  ("dlogo",  settings.dimLogo);
+  prefs.putBool  ("ngon",   settings.nightOn);
+  prefs.putUChar ("ngfr",   settings.nightFrom);
+  prefs.putUChar ("ngto",   settings.nightTo);
+  prefs.putUChar ("ngbr",   settings.nightBri);
   uint16_t bmask = 0;
   for (int i = 0; i < BP_COUNT; i++) if (settings.builtin[i]) bmask |= (1u << i);
   prefs.putUShort("bpmask", bmask);

@@ -202,6 +202,7 @@ void buildSys(JsonObject s) {
   s["ip"] = wifimgr::ipString();
   s["bri"] = settings.brightness;
   s["finder"] = mqttc::finderActive();
+  s["night"] = disp::nightActive();   // night mode lowers the brightness right now
   s["awake"] = disp::isAwake();   // the web page shows a wake button while the screen is dark
   s["warn"] = ui::warningText();
   s["hfault"] = alerts::heaterFault();   // "Fehler 212: text" for the heater page  // the same warnings as on the display (incl. tile rules and weather)
@@ -307,6 +308,8 @@ void handleCmd(const Cmd& c) {
     disp::wake();
     cfg::save();
     mqttc::publishSelfState();
+  } else if (!strcmp(c.c, "night")) {            // quick action: on / off until the next switch time, auto
+    disp::setNight(v == "on" ? 1 : v == "off" ? 2 : 0);
   } else if (!strcmp(c.c, "screen")) {
     Serial.printf("[disp] screen %s via web page\n", v.c_str());
     if (v == "off") disp::sleep(); else disp::wake();
@@ -435,6 +438,10 @@ void getSettings(AsyncWebServerRequest* r) {
   d["screenTimeout"] = settings.screenTimeout;
   d["warnWake"] = settings.warnWake;
   d["dimLogo"] = settings.dimLogo;
+  d["nightOn"] = settings.nightOn;
+  d["nightFrom"] = settings.nightFrom;
+  d["nightTo"] = settings.nightTo;
+  d["nightBri"] = settings.nightBri;
   JsonArray b = d["builtin"].to<JsonArray>();
   for (int i = 0; i < BP_COUNT; i++) b.add(settings.builtin[i]);
   JsonArray pn = d["pageNames"].to<JsonArray>();
@@ -672,6 +679,10 @@ bool applySettings(JsonObject o, bool apply) {
   if (o["dimBrightness"].is<int>()) settings.dimBrightness = constrain(o["dimBrightness"].as<int>(), 0, 100);
   if (o["warnWake"].is<bool>() && apply) settings.warnWake = o["warnWake"];
   if (o["dimLogo"].is<bool>() && apply) settings.dimLogo = o["dimLogo"];
+  if (o["nightOn"].is<bool>() && apply) settings.nightOn = o["nightOn"];
+  if (o["nightFrom"].is<int>()) settings.nightFrom = constrain(o["nightFrom"].as<int>(), 0, 23);
+  if (o["nightTo"].is<int>())   settings.nightTo = constrain(o["nightTo"].as<int>(), 0, 23);
+  if (o["nightBri"].is<int>())  settings.nightBri = constrain(o["nightBri"].as<int>(), 5, 100);
   if (o["screenTimeout"].is<int>()) settings.screenTimeout = constrain(o["screenTimeout"].as<int>(), 0, 3600);
   if (o["builtin"].is<JsonArray>() && apply) {
     JsonArray b = o["builtin"];   // shorter list from an older backup: newer pages keep their setting
@@ -1067,6 +1078,13 @@ void begin() {
     ts::json(d.to<JsonObject>());
     sendJson(r, d);
   });
+  server.on("/api/mqtttest/state", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!auth(r)) return;
+    JsonDocument d;
+    d["st"] = mqttc::testState();
+    d["msg"] = mqttc::testMsg();
+    sendJson(r, d);
+  });
   server.on("/api/pushover/test", HTTP_POST, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
     notify::requestTest();
@@ -1081,6 +1099,15 @@ void begin() {
   hsn->setMethod(HTTP_POST);
   hsn->setMaxContentLength(16384);
   server.addHandler(hsn);
+  auto* hmt = new AsyncCallbackJsonWebHandler("/api/mqtttest", [](AsyncWebServerRequest* r, JsonVariant& j) {
+    if (!auth(r)) return;
+    JsonObject o = j.as<JsonObject>();
+    bool ok = mqttc::testStart(o["host"] | "", o["port"] | 1883, o["user"] | "", o["pass"] | "");
+    sendResult(r, ok, ok ? "Teste die Verbindung ..." : "Ein Test läuft schon");
+  });
+  hmt->setMethod(HTTP_POST);
+  hmt->setMaxContentLength(1024);
+  server.addHandler(hmt);
   auto* hr = new AsyncCallbackJsonWebHandler("/api/rules", postRules);
   hr->setMethod(HTTP_POST);
   hr->setMaxContentLength(16384);

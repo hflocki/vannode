@@ -14,5 +14,9 @@ namespace disp {
   void wake();
   void sleep();                   // dim / off according to settings
   bool isAwake();
+  // night mode (settings.night*): mode 0 = by schedule, 1 = on, 2 = off; 1 and 2 last until the
+  // scheduled state changes the next time
+  void setNight(uint8_t mode);
+  bool nightActive();
   bool touchOk();
 }

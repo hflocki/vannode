@@ -130,14 +130,9 @@ svg text{fill:var(--tx);font:13px system-ui}
 .setwrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
 .setnav{flex:1 1 240px;max-width:290px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .setnav .search{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--mu);margin-bottom:10px}
+.subtabs[hidden]{display:none}
 .setnav .search input{border:0;background:transparent;padding:0;height:auto}
-.setnav .sh{font-size:12px;color:var(--mu);padding:10px 12px 4px}
-.setnav button{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;color:var(--tx2);font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;cursor:pointer}
-.setnav button.on{background:var(--card);border-color:var(--line);color:var(--tx);font-weight:600}
-.setnav button[hidden]{display:none}
 .setmain{flex:999 1 480px;min-width:0}
-@media (max-width:999px){.setnav{max-width:none;flex-basis:100%}.setnav .navl{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.setnav .sh{display:none}
- .setnav button{flex:none;width:auto;white-space:nowrap;background:var(--card);border-color:var(--line)}.setnav button.on{background:var(--ac);border-color:var(--ac);color:var(--acx)}}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:0 18px 6px}
 summary{cursor:pointer;padding:16px 0;font-weight:600;font-size:15px}
 #sets.single>[data-g]>summary{display:none}
@@ -226,12 +221,20 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .qmenu .q2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qmenu label{margin:0}
 /* settings tree */
-.setnav .tg{display:flex;align-items:center;gap:8px}
-.setnav .gb{font-weight:600;color:var(--tx2)}
-.setnav .gb.open{color:var(--tx)}
-.setnav .sb{padding-left:28px!important}
-.setnav .brk{display:none}
-@media (max-width:999px){.setnav .navl{flex-wrap:wrap;overflow:visible}.setnav .navl .gb{order:0}.setnav .navl .brk{display:block;order:1;flex-basis:100%;height:0}.setnav .navl .sb{order:2;padding-left:12px!important}.setnav .navl .ydot{margin-left:4px}}
+.setwrap{flex-direction:column;gap:4px}
+.setwrap .setnav{max-width:none;flex:none;width:100%}
+.setwrap .setmain{flex:none;width:100%;max-width:760px}
+.setsrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.setsrow .subtabs{flex:1 1 420px;margin:0;min-width:0}
+.setsrow .search{flex:0 1 260px;margin:0!important}
+@media (min-width:561px){#setg{flex-wrap:wrap;overflow:visible}}
+.subtabs.s2{margin:12px 0 8px}
+.subtabs.s2 button{height:32px;font-size:13px;border-color:var(--line)}
+.subtabs.s2 button.on{background:var(--hi);color:var(--tx);border-color:var(--line2)}
+.subtabs .ydot{margin-left:2px}
+nav .nsub{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px}
+nav .nside .nsub button{height:34px;padding-left:40px;font-size:13px}
+@media (max-width:560px){.setsrow .search{flex-basis:100%}}
 .ydot{color:var(--gas);font-size:10px;margin-left:auto}
 .setnav mark,.setmain mark{background:rgba(229,162,59,.3);color:inherit;border-radius:3px}
 input.chg,select.chg,textarea.chg{border-color:var(--gas)!important}
@@ -467,7 +470,7 @@ function render(){
   if(p.id==='temp'||p.id==='bat')loadHist();
   else if(p.id==='devices')bindDevices();
   else if(p.id==='settings')loadSettings();
-  bind();update();
+  bind();update();updNavSub();
 }
 
 // tile: icon in its domain colour, name, value, optional bar, one sub line
@@ -1180,7 +1183,7 @@ function pgAbout(){
 function pgSettings(){
   const g=SET_GROUPS.some(x=>x[0]===setGroup)?setGroup:'view';
   return `${cfg&&cfg.setup?'<div class="banner">Ersteinrichtung: unter Verbindung WLAN und MQTT-Broker eintragen und speichern.</div>':''}
-  <div class="setwrap"><div class="setnav"><label class="search" for="setq">${svg('search',16)}<input type="text" id="setq" placeholder="Einstellung suchen"></label><div class="navl" id="setl"></div></div>
+  <div class="setwrap"><div class="setnav"><div class="setsrow"><div class="subtabs" id="setg" role="tablist"></div><label class="search" for="setq">${svg('search',16)}<input type="text" id="setq" placeholder="Einstellung suchen"></label></div><div class="subtabs s2" id="setl" role="tablist"></div></div>
   <div class="setmain"><div id="sets" class="single" data-cur="${g}">
   <details data-g="view" open><summary>Display</summary>
 
@@ -1335,15 +1338,32 @@ function buildSetNav(){
   const cur=els.find(e=>e.dataset.sec===setSec),cg=cur?cur.dataset.g:setGroup;
   const hl=t=>{if(!q)return esc(t);const i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
   const hit=e=>!q||e.textContent.toLowerCase().includes(q)||[...e.querySelectorAll('input,select')].some(x=>String(x.value||'').toLowerCase().includes(q));
-  $('#setl').innerHTML=SET_GROUPS.map(([g,t])=>{const l=els.filter(e=>e.dataset.g===g&&hit(e));if(!l.length)return'';const open=!!q||g===cg;
-    const dg=l.some(e=>DIRTY.has(e.dataset.sec))?'<span class="ydot">●</span>':'';
-    return `<button type="button" class="tg gb${open?' open':''}" data-g="${g}"><span>${hl(t)}</span>${dg}</button>`+(open?l.map(e=>`<button type="button" class="tg sb${e.dataset.sec===setSec?' on':''}" data-sec="${e.dataset.sec}"><span>${hl(secTitle(e))}</span>${DIRTY.has(e.dataset.sec)?'<span class="ydot">●</span>':''}</button>`).join(''):'')}).join('')+'<div class="brk"></div>'||'';if(!$('#setl [data-sec]'))$('#setl').innerHTML='<p class="mu" style="padding:0 12px">Nichts gefunden.</p>';
+  const dot=on=>on?'<span class="ydot">●</span>':'';
+  // row 1: groups (while searching only those with hits), row 2: sections of the group or all hits
+  $('#setg').innerHTML=SET_GROUPS.filter(([g])=>els.some(e=>e.dataset.g===g&&hit(e))).map(([g,t])=>
+    `<button type="button" data-g="${g}" class="${!q&&g===cg?'on':''}"><span>${hl(t)}</span>${dot(els.some(e=>e.dataset.g===g&&DIRTY.has(e.dataset.sec)))}</button>`).join('')||'<span class="mu">Nichts gefunden.</span>';
+  const l=els.filter(e=>(q?true:e.dataset.g===cg)&&hit(e));
+  const gn=g=>(SET_GROUPS.find(x=>x[0]===g)||['',''])[1];
+  $('#setl').innerHTML=l.map(e=>`<button type="button" data-sec="${e.dataset.sec}" class="${e.dataset.sec===setSec?'on':''}"><span>${q?`<span class="mu">${esc(gn(e.dataset.g))} › </span>`:''}${hl(secTitle(e))}</span>${dot(DIRTY.has(e.dataset.sec))}</button>`).join('');
+  $('#setl').hidden=!l.length||(!q&&l.length<2);
   $('#setl').querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
-  $('#setl').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const e=els.find(x=>x.dataset.g===b.dataset.g&&hit(x));if(e)showSec(e.dataset.sec)});
-  // best hit: a section whose title matches, else the first section that contains the word
-  const best=()=>{const l=[...$('#setl').querySelectorAll('[data-sec]')],q2=$('#setq').value.trim().toLowerCase();return l.find(b=>b.textContent.toLowerCase().includes(q2))||l[0]};
-  $('#setq').oninput=()=>{buildSetNav();const f=best();if($('#setq').value.trim()&&f&&!$('#setl [data-sec].on'))showSec(f.dataset.sec,true);else if(f&&$('#setq').value.trim()){const t=f.textContent.toLowerCase().includes($('#setq').value.trim().toLowerCase());if(t)showSec(f.dataset.sec,true)}};
+  $('#setg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const e=els.find(x=>x.dataset.g===b.dataset.g&&hit(x));if(e)showSec(e.dataset.sec)});
+  const best=()=>{const b=[...$('#setl').querySelectorAll('[data-sec]')],q2=$('#setq').value.trim().toLowerCase();return b.find(x=>secTitle(els.find(e=>e.dataset.sec===x.dataset.sec)).toLowerCase().includes(q2))||b[0]};
+  $('#setq').oninput=()=>{buildSetNav();const f=best();if($('#setq').value.trim()&&f)showSec(f.dataset.sec,true)};
   $('#setq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=best();if(f)showSec(f.dataset.sec)}};
+  ['#setg','#setl'].forEach(r=>{const b=document.querySelector(r+' button.on');if(b)b.scrollIntoView({block:'nearest',inline:'nearest'})});
+  updNavSub();
+}
+// side bar (wide screens): the settings groups unfold below "Einstellungen"
+function updNavSub(){
+  const side=document.querySelector('#nav .nside');if(!side)return;
+  side.querySelectorAll('.nsub').forEach(x=>x.remove());
+  const b=side.querySelector('[data-a="settings"]');if(!b||page!=='settings')return;
+  const cur=[...document.querySelectorAll('#sets>[data-g]')].find(e=>e.dataset.sec===setSec),cg=cur?cur.dataset.g:setGroup;
+  const d=document.createElement('div');d.className='nsub';
+  d.innerHTML=SET_GROUPS.filter(([g])=>document.querySelector(`#sets>[data-g="${g}"]`)).map(([g,t])=>`<button type="button" data-ng="${g}" class="${g===cg?'on':''}">${esc(t)}</button>`).join('');
+  b.after(d);
+  d.querySelectorAll('[data-ng]').forEach(x=>x.onclick=e=>{e.stopPropagation();showGroup(x.dataset.ng)});
 }
 function showSec(id,keepNav){
   const els=[...document.querySelectorAll('#sets>[data-g]')];
@@ -1353,9 +1373,9 @@ function showSec(id,keepNav){
   showGroup(el.dataset.g,true,el);
   let h=$('#sectitle');if(!h){h=document.createElement('h2');h.id='sectitle';h.className='sectitle';$('#sets').prepend(h)}
   const gt=(SET_GROUPS.find(x=>x[0]===el.dataset.g)||['',''])[1];
-  h.innerHTML=`<span class="mu" style="font-size:14px;font-weight:400">${esc(gt)} › </span>${esc(secTitle(el))}`;
+  h.textContent=secTitle(el);
   $('#title').innerHTML=`Einstellungen <span class="mu" style="font-weight:400">› ${esc(gt)}</span>`;
-  if(keepNav)$('#setl').querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===setSec));else buildSetNav();
+  if(keepNav){$('#setl').querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===setSec));updNavSub()}else buildSetNav();
   const q=(($('#setq')||{}).value||'').trim().toLowerCase();
   if(q){const f=[...el.querySelectorAll('label,summary,p')].find(x=>x.textContent.toLowerCase().includes(q));if(f)f.scrollIntoView({block:'center'})}
 }
@@ -1364,7 +1384,7 @@ const DIRTY=new Set();
 function setDirty(on){if(!on){DIRTY.clear();document.querySelectorAll('#sets .chg').forEach(e=>e.classList.remove('chg'))}updSaveBar()}
 function updSaveBar(){const b=$('#savebar');if(!b)return;b.hidden=!DIRTY.size;
   const els=[...document.querySelectorAll('#sets>[data-g]')],n=[...DIRTY].map(id=>{const e=els.find(x=>x.dataset.sec===id);return e?secTitle(e):''}).filter(x=>x);
-  $('#dirty_t').textContent=`${n.length} ${n.length===1?'Bereich':'Bereiche'} geändert, noch nicht gespeichert: ${n.join(', ')}`}
+  $('#dirty_t').textContent=window.innerWidth<=560?`${n.length} ${n.length===1?'Bereich':'Bereiche'} nicht gespeichert`:`${n.length} ${n.length===1?'Bereich':'Bereiche'} geändert, noch nicht gespeichert: ${n.join(', ')}`}
 async function saveAll(){
   // collect everything first: saving may push a new config, which redraws the page
   const els=[...document.querySelectorAll('#sets>[data-g]')].filter(e=>DIRTY.has(e.dataset.sec)),jobs=[];let main=false;

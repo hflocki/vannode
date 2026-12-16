@@ -75,6 +75,12 @@ def main():
             web_en = f"{device}-node-web-en.html.gz"
             subprocess.run([sys.executable, str(ROOT / "tools/web/pack_web.py"), "--lang", "en",
                             "--out", str(out / web_en), FOLDER.get(device, device)], check=True)
+            # language files: uploaded next to the German page (pack_lang.py, langfile.h)
+            langs = subprocess.run([sys.executable, str(ROOT / "tools/web/pack_lang.py"), "--langs"],
+                                   check=True, capture_output=True, text=True).stdout.split()
+            for lang in langs:
+                subprocess.run([sys.executable, str(ROOT / "tools/web/pack_lang.py"), lang, FOLDER.get(device, device),
+                                "--out", str(out / f"{device}-node-lang-{lang}.json.gz")], check=True)
         rows.append(f"| {device} | {version(device)} | `{name}` | {f'`{full_name}`' if full else '–'} | "
                     f"{f'`{web_name}`' if web_name else '–'} | {f'`{web_en}`' if web_en else '–'} |")
     if missing:
@@ -88,7 +94,8 @@ def main():
         "",
         "Update: install the `.bin` through the device's web page (Pocket-Node: its update page). "
         "Where a web page is listed, upload the `.html.gz` afterwards as well "
-        "(German; for English upload the `-web-en` file instead).",
+        "(German; for another language upload the matching `-node-lang-<xx>.json.gz` as well, "
+        "or for English the `-web-en` page instead).",
         "",
         "First install: write the `-full.bin` over USB at address 0x0 (erase the flash first), "
         "e.g. with ESPHome Web, the esptool-js page of Espressif or esptool. It already contains the web page. "

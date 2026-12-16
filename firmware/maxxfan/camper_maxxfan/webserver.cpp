@@ -15,6 +15,7 @@
 #include "mqttfb.h"
 #include "fwcheck.h"
 #include "evlog.h"
+#include "langfile.h"
 #include <WiFi.h>
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
@@ -33,6 +34,7 @@ bool fsReady = false;
 // Upload kinds, chosen by the file name (see handleUpdateChunk)
 enum UploadKind : uint8_t { UP_FIRMWARE, UP_FS_IMAGE, UP_WEBPAGE };
 UploadKind upKind = UP_FIRMWARE;
+bool upLang = false;    // *.json.gz: language file (langfile.h) instead of the page
 File upFile;
 bool upFailed = false;
 String upError;   // reason of a failed web page / filesystem upload
@@ -227,6 +229,7 @@ void handleUpdateDone(AsyncWebServerRequest* r) {
 }
 
 // One upload field for everything, the file name decides:
+//   *.json.gz                    -> language file /lang.json.gz next to the page (langfile.h)
 //   *.gz                         -> replaces the web page (index.html.gz) in LittleFS
 //   *littlefs* / *spiffs* (.bin) -> complete LittleFS image (Arduino IDE / mklittlefs)
 //   any other .bin               -> firmware
@@ -245,8 +248,9 @@ void handleUpdateChunk(AsyncWebServerRequest* r, const String& filename, size_t 
                   upKind == UP_WEBPAGE ? "web page" : upKind == UP_FS_IMAGE ? "filesystem" : "firmware",
                   filename.c_str());
     upError = "";
+    upLang = upKind == UP_WEBPAGE && langfile::is(n);
     if (upKind == UP_WEBPAGE) {
-      upFile = fsReady ? LittleFS.open(WEB_TMP, "w") : File();
+      upFile = fsReady ? LittleFS.open(upLang ? langfile::TMP : WEB_TMP, "w") : File();
       if (!upFile) { upFailed = true; upError = "LittleFS nicht beschreibbar"; }
     } else if (upKind == UP_FS_IMAGE) {
       if (fsReady) LittleFS.end();   // the image replaces the whole partition
@@ -263,15 +267,17 @@ void handleUpdateChunk(AsyncWebServerRequest* r, const String& filename, size_t 
     if (len && upFile.write(data, len) != len) { upFailed = true; upError = "Schreibfehler (Speicher voll?)"; }
     if (final) {
       upFile.close();
+      const char* dst = upLang ? langfile::PATH : WEB_FILE;
+      const char* tmp = upLang ? langfile::TMP : WEB_TMP;
       if (!upFailed) {
-        LittleFS.remove(WEB_FILE);
-        upFailed = !LittleFS.rename(WEB_TMP, WEB_FILE);
+        LittleFS.remove(dst);
+        upFailed = !LittleFS.rename(tmp, dst);
       } else {
-        LittleFS.remove(WEB_TMP);
+        LittleFS.remove(tmp);
       }
       if (upFailed && upError.isEmpty()) upError = "Umbenennen fehlgeschlagen";
-      if (upFailed) evlog::add("Web-Oberfläche nicht gespeichert: %s", upError.c_str());
-      else evlog::add("Web-Oberfläche ersetzt (%u kB)", (unsigned)((index + len) / 1024));
+      if (upFailed) evlog::add(upLang ? "Sprachdatei nicht gespeichert: %s" : "Web-Oberfläche nicht gespeichert: %s", upError.c_str());
+      else evlog::add(upLang ? "Sprachdatei gespeichert (%u kB)" : "Web-Oberfläche ersetzt (%u kB)", (unsigned)((index + len) / 1024));
     }
     return;
   }
@@ -298,6 +304,9 @@ namespace web {
 void begin() {
   fsReady = LittleFS.begin(true);   // formats automatically if the mount fails
   if (!fsReady) Serial.println("[web] LittleFS mount failed");
+
+  // Language file next to the German page (GET /lang.json, POST /api/lang_clear)
+  langfile::routes(server, auth);
 
   // Serve ONLY the web page from the filesystem (stored gzip compressed)
   server.on("/", HTTP_GET, [](AsyncWebServerRequest* r) {

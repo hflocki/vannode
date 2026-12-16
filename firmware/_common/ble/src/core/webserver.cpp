@@ -19,6 +19,7 @@
 #include "../../safeguard.h"
 #include "../../clockset.h"
 #include "../../wsauth.h"
+#include "../../langfile.h"
 
 #include <WiFi.h>
 #include <ESPAsyncWebServer.h>
@@ -45,6 +46,7 @@ static volatile bool factoryRequested = false;
 // A complete LittleFS image is NOT accepted here: it would also replace /config.json.
 static bool upAuthorized = false;
 static bool upWebPage = false;
+static bool upLang = false;    // *.json.gz: language file (langfile.h) instead of the page
 static bool upFailed = false;
 static File upFile;
 static const char* WEB_FILE = "/index.html.gz";
@@ -369,6 +371,9 @@ void webserverInit() {
         wsauth::send(request);
     });
 
+    // Language file next to the German page (GET /lang.json, POST /api/lang_clear)
+    langfile::routes(server, auth);
+
     // Serve ONLY index.html. Serving the whole filesystem would expose /config.json
     // (WiFi and MQTT credentials) to everybody in the network.
     server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
@@ -463,10 +468,11 @@ void webserverInit() {
                 String n = filename;
                 n.toLowerCase();
                 upWebPage = n.endsWith(".gz");
+                upLang = upWebPage && langfile::is(n);
                 upFailed = false;
                 Serial.printf("[OTA] Web upload (%s): %s\n", upWebPage ? "web page" : "firmware", filename.c_str());
                 if (upWebPage) {
-                    upFile = settingsFsReady() ? LittleFS.open(WEB_TMP, "w") : File();
+                    upFile = settingsFsReady() ? LittleFS.open(upLang ? langfile::TMP : WEB_TMP, "w") : File();
                     if (!upFile) upFailed = true;
                 } else {
                     fwcheck::begin(request->contentLength(), request->hasParam("force"));
@@ -478,10 +484,12 @@ void webserverInit() {
                 if (len && upFile.write(data, len) != len) upFailed = true;
                 if (final) {
                     upFile.close();
-                    if (!upFailed) { LittleFS.remove(WEB_FILE); upFailed = !LittleFS.rename(WEB_TMP, WEB_FILE); }
-                    else LittleFS.remove(WEB_TMP);
-                    if (upFailed) evlog::add("Web-Oberfläche nicht gespeichert");
-                    else evlog::add("Web-Oberfläche ersetzt (%u kB)", (unsigned)((index + len) / 1024));
+                    const char* dst = upLang ? langfile::PATH : WEB_FILE;
+                    const char* tmp = upLang ? langfile::TMP : WEB_TMP;
+                    if (!upFailed) { LittleFS.remove(dst); upFailed = !LittleFS.rename(tmp, dst); }
+                    else LittleFS.remove(tmp);
+                    if (upFailed) evlog::add(upLang ? "Sprachdatei nicht gespeichert" : "Web-Oberfläche nicht gespeichert");
+                    else evlog::add(upLang ? "Sprachdatei gespeichert (%u kB)" : "Web-Oberfläche ersetzt (%u kB)", (unsigned)((index + len) / 1024));
                 }
                 return;
             }

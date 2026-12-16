@@ -187,6 +187,18 @@
       "firmware/ecoflow/ecoflow_node",
       "firmware/io/camper_io"
     ],
+    "langfile.h": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/io/camper_io",
+      "firmware/alde/camper_alde",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/ecoflow/ecoflow_node"
+    ],
     "mqttfb.h": [
       "firmware/_template/camper_example",
       "firmware/alde/camper_alde",

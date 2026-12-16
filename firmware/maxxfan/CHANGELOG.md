@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `maxxfan-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 1.12.0 | **Sprachdatei:** Neben der deutschen Web-Oberfläche lässt sich jetzt eine Sprachdatei hochladen (`maxxfan-node-lang-<xx>-v….json.gz` aus dem Release, Karte *Firmware- & Web-Update*, ohne Neustart). Die Seite lädt sie von `/lang.json` und erscheint dann in dieser Sprache; auf der Karte *Über VanNode* lässt sie sich wieder entfernen (`POST /api/lang_clear`). Erste Sprache ist Englisch; die englische Seite `maxxfan-node-web-en-v….html.gz` gibt es vorerst weiterhin. Firmware nötig, weil das Gerät die Datei speichern und ausliefern muss (`langfile.h`). |
 | 1.11.3 | **Eigener Reiter Einstellungen:** Update, Sicherung, Ereignisse, Gerät und *Über VanNode* stehen jetzt in einem eigenen Reiter (wie bei den anderen Nodes), nicht mehr unten im Reiter WiFi. |
 | 1.11.2 | Webseite nur Deutsch, Englisch als eigene Datei `maxxfan-node-web-en-v1.11.2.html.gz` im Release. |
 | 1.11.1 | **Sprache wählbar:** Auf der Karte *Über VanNode* gibt es jetzt *Sprache dieser Seite* (wie am Gerät, Deutsch, English). Die Wahl gilt in diesem Browser, ohne eigenes Kompilieren; `UI_LANG` in `config_local.h` ist nur noch die Werkseinstellung. Beim Kompilieren prüft `libcheck.cpp` Board-Paket und Bibliotheken. **Erstinstallation ohne Arduino IDE:** Das Release enthält zusätzlich `…-full.bin` (an Adresse 0x0 per USB, mit Webseite), Anleitung mit Web-Flashern, Flash Download Tool und esptool in `docs/FLASHEN.md`. Die Update-Seite lehnt diese Datei ab. |

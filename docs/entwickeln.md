@@ -60,7 +60,7 @@ Vorher `FW_VERSION` erhöhen und oben in `firmware/<gerät>/CHANGELOG.md` eine Z
 python3 tools/release/release.py temp
 ```
 
-Gebaut wird dann nur dieses Gerät. Bei temp, tanklevel, level, maxxfan, ble, battery und ecoflow liegt die Web-Oberfläche außerdem als `data/index.html.gz` im Sketch-Ordner; sie hängt als `<gerät>-node-web-v<version>.html.gz` (und `-web-en-`) mit am Release.
+Gebaut wird dann nur dieses Gerät. Bei temp, tanklevel, level, maxxfan, ble, battery und ecoflow liegt die Web-Oberfläche außerdem als `data/index.html.gz` im Sketch-Ordner; sie hängt als `<gerät>-node-web-v<version>.html.gz` (und `-web-en-`) mit am Release, dazu je Sprache eine Sprachdatei `<gerät>-node-lang-<xx>-v<version>.json.gz`.
 
 **Dateinamen:** Jedes Gerät heißt `<gerät>-node` – Hostname (`temp-node.local`), Setup-WLAN (`Temp-Node-XXXXXX`) und Release-Datei (`temp-node-esp32c3-v1.4.2.bin`, für die Erstinstallation `…-full.bin`). Die MQTT-Topics bleiben `camper/<gerät>/…`, die Home-Assistant-IDs bleiben gleich.
 
@@ -84,6 +84,24 @@ python3 tools/mockups/make_mockups.py
 ```
 
 Beispieldaten und simuliertes Verhalten stehen je Gerät in `tools/mockups/mock/<gerät>.js`, der gemeinsame Teil in `core.js`. Bei einem neuen Gerät dort eine Datei anlegen und es in `make_mockups.py` eintragen.
+
+## Sprachdateien
+
+Die Seiten sind auf Deutsch geschrieben; übersetzt wird im Browser (`firmware/_common/web/vannode-i18n.js`) mit Wörterbüchern „deutscher Text → Übersetzung“ (`*` steht für beliebigen Text). Die deutsche Seite in `data/` hat kein Wörterbuch; die Sprache kommt als eigene Datei dazu, die das Gerät als `/lang.json.gz` speichert und unter `/lang.json` ausliefert (`firmware/_common/langfile.h`).
+
+| Sprache | Wörterbuch |
+| --- | --- |
+| Englisch | `vnI18nAdd('en', {...})`-Blöcke in `web/index.html` des Geräts und in den gemeinsamen Bausteinen (auch für die englische Seite und die eingebetteten Seiten von display und heater) |
+| weitere | `i18n/<xx>/common.json` (gemeinsame Karten) und `i18n/<xx>/<gerät>.json`, jeweils ein JSON-Objekt aus Texten |
+
+Eine Sprachdatei bauen:
+
+```bash
+python3 tools/web/pack_lang.py en temp      # -> temp-node-lang-en-v<version>.json.gz
+python3 tools/web/pack_lang.py --check      # alle Wörterbücher lesbar (CI)
+```
+
+Die CI legt jedem Geräte-Release mit Web-Oberfläche je Sprache eine Datei bei, das Bundle ebenso. display und heater bekommen keine, ihre Seite steckt mit Deutsch und Englisch in der Firmware.
 
 ## Werkzeuge
 

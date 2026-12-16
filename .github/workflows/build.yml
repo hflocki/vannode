@@ -49,6 +49,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/common/sync_common.py --check
       - run: python3 tools/web/pack_web.py --check
+      - run: python3 tools/web/pack_lang.py --check
       - run: python3 tools/docs/check_arduino.py
       - run: python3 tools/docs/check_docs.py --strict
       - run: python3 tools/docs/devices.py --check
@@ -289,14 +290,20 @@ jobs:
           # Devices with a web page in LittleFS: put it into the device release as well.
           # Only one job per device uploads it (noweb on the others): parallel jobs replacing
           # the same release asset race each other and fail with "Not Found"
-          # data/index.html.gz is German only; the English page is its own file (pack_web.py --lang en)
+          # data/index.html.gz is German only; the English page is its own file (pack_web.py --lang en).
+          # Language files (<device>-node-lang-<xx>-v<version>.json.gz, pack_lang.py) are uploaded
+          # next to the German page instead (firmware with langfile.h)
           web=""
           web_en=""
           if [[ -f "${{ matrix.sketch }}/data/index.html.gz" && "${{ matrix.noweb }}" != 1 ]]; then
+            folder="$(echo "${{ matrix.sketch }}" | cut -d/ -f2)"
             web="${{ matrix.device }}-node-web-v$ver.html.gz"
             cp "${{ matrix.sketch }}/data/index.html.gz" "$web"
             web_en="${{ matrix.device }}-node-web-en-v$ver.html.gz"
-            python3 tools/web/pack_web.py --lang en --out "$web_en" "$(echo "${{ matrix.sketch }}" | cut -d/ -f2)"
+            python3 tools/web/pack_web.py --lang en --out "$web_en" "$folder"
+            for l in $(python3 tools/web/pack_lang.py --langs); do
+              python3 tools/web/pack_lang.py "$l" "$folder" --out "${{ matrix.device }}-node-lang-$l-v$ver.json.gz"
+            done
           fi
           echo "WEB=$web" >> "$GITHUB_ENV"
           echo "WEB_EN=$web_en" >> "$GITHUB_ENV"
@@ -331,6 +338,7 @@ jobs:
             ${{ env.FULL }}
             ${{ env.WEB }}
             ${{ env.WEB_EN }}
+            *-node-lang-*-v*.json.gz
 
   # Tag bundle-v<version>: one release with the firmware files from .github/bundle.txt
   bundle:

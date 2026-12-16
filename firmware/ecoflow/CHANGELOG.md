@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ecoflow-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 0.3.0 | **Sprachdatei:** Neben der deutschen Web-Oberfläche lässt sich jetzt eine Sprachdatei hochladen (`ecoflow-node-lang-<xx>-v….json.gz` aus dem Release, Karte *Firmware- & Web-Update*, ohne Neustart). Die Seite lädt sie von `/lang.json` und erscheint dann in dieser Sprache; auf der Karte *Über VanNode* lässt sie sich wieder entfernen (`POST /api/lang_clear`). Erste Sprache ist Englisch; die englische Seite `ecoflow-node-web-en-v….html.gz` gibt es vorerst weiterhin. Firmware nötig, weil das Gerät die Datei speichern und ausliefern muss (`langfile.h`). |
 | 0.2.1 | Web-Oberfläche: Beim Tippen in E-Mail- und Passwortfeldern (z. B. EcoFlow-Login) springt der Cursor nicht mehr nach einer halben Sekunde aus dem Feld; die Live-Ansicht wartet, bis das Feld verlassen wird. |
 | 0.2.0 | Benutzer-ID per Login holen: auf der Live-Seite E-Mail und Passwort des EcoFlow-Kontos eingeben, der Node fragt die Benutzer-ID einmal bei EcoFlow ab und speichert sie. Das Passwort wird nicht gespeichert. README: automatischer und manueller Weg zur Benutzer-ID. |
 | 0.1.2 | Gemeinsamer Code (Geräteliste) aktualisiert, ohne Änderung für diesen Node. |

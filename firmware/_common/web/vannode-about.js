@@ -51,11 +51,14 @@
       '<p style="' + small + '">' + TERMS + '</p>' +
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
-    // Language of the web page, stored in this browser (only pages with vannode-i18n.js)
-    // German page on the device has no word lists (English is its own page): no choice then
-    if (typeof vnLang !== 'undefined' && vnLang.choose && vnLang.langs().length > 1) {
-      const NAMES = {de: 'Deutsch', en: 'English'};
-      const devLang = (vnLang.page && vnLang.page()) || fw.lang || 'de';
+    // Language of the web page, stored in this browser (only pages with vannode-i18n.js).
+    // German page on the device has no word lists: a choice only with a language file
+    // (vnLang.pack) or on a page that carries its own (English page, embedded pages).
+    if (typeof vnLang !== 'undefined' && vnLang.choose) (vnLang.ready || Promise.resolve()).then(() => {
+      if (vnLang.langs().length < 2) return;
+      const NAMES = {de: 'Deutsch', en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
+      const pack = vnLang.pack ? vnLang.pack() : '';
+      const devLang = (vnLang.page && vnLang.page()) || pack || fw.lang || 'de';
       const devName = NAMES[devLang] || devLang;
       const p = document.createElement('p');
       p.style.margin = '10px 0 6px';
@@ -77,7 +80,23 @@
       h.style.cssText = small;
       h.textContent = 'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist ' + devName + '.';
       c.append(p, h);
-    }
+      if (pack) {
+        // Language file on the device: remove it (German again for everybody)
+        const q = document.createElement('p');
+        q.style.cssText = small;
+        q.textContent = 'Sprachdatei auf dem Gerät: ' + (NAMES[pack] || pack) + ' ';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-danger';
+        b.style.cssText = 'min-height:34px;padding:0 12px;margin-left:6px';
+        b.textContent = 'Sprachdatei entfernen';
+        b.addEventListener('click', () => {
+          if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
+        });
+        q.append(b);
+        c.append(q);
+      }
+    });
     upd.insertAdjacentElement('afterend', c);
   }
 

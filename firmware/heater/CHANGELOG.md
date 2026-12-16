@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `heater-v<v
 
 | Version | Änderungen |
 | --- | --- |
+| 1.12.3 | Gemeinsame Web-Bausteine aktualisiert (Update-Karte erkennt Sprachdateien, neue Übersetzungen). Die Seite steckt bei diesem Gerät in der Firmware und hat Deutsch und Englisch schon dabei – eine Sprachdatei ist hier nicht nötig. |
 | 1.12.2 | **Korrekturen nach havanti/esphome-truma 1.0.48–1.0.54:** Klimaanlage (Aventa): Ein Befehl an die Klimaanlage schickt jetzt das Warmwasser-Soll so mit, wie die Heizung es bekommt; eine gerade geänderte Warmwasser-Stufe wird nicht mehr zurückgesetzt. Das Licht der Aventa bleibt bei Klima-Befehlen, wie es ist (vorher ging es aus). Raum- und Wassertemperatur: Meldet der CP Plus noch keine Daten (beide 0 °C), steht dort „unbekannt“ statt 0 °C; die festen Werte 31,1/50 °C direkt nach dem Aufwachen einer Combi 6 werden übergangen. An einer Aventa noch nicht getestet. |
 | 1.12.1 | **Reiter Einstellungen:** Der Reiter *System* heißt jetzt *Einstellungen* und hat dasselbe Symbol wie bei den anderen Nodes. Inhalt unverändert. |
 | 1.12.0 | **Rückmeldung auf MQTT-Befehle:** neues Topic `camper/heater/cmd_result` (JSON, nicht retained): `accepted` oder `rejected` (unbekannter Befehl, ungültiger Wert) gleich nach dem Befehl, danach `applied`, sobald das CP Plus die Änderung übernommen hat, oder `not_applied` nach 30 s (auch im Ereignis-Log). Format in `docs/TOPICS.md`; der Emulator sendet die Rückmeldungen ebenfalls. |

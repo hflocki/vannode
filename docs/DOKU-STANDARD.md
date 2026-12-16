@@ -34,7 +34,7 @@ Steht ein Thema hier, wird es überall sonst nur **verlinkt**, nicht wiederholt 
 | Warnungen und Pushover | `firmware/display/README.md` |
 | Arduino IDE, Board-Pakete, Bibliotheken, `config_local.h`, LittleFS, `build.py`, Upload-Probleme | `docs/ARDUINO.md` |
 | MQTT-Schema und **alle** Topics | `docs/TOPICS.md` |
-| Release-Dateinamen, Tags, Bundle, Mockups erzeugen, neues Gerät, gemeinsamer Code, Herkunft | `docs/entwickeln.md` |
+| Release-Dateinamen, Tags, Bundle, Mockups erzeugen, Sprachdateien, neues Gerät, gemeinsamer Code, Herkunft | `docs/entwickeln.md` |
 | Fremde Teile und ihre Lizenzen | `NOTICE.md` |
 | Haftungsausschluss, Marken, Lizenz | `README.md` (Abschnitte bleiben wörtlich erhalten) |
 | Änderungen je Version | `firmware/<gerät>/CHANGELOG.md` |

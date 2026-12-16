@@ -18,9 +18,13 @@ Login ab Werk und Login vergessen: [Einrichten](einrichten.md#login-der-web-ober
 
 ## Sprache
 
-Die Webseite auf dem Gerät ist auf Deutsch. Für Englisch gibt es eine eigene Datei: `<gerät>-node-web-en-v….html.gz` aus dem Release auf der Karte *Firmware- & Web-Update* hochladen, ohne Neustart. Zurück auf Deutsch: die normale `<gerät>-node-web-v….html.gz` hochladen.
+Die Webseite auf dem Gerät ist auf Deutsch. Für eine andere Sprache die **Sprachdatei** `<gerät>-node-lang-<xx>-v<version>.json.gz` aus dem Release (z. B. `temp-node-lang-en-v1.8.0.json.gz`) auf der Karte *Firmware- & Web-Update* dazu hochladen, ohne Neustart. Die Seite erscheint danach in dieser Sprache. Zurück auf Deutsch: auf *Über VanNode* **Sprachdatei entfernen**. Die Auswahl *Sprache dieser Seite* dort gilt nur im eigenen Browser.
 
-Die deutsche Seite enthält kein Wörterbuch und ist dadurch kleiner: Der Speicher für die Webseite (LittleFS) ist auf dem ESP32-C3 nur 128 kB groß, und beim Hochladen liegen alte und neue Seite kurz gleichzeitig darin. Die englische Seite übersetzt im Browser auch die Texte, die das Gerät schickt. Einstellungen, MQTT-Topics und Home-Assistant-Namen bleiben gleich; Lizenz- und Haftungstext auf *Über VanNode* bleiben im deutschen Original.
+Die Sprachdatei gehört zur Version des Geräts: Nach einem Update der Web-Oberfläche auch die neue Sprachdatei hochladen, sonst bleiben neue Texte deutsch. Sie braucht je nach Gerät 7–20 kB. Ältere Firmware (vor den Versionen mit Sprachdatei) kennt sie noch nicht; dort geht weiter die englische Seite `<gerät>-node-web-en-v….html.gz` statt der deutschen.
+
+Die deutsche Seite enthält kein Wörterbuch und ist dadurch kleiner: Der Speicher für die Webseite (LittleFS) ist auf dem ESP32-C3 nur 128 kB groß, und beim Hochladen liegen alte und neue Seite kurz gleichzeitig darin. Die Übersetzung läuft im Browser und erfasst auch die Texte, die das Gerät schickt. Einstellungen, MQTT-Topics und Home-Assistant-Namen bleiben gleich; Lizenz- und Haftungstext auf *Über VanNode* bleiben im deutschen Original.
+
+Bisher gibt es Englisch. Neue Sprachen kommen als Wörterbuch nach `i18n/<xx>/` im Repository ([Entwickeln](entwickeln.md#sprachdateien)).
 
 | Gerät | Abweichung |
 | --- | --- |
@@ -35,6 +39,7 @@ Nach der Erstinstallation per USB ([Flashen](flasher.md)) kommen alle Updates ü
 | --- | --- | --- |
 | Firmware | `<gerät>-node-<board>-v<version>.bin` (die Datei für **dein** Board) | Neustart, Einstellungen bleiben |
 | Web-Oberfläche | `<gerät>-node-web-v<version>.html.gz` | ersetzt nur die Seite, ohne Neustart, Einstellungen bleiben |
+| Sprachdatei | `<gerät>-node-lang-<xx>-v<version>.json.gz` | liegt neben der deutschen Seite, ohne Neustart ([Sprache](#sprache)) |
 
 Ändert sich nur die Firmware, muss die Web-Oberfläche nicht neu hochgeladen werden.
 

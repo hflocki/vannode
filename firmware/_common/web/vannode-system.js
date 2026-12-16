@@ -74,6 +74,13 @@
   // Checks the chosen file in the browser: {ok, kind, msg, warn, force} (rules as in fwcheck.cpp)
   async function inspect(file) {
     const n = file.name.toLowerCase(), kb = Math.round(file.size / 1024) + ' kB';
+    if (n.endsWith('.json.gz')) {
+      // language file next to the German page (<device>-node-lang-<xx>-v….json.gz, langfile.h)
+      if (!cfg.web) return {ok: false, msg: 'Die Web-Oberfläche steckt bei diesem Gerät in der Firmware – keine Sprachdatei nötig'};
+      const m = n.match(/^([a-z0-9_]+)-node-lang-([a-z]{2,3})-v/);
+      if (m && FWI && m[1] !== FWI.dev) return {ok: false, msg: `Sprachdatei für „${m[1]}“, dieses Gerät ist „${FWI.dev}“`};
+      return {ok: true, kind: 'lang', msg: 'Sprachdatei' + (m ? ' ' + m[2].toUpperCase() : '') + ' (' + kb + '), ohne Neustart'};
+    }
     if (n.endsWith('.gz')) {
       if (!cfg.web) return {ok: false, msg: 'Die Web-Oberfläche steckt bei diesem Gerät in der Firmware – nur die .bin hochladen'};
       return {ok: true, kind: 'web', msg: 'Web-Oberfläche (' + kb + '), ersetzt nur die Seite, ohne Neustart'};
@@ -107,7 +114,7 @@
       const dev = esc(FWI.dev || 'gerät'), hw = esc(FWI.hw || '<board>');
       hint.innerHTML = `Firmware: die <code>${dev}-node-${hw}-v….bin</code> aus dem Release oder aus der Arduino IDE ` +
         `(Sketch → Kompilierte Binärdatei exportieren → <code>….ino.bin</code>, <b>nicht</b> die <code>.merged.bin</code>), danach Neustart.` +
-        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart. Englisch: die <code>${dev}-node-web-en-v….html.gz</code>.` : '') +
+        (cfg.web ? `<br>Web-Oberfläche: die <code>${dev}-node-web-v….html.gz</code> aus dem Release oder <code>data/index.html.gz</code>, ohne Neustart. Andere Sprache: die <code>${dev}-node-lang-&lt;xx&gt;-v….json.gz</code> dazu hochladen (z. B. <code>lang-en</code>).` : '') +
         (cfg.fs ? ' Ein LittleFS-Abbild (Dateiname mit „littlefs“) wird ebenfalls erkannt.' : '') +
         ' Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.';
     }
@@ -233,6 +240,11 @@
       try { j = JSON.parse(x.responseText); } catch (e) {}
       const text = (j && j.msg) || x.responseText || ('Fehler HTTP ' + x.status);
       const ok = x.status === 200 && (j ? j.ok !== false : /^OK/i.test(x.responseText) || x.responseText === '');
+      if (ok && pick.kind === 'lang') {
+        // the language of the file applies right away, also over a choice made in this browser
+        try { localStorage.removeItem('vnLangUser'); localStorage.removeItem('vnLang'); } catch (e) {}
+        setChk('✓ Sprachdatei gespeichert – Seite lädt neu …', 'ok'); setTimeout(() => location.reload(), 1500); return;
+      }
       if (ok && /^OK web/.test(x.responseText)) { setChk('✓ Web-Oberfläche ersetzt – Seite lädt neu …', 'ok'); setTimeout(() => location.reload(), 1500); return; }
       if (ok) { setChk('✓ Update ok – das Gerät startet neu, die Seite lädt gleich neu …', 'ok'); setTimeout(() => location.reload(), 15000); return; }
       bar.style.display = 'none';

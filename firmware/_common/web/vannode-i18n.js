@@ -11,6 +11,9 @@
 // tools/web/pack_web.py removes all vnI18nAdd blocks from the German page that goes to the
 // device (smaller, LittleFS is tight) and builds a separate English page with
 // VN_PAGE_LANG = 'en' set in front of this block. Pages embedded in the firmware keep both.
+// Language file: a German page without word lists loads GET /lang.json (uploaded as
+// <device>-node-lang-<xx>-v….json.gz, built by tools/web/pack_lang.py, firmware: langfile.h),
+// {"lang":"fr","dev":"temp","ver":"…","words":{…}}. Its language is then the device default.
 var VN_I18N = VN_I18N || {};
 function vnI18nAdd(lang, words) {
   if (!VN_I18N) VN_I18N = {};   // called by a page before this block ran
@@ -20,11 +23,12 @@ function vnI18nAdd(lang, words) {
 var vnLang = (function () {
   // language of a page built for one language (English page from pack_web.py), wins over fw.lang
   var page = (typeof VN_PAGE_LANG !== 'undefined' && VN_PAGE_LANG) || '';
-  var lang = page || 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '';
+  var lang = page || 'de', dict = null, phrases = [], patterns = [], busy = false, user = '', dev = '', pack = '';
   try {
     user = localStorage.getItem('vnLangUser') || '';
     lang = user || page || localStorage.getItem('vnLang') || 'de';
   } catch (e) {}
+  var readyDone, ready = new Promise(function (res) { readyDone = res; });   // language file checked
   var SKIP = {SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1};
   var ATTRS = ['placeholder', 'title', 'aria-label'];
 
@@ -134,12 +138,34 @@ var vnLang = (function () {
     } catch (e) {}
     location.reload();
   }
+  // Delete the language file on the device (page is German again); reloads the page
+  function clear() {
+    return fetch('/api/lang_clear', {method: 'POST'}).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      try { localStorage.removeItem('vnLangUser'); localStorage.setItem('vnLang', 'de'); } catch (e) {}
+      location.reload();
+    });
+  }
+  // Language file of the device, only for a page without word lists of its own
+  function loadPack(done) {
+    for (var k in VN_I18N) if (k !== 'de') return done();
+    fetch('/lang.json', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && /^[a-z]{2,3}$/.test(j.lang || '') && j.words && typeof j.words === 'object') {
+          vnI18nAdd(j.lang, j.words);
+          pack = j.lang;
+        }
+      }).catch(function () {}).then(done);
+  }
   // Language from the device (cached, so the next load translates right away); a language
   // picked in this browser wins
   function init() {
-    if (lang !== 'de') start();
-    fetch('/api/system', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.fw) { dev = page || d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
+    loadPack(function () {
+      readyDone();
+      if (lang !== 'de') start();
+      fetch('/api/system', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.fw) { dev = page || pack || d.fw.lang || 'de'; set(user || dev); } }).catch(function () {});
+    });
   }
   // after all scripts of the page (their words are added further down)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -149,6 +175,9 @@ var vnLang = (function () {
     lang: function () { return lang; },
     user: function () { return user; },               // '' = as the device
     page: function () { return page; },               // '' = not built for one language
+    pack: function () { return pack; },               // language of the language file, '' = none
+    clear: clear,
+    ready: ready,                                     // Promise: language file checked
     langs: function () { return ['de'].concat(Object.keys(VN_I18N).filter(function (k) { return k !== 'de'; })); },
     choose: choose
   };
@@ -206,6 +235,14 @@ vnI18nAdd('en', {
   'über das Internet (NTP)': 'from the internet (NTP)', 'vom Browser übernommen': 'taken from the browser', 'von Hand gesetzt': 'set manually', 'min vom Browser ab': 'min off the browser',
   'Über VanNode': 'About VanNode', 'Über': 'About', 'Teil von VanNode – Camper-Elektronik über MQTT': 'Part of VanNode – camper electronics over MQTT',
   'Lizenz:': 'License:', 'Lizenztext (GPL-3.0)': 'License text (GPL-3.0)', 'Hinweise und fremde Teile': 'Notices and third-party parts', 'Ohne Gewähr.': 'No warranty.',
+  'Sprachdatei auf dem Gerät:': 'Language file on the device:', 'Sprachdatei entfernen': 'Remove language file',
+  'Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.': 'Delete the language file from the device? The page is German again afterwards.',
+  'Sprachdatei * (*), ohne Neustart': 'Language file * (*), no restart', 'Sprachdatei (*), ohne Neustart': 'Language file (*), no restart',
+  'Sprachdatei für „*“, dieses Gerät ist „*“': 'Language file for "*", this device is "*"',
+  'Die Web-Oberfläche steckt bei diesem Gerät in der Firmware – keine Sprachdatei nötig': 'On this device the web interface is part of the firmware – no language file needed',
+  '✓ Sprachdatei gespeichert – Seite lädt neu …': '✓ Language file saved – page reloads …',
+  'Sprachdatei gespeichert (* kB)': 'Language file saved (* kB)', 'Sprachdatei nicht gespeichert': 'Language file not saved',
+  'Sprachdatei nicht gespeichert: *': 'Language file not saved: *', 'Andere Sprache: die': 'Other language: upload the', 'dazu hochladen (z. B.': 'as well (e.g.',
   'Platz': 'Space', 'Vorlage': 'Template', 'Lade …': 'Loading …', 'Gespeichert:': 'Saved:',
   // node page basics shared by all nodes
   'Speichern': 'Save', 'Gespeichert': 'Saved', 'Fehler': 'Error', 'Fehler:': 'Error:', 'Einstellungen': 'Settings', 'System': 'System', 'Live': 'Live',

@@ -232,7 +232,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .setsrow .subtabs{flex:1 1 420px;margin:0;min-width:0}
 .setsrow .search{flex:0 1 260px;margin:0!important}
 @media (min-width:561px){#setg{flex-wrap:wrap;overflow:visible}}
-@media (min-width:1000px){#setg{display:none}.setsrow{justify-content:flex-end}.setsrow .search{flex:0 1 320px}}
+@media (min-width:1000px){#setg{display:none}.setsrow:not(:has(.search)){display:none}}
+#hsearch{flex:0 1 380px;min-width:0}#hsearch:empty{display:none}
+#hsearch:not(:empty){margin:0 auto}.top:has(#hsearch:not(:empty)) #dname{flex:0 1 auto}
+#hsearch .search{margin:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--mu)}
+#hsearch .search input{border:0;background:transparent;padding:0;min-height:0;height:auto}
 .subtabs.s2{margin:12px 0 8px}
 .subtabs.s2 button{height:32px;font-size:13px;border-color:var(--line)}
 .subtabs.s2 button.on{background:var(--hi);color:var(--tx);border-color:var(--line2)}
@@ -288,7 +292,7 @@ input.chg,select.chg,textarea.chg{border-color:var(--gas)!important}
 </head>
 <body>
 <header>
-  <div class="top"><i class="vn" aria-hidden="true"></i><h1 id="title">Camper</h1><span class="mu" id="dname"></span>
+  <div class="top"><i class="vn" aria-hidden="true"></i><h1 id="title">Camper</h1><span class="mu" id="dname"></span><div id="hsearch"></div>
    <span class="pill" id="conn" title="Verbindung"><span class="dot" id="dot"></span><span id="conn_t">Verbindung</span></span>
    <button class="pill warnp" id="wpill" type="button" hidden><span class="dot"></span><span id="wpill_t"></span></button>
    <span id="clock"></span>
@@ -475,6 +479,8 @@ function render(){
   if(p.id==='temp'||p.id==='bat')loadHist();
   else if(p.id==='devices')bindDevices();
   else if(p.id==='settings')loadSettings();
+  const hs=$('#hsearch');hs.innerHTML='';
+  if(p.id==='settings'&&window.innerWidth>=1000){const l=m.querySelector('.setsrow .search');if(l)hs.appendChild(l)}
   bind();update();updNavSub();
 }
 

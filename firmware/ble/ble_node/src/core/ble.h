@@ -31,6 +31,10 @@ bool bleActive();
 // pause the scan while they connect (counted, every pause needs a resume)
 void bleScanPause();
 void bleScanResume();
+// Web upload (firmware, page, language file): true on every chunk pauses the scan so WiFi gets
+// the radio, false at the end resumes it. Without a chunk for BLE_UPLOAD_HOLD_MS the scan
+// resumes by itself. Safe to call from the web server task.
+void bleUploadHold(bool on);
 // Connected links (+1 / -1): while at least one is up the scan runs with the smaller
 // window BLE_SCAN_WINDOW_LINKED, so the radio has more time for the connections and WiFi
 void bleLinkCount(int delta);

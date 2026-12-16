@@ -479,6 +479,8 @@ void webserverInit() {
                 }
             }
             if (!upAuthorized) return;
+            // No BLE scan while the file comes in: WiFi and BLE share the radio (ble.h)
+            bleUploadHold(!final);
             if (upWebPage) {
                 if (upFailed) return;
                 if (len && upFile.write(data, len) != len) upFailed = true;

@@ -35,6 +35,13 @@ static NimBLEScan* scan = nullptr;
 static bool active = false;
 static volatile uint32_t advCount = 0;
 static int pauseCount = 0;
+// Web upload running (bleUploadHold): no scan, the radio belongs to WiFi. Set from the web
+// server task, the scan itself is only stopped and started from bleLoop().
+static volatile bool uploadHold = false;
+static volatile unsigned long uploadHoldMs = 0;
+#ifndef BLE_UPLOAD_HOLD_MS
+#define BLE_UPLOAD_HOLD_MS 30000UL   // hold ends this long after the last chunk (aborted upload)
+#endif
 static const void* connectOwner = nullptr;
 
 #define COMPANY_APPLE 0x004C
@@ -140,7 +147,7 @@ static int linksUp = 0;          // Connected BleLinks
 static uint16_t scanWindow = 0;  // Window currently set on the scan
 
 static void startScan() {
-    if (!scan || pauseCount > 0 || scan->isScanning()) return;
+    if (!scan || pauseCount > 0 || uploadHold || scan->isScanning()) return;
     uint16_t w = linksUp > 0 ? BLE_SCAN_WINDOW_LINKED : BLE_SCAN_WINDOW;
     if (w != scanWindow) {
         scan->setWindow(w);
@@ -189,6 +196,23 @@ void bleInit() {
 
 void bleLoop() {
     if (!active) return;
+    static bool held = false;
+    if (uploadHold) {
+        // signed: the web task may set uploadHoldMs after millis() was read here
+        if ((long)(millis() - uploadHoldMs) < (long)BLE_UPLOAD_HOLD_MS) {
+            if (scan && scan->isScanning()) {
+                scan->stop();
+                Serial.println("[BLE] Scan paused for the web upload");
+            }
+            held = true;
+            return;
+        }
+        uploadHold = false;   // no chunk for a while: upload aborted, scan again
+    }
+    if (held) {
+        held = false;
+        startScan();          // upload done: scan again right away
+    }
     // Restart the scan if the stack stopped it for some reason
     static unsigned long lastScanCheck = 0;
     if (millis() - lastScanCheck > 5000) {
@@ -204,6 +228,11 @@ bool bleActive() {
 void bleScanPause() {
     pauseCount++;
     if (scan && scan->isScanning()) scan->stop();
+}
+
+void bleUploadHold(bool on) {
+    uploadHoldMs = millis();
+    uploadHold = on;
 }
 
 void bleScanResume() {
@@ -336,6 +365,7 @@ void bleLoop() {}
 bool bleActive() { return false; }
 void bleScanPause() {}
 void bleScanResume() {}
+void bleUploadHold(bool) {}
 void bleLinkCount(int) {}
 bool bleConnectLock(const void*) { return false; }
 void bleConnectUnlock(const void*) {}

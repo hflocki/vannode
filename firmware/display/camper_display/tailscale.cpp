@@ -9,6 +9,7 @@
 #include "wifi_manager.h"
 #include "evlog.h"
 #include <Preferences.h>
+#include <HTTPClient.h>
 #include <AsyncTCP.h>   // CONFIG_ASYNC_TCP_STACK_SIZE (default 16 kB, the release build sets 8 kB)
 
 #if WITH_TAILSCALE
@@ -61,6 +62,18 @@ static volatile int curPeers = 0;
 static int loggedCode = -2;
 static uint32_t lastTry = 0, lastPoll = 0;
 static bool gaveUp = false;
+
+// Watchdog: after a forced reconnect of the internet line (new public IP) the
+// control and relay connections can hang silently, without an error that would
+// make microlink reconnect. So: rebind the sockets when the public IP changes or
+// when the link has been down for a while, and restart microlink if that does not help.
+static const uint32_t DOWN_REBIND_MS = 3 * 60000;    // not connected this long -> rebind
+static const uint32_t DOWN_RESTART_MS = 10 * 60000;  // still not connected -> stop/start
+static const uint32_t IP_CHECK_MS = 5 * 60000;       // public IP poll interval
+static uint32_t downSince = 0;                       // 0 = connected or not relevant
+static bool rebound = false;                         // rebind already tried in this outage
+static volatile bool ipChanged = false;              // set by the IP task
+static TaskHandle_t ipTask = nullptr;
 
 struct Lock {
   Lock() { if (mx) xSemaphoreTake(mx, portMAX_DELAY); }
@@ -157,6 +170,69 @@ static void poll() {
   }
 }
 
+// Polls the public IPv4 address (plain HTTP, no TLS: small stack, little RAM)
+static void ipRun(void*) {
+  String last;
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(IP_CHECK_MS));
+    if (!ml || !wifimgr::staConnected()) continue;
+    HTTPClient http;
+    http.setTimeout(8000);
+    if (!http.begin("http://api.ipify.org")) continue;
+    int rc = http.GET();
+    String ip = rc == 200 ? http.getString() : String();
+    http.end();
+    ip.trim();
+    int dots = 0;
+    for (size_t i = 0; i < ip.length(); i++) {
+      char c = ip[i];
+      if (c == '.') dots++;
+      else if (c < '0' || c > '9') { dots = -1; break; }
+    }
+    if (dots != 3 || ip.length() > 15) continue;   // only a plain IPv4 address counts
+    if (last.length() && ip != last) ipChanged = true;
+    last = ip;
+  }
+}
+
+static void watchdog(uint32_t now) {
+  int code = curCode;
+  if (ipChanged) {
+    ipChanged = false;
+    evlog::add("Tailscale: externe IP geändert, Verbindung wird neu aufgebaut");
+    microlink_rebind(ml);
+    downSince = now ? now : 1;
+    rebound = true;
+    return;
+  }
+  // states that need the user, or a healthy link: nothing to do
+  if (code == ML_STATE_CONNECTED || code == ML_STATE_NEEDS_LOGIN || code == ML_STATE_AUTH_FAILED ||
+      !wifimgr::staConnected()) {
+    downSince = 0;
+    rebound = false;
+    return;
+  }
+  if (!downSince) {
+    downSince = now ? now : 1;
+    return;
+  }
+  uint32_t down = now - downSince;
+  if (!rebound && down >= DOWN_REBIND_MS) {
+    evlog::add("Tailscale: seit %u min getrennt, Verbindung wird neu aufgebaut", (unsigned)(down / 60000));
+    microlink_rebind(ml);
+    rebound = true;
+  } else if (down >= DOWN_RESTART_MS) {
+    evlog::add("Tailscale: seit %u min getrennt, Neustart", (unsigned)(down / 60000));
+    if (microlink_stop(ml) == ESP_OK && microlink_start(ml) == ESP_OK) {
+      downSince = now ? now : 1;
+      rebound = false;
+    } else {
+      // a task still hangs: try again with the next cycle
+      downSince = now - DOWN_REBIND_MS;
+    }
+  }
+}
+
 void begin() {
   if (!mx) mx = xSemaphoreCreateMutex();
   Preferences p;
@@ -185,6 +261,8 @@ void loop() {
   if (now - lastPoll < 1000) return;
   lastPoll = now;
   poll();
+  if (!ipTask) xTaskCreate(ipRun, "ts_ip", TS_IP_TASK_STACK, nullptr, 1, &ipTask);
+  watchdog(now);
 }
 
 void json(JsonObject o) {

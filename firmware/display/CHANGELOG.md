@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.36.4 | **Tailscale nach Zwangstrennung:** Das Display prüft alle 5 Minuten seine externe IP. Ändert sie sich (z. B. nächtliche Zwangstrennung des Anschlusses), baut es die Tailscale-Verbindung sofort neu auf. Zusätzlich ein Wächter: Ist Tailscale 3 Minuten getrennt, wird die Verbindung neu aufgebaut, nach 10 Minuten startet Tailscale komplett neu. Vorher blieb das Display nach einer Zwangstrennung oft dauerhaft getrennt. Hinweise im Ereignisprotokoll. |
 | 2.36.3 | Einstellungen am breiten Bildschirm: Das Suchfeld steht jetzt oben in der Kopfzeile. |
 | 2.36.2 | Einstellungen am breiten Bildschirm: Die Gruppen stehen nur noch links im Menü (mit Punkt bei ungespeicherten Änderungen), oben bleiben die Bereiche der Gruppe und das Suchfeld. Am Handy unverändert. |
 | 2.36.1 | **Einstellungen wie die anderen Bereiche:** Gruppen als Reiter oben, darunter die Bereiche der Gruppe; am breiten Bildschirm klappen die Gruppen zusätzlich links im Menü unter *Einstellungen* auf. Suchtreffer zeigen die Gruppe mit an. |

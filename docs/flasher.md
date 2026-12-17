@@ -61,6 +61,26 @@ Board per USB anstecken, Gerät und Board wählen, **Installieren** – fertig. 
 })();
 </script>
 
+## Update-Dateien für die SD-Karte
+
+Alle neuesten Update-Dateien in einem ZIP, für die SD-Karte des Displays (4″, Display ab 2.39.0): den Ordner `vannode` aus dem ZIP auf eine micro-SD-Karte (FAT32) kopieren und ins Display stecken. Dann gehen Updates über *Geräte → Updates prüfen* auch ohne Internet. Enthalten sind die Firmware aller Geräte für jedes Board (ohne `-full.bin`), dazu Webseite und Sprachdatei.
+
+<p><a class="btn" id="sd-zip" href="{{ '/flasher/vannode-sd.zip' | relative_url }}" download>ZIP für die SD-Karte herunterladen</a> <span id="sd-info"></span></p>
+
+<script>
+(async () => {
+  try {
+    const r = await fetch("{{ '/flasher/sd.json' | relative_url }}", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const s = await r.json();
+    const v = Object.entries(s.versions).map(([d, x]) => d + " " + x).join(", ");
+    document.getElementById("sd-info").textContent = `${s.files} Dateien, ${(s.size / 1048576).toFixed(1)} MB · ${v}`;
+  } catch (e) {
+    document.getElementById("sd-info").textContent = "(noch nicht erzeugt)";
+  }
+})();
+</script>
+
 ## Welche Datei?
 
 Jedes Release enthält je Gerät zwei Dateien:

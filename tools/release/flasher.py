@@ -14,6 +14,10 @@ assets directly (no CORS headers on GitHub release downloads).
 
 Usage (in CI, GH_TOKEN set):
     python3 tools/release/flasher.py --out docs/flasher
+Also packs vannode-sd.zip: the update files of the same releases (<device>-node-<board>-v….bin
+without -full, the German web page and the language files) in a folder "vannode", ready for the
+SD card of the display (display firmware 2.39.0+, reads /vannode on the card).
+
 Offline test with files already on disk:
     python3 tools/release/flasher.py --out docs/flasher --from-dir some/dir
 """
@@ -24,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 # Board target in the file name -> chip family for ESP Web Tools, readable board name
@@ -75,17 +80,52 @@ def release_tags():
 
 def download(tags, dest, tries=3):
     """Take the newest release of each device that has -full.bin files; devices without
-    any (e.g. the emulator) or older releases from before -full.bin are skipped."""
+    any (e.g. the emulator) or older releases from before -full.bin are skipped.
+    Returns the chosen tag per device."""
+    chosen = {}
     for device, device_tags in sorted(tags.items()):
         for tag in device_tags[:tries]:
             r = subprocess.run(["gh", "release", "download", tag, "--pattern", "*-full.bin",
                                 "--dir", str(dest), "--clobber"], capture_output=True, text=True)
             if r.returncode == 0:
                 print(f"{device}: {tag}")
+                chosen[device] = tag
                 break
             print(f"{device}: {tag} has no -full.bin ({r.stderr.strip()})", file=sys.stderr)
         else:
             print(f"warning: {device} skipped, no -full.bin in its newest {tries} releases", file=sys.stderr)
+    return chosen
+
+
+SD_README = """VanNode – Update-Dateien für die SD-Karte des Displays
+
+Den Ordner "vannode" so, wie er ist, auf eine micro-SD-Karte (FAT32) kopieren und die Karte ins
+Display stecken (4"-Board, Display-Firmware ab 2.39.0). Auf der Webseite des Displays unter
+Geräte -> "Updates prüfen": neuere Versionen von der Karte werden auch ohne Internet angezeigt,
+"Update holen" nimmt sie von der Karte. Das Display liest die Karte nur, es schreibt nie darauf.
+
+Enthalten: die neueste Firmware jedes Geräts für jedes Board, dazu Webseite und Sprachdatei.
+"""
+
+
+def sd_zip(chosen, out):
+    """vannode-sd.zip with the update files of the chosen releases, plus sd.json for the page."""
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        for device, tag in sorted(chosen.items()):
+            for pat in ("*-node-*-v*.bin", "*-node-web-v*.html.gz", "*-node-lang-*-v*.json.gz"):
+                subprocess.run(["gh", "release", "download", tag, "--pattern", pat, "--dir", str(d), "--clobber"],
+                               capture_output=True, text=True)
+        files = sorted(f for f in d.iterdir() if f.is_file() and not f.name.endswith("-full.bin"))
+        zpath = out / "vannode-sd.zip"
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("vannode/LIESMICH.txt", SD_README)
+            for f in files:
+                z.write(f, f"vannode/{f.name}")
+    info = {"size": zpath.stat().st_size, "files": len(files),
+            "versions": {dev: tag.split("-v", 1)[1] for dev, tag in sorted(chosen.items())}}
+    (out / "sd.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
+    print(f"vannode-sd.zip: {len(files)} files, {info['size'] // 1024} kB")
 
 
 def build(src, out):
@@ -140,8 +180,9 @@ def main():
         build(args.from_dir, args.out)
         return
     with tempfile.TemporaryDirectory() as tmp:
-        download(release_tags(), Path(tmp))
+        chosen = download(release_tags(), Path(tmp))
         build(Path(tmp), args.out)
+        sd_zip(chosen, args.out)
 
 
 if __name__ == "__main__":

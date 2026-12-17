@@ -36,6 +36,9 @@ enum State { ST_IDLE, ST_PENDING, ST_LOADING, ST_DONE, ST_FAILED };   // prefixe
 State state = ST_IDLE;
 bool stateChanged = false;
 String binUrl, webUrl, err, binName;
+String langUrl;                       // language file in the language of the stored one, "" = none
+const char* const LANG_PATH = "/lang.json.gz";   // as langfile::PATH
+const char* const LANG_CODE = "/lang.code";
 uint32_t kb = 0;
 uint32_t restartAt = 0;
 uint32_t started = 0;   // LOADING announced at this time, the download follows shortly after
@@ -153,6 +156,26 @@ void run() {
             }
         }
     }
+    // 3. language file (optional): only if the device has one, in the same language
+    if (langUrl.length() && webFile && LittleFS.exists(LANG_PATH)) {
+        String tmp = String(LANG_PATH) + ".tmp";
+        File f = LittleFS.open(tmp, "w");
+        if (f) {
+            int ltotal = 0;
+            String le = download(langUrl, ltotal, [&](const uint8_t* d, size_t n, bool) -> String {
+                return f.write(d, n) == n ? "" : "LittleFS voll";
+            });
+            f.close();
+            if (le.length()) {
+                LittleFS.remove(tmp);
+                evlog::add("Sprachdatei nicht geladen: %s", le.c_str());
+            } else {
+                LittleFS.remove(LANG_PATH);
+                LittleFS.rename(tmp, LANG_PATH);
+                evlog::add("Sprachdatei ersetzt");
+            }
+        }
+    }
     setState(ST_DONE);
     restartAt = millis() + RESTART_DELAY_MS;
 }
@@ -170,8 +193,17 @@ String check(const char* payload, unsigned len) {
         const char* why = blocker();
         if (why) return why;
     }
+    // language: the code of the stored language file, "en" for files from before /lang.code
+    String code = "en";
+    if (webFile) {
+        File cf = LittleFS.open(LANG_CODE, "r");
+        if (cf) { code = cf.readString(); code.trim(); cf.close(); }
+    }
+    String l = doc["lang"][code] | "";
+    if (l.length() && !urlOk(l)) return "lang: nur http:// an eine lokale IP-Adresse";
     binUrl = b;
     webUrl = w;
+    langUrl = l;
     binName = fileName(b);
     return "";
 }
@@ -182,6 +214,17 @@ namespace fwpull {
 
 void setBlocker(BlockFn fn) { blocker = fn; }
 void setWebFile(const char* path) { webFile = path; }
+
+void noteLangUpload(const String& fileName) {
+    // <device>-node-lang-<xx>-v<version>.json.gz
+    int i = fileName.indexOf("-lang-");
+    if (i < 0) return;
+    int e = fileName.indexOf('-', i + 6);
+    String code = e > i + 6 ? fileName.substring(i + 6, e) : String("");
+    if (code.length() < 2 || code.length() > 5) return;
+    File f = LittleFS.open(LANG_CODE, "w");
+    if (f) { f.print(code); f.close(); }
+}
 
 String request(const char* payload, unsigned len) {
     if (state == ST_PENDING || state == ST_LOADING || state == ST_DONE) return "Update läuft schon";

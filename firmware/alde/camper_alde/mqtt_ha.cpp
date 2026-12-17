@@ -4,6 +4,7 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 #include "mqtt_ha.h"
+#include "fwpull.h"
 #include "mqttfb.h"
 #include "devinfo.h"
 #include "wifi_manager.h"
@@ -66,6 +67,7 @@ static void publishResult(const char* cmd, const char* result, const char* msg) 
 // Commands from MQTT (runs in loop(), so it may call everything)
 static void onMessage(char* t, byte* payload, unsigned int len) {
     String tp(t);
+    if (tp == topic("cmd/update")) { fwpull::request((const char*)payload, len); return; }   // update from the display
     String cmdBase = topic("cmd/");
     if (!tp.startsWith(cmdBase)) return;
     String cmd = tp.substring(cmdBase.length());
@@ -168,6 +170,7 @@ void mqttLoop() {
     mqtt.loop();
     if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+    if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
     // Outcome on the panel bus (applied / not applied / dropped)
     char res[12], rcmd[48], rmsg[48];

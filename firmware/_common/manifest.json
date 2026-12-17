@@ -249,12 +249,30 @@
     "fwpull.h": [
       "firmware/_template/camper_example",
       "firmware/tanklevel/camper_tanklevel",
-      "firmware/temp/camper_temp"
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/io/camper_io",
+      "firmware/alde/camper_alde",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/heater/truma_heater",
+      "firmware/pocket/pocket",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/ecoflow/ecoflow_node"
     ],
     "fwpull.cpp": [
       "firmware/_template/camper_example",
       "firmware/tanklevel/camper_tanklevel",
-      "firmware/temp/camper_temp"
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/io/camper_io",
+      "firmware/alde/camper_alde",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/heater/truma_heater",
+      "firmware/pocket/pocket",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/ecoflow/ecoflow_node"
     ]
   },
   "blocks": {

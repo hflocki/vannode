@@ -3,6 +3,7 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
+#include "fwpull.h"
 #include "mqtt_ha.h"
 #include "devinfo.h"
 #include "mqttfb.h"
@@ -192,6 +193,7 @@ void publishState() {
 // ---------------------------------------------------------------------
 void onMessage(char* t, byte* payload, unsigned int len) {
   String tp(t);
+  if (tp == topic("cmd/update")) { fwpull::request((const char*)payload, len); return; }   // update from the display
   String msg;
   msg.reserve(len);
   for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];
@@ -280,6 +282,7 @@ void loop() {
   mqtt.loop();
   if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
   if (devinfoDue(true)) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+  if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
   uint32_t now = millis();
   if (dirty || now - lastFull > STATE_REPUBLISH_MS) {

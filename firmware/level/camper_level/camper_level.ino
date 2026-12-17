@@ -20,6 +20,7 @@
 #include <LittleFS.h>
 #include <WiFi.h>
 
+#include "fwpull.h"
 #include "config.h"
 #include "wifi_manager.h"
 #include "safeguard.h"
@@ -129,6 +130,7 @@ void loop() {
     guard::loop(isConnected() || config.wifi_ssid[0] == '\0');
     evlog::watch(isConnected(), mqttIsConnected());
     ArduinoOTA.handle();
+    fwpull::loop();     // update pulled from the display (blocks while it downloads)
 
     // The sensor is started a few seconds after boot and retried if it was not found
     if (!sensorData.sensor_ok && millis() > SENSOR_START_DELAY_MS &&

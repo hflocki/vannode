@@ -16,6 +16,7 @@
 #include <WiFi.h>
 #include <time.h>
 
+#include "fwpull.h"
 #include "config.h"
 #include "safeguard.h"
 #include "evlog.h"
@@ -99,6 +100,13 @@ static void wifiTrialCheck() {
   ESP.restart();
 }
 
+// No update while the heater runs (burner start, heating or cool-down)
+static const char* updateBlocker() {
+  const truma::TrumaState& s = heater::state();
+  bool running = s.heater_valid && (uint8_t) s.heater.operating_status >= (uint8_t) truma::OperatingStatus::START_OR_COOL_DOWN;
+  return running ? "Heizung läuft – Update erst, wenn sie aus ist" : nullptr;
+}
+
 void setup() {
 #if SERIAL_LOG_ENABLED
   Serial.setTxBufferSize(2048);
@@ -129,6 +137,8 @@ void setup() {
   wifi::begin();
   mqtt::begin();
   web::begin();
+  fwpull::setWebFile(nullptr);   // web page is part of the firmware
+  fwpull::setBlocker(updateBlocker);
 }
 
 void loop() {
@@ -146,6 +156,7 @@ void loop() {
   heater::loop();
   mqtt::loop();
   web::loop();
+  fwpull::loop();     // update pulled from the display (blocks while it downloads)
   leds_loop();
   delay(2);
 }

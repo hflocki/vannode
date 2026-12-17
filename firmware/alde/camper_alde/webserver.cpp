@@ -3,6 +3,7 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
+#include "fwpull.h"
 #include "webserver.h"
 #include "wifi_manager.h"
 #include "sensor.h"
@@ -253,6 +254,7 @@ void webserverInit() {
                 n.toLowerCase();
                 upWebPage = n.endsWith(".gz");
                 upLang = upWebPage && langfile::is(n);
+                if (upLang) fwpull::noteLangUpload(n);   // remember the language for updates from the display
                 upFailed = false;
                 Serial.printf("[OTA] Web upload (%s): %s\n", upWebPage ? "web page" : "firmware", filename.c_str());
                 if (upWebPage) {

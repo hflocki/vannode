@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `heater-v<v
 
 | Version | Änderungen |
 | --- | --- |
+| 1.13.0 | **Update über das Display:** Das Gerät nimmt jetzt `…/cmd/update` an (Seite *Geräte* im Display: *Update holen* → *Update starten*), lädt Firmware vom Display, prüft sie wie beim Hochladen im Browser und startet neu; Stand auf `…/update`. Einmal von Hand auf diese Version bringen, danach geht es über das Display. Abgelehnt, solange die Heizung läuft. Das manuelle Hochladen bleibt wie bisher. |
 | 1.12.4 | Gemeinsame Update-Karte aktualisiert (zeigt eine Sprachdatei an); bei diesem Gerät ohne Wirkung, die Seite steckt mit Deutsch und Englisch in der Firmware. |
 | 1.12.3 | Gemeinsame Web-Bausteine aktualisiert (Update-Karte erkennt Sprachdateien, neue Übersetzungen). Die Seite steckt bei diesem Gerät in der Firmware und hat Deutsch und Englisch schon dabei – eine Sprachdatei ist hier nicht nötig. |
 | 1.12.2 | **Korrekturen nach havanti/esphome-truma 1.0.48–1.0.54:** Klimaanlage (Aventa): Ein Befehl an die Klimaanlage schickt jetzt das Warmwasser-Soll so mit, wie die Heizung es bekommt; eine gerade geänderte Warmwasser-Stufe wird nicht mehr zurückgesetzt. Das Licht der Aventa bleibt bei Klima-Befehlen, wie es ist (vorher ging es aus). Raum- und Wassertemperatur: Meldet der CP Plus noch keine Daten (beide 0 °C), steht dort „unbekannt“ statt 0 °C; die festen Werte 31,1/50 °C direkt nach dem Aufwachen einer Combi 6 werden übergangen. An einer Aventa noch nicht getestet. |

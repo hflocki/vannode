@@ -10,6 +10,7 @@
 #include <ArduinoJson.h>
 #include <esp_sleep.h>
 #include <Preferences.h>
+#include "fwpull.h"
 #include "config.h"
 #include "fw_id.h"
 #include "safeguard.h"
@@ -1526,6 +1527,7 @@ void handleRouter(const String& message) {
 }
 
 void callback(char* topic, byte* payload, unsigned int length) {
+  if (!strcmp(topic, SELF_TOPIC "/cmd/update")) { fwpull::request((const char*)payload, length); return; }   // update from the display
   String message;
   message.reserve(length);
   for (unsigned int i = 0; i < length; i++) message += (char)payload[i];
@@ -1615,6 +1617,7 @@ void mqttReconnect() {
   mqttfb::result(ok);
   if (ok) {
     client.publish(SELF_TOPIC "/status", "online", true);
+    client.subscribe(SELF_TOPIC "/cmd/update");
     // Retained values arrive immediately after subscribing
 #if USE_LEVEL
     client.subscribe(cfgLevelTopic.c_str());
@@ -1645,6 +1648,7 @@ void mqttReconnect() {
 void setup() {
   auto cfg = M5.config();
   M5.begin(cfg);
+  fwpull::setWebFile(nullptr);   // no page file, the setup page is part of the firmware
 
   // Safety timer wake-up: no WiFi, no display, straight back to sleep
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {
@@ -1692,6 +1696,8 @@ void loop() {
   if (client.connected() && mqttfb::backDue()) client.disconnect();   // main broker is back
   if (devinfoDue(client.connected())) client.publish(SELF_TOPIC "/info", devinfoJson(FW_VERSION).c_str(), true);
   webota::loop();
+  if (fwpull::changed()) client.publish(SELF_TOPIC "/update", fwpull::json().c_str());
+  fwpull::loop();     // update pulled from the display (blocks while it downloads)
   guard::loop(WiFi.status() == WL_CONNECTED || cfgSsid.isEmpty());
 
   // Firmware upload running: keep everything awake and show the progress only

@@ -17,6 +17,7 @@
 #include <Preferences.h>
 #include <esp_system.h>
 
+#include "../../fwpull.h"
 #include "../../config.h"
 #include "../../evlog.h"
 #include "../../safeguard.h"
@@ -235,6 +236,7 @@ void loop() {
     FOR_EACH_ENABLED_PLUGIN(p) p->loop();
     mqttLoop();
     webserverLoop();
+    fwpull::loop();     // update pulled from the display (blocks while it downloads)
     statusLedLoop();
 
     if (Serial.available()) {

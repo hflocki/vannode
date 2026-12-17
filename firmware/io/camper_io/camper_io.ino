@@ -19,6 +19,7 @@
 #include <ArduinoOTA.h>
 #include <LittleFS.h>
 
+#include "fwpull.h"
 #include "config.h"
 #include "wifi_manager.h"
 #include "safeguard.h"
@@ -99,6 +100,7 @@ void loop() {
     guard::loop(isConnected() || config.wifi_ssid[0] == '\0');
     evlog::watch(isConnected(), mqttIsConnected());
     ArduinoOTA.handle();
+    fwpull::loop();     // update pulled from the display (blocks while it downloads)
     ioLoop();
     webserverLoop();
     mqttLoop();

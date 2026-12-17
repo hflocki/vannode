@@ -6,6 +6,7 @@
 // Shared source of the BLE nodes – edit only in firmware/_common/ble, then run
 // tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/ecoflow).
 
+#include "../../fwpull.h"
 #include "webserver.h"
 #include "wifi_manager.h"
 #include "mqtt_ha.h"
@@ -469,6 +470,7 @@ void webserverInit() {
                 n.toLowerCase();
                 upWebPage = n.endsWith(".gz");
                 upLang = upWebPage && langfile::is(n);
+                if (upLang) fwpull::noteLangUpload(n);   // remember the language for updates from the display
                 upFailed = false;
                 Serial.printf("[OTA] Web upload (%s): %s\n", upWebPage ? "web page" : "firmware", filename.c_str());
                 if (upWebPage) {

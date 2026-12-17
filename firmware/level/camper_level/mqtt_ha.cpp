@@ -4,6 +4,7 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 #include "mqtt_ha.h"
+#include "fwpull.h"
 #include "mqttfb.h"
 #include "devinfo.h"
 #include "sensor.h"
@@ -99,6 +100,7 @@ void mqttLoop() {
     mqtt.loop();
     if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+    if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
     if (discoveryPending) {
         discoveryPending = false;
@@ -138,6 +140,7 @@ static bool parseOnOff(const String& s, bool current, bool& out) {
 
 static void callback(char* t, byte* payload, unsigned int len) {
     String tp(t);
+    if (tp == topic("cmd/update")) { fwpull::request((const char*)payload, len); return; }   // update from the display
     String msg;
     msg.reserve(len);
     for (unsigned int i = 0; i < len; i++) msg += (char)payload[i];

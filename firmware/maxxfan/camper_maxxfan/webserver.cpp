@@ -3,6 +3,7 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
+#include "fwpull.h"
 #include "webserver.h"
 #include "config.h"
 #include "settings.h"
@@ -249,6 +250,7 @@ void handleUpdateChunk(AsyncWebServerRequest* r, const String& filename, size_t 
                   filename.c_str());
     upError = "";
     upLang = upKind == UP_WEBPAGE && langfile::is(n);
+    if (upLang) fwpull::noteLangUpload(n);   // remember the language for updates from the display
     if (upKind == UP_WEBPAGE) {
       upFile = fsReady ? LittleFS.open(upLang ? langfile::TMP : WEB_TMP, "w") : File();
       if (!upFile) { upFailed = true; upError = "LittleFS nicht beschreibbar"; }

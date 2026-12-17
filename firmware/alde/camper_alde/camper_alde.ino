@@ -22,6 +22,7 @@
 #include <ArduinoOTA.h>
 #include <LittleFS.h>
 
+#include "fwpull.h"
 #include "timerplan.h"
 #include "config.h"
 #include "wifi_manager.h"
@@ -73,6 +74,18 @@ static void startWiFi() {
     ESP.restart();
 }
 
+// No update while the heater runs: panel reports "on", burner fan or heating element active
+static const char* updateBlocker() {
+    for (uint8_t i = 0; i < VALUE_COUNT; i++) {
+        float v = sensorData.values[i];
+        if (isnan(v)) continue;
+        if ((!strcmp(VALUES[i].key, "panel_on") && v >= 1) || (!strcmp(VALUES[i].key, "burner_fan") && v > 0) ||
+            (!strcmp(VALUES[i].key, "el_power") && v > 0))
+            return "Heizung läuft – Update erst, wenn sie aus ist";
+    }
+    return nullptr;
+}
+
 void setup() {
     Serial.begin(115200);
     evlog::begin();
@@ -93,6 +106,7 @@ void setup() {
     sensorInit();         // 2. hardware
     startWiFi();    // 3. WiFi (or setup AP)
     webserverStart();     // 4. web UI
+    fwpull::setBlocker(updateBlocker);
     setupOTA();           // 5. Arduino OTA
     mqttInit();           // 6. MQTT
 
@@ -106,6 +120,7 @@ void loop() {
     ArduinoOTA.handle();
     sensorLoop();
     timerplan::loop();
+    fwpull::loop();     // update pulled from the display (blocks while it downloads)
     webserverLoop();
     mqttLoop();
 

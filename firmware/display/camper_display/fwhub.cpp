@@ -35,7 +35,7 @@ extern const uint8_t x509_crt_bundle_end[]   asm("_binary_x509_crt_bundle_end");
 
 struct Job {
   String st;          // loading, ready, sent, flashing, ok, error ("" = none)
-  String ver, bin, web, err;
+  String ver, bin, web, lang, err;   // lang: language file "en" (the node takes it only if it has one)
   uint32_t kb = 0, at = 0;
 };
 
@@ -95,8 +95,9 @@ void removeFiles(const String& id) {
   if (fsOk) {
     if (j.bin.length()) FFat.remove(String(DIR) + "/" + j.bin);
     if (j.web.length()) FFat.remove(String(DIR) + "/" + j.web);
+    if (j.lang.length()) FFat.remove(String(DIR) + "/" + j.lang);
   }
-  j.bin = j.web = "";
+  j.bin = j.web = j.lang = "";
   j.kb = 0;
 }
 
@@ -247,10 +248,14 @@ void doFetch(const String& id) {
     return;
   }
   String rw = download(String(REPO_DL) + tag + "/" + web, String(DIR) + "/" + web, id, false);
+  // Language file: only English exists so far (tools/web/pack_lang.py); add codes here when more come
+  String lang = fw + "-node-lang-en-v" + ver + ".json.gz";
+  String rl = rw.length() ? String("skip") : download(String(REPO_DL) + tag + "/" + lang, String(DIR) + "/" + lang, id, false);
   Lock l;
   Job& j = jobs[id];
   j.bin = bin;
   j.web = rw.length() ? "" : web;   // no page in the release: the node keeps its page
+  j.lang = rl.length() ? "" : lang;
   j.st = "ready";
   j.err = "";
   j.at = millis();
@@ -333,8 +338,9 @@ void loop() {
       if (fsOk) {
         if (j.bin.length()) FFat.remove(String(DIR) + "/" + j.bin);
         if (j.web.length()) FFat.remove(String(DIR) + "/" + j.web);
+        if (j.lang.length()) FFat.remove(String(DIR) + "/" + j.lang);
       }
-      j.bin = j.web = "";
+      j.bin = j.web = j.lang = "";
     }
     if (j.st == "sent" && now - j.at > ANSWER_MS) {
       j.st = "error";
@@ -402,13 +408,13 @@ String fetch(const String& id) {
 }
 
 String start(const String& id) {
-  String bin, web, ver;
+  String bin, web, lang, ver;
   {
     Lock l;
     auto it = jobs.find(id);
     if (it == jobs.end() || it->second.st != "ready") return "Erst „Update holen“";
     for (auto& kv : jobs) if (kv.first != id && (kv.second.st == "sent" || kv.second.st == "flashing")) return "Es läuft schon ein Update";
-    bin = it->second.bin; web = it->second.web; ver = it->second.ver;
+    bin = it->second.bin; web = it->second.web; lang = it->second.lang; ver = it->second.ver;
   }
   netdev::Entry e;
   if (!findNode(id, e) || e.online != 1) return "Gerät ist offline";
@@ -418,6 +424,7 @@ String start(const String& id) {
   JsonDocument d;
   d["bin"] = base + bin;
   if (web.length()) d["web"] = base + web;
+  if (lang.length()) d["lang"]["en"] = base + lang;
   String p;
   serializeJson(d, p);
   if (!mqttc::publishTo(r + "/" + id + "/cmd/update", p)) return "MQTT nicht verbunden";

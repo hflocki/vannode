@@ -6,6 +6,7 @@
 // MaxxFan Node - VanTurtle board (TCA9555) on an ESP32-C3, controlled via MQTT.
 // Arduino IDE sketch, no ESPHome. See README.md for setup.
 
+#include "fwpull.h"
 #include "config.h"
 #include "settings.h"
 #include "safeguard.h"
@@ -73,6 +74,7 @@ void loop() {
   lid::loop();
   mqttha::loop();
   web::loop();
+  fwpull::loop();     // update pulled from the display (blocks while it downloads)
 
   if (rebootAt && (int32_t)(millis() - rebootAt) >= 0) {
     Serial.println("Rebooting...");

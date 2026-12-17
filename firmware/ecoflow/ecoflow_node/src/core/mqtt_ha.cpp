@@ -6,6 +6,7 @@
 // Shared source of the BLE nodes – edit only in firmware/_common/ble, then run
 // tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/ecoflow).
 
+#include "../../fwpull.h"
 #include "mqtt_ha.h"
 #include "wifi_manager.h"
 #include "registry.h"
@@ -347,6 +348,7 @@ bool mqttDriving() {
 
 static void mqttCallback(char* topicName, byte* payload, unsigned int length) {
     String t = topicName;
+    if (t == topic("cmd/update")) { fwpull::request((const char*)payload, length); return; }   // update from the display
     // Departure check of the display: <root>/<node>/driving = ON / OFF (retained)
     if (t.endsWith("/driving")) {
         String root = drivingRoot();
@@ -452,6 +454,7 @@ void mqttLoop() {
     if (!mqtt.connected()) return;
 
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+    if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
     if (!discoveryPublished) {
         publishDiscovery();

@@ -3,6 +3,7 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
+#include "fwpull.h"
 #include "mqtt_ha.h"
 #include "devinfo.h"
 #include "mqttfb.h"
@@ -494,6 +495,7 @@ static void watch_loop() {
 
 static void on_message(char *t, byte *payload, unsigned int length) {
   String tp(t);
+  if (tp == g_settings.mqtt_base + "/cmd/update") { fwpull::request((const char *) payload, length); return; }
   String value;
   value.reserve(length);
   for (unsigned int i = 0; i < length; i++) value += (char) payload[i];
@@ -607,6 +609,7 @@ static void connect() {
   LOGI(TAG, "Connected");
   pub_raw(will, "online", true);
   g_client.subscribe((g_settings.mqtt_base + "/set/#").c_str());
+  g_client.subscribe((g_settings.mqtt_base + "/cmd/update").c_str());   // update from the display (fwpull.h)
   if (g_settings.ha_discovery) g_client.subscribe((g_settings.ha_prefix + "/status").c_str());
   g_discovery_pending = true;
   g_force = true;
@@ -644,6 +647,7 @@ void loop() {
   g_client.loop();
   if (mqttfb::backDue()) { g_client.disconnect(); return; }   // main broker is back
   if (devinfoDue(true)) g_client.publish((g_settings.mqtt_base + "/info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+  if (fwpull::changed()) g_client.publish((g_settings.mqtt_base + "/update").c_str(), fwpull::json().c_str());
 
   if (g_discovery_pending) {
     g_discovery_pending = false;

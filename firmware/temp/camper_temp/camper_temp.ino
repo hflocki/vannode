@@ -4,10 +4,10 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 /*
- * Temp Node - DS18B20 temperature sensors on one ESP8266 / ESP32
+ * Temp Node - DS18B20 temperature sensors on one ESP32
  * ==================================================================
- * Hardware: ESP8266 (ESP-12E / NodeMCU / Wemos D1 mini) or ESP32 / ESP32-C3
- *   - Up to MAX_SENSORS DS18B20 on one 1-Wire bus at ONEWIRE_PIN (default GPIO4 = D2)
+ * Hardware: ESP32-C3 (or another ESP32)
+ *   - Up to MAX_SENSORS DS18B20 on one 1-Wire bus at ONEWIRE_PIN (default GPIO4)
  *   - 4.7 kOhm pull-up between DATA and 3.3 V
  *
  * Sensors are found automatically on the bus and named in the web UI.

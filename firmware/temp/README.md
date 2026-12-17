@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| **Hardware** | ESP32-C3 Super Mini oder ESP8266 (NodeMCU, Wemos D1 mini) + DS18B20 |
+| **Hardware** | ESP32-C3 Super Mini + DS18B20 |
 | **Status** | stabil |
 | **Basis-Topic** | `camper/temp` |
 | **Setup-WLAN** | `Temp-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
@@ -25,13 +25,13 @@ Liest bis zu **8 DS18B20-Temperaturfühler** an einem 1-Wire-Bus – z. B. Kühl
 
 ## Hardware
 
-| | ESP8266 (NodeMCU / D1 mini) | ESP32-C3 |
-| --- | --- | --- |
-| DS18B20 DATA | **GPIO4** (D2) | GPIO4 |
-| DS18B20 VDD | 3,3 V | 3,3 V |
-| DS18B20 GND | GND | GND |
+| | ESP32-C3 |
+| --- | --- |
+| DS18B20 DATA | **GPIO4** |
+| DS18B20 VDD | 3,3 V |
+| DS18B20 GND | GND |
 
-Zwischen DATA und 3,3 V gehört **ein 4,7-kΩ-Pull-up** (einmal pro Bus, nicht pro Fühler). Alle Fühler hängen parallel an denselben drei Leitungen. Bei langen Leitungen (> 5 m) oder vielen Fühlern ggf. 2,2 kΩ verwenden. Beim ESP8266 GPIO0, GPIO2 und GPIO15 meiden (Boot-Pins). Anderer Pin: *Einstellungen → Messung → 1-Wire-Pin* (das Gerät startet danach neu).
+Zwischen DATA und 3,3 V gehört **ein 4,7-kΩ-Pull-up** (einmal pro Bus, nicht pro Fühler). Alle Fühler hängen parallel an denselben drei Leitungen. Bei langen Leitungen (> 5 m) oder vielen Fühlern ggf. 2,2 kΩ verwenden. Anderer Pin: *Einstellungen → Messung → 1-Wire-Pin* (das Gerät startet danach neu).
 
 ## Einrichten
 
@@ -96,8 +96,8 @@ Allgemein: [Selbst bauen](../../docs/ARDUINO.md). Für dieses Gerät:
 | Einstellung | Wert |
 | --- | --- |
 | Sketch | `camper_temp/camper_temp.ino` |
-| Board | ESP32-C3 Super Mini oder ESP8266 (NodeMCU / D1 mini, Flash Size **4MB (FS:1MB OTA:~1019KB)**) |
-| Zusätzliche Bibliotheken | OneWire 2.3.8, DallasTemperature 4.0.6; auf ESP8266 ESP Async TCP 2.0.0 statt Async TCP |
+| Board | ESP32-C3 Super Mini |
+| Zusätzliche Bibliotheken | OneWire 2.3.8, DallasTemperature 4.0.6 |
 | Web-Oberfläche | als LittleFS-Image; **überschreibt die gespeicherten Einstellungen** (`config.json`). Später nur noch `data/index.html.gz` über die Web-Oberfläche hochladen |
 
 ## Technik
@@ -108,7 +108,7 @@ Allgemein: [Selbst bauen](../../docs/ARDUINO.md). Für dieses Gerät:
 | `temp_sensor.cpp` | 1-Wire-Busscan, nicht blockierende Messung, Plausibilitätsprüfung, Min/Max |
 | `mqtt_ha.cpp` | MQTT, Home-Assistant-Discovery, Aufräumen gelöschter/umbenannter Fühler |
 | `webserver.cpp` | Web-Oberfläche (gzip), REST-API, Einstellungen in LittleFS |
-| `wifi_manager.cpp` | WLAN mit Setup-WLAN (ESP8266 und ESP32) |
+| `wifi_manager.cpp` | WLAN mit Setup-WLAN |
 
 Quelle der Web-Oberfläche ist `camper_temp/web/index.html`, auf das Gerät kommt `camper_temp/data/index.html.gz`.
 

@@ -10,11 +10,7 @@
 #include "wifi_manager.h"
 #include "temp_sensor.h"
 
-#if defined(ESP8266)
-#include <ESP8266WiFi.h>
-#else
 #include <WiFi.h>
-#endif
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
@@ -50,7 +46,7 @@ static uint32_t lastPublishedAlarm = 0;
 // Pending removals (deleted sensors or changed ids), filled by the web task, handled in loop()
 struct Removal { char addr[17]; char key[24]; bool entity; };
 static Removal removals[MAX_SENSORS * 2];
-static uint8_t removalCount = 0;   // Only touched from loop() and the web callback (not concurrently on ESP8266)
+static uint8_t removalCount = 0;   // Only touched from loop() and the web callback (the web callback runs in the AsyncTCP task)
 
 static void publishStates();
 
@@ -296,11 +292,7 @@ static void addDeviceBlock(JsonDocument& doc) {
     JsonObject device = doc["device"].to<JsonObject>();
     device["identifiers"][0] = HA_NODE_ID;
     device["name"] = "Temp Node";
-#if defined(ESP8266)
-    device["model"] = "ESP8266 DS18B20";
-#else
     device["model"] = "ESP32 DS18B20";
-#endif
     device["manufacturer"] = "DIY";
     device["sw_version"] = FW_VERSION;
 }

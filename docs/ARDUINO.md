@@ -15,7 +15,6 @@ Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vanno
 
 - **Arduino IDE 2.x** (für das LittleFS-Plugin mindestens 2.2.1).
 - **Board-Paket esp32** von Espressif Systems, **3.3.x** (CI: 3.3.2). Eintrag unter *Einstellungen → Zusätzliche Boardverwalter-URLs*: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-- **Board-Paket esp8266** von ESP8266 Community, **3.1.x** (CI: 3.1.2) – nur für temp-node auf ESP8266. URL: `https://arduino.esp8266.com/stable/package_esp8266com_index.json`
 
 ## Bibliotheken
 
@@ -37,7 +36,6 @@ Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vanno
 | NimBLE-Arduino | h2zero | 2.5.1 | `h2zero/NimBLE-Arduino` | ble, tanklevel, alde |
 | OneWire | Paul Stoffregen | 2.3.8 | `PaulStoffregen/OneWire` | temp, io |
 | DallasTemperature | Miles Burton | 4.0.6 | `milesburton/Arduino-Temperature-Control-Library` | temp, io |
-| ESP Async TCP (ESP8266) | ESP32Async | 2.0.0 | `ESP32Async/ESPAsyncTCP` | temp auf ESP8266 |
 | SparkFun BNO08x Cortex Based IMU | SparkFun | 1.0.6 | `sparkfun/SparkFun_BNO08x_Arduino_Library` | level |
 | GFX Library for Arduino | moononournation | 1.6.0 | `moononournation/Arduino_GFX` | display |
 | lvgl | LVGL | 9.2.2 | `lvgl/lvgl` | display |
@@ -52,14 +50,14 @@ Typische falsche Versionen: AsyncWebServer/AsyncTCP von *me-no-dev* statt *ESP32
 
 Das Display (ESP32-S3 mit 16 MB und PSRAM) hat eigene Werte, siehe [Display-README](../firmware/display/README.md#selbst-bauen).
 
-| Einstellung | ESP32-C3 Super Mini | ESP32-S3 (DevKitC-1 o. Ä.) | ESP32 DevKit (WROOM-32) | M5Stack AtomS3 Lite | M5Stack Core2 | ESP8266 (NodeMCU, D1 mini) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Board | ESP32C3 Dev Module | ESP32S3 Dev Module | ESP32 Dev Module | M5AtomS3 | M5Core2 (unter *esp32*, nicht unter „M5Stack“) | NodeMCU 1.0 (ESP-12E Module) bzw. LOLIN(WEMOS) D1 R2 & mini |
-| USB CDC On Boot | **Enabled** | **Enabled** | – | **Enabled** | – | – |
-| Partition Scheme / Flash Size | **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** | **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** | **Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)** (gleiches Schema, beim ESP32 heißt es 128KB) | **8M with spiffs (3MB APP/1.5MB SPIFFS)** | Default (2 x 6.5 MB app, 3.6 MB SPIFFS) – hat OTA, nichts ändern | **4MB (FS:1MB OTA:~1019KB)** |
-| PSRAM | – | aus (falsche Einstellung führt zu Abstürzen) | – | – | – | – |
-| Anschluss | USB-C | Buchse „USB“ (nicht „UART“), dort kommt auch das serielle Log | USB | USB-C | USB-C | USB |
-| Besonderheit | Port wechselt nach dem Upload (Neustart), neu wählen | – | – | Wird er beim Hochladen nicht gefunden: Knopf am Gehäuse beim Einstecken ca. 2 s halten (Download-Modus) | – | – |
+| Einstellung | ESP32-C3 Super Mini | ESP32-S3 (DevKitC-1 o. Ä.) | ESP32 DevKit (WROOM-32) | M5Stack AtomS3 Lite | M5Stack Core2 |
+| --- | --- | --- | --- | --- | --- |
+| Board | ESP32C3 Dev Module | ESP32S3 Dev Module | ESP32 Dev Module | M5AtomS3 | M5Core2 (unter *esp32*, nicht unter „M5Stack“) |
+| USB CDC On Boot | **Enabled** | **Enabled** | – | **Enabled** | – |
+| Partition Scheme / Flash Size | **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** | **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** | **Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)** (gleiches Schema, beim ESP32 heißt es 128KB) | **8M with spiffs (3MB APP/1.5MB SPIFFS)** | Default (2 x 6.5 MB app, 3.6 MB SPIFFS) – hat OTA, nichts ändern |
+| PSRAM | – | aus (falsche Einstellung führt zu Abstürzen) | – | – | – |
+| Anschluss | USB-C | Buchse „USB“ (nicht „UART“), dort kommt auch das serielle Log | USB | USB-C | USB-C |
+| Besonderheit | Port wechselt nach dem Upload (Neustart), neu wählen | – | – | Wird er beim Hochladen nicht gefunden: Knopf am Gehäuse beim Einstecken ca. 2 s halten (Download-Modus) | – |
 
 Immer ein Schema **mit OTA** wählen: WLAN und Bluetooth brauchen zusammen gut 1,4 MB und passen nicht in die Standard-Partition, und ohne OTA-Partition schlägt das Update über die Web-Oberfläche mit „Partition Could Not be Found“ fehl.
 

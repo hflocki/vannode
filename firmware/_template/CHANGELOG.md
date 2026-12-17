@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `template-v
 
 | Version | Änderungen |
 |---|---|
+| 1.6.1 | Update vom Display (fwpull): Namenskonflikt mit dem ESP8266-SDK behoben, Build lief nicht durch |
 | 1.6.0 | **Update übers Display (Vorbereitung):** Modul `fwpull` mit Befehl `<prefix>/cmd/update` (`{"bin":"http://…","web":"http://…"}`, nur `http://` an eine private IP): Firmware wird wie beim Browser-Upload geprüft, danach Web-Oberfläche ersetzt und Neustart; Stand auf `<prefix>/update`. Manuelles Hochladen bleibt. |
 | 1.5.1 | Update-Karte zeigt eine eingespielte Sprachdatei jetzt direkt unter *Installiert* an (z. B. „Sprachdatei: English“), mit Knopf **Sprachdatei entfernen** – bisher nur auf *Über VanNode*. Das Hochladen einer neuen Web-Oberfläche lässt die Sprachdatei absichtlich liegen. |
 | 1.5.0 | **Sprachdatei:** Neben der deutschen Web-Oberfläche lässt sich jetzt eine Sprachdatei hochladen (`template-node-lang-<xx>-v….json.gz` aus dem Release, Karte *Firmware- & Web-Update*, ohne Neustart). Die Seite lädt sie von `/lang.json` und erscheint dann in dieser Sprache; auf der Karte *Über VanNode* lässt sie sich wieder entfernen (`POST /api/lang_clear`). Erste Sprache ist Englisch; die englische Seite `template-node-web-en-v….html.gz` gibt es vorerst weiterhin. Firmware nötig, weil das Gerät die Datei speichern und ausliefern muss (`langfile.h`). |

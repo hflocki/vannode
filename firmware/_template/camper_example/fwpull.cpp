@@ -32,8 +32,8 @@ const uint32_t RESTART_DELAY_MS = 2500; // time to publish the result before the
 fwpull::BlockFn blocker = nullptr;
 const char* webFile = "/index.html.gz";
 
-enum State { IDLE, PENDING, LOADING, DONE, FAILED };
-State state = IDLE;
+enum State { ST_IDLE, ST_PENDING, ST_LOADING, ST_DONE, ST_FAILED };   // prefixed: PENDING etc. clash with the ESP8266 SDK
+State state = ST_IDLE;
 bool stateChanged = false;
 String binUrl, webUrl, err, binName;
 uint32_t kb = 0;
@@ -125,7 +125,7 @@ void run() {
         if (begun && !fwcheck::ok()) Update.abort();
 #endif
         evlog::add("Update vom Server fehlgeschlagen: %s", e.c_str());
-        setState(FAILED, e);
+        setState(ST_FAILED, e);
         return;
     }
     kb = (uint32_t)total / 1024;
@@ -153,7 +153,7 @@ void run() {
             }
         }
     }
-    setState(DONE);
+    setState(ST_DONE);
     restartAt = millis() + RESTART_DELAY_MS;
 }
 
@@ -184,32 +184,32 @@ void setBlocker(BlockFn fn) { blocker = fn; }
 void setWebFile(const char* path) { webFile = path; }
 
 String request(const char* payload, unsigned len) {
-    if (state == PENDING || state == LOADING || state == DONE) return "Update läuft schon";
+    if (state == ST_PENDING || state == ST_LOADING || state == ST_DONE) return "Update läuft schon";
     String why = check(payload, len);
-    if (why.length()) { setState(FAILED, why); return why; }
+    if (why.length()) { setState(ST_FAILED, why); return why; }
     kb = 0;
-    setState(PENDING);
+    setState(ST_PENDING);
     return "";
 }
 
 void loop() {
-    if (state == PENDING) {
+    if (state == ST_PENDING) {
         // check again right before the start: the device may have become busy
         const char* why = blocker ? blocker() : nullptr;
-        if (why) setState(FAILED, why);
-        else setState(LOADING);   // published by the next MQTT loop, the download starts after it
-    } else if (state == LOADING) {
+        if (why) setState(ST_FAILED, why);
+        else setState(ST_LOADING);   // published by the next MQTT loop, the download starts after it
+    } else if (state == ST_LOADING) {
         if (!started) { started = millis() | 1; return; }
         if (millis() - started < 300) return;
         run();
         started = 0;
-    } else if (state == DONE && (long)(millis() - restartAt) >= 0) {
+    } else if (state == ST_DONE && (long)(millis() - restartAt) >= 0) {
         guard::plannedRestart();
         ESP.restart();
     }
 }
 
-bool busy() { return state == PENDING || state == LOADING || state == DONE; }
+bool busy() { return state == ST_PENDING || state == ST_LOADING || state == ST_DONE; }
 
 bool changed() {
     bool c = stateChanged;
@@ -221,7 +221,7 @@ String json() {
     static const char* NAMES[] = {"idle", "loading", "loading", "done", "error"};
     JsonDocument d;
     d["state"] = NAMES[state];
-    if (state == FAILED) d["error"] = err;
+    if (state == ST_FAILED) d["error"] = err;
     if (binName.length()) d["bin"] = binName;
     if (kb) d["kb"] = kb;
     String out;

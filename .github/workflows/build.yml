@@ -79,11 +79,6 @@ jobs:
             sketch: firmware/tanklevel/camper_tanklevel
             libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
           - device: temp
-            target: esp8266
-            fqbn: esp8266:esp8266:nodemcuv2:eesz=4M1M
-            sketch: firmware/temp/camper_temp
-            libs: https://github.com/PaulStoffregen/OneWire.git#v2.3.8 https://github.com/milesburton/Arduino-Temperature-Control-Library.git#v4.0.6 https://github.com/ESP32Async/ESPAsyncTCP.git#v2.0.0
-          - device: temp
             target: esp32c3
             fqbn: esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
             sketch: firmware/temp/camper_temp

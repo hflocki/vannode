@@ -8,7 +8,7 @@ title: Von Null zum ersten Gerät
 
 ## 1. So hängt alles zusammen
 
-- **Gerät (Node):** ein kleiner Mikrocontroller (ESP32 oder ESP8266) mit VanNode-Software. Jedes Gerät hat eine Aufgabe, z. B. Temperaturen messen.
+- **Gerät (Node):** ein kleiner Mikrocontroller (ESP32) mit VanNode-Software. Jedes Gerät hat eine Aufgabe, z. B. Temperaturen messen.
 - **WLAN:** kommt von deinem Router im Camper.
 - **MQTT-Broker:** die „Poststelle“. Geräte schicken ihre Werte dorthin, Displays holen sie dort ab. Manche Router bringen einen mit (z. B. Teltonika RUT956).
 

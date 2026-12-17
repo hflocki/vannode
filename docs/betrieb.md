@@ -54,10 +54,6 @@ Damit ein Gerät erreichbar bleibt, ohne dass jemand hinmuss:
 - **Rückfall nach Update:** Eine neue Firmware läuft zuerst auf Probe. Hat sie nach 5 Minuten kein WLAN oder startet sie mehr als dreimal neu, startet wieder die vorherige (sie liegt noch im zweiten App-Bereich). Ab 1 Minute stabilem WLAN gilt die neue Version als gut. Kam das Update über das Setup-WLAN, wird nur auf Neustart-Schleifen geachtet. Flashen per USB wird nie zurückgerollt.
 - **WLAN-Änderung mit Rückweg:** Werden die WLAN-Daten geändert, während das Gerät verbunden ist, merkt es sich die funktionierenden. Klappt die Verbindung mit den neuen nach dem Neustart etwa 1 Minute lang nicht, kommen die alten zurück. Ist das Gerät beim Ändern nicht verbunden (Einrichtung über das Setup-WLAN), gelten die neuen Werte sofort.
 
-| Gerät | Abweichung |
-| --- | --- |
-| temp auf ESP8266 | kein Rückfall (der ESP8266 hat keine zwei umschaltbaren App-Bereiche), Prüfung nur über die Kennung, Ereignisse nur bis zum nächsten Neustart |
-
 ## Ereignisse
 
 Die Karte *Ereignisse* zeigt, was zuletzt passiert ist: Start mit Grund, WLAN und MQTT verbunden/getrennt, Uploads mit Ergebnis, Rückfall, gespeicherte Einstellungen. Die Liste bleibt bei Neustart, Absturz und Update erhalten, nach einem Stromausfall ist sie leer.

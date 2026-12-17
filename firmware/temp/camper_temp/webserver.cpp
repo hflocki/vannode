@@ -14,20 +14,12 @@
 #include "wsauth.h"
 #include "langfile.h"
 
-#if defined(ESP8266)
-#include <ESP8266WiFi.h>
-#else
 #include <WiFi.h>
 #include <driver/gpio.h>
-#endif
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
-#if defined(ESP8266)
-#include <Updater.h>
-#else
 #include <Update.h>
-#endif
 
 static AsyncWebServer server(80);
 static AsyncWebSocket ws("/ws");
@@ -97,14 +89,9 @@ static void setDefaults() {
     memset(config.sensors, 0, sizeof(config.sensors));
 }
 
-// GPIO usable for the 1-Wire bus (output + input). ESP8266: no GPIO15 / 16 (boot pin, no
-// open drain), ESP32: every output-capable GPIO of the chip.
+// GPIO usable for the 1-Wire bus (output + input): every output-capable GPIO of the chip.
 static bool owPinOk(int p) {
-#if defined(ESP8266)
-    return p == 0 || p == 2 || p == 4 || p == 5 || p == 12 || p == 13 || p == 14;
-#else
     return p >= 0 && p < GPIO_NUM_MAX && GPIO_IS_VALID_OUTPUT_GPIO((gpio_num_t)p);
-#endif
 }
 
 static bool isNumber(JsonVariantConst v) {
@@ -223,11 +210,7 @@ static float round2(float v) { return roundf(v * 100.0f) / 100.0f; }
 // ============================================================
 
 void webserverInit() {
-#if defined(ESP8266)
-    fsReady = LittleFS.begin();       // Formats automatically if the mount fails
-#else
     fsReady = LittleFS.begin(true);
-#endif
     if (!fsReady) {
         Serial.println("[Web] LittleFS mount failed - running with defaults");
     }
@@ -500,11 +483,7 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
     doc["ow_pin"] = config.ow_pin;
     doc["ow_pin_def"] = ONEWIRE_PIN;
     doc["max_sensors"] = MAX_SENSORS;
-#if defined(ESP8266)
-    doc["chip"] = "ESP8266";
-#else
     doc["chip"] = "ESP32";
-#endif
 
     doc["interval"] = config.interval_s;
     doc["resolution"] = config.resolution;

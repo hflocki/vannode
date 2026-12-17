@@ -17,7 +17,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.9.0"
+#define FW_VERSION            "1.9.1"
 #define FW_DEVICE            "temp"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -94,7 +94,6 @@
 // ============================================================
 // 1-WIRE BUS (DS18B20)
 // A 4.7 kOhm pull-up from DATA to 3.3 V is required (once per bus).
-// ESP8266: GPIO4 (D2 on Wemos D1 mini / NodeMCU). Avoid GPIO0, GPIO2 and GPIO15 (boot pins).
 // ESP32-C3: GPIO4 works as well. Classic ESP32: GPIO4.
 // Factory default only: the pin is set in the web UI (Einstellungen → Messung, config.ow_pin).
 // ============================================================

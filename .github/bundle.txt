@@ -2,7 +2,6 @@
 # as in the build matrix of .github/workflows/build.yml. Lines starting with # are ignored,
 # except "# skip: <device> <target>": built on purpose but not part of the bundle
 # (tools/release/check.py warns about every other matrix entry missing here).
-# skip: temp esp8266      in the temp release (tag temp-v...), the bundle carries the ESP32-C3 build
 # skip: heater esp32c3    in the heater release (tag heater-v...), the bundle carries the ESP32 build
 # skip: alde esp32        not tested on a real heater yet
 # skip: alde esp32s3      not tested on a real heater yet

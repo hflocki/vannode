@@ -45,7 +45,7 @@ Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. F
 | Gerät | Aufgabe | Hardware | Status | Basis-Topic |
 | --- | --- | --- | --- | --- |
 | [Tanklevel-Node](firmware/tanklevel/README.md) | Frischwasser, Grauwasser und Gas | ESP32-C3 Super Mini (oder klassischer ESP32) | stabil | `camper/tanklevel` |
-| [Temp-Node](firmware/temp/README.md) | bis zu 8 Temperaturfühler mit Alarm-Grenzwerten | ESP32-C3 Super Mini oder ESP8266 (NodeMCU, Wemos D1 mini) + DS18B20 | stabil | `camper/temp` |
+| [Temp-Node](firmware/temp/README.md) | bis zu 8 Temperaturfühler mit Alarm-Grenzwerten | ESP32-C3 Super Mini + DS18B20 | stabil | `camper/temp` |
 | [MaxxFan-Node](firmware/maxxfan/README.md) | Dachlüfter über das VanTurtle-Board | ESP32-C3 + VanTurtle-Board | stabil | `camper/maxxfan` |
 | [Level-Node](firmware/level/README.md) | Neigung und Keilhöhe für jedes Rad | ESP32 (S3, C3 oder klassisch) + BNO085 oder MPU-6050 | stabil | `camper/level` |
 | [Pocket-Node](firmware/pocket/README.md) | kleines mobiles Display (M5Stack Core2) | M5Stack Core2 | stabil | `camper/pocket` |

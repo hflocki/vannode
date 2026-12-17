@@ -17,6 +17,7 @@
 #include <freertos/task.h>
 #include <map>
 #include <algorithm>
+#include <esp_heap_caps.h>
 
 namespace {
 
@@ -156,18 +157,39 @@ void doCheck() {
 }
 
 // Downloads url into path (via a .tmp file). Returns "" or the reason; 404 -> "404".
-String download(const String& url, const String& path, const String& id, bool progress) {
+// GitHub answers release files with a redirect to another host: followed here by hand with a
+// fresh TLS connection (the built-in redirect of HTTPClient reuses the client and fails).
+String download(const String& startUrl, const String& path, const String& id, bool progress) {
+  String url = startUrl;
   NetworkClientSecure client;
-  client.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
   HTTPClient http;
-  http.setTimeout(15000);
-  http.useHTTP10(true);   // no chunked encoding: the stream is the file
-  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);   // GitHub sends release files from another host
-  http.setUserAgent("VanNode-Display");
-  if (!http.begin(client, url)) return "GitHub nicht erreichbar";
-  int code = http.GET();
+  int code = 0;
+  for (int hop = 0; hop < 3; hop++) {
+    client.stop();
+    client.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
+    http.setTimeout(15000);
+    http.useHTTP10(true);   // no chunked encoding: the stream is the file
+    http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+    http.setUserAgent("VanNode-Display");
+    const char* hdr[] = {"Location"};
+    http.collectHeaders(hdr, 1);
+    if (!http.begin(client, url)) return "Adresse ungültig";
+    code = http.GET();
+    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+      url = http.header("Location");
+      http.end();
+      if (!url.startsWith("https://")) return "Weiterleitung ungültig";
+      continue;
+    }
+    break;
+  }
   if (code == 404) { http.end(); return "404"; }
-  if (code != 200) { http.end(); return "Fehler " + String(code); }
+  if (code != 200) {
+    String e = "Fehler " + String(code) + (code < 0 ? " (" + http.errorToString(code) + ")" : String("")) +
+               ", frei " + String(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " kB";
+    http.end();
+    return e;
+  }
   int total = http.getSize();
   if (total > 0 && (size_t)total + 64 * 1024 > FFat.totalBytes() - FFat.usedBytes()) { http.end(); return "Speicher im Display voll"; }
   String tmp = path + ".tmp";

@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.13.3"
+#define FW_VERSION            "0.14.0"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -186,6 +186,13 @@
 #define DEFAULT_CI_FUNCTION   1      // Function id in the registration: 1 = Compact 3020, 2 = 3030, 3 = 3030 Plus
 #endif
 #ifndef DEFAULT_EL_MAX
+// Clock for the weekly timer (timerplan.h): NTP server, the router is asked as well
+#ifndef NTP_SERVER
+#define NTP_SERVER            "pool.ntp.org"
+#endif
+#ifndef TIME_ZONE
+#define TIME_ZONE             "CET-1CEST,M3.5.0,M10.5.0/3"   // POSIX TZ: Central Europe
+#endif
 #define DEFAULT_EL_MAX        1      // Highest heating element step (kW) a command may set, 0-3 (web UI)
 #endif
 #ifndef CI_GUARD_MS

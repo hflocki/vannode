@@ -22,6 +22,7 @@
 #include <ArduinoOTA.h>
 #include <LittleFS.h>
 
+#include "timerplan.h"
 #include "config.h"
 #include "wifi_manager.h"
 #include "safeguard.h"
@@ -88,6 +89,7 @@ void setup() {
     memset(&sensorData, 0, sizeof(SensorData));
 
     webserverInit();      // 1. LittleFS + config
+    timerplan::begin();   //    weekly timer from LittleFS
     sensorInit();         // 2. hardware
     startWiFi();    // 3. WiFi (or setup AP)
     webserverStart();     // 4. web UI
@@ -103,6 +105,7 @@ void loop() {
     evlog::watch(isConnected(), mqttIsConnected());
     ArduinoOTA.handle();
     sensorLoop();
+    timerplan::loop();
     webserverLoop();
     mqttLoop();
 

@@ -49,6 +49,7 @@ Teil des Verbunds [VanNode](../../README.md): eigene **Web-Oberfläche**, Home-A
 - **Schutz vor einem zweiten Master:** Vor dem ersten Senden und nach einem Verbindungsverlust hört der Node 1,5 s nur zu. Kommt dabei etwas auf den Bus, hängt schon ein anderer LIN-Master dran (z. B. Truma CP Plus oder ein zweiter Controller) – dann sendet der Node nichts und prüft alle 10 s erneut (Ereignis-Log, Reiter Debug)
 - Kein Befehl, solange das Bedienteil „beschäftigt“ oder eine Störung meldet: Der Node versucht es bis zu fünfmal im Abstand von 0,3 s und verwirft den Befehl dann (Ereignis-Log)
 - **Heizstab-Höchststufe** (Werkseinstellung 1 kW): Höhere Stufen lehnt der Node ab, damit eine schwache Landstrom-Absicherung nicht auslöst. Am Bedienteil selbst bleibt alles einstellbar
+- **Zeitplan** (Wochentage, bis zu 3 Schaltzeiten pro Tag, je Heizung an/aus, Sollwert und Warmwasser): läuft im Node selbst, auch ohne Display; braucht „Lesen und steuern“ und die Uhrzeit (NTP über Router/Internet oder Karte *Uhrzeit*). Ein/aus und Plan auch per MQTT ([Topics](../../docs/TOPICS.md#alde-heizung-camperalde))
 - Unbekannter Warmwasser-Modus (Bitwert 3) wird nicht gemeldet statt als „an“
 - Web-Oberfläche: Live-Werte, Bus-Zustand, Steuerung, Einstellungen, MQTT, WLAN, Login (ab Werk `admin` / `admin`)
 - Setup-WLAN `Alde-Node-XXXXXX` (192.168.4.1) beim ersten Start und wenn das WLAN 60 s fehlt

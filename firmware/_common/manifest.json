@@ -166,14 +166,16 @@
       "firmware/heater/truma_heater",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node"
+      "firmware/ecoflow/ecoflow_node",
+      "firmware/alde/camper_alde"
     ],
     "clockset.cpp": [
       "firmware/display/camper_display",
       "firmware/heater/truma_heater",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node"
+      "firmware/ecoflow/ecoflow_node",
+      "firmware/alde/camper_alde"
     ],
     "wsauth.h": [
       "firmware/_template/camper_example",

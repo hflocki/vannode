@@ -8,6 +8,7 @@
 #include "devinfo.h"
 #include "wifi_manager.h"
 #include "sensor.h"
+#include "timerplan.h"
 
 #include <WiFi.h>
 #include <PubSubClient.h>
@@ -23,6 +24,8 @@
 //   <prefix>/cmd/el_level    0-el_max (kW, setting, max 3)       | sent to the Alde panel
 //   <prefix>/cmd/water       0 = off, 1 = on, 2 = boost          |  over the external bus
 //   <prefix>/cmd/power       1 / 0 (also ON / OFF): heater on / off /
+//   <prefix>/cmd/timer       1 / 0 (also ON / OFF): weekly timer on / off (timerplan.h)
+//   <prefix>/cmd/timer_plan  JSON plan, replaces the stored one; state on <prefix>/timer, plan on <prefix>/timer_plan
 //   <prefix>/cmd_result      JSON {"cmd","result","msg"}, not retained: "accepted" / "rejected"
 //                            right after a command, later "applied" / "not_applied" / "dropped"
 //
@@ -74,6 +77,17 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
         sensorRequestMeasure();
         return;
     }
+    if (cmd == "timer" || cmd == "timer_plan") {
+        String up = msg;
+        up.trim();
+        up.toUpperCase();
+        String err = cmd == "timer_plan" ? timerplan::set(msg.c_str(), msg.length())
+                   : (up == "ON" || up == "AN" || up == "1") ? timerplan::setOn(true)
+                   : (up == "OFF" || up == "AUS" || up == "0") ? timerplan::setOn(false) : String("1 oder 0");
+        String what = cmd + (cmd == "timer" ? "=" + msg : String(""));
+        publishResult(what.c_str(), err.length() ? "rejected" : "accepted", err.length() ? err.c_str() : nullptr);
+        return;
+    }
 
     // Commands for the Alde panel
     AldeCiCommand c;
@@ -110,7 +124,7 @@ void mqttInit() {
     }
     mqttfb::begin(config.mqtt_server, config.mqtt_port, config.mqtt_fb);
     mqtt.setServer(mqttfb::host(), mqttfb::port());
-    mqtt.setBufferSize(1024);
+    mqtt.setBufferSize(2048);   // timer plan JSON
     mqtt.setKeepAlive(30);
     mqtt.setSocketTimeout(5);
     mqtt.setCallback(onMessage);
@@ -158,6 +172,20 @@ void mqttLoop() {
     // Outcome on the panel bus (applied / not applied / dropped)
     char res[12], rcmd[48], rmsg[48];
     if (sensorTakeCmdResult(res, sizeof(res), rcmd, sizeof(rcmd), rmsg, sizeof(rmsg))) publishResult(rcmd, res, rmsg);
+
+    // Weekly timer: state and plan, retained, whenever something changed (and after a reconnect)
+    if (timerplan::changed() || lastPublish == 0) {
+        JsonDocument d;
+        String out;
+        timerplan::stateJson(d.to<JsonObject>());
+        serializeJson(d, out);
+        mqtt.publish(topic("timer").c_str(), out.c_str(), true);
+        d.clear();
+        out = "";
+        timerplan::planJson(d.to<JsonObject>());
+        serializeJson(d, out);
+        mqtt.publish(topic("timer_plan").c_str(), out.c_str(), true);
+    }
 
     if (!discoveryPublished) {
         mqttPublishDiscovery();

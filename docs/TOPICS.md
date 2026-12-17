@@ -209,6 +209,15 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/cmd/el_level` | `0` bis Heizstab-Höchststufe (Einstellung, ab Werk `1`, höchstens `3`); höhere Stufen werden abgelehnt |
 | `…/cmd/water` | `0`/`1`/`2` bzw. `aus`/`an`/`boost` |
 | `…/cmd/power` | Heizung `1`/`0` bzw. `ON`/`OFF` (`an`/`aus`) |
+| `…/cmd/timer` | Zeitplan `1`/`0` bzw. `ON`/`OFF` (an/aus) |
+| `…/cmd/timer_plan` | Zeitplan ersetzen, JSON wie `…/timer_plan` (mit oder ohne `on`) |
+
+**Zeitplan** (läuft im Node, retained):
+
+| Topic | Inhalt |
+|---|---|
+| `…/timer` | `{"on":true,"clock":true,"next":"Mo 06:30","last":"So 22:00: gesendet"}` – `clock` = Uhrzeit bekannt, `next` fehlt ohne Schaltzeit, `last` = letzte Ausführung oder Ablehnungsgrund |
+| `…/timer_plan` | `{"on":true,"d":[[{"m":390,"p":1,"t":21.5,"w":1}, …], …]}` – `d[0]` = Montag … `d[6]` = Sonntag, je bis zu 3 Schaltzeiten; `m` = Minuten nach Mitternacht, `p` Heizung `0`/`1`, `t` Sollwert 5–30 °C, `w` Warmwasser `0`/`1`/`2`; fehlt ein Feld, bleibt der Wert, wie er ist |
 
 Unbekannte Werte werden verworfen (sie werden nie zu „aus“). Vor jedem Befehl meldet sich der Node am Bedienteil an und liest den Stand; gesendet wird nur, was sich ändert, und nie, solange das Bedienteil beschäftigt ist oder eine Störung meldet. Nach dem Senden prüft der Node, ob das Bedienteil die neuen Werte meldet; wenn nicht, sendet er die fehlenden Werte erneut (höchstens 3 Steuerframes, `CI_CMD_SENDS`).
 

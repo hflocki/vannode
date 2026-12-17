@@ -319,6 +319,20 @@ nav button .ico{display:inline-flex}
             </div>
             <div class="form-hint" id="ctl-state">Jeder Befehl liest zuerst den aktuellen Stand des Bedienteils und ändert nur den gewählten Wert.</div>
         </div>
+        <!-- Weekly timer (timerplan.h): runs in this node, also without display -->
+        <div class="card" id="tmr-card">
+            <div class="card-title accent">Zeitplan</div>
+            <div class="form-group" style="display:flex;align-items:center;gap:10px">
+                <label class="toggle"><input type="checkbox" id="tmr-on" onchange="timerOn(this.checked)"><span></span></label>
+                <span>Zeitplan aktiv</span></div>
+            <div class="form-hint" id="tmr-state">--</div>
+            <div id="tmr-days" style="margin-top:10px"></div>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="timerCopy([1,2,3,4])">Mo → Di–Fr</button>
+                <button class="btn btn-secondary" onclick="timerCopy([1,2,3,4,5,6])">Mo → alle Tage</button>
+                <button class="btn btn-primary" onclick="timerSave()">💾 Zeitplan speichern</button></div>
+            <div class="form-hint">Bis zu 3 Schaltzeiten pro Tag. Jede setzt nur, was gewählt ist („–“ = so lassen). Läuft im Alde-Node selbst, auch ohne Display; braucht „Lesen und steuern“ und die Uhrzeit (Router/Internet oder Karte <i>Uhrzeit</i>). Verpasste Zeiten (Gerät aus, keine Uhrzeit) werden nicht nachgeholt.</div>
+        </div>
     </div>
 
     <!-- SETTINGS TAB (ids cfg-* are read in loadSetup() / saveSettings()) -->
@@ -923,6 +937,93 @@ async function sendControl(params) {
     }
 }
 
+// ---- weekly timer (/api/timer, timerplan.h) ----
+const TMR_DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+let TMR = null;
+const tmrSel = (id, val, opts) => '<select id="' + id + '">' + opts.map(([v, t]) => '<option value="' + v + '"' + (String(val) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
+function timerRender() {
+    const box = $('tmr-days');
+    if (!box || !TMR) return;
+    let h = '';
+    TMR.plan.d.forEach((day, i) => {
+        h += '<details' + (day.length ? ' open' : '') + ' style="margin-bottom:8px"><summary><b>' + TMR_DAYS[i] + '</b> <span class="form-hint" style="display:inline">' +
+            (day.length ? day.map(s => tmrTime(s.m)).join(' · ') : 'keine Schaltzeit') + '</span></summary>';
+        for (let k = 0; k < 3; k++) {
+            const s = day[k] || {}, id = 'tmr-' + i + '-' + k;
+            h += '<div class="form-row" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px">' +
+                '<div class="form-group"><label>Zeit ' + (k + 1) + '</label><input type="time" id="' + id + '-m" value="' + (s.m != null ? tmrTime(s.m) : '') + '"></div>' +
+                '<div class="form-group"><label>Heizung</label>' + tmrSel(id + '-p', s.p ?? '', [['', '–'], ['1', 'An'], ['0', 'Aus']]) + '</div>' +
+                '<div class="form-group"><label>Soll °C</label><input type="number" id="' + id + '-t" min="5" max="30" step="0.5" placeholder="–" value="' + (s.t ?? '') + '"></div>' +
+                '<div class="form-group"><label>Warmwasser</label>' + tmrSel(id + '-w', s.w ?? '', [['', '–'], ['0', 'Aus'], ['1', 'An'], ['2', 'Boost']]) + '</div></div>';
+        }
+        h += '</details>';
+    });
+    box.innerHTML = h;
+}
+const tmrTime = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+// plan from the form; null + toast on a wrong value
+function timerRead() {
+    const d = [];
+    for (let i = 0; i < 7; i++) {
+        const day = [];
+        for (let k = 0; k < 3; k++) {
+            const id = 'tmr-' + i + '-' + k, tv = $(id + '-m').value;
+            if (!tv) continue;
+            const [hh, mm] = tv.split(':').map(Number), s = {m: hh * 60 + mm};
+            const p = $(id + '-p').value, w = $(id + '-w').value, t = $(id + '-t').value;
+            if (p !== '') s.p = +p;
+            if (w !== '') s.w = +w;
+            if (t !== '') { const f = parseFloat(t); if (!(f >= 5 && f <= 30)) { showToast(TMR_DAYS[i] + ': Sollwert 5–30 °C', true); return null; } s.t = Math.round(f * 2) / 2; }
+            if (s.p == null && s.w == null && s.t == null) { showToast(TMR_DAYS[i] + ' ' + tv + ': nichts gewählt', true); return null; }
+            day.push(s);
+        }
+        day.sort((a, b) => a.m - b.m);
+        d.push(day);
+    }
+    return d;
+}
+function timerCopy(to) {
+    const d = timerRead();
+    if (!d) return;
+    to.forEach(i => d[i] = JSON.parse(JSON.stringify(d[0])));
+    TMR.plan.d = d;
+    timerRender();
+    showToast('Kopiert – noch speichern');
+}
+async function timerPost(body) {
+    try {
+        const r = await fetch('/api/timer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || r.status);
+        return true;
+    } catch (e) { showToast('Abgelehnt: ' + e.message, true); return false; }
+}
+async function timerSave() {
+    const d = timerRead();
+    if (!d || !await timerPost({d})) return;
+    showToast('Zeitplan gespeichert');
+    setTimeout(() => loadTimer(true), 800);
+}
+async function timerOn(on) {
+    if (await timerPost({on})) showToast(on ? 'Zeitplan an' : 'Zeitplan aus');
+    setTimeout(() => loadTimer(false), 800);
+}
+// full: also redraw the form (not while someone edits it)
+async function loadTimer(full) {
+    try {
+        const r = await fetch('/api/timer');
+        if (!r.ok) return;
+        const j = await r.json();
+        const first = !TMR;
+        TMR = j;
+        const st = j.state || {};
+        if (document.activeElement !== $('tmr-on')) $('tmr-on').checked = !!st.on;
+        $('tmr-state').textContent = !st.clock ? 'Uhrzeit fehlt – der Zeitplan schaltet erst, wenn das Gerät die Uhrzeit kennt.'
+            : (st.on ? (st.next ? 'Nächste Schaltzeit: ' + st.next : 'Keine Schaltzeit eingetragen') : 'Zeitplan aus') + (st.last ? ' · zuletzt: ' + st.last : '');
+        if (full || first) timerRender();
+    } catch (e) {}
+}
+
 async function measureNow() {
     try { await fetch('/api/measure', {method: 'POST'}); showToast('Werte gesendet'); }
     catch (e) { showToast('Fehler', true); }
@@ -930,10 +1031,18 @@ async function measureNow() {
 
 loadSetup();
 connectWS();
+loadTimer(true);
+setInterval(() => loadTimer(false), 30000);
 // i18n-en:begin
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
+  'Zeitplan': 'Timer', 'Zeitplan aktiv': 'Timer active', 'Mo → Di–Fr': 'Mon → Tue–Fri', 'Mo → alle Tage': 'Mon → all days', '💾 Zeitplan speichern': '💾 Save timer',
+  'Montag': 'Monday', 'Dienstag': 'Tuesday', 'Mittwoch': 'Wednesday', 'Donnerstag': 'Thursday', 'Freitag': 'Friday', 'Samstag': 'Saturday', 'Sonntag': 'Sunday',
+  'keine Schaltzeit': 'no switching time', 'Soll °C': 'Set °C', 'Zeitplan gespeichert': 'Timer saved', 'Zeitplan an': 'Timer on', 'Zeitplan aus': 'Timer off',
+  'Keine Schaltzeit eingetragen': 'No switching time entered', 'Kopiert – noch speichern': 'Copied – save it now',
+  'Uhrzeit fehlt – der Zeitplan schaltet erst, wenn das Gerät die Uhrzeit kennt.': 'No clock – the timer switches only once the device knows the time.',
+  'Bis zu 3 Schaltzeiten pro Tag. Jede setzt nur, was gewählt ist („–“ = so lassen). Läuft im Alde-Node selbst, auch ohne Display; braucht „Lesen und steuern“ und die Uhrzeit (Router/Internet oder Karte <i>Uhrzeit</i>). Verpasste Zeiten (Gerät aus, keine Uhrzeit) werden nicht nachgeholt.': 'Up to 3 switching times per day. Each sets only what is chosen (“–” = keep). Runs in the Alde node itself, also without display; needs “read and control” and the time of day (router/internet or the <i>Clock</i> card). Missed times (device off, no clock) are not caught up.',
   'Bestätigt vom Bedienteil': 'Confirmed by the panel', 'Nicht bestätigt – Bedienteil meldet weiter den alten Stand': 'Not confirmed – the panel still reports the old state', 'Befehl gesendet – warte auf Bestätigung': 'Command sent – waiting for confirmation',
   'Pins': 'Pins', 'Heizbus RX (GPIO)': 'Heater bus RX (GPIO)', 'Heizbus SLP (GPIO, -1 = nicht verdrahtet)': 'Heater bus SLP (GPIO, -1 = not wired)',
   'Bedienteil-Bus RX (GPIO)': 'Panel bus RX (GPIO)', 'Bedienteil-Bus TX (GPIO)': 'Panel bus TX (GPIO)',

@@ -16,6 +16,8 @@
 #include "inetx.h"
 #include "wsauth.h"
 #include "langfile.h"
+#include "timerplan.h"
+#include "clockset.h"
 
 #include <WiFi.h>
 #include <driver/gpio.h>
@@ -311,6 +313,46 @@ void webserverInit() {
 
     // Firmware info for the update check in the browser, and the event log
 
+    // Set the clock without internet: /api/time?t=<unix seconds>[&m=1] (clockset.h)
+    server.on("/api/time", HTTP_POST, [](AsyncWebServerRequest* request) {
+        if (!auth(request)) return;
+        if (!request->hasParam("t")) { request->send(400, "application/json", "{\"error\":\"t fehlt\"}"); return; }
+        bool manual = request->hasParam("m") && request->getParam("m")->value() == "1";
+        if (!clockset::set(atoll(request->getParam("t")->value().c_str()), manual)) {
+            request->send(400, "application/json", "{\"error\":\"Ungültige Zeit\"}");
+            return;
+        }
+        request->send(200, "application/json", "{\"ok\":true}");
+    });
+    // Weekly timer (timerplan.h): GET plan + state, POST a plan as JSON body
+    server.on("/api/timer", HTTP_GET, [](AsyncWebServerRequest* request) {
+        if (!auth(request)) return;
+        JsonDocument d;
+        timerplan::planJson(d["plan"].to<JsonObject>());
+        timerplan::stateJson(d["state"].to<JsonObject>());
+        String out;
+        serializeJson(d, out);
+        request->send(200, "application/json", out);
+    });
+    server.on("/api/timer", HTTP_POST, [](AsyncWebServerRequest* request) {
+        if (!auth(request)) return;
+        const char* body = (const char*)request->_tempObject;   // freed by the request (free())
+        String err = body ? timerplan::set(body, strlen(body)) : String("Kein Zeitplan");
+        if (err.length()) {
+            JsonDocument d;
+            d["error"] = err;
+            String out;
+            serializeJson(d, out);
+            request->send(400, "application/json", out);
+        } else {
+            request->send(200, "application/json", "{\"ok\":true}");
+        }
+    }, nullptr, [](AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+        if (total > 4096) return;
+        if (index == 0 && !request->_tempObject) request->_tempObject = calloc(total + 1, 1);
+        char* buf = (char*)request->_tempObject;
+        if (buf && index + len <= total) memcpy(buf + index, data, len);
+    });
     server.on("/api/system", HTTP_GET, [](AsyncWebServerRequest* request) {
 
         if (!auth(request)) return;
@@ -319,6 +361,7 @@ void webserverInit() {
 
         fwcheck::info(d["fw"].to<JsonObject>());
         mqttfb::json(d["mqttfb"].to<JsonObject>());
+        clockset::json(d["clock"].to<JsonObject>());   // clock card (vannode-system.js)
 
         evlog::json(d["log"].to<JsonArray>());
 

@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.40.1 | *Update holen* meldete nach einem Neustart des Displays „Keine Version bekannt – erst Updates prüfen“, obwohl die Seite die neue Version schon anzeigte: Das Display hält die geprüften Versionen nur im RAM. Jetzt gibt die Seite die Version, die sie kennt, beim Klick mit. |
 | 2.40.0 | **Truma-Seite (Webseite):** Karte *Timer* mit Start- und Endzeit, *Setzen* und *Aus* (`…/set/timer` am heater-node, mit der aktuellen Solltemperatur), dazu der Stand des Timers. Gedrückte Knöpfe für Gebläse, Warmwasser und Klima blinken, bis die Heizung den neuen Wert meldet; nach 45 s ohne Übernahme ein Hinweis. |
 | 2.39.0 | **Display aktualisiert sich selbst:** In der Geräteliste bei *Display* *Update holen* und dann *Display aktualisieren*: Die Datei für das eigene Board wird wie beim Hochladen geprüft, installiert, das Display startet neu (Rückfall bei Startproblemen wie bei jedem Update). **SD-Karte (4″):** *Updates prüfen* liest auch den Ordner `vannode` auf einer micro-SD-Karte (nur lesen), dort liegende Release-Dateien werden ohne Internet genommen (Firmware, Webseite, Sprachdatei). SPI auf GPIO 42/47/41/48; beim 7″-Board bleibt die Karte aus, bis die Pins geprüft sind. *Ungetestet.* |
 | 2.38.1 | Warnungen: Geräte des BLE- und des battery-Nodes, die sich nicht melden (`…/alarm_text` dieser Nodes, z. B. „Gas: meldet sich nicht“), erscheinen jetzt in der Warnliste am Panel, auf der Webseite und in den Push-Nachrichten. |

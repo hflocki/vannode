@@ -532,7 +532,7 @@ String check() {
   return r;
 }
 
-String fetch(const String& id) {
+String fetch(const String& id, const String& ver) {
   if (!fsOk) return "Speicher im Display nicht verfügbar";
   netdev::Entry e;
   if (!findNode(id, e)) return "Gerät unbekannt";
@@ -541,7 +541,11 @@ String fetch(const String& id) {
   {
     Lock l;
     if (nodeBusy()) return "Es läuft schon ein Update";
-    if (rel.find(fwName(id)) == rel.end()) return "Keine Version bekannt – erst „Updates prüfen“";
+    // not checked since the start (versions are kept in RAM only): take the version the page found
+    if (rel.find(fwName(id)) == rel.end()) {
+      if (!validVer(ver.c_str())) return "Keine Version bekannt – erst „Updates prüfen“";
+      rel[fwName(id)] = ver;
+    }
   }
   setJob(id, "loading");
   String r = kick(A_FETCH, id);

@@ -25,7 +25,7 @@ std::vector<String> topics();          // <root>/+/update
 bool onMessage(const char* topic, const char* payload, unsigned int len);
 // Web page actions, "" = accepted, else German reason
 String check();
-String fetch(const String& id);
+String fetch(const String& id, const String& ver = "");   // ver: newest version the page knows (fallback)
 String start(const String& id);
 String remove(const String& id);
 void json(JsonObject o);               // {"busy","chk","msg","rel":{id:ver},"jobs":{id:{st,ver,file,kb,err}}}

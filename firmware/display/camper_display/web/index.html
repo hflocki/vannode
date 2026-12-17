@@ -697,7 +697,7 @@ function renderFh(){
 // update line below a device row: fetch -> start -> progress -> done
 function fhLine(d,u){
   const j=FH&&FH.jobs&&FH.jobs[d.id];if(!FH||!FH.fs||(!j&&(!u||d.on!==1||!d.hw)))return '';
-  const B=(c,t,cls)=>`<button class="btn sm ${cls||''}" type="button" data-fh="${c}" data-id="${esc(d.id)}">${t}</button>`;
+  const B=(c,t,cls)=>`<button class="btn sm ${cls||''}" type="button" data-fh="${c}" data-id="${esc(d.id)}"${u?` data-v="${esc(u.v)}"`:''}>${t}</button>`;
   let t='',b='';
   if(!j){t=`Neue Firmware ${esc(u.v)} für ${esc(HW_NAMES[d.hw]||d.hw)}`;b=B('fetch','Update holen')}
   else if(j.st==='loading'){t=`Lade ${esc(j.ver)} ins Display … ${j.kb?j.kb+' kB':''}`}
@@ -737,7 +737,7 @@ function renderDevices(){
   b.querySelectorAll('[data-fh]').forEach(x=>x.onclick=async e=>{e.stopPropagation();const c=x.dataset.fh,id=x.dataset.id;
     if(c==='start'&&!confirm(FH&&id===FH.self?'Display jetzt aktualisieren? Es installiert die neue Firmware und startet neu (die Seite lädt danach neu).':'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.'))return;
     if(c==='start'&&FH&&id===FH.self)setTimeout(()=>location.reload(),60000);
-    x.disabled=true;await post('/api/fwhub?c='+c+'&id='+encodeURIComponent(id),null,c!=='start');loadDevices()});
+    x.disabled=true;await post('/api/fwhub?c='+c+'&id='+encodeURIComponent(id)+(x.dataset.v?'&v='+encodeURIComponent(x.dataset.v):''),null,c!=='start');loadDevices()});
   b.querySelectorAll('[data-del]').forEach(x=>x.onclick=e=>{e.stopPropagation();
     if(!confirm(`„${x.dataset.n}“ (Topic …/${x.dataset.del}/status und /info) vom Broker löschen?`))return;
     send({c:'devdel',v:x.dataset.del});setTimeout(loadDevices,800)});

@@ -1074,7 +1074,7 @@ void begin() {
     if (!auth(r)) return;
     String c = r->hasParam("c") ? r->getParam("c")->value() : "";
     String id = r->hasParam("id") ? r->getParam("id")->value() : "";
-    String e = c == "check" ? fwhub::check() : c == "fetch" ? fwhub::fetch(id) : c == "start" ? fwhub::start(id)
+    String e = c == "check" ? fwhub::check() : c == "fetch" ? fwhub::fetch(id, r->hasParam("v") ? r->getParam("v")->value() : String("")) : c == "start" ? fwhub::start(id)
              : c == "remove" ? fwhub::remove(id) : String("Unbekannter Befehl");
     sendResult(r, e.isEmpty(), e.isEmpty() ? String("OK") : e);
   });

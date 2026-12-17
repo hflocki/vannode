@@ -59,6 +59,8 @@ body {
 /* Live: one tile per sensor */
 .temps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .temps.cols-1 { grid-template-columns: 1fr; }
+.bus-group { border: 1px solid var(--accent); border-radius: 14px; padding: 10px 10px 12px; margin-bottom: 12px; }
+.bus-group-title { font-size: 0.8rem; font-weight: 600; color: var(--accent); margin: 0 2px 8px; }
 .temp-tile {
     position: relative; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 14px 14px 12px 20px; overflow: hidden; min-width: 0;
@@ -294,7 +296,7 @@ nav button .ico{display:inline-flex}
 
     <!-- LIVE TAB: one tile per value, built from the list the device sends (VALUES[] in sensor.cpp) -->
     <div class="tab-content active" id="tab-live">
-        <div class="temps" id="live-values"></div>
+        <div id="live-values"></div>
         <div class="card"><div class="temp-state" id="live-state" style="margin:0">--</div></div>
         <div class="btn-row"><button class="btn btn-secondary" onclick="measureNow()">🔄 Jetzt senden</button></div>
         <!-- Control of the Alde panel over the external bus, only with ci_mode 2 -->
@@ -554,11 +556,17 @@ function updateLiveData(d) {
     const sig = list.map(v => v.key).join('|');
     if (sig !== lastSig) {
         lastSig = sig;
-        box.innerHTML = list.map(v => `
+        // Two framed groups: values from the heater bus and values from the control panel bus
+        const tile = v => `
             <div class="temp-tile" style="--tile-color:var(--accent)">
                 <div class="temp-name">${esc(linkActive && v.key === 'ci_ok' ? 'iNet X' : v.name)}</div>
                 <div class="temp-value"><span id="val-${v.key}">--</span><small>${esc(v.unit)}</small></div>
-            </div>`).join('');
+            </div>`;
+        const group = (title, vals) => vals.length ? `
+            <div class="bus-group"><div class="bus-group-title">${esc(title)}</div>
+                <div class="temps">${vals.map(tile).join('')}</div></div>` : '';
+        box.innerHTML = group('Heizbus', list.filter(v => !CI_KEYS.includes(v.key)))
+                      + group(linkActive ? 'Truma iNet X' : 'Bedienteil-Bus', list.filter(v => CI_KEYS.includes(v.key)));
     }
     for (const v of list) {
         const el = $('val-' + v.key);
@@ -587,7 +595,7 @@ function updateLiveData(d) {
         $('live-state').textContent = d.ok ? 'Truma iNet X verbunden · ' + d.reads + ' Updates' : 'Keine Verbindung zum iNet-X-Panel – Reiter Alde zeigt den Stand.';
     } else if (linActive) {
         $('live-state').textContent = d.ok ? 'Heizbus aktiv · letzter Frame ' + formatAge(d.age) + ' · ' + d.reads + ' Updates · ' + d.errors + ' verworfen'
-                                           : 'Kein Verkehr auf dem Heizbus – Bedienteil angeschlossen? (' + d.errors + ' verworfene Frames)';
+                                           : 'Kein Verkehr auf dem Heizbus – Heizbus-Transceiver an der Heizung angeschlossen? (' + d.errors + ' verworfene Frames)';
     } else {
         $('live-state').textContent = ciMode === 0 ? 'Heizbus aus und Bedienteil-Bus aus – Einstellungen prüfen.'
             : ciMode === 3 ? 'Nur mithören am Bedienteil-Bus – Ergebnis im Reiter Debug.'
@@ -935,7 +943,7 @@ vnI18nAdd('en', {
   'Verbunden mit dem Bedienteil. Jeder Befehl liest zuerst den aktuellen Stand und ändert nur den gewählten Wert.': 'Connected to the control panel. Every command first reads the current state and only changes the selected value.',
   'Keine Verbindung zum Bedienteil – Befehle werden abgelehnt.': 'No connection to the control panel – commands are refused.',
   'Heizbus aktiv · letzter Frame * · * Updates · * verworfen': 'Heater bus active · last frame * · * updates · * discarded',
-  'Kein Verkehr auf dem Heizbus – Bedienteil angeschlossen? (* verworfene Frames)': 'No traffic on the heater bus – control panel connected? (* discarded frames)',
+  'Kein Verkehr auf dem Heizbus – Heizbus-Transceiver an der Heizung angeschlossen? (* verworfene Frames)': 'No traffic on the heater bus – heater bus transceiver connected to the heater? (* discarded frames)',
   'Heizbus aus und Bedienteil-Bus aus – Einstellungen prüfen.': 'Heater bus off and control panel bus off – check the settings.',
   'Nur mithören am Bedienteil-Bus – Ergebnis im Reiter Debug.': 'Listening only on the control panel bus – result in the Debug tab.',
   'Nur Bedienteil-Bus · letzte Antwort * · * Updates': 'Control panel bus only · last response * · * updates',

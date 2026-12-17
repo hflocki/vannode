@@ -100,6 +100,7 @@ static AldeSniffer sniffer;               // ci_mode 3: passive listener
 static volatile bool sniffResetReq = false;
 static volatile bool dumpReq = false;
 static uint8_t cmdTries = 0;
+static unsigned long cmdBusySince = 0;   // first poll that found the panel busy (0 = not waiting)
 static bool cmdRegistered = false;
 // Check after sending: the panel must report the new values, otherwise the frame is sent again
 static AldeCiCommand verifyCmd;           // fields sent last; empty = nothing to check
@@ -453,6 +454,7 @@ static void ciLoop(unsigned long now) {
         cmdPending = false;
         portEXIT_CRITICAL(&cmdMux);
         cmdTries = 0;
+        cmdBusySince = 0;
         cmdRegistered = false;
         ciNextPoll = now;
     }
@@ -475,7 +477,18 @@ static void ciLoop(unsigned long now) {
         bool ok = ciPoll();
         if (ok) { ciLastOk = millis(); ciFails = 0; }
         if (!ok || aldeCiBlocked(ciState)) {
-            if (++cmdTries >= CI_CMD_TRIES) {
+            // The panel sets its busy bit for a few seconds at a time (e.g. while it talks to
+            // the heater). Wait for it instead of dropping the command after a few polls.
+            bool onlyBusy = ok && ciState.busy && !ciState.error;
+            if (onlyBusy) {
+                if (cmdBusySince == 0) cmdBusySince = millis() | 1;
+                if (millis() - cmdBusySince < CI_BUSY_WAIT_MS) {
+                    ciNextPoll = millis() + 300;
+                    return;
+                }
+            }
+            if (onlyBusy || ++cmdTries >= CI_CMD_TRIES) {
+                cmdBusySince = 0;
                 const char* why = !ok ? "Bedienteil antwortet nicht" : ciState.error ? "Bedienteil meldet Störung" : "Bedienteil beschäftigt";
                 cmdResult("dropped", activeCmd, why);
                 aldeCiCommandClear(activeCmd);
@@ -486,21 +499,23 @@ static void ciLoop(unsigned long now) {
             }
             return;
         }
+        cmdBusySince = 0;
         AldeCiCommand cmd = activeCmd;
+        const AldeCiCommand asked = activeCmd;   // for the result text, cmd is reduced below
         aldeCiCommandClear(activeCmd);
         // Only send what differs from the panel's state
         if (!aldeCiCommandReduce(ciState, cmd)) {
             if (cmdSends > 0) {
                 // A repeat that is no longer needed: the panel took the earlier frame after all
-                cmdResult("applied", activeCmd, "");
+                cmdResult("applied", asked, "");
                 evlog::add("Befehl vom Bedienteil übernommen");
                 cmdSends = 0;
                 ciNextPoll = millis() + CI_POLL_MS;
                 return;
             }
-            cmdResult("applied", activeCmd, "Wert schon eingestellt");
+            cmdResult("applied", asked, "Wert schon eingestellt");
             evlog::add("Befehl: Wert schon eingestellt");
-            dbglogf("[CI] Command skipped: panel already reports the value");
+            dbglogf("[CI] Command skipped: panel already reports the value (%02X)\n", ciState.raw[5]);
             ciNextPoll = millis() + CI_POLL_MS;
             return;
         }

@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.13.1"
+#define FW_VERSION            "0.13.2"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -202,6 +202,9 @@
 #endif
 #ifndef CI_CMD_SENDS
 #define CI_CMD_SENDS          3      // Control frames per command before it counts as "not applied"
+#endif
+#ifndef CI_BUSY_WAIT_MS
+#define CI_BUSY_WAIT_MS       10000  // How long a command waits while the panel reports busy before it is dropped
 #endif
 #ifndef CI_CMD_TRIES
 #define CI_CMD_TRIES          5      // Polls a command waits for a free panel (not busy, no error) before it is dropped

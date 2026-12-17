@@ -7,6 +7,7 @@
 #include "mqttfb.h"
 #include "devinfo.h"
 #include "netdev.h"
+#include "fwhub.h"
 #include "alerts.h"
 #include "depart.h"
 #include "cerbo.h"
@@ -124,6 +125,7 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
   if (bledev::onMessage(topic, (const char*)payload, len)) return;  // device discovery of all nodes
   depart::onMessage(topic, (const char*)payload, len);   // before wx: the router JSON also carries the position
   netdev::onMessage(topic, (const char*)payload, len);
+  if (fwhub::onMessage(topic, (const char*)payload, len)) return;
   if (wx::onMessage(topic, (const char*)payload, len)) return;
 
   if (finderOn && matchesFilter(finderSub, topic)) {
@@ -186,6 +188,7 @@ void subscribeAll() {
   for (auto& t : depart::topics())   // departure check: router GPS and door
     if (t != settings.wxTopic && t != settings.rtTopic) mqtt.subscribe(t.c_str());
   for (auto& t : netdev::topics()) mqtt.subscribe(t.c_str());   // device list on the system page
+  for (auto& t : fwhub::topics()) mqtt.subscribe(t.c_str());    // progress of node updates
   for (auto& t : rules::topics()) {
     bool dup = false;
     for (auto& s : tileSubs) if (s == t) { dup = true; break; }

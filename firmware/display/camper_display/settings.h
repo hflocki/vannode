@@ -102,6 +102,7 @@ struct Settings {
   uint16_t poRetry = 300;       // emergency (2): repeat every this many seconds (min. 30) ...
   uint16_t poExpire = 3600;     // ... until confirmed in the app or this many seconds passed (max. 10800)
   String poToken, poUser;
+  bool     fwAuto = false;      // fwhub: check GitHub hourly for new node firmware
   // weather (Open-Meteo)
   bool     wxOn = false;
   String   wxLat, wxLon;        // fixed position, decimal degrees

@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.37.0 | **Updates der anderen Geräte über das Display:** Auf der Seite *Geräte* gibt es *Updates prüfen* (GitHub, optional stündlich) und pro Gerät mit neuer Version *Update holen*: Das Display lädt die passende `.bin` (und die Webseite, falls im Release) in seinen Speicher und bietet sie unter `http://<display>/fw/…` an. *Update starten* schickt `cmd/update` an das Gerät, der Fortschritt kommt von `…/update`, fertig ist es, wenn das Gerät die neue Version meldet. Nie automatisch, ein Update gleichzeitig. Geht bisher mit tanklevel ab 1.15.0, temp ab 1.9.0 und dem Muster-Gerät; andere Geräte melden „antwortet nicht“. Manuelles Hochladen bleibt wie bisher. *Ungetestet.* |
 | 2.36.4 | **Tailscale nach Zwangstrennung:** Das Display prüft alle 5 Minuten seine externe IP. Ändert sie sich (z. B. nächtliche Zwangstrennung des Anschlusses), baut es die Tailscale-Verbindung sofort neu auf. Zusätzlich ein Wächter: Ist Tailscale 3 Minuten getrennt, wird die Verbindung neu aufgebaut, nach 10 Minuten startet Tailscale komplett neu. Vorher blieb das Display nach einer Zwangstrennung oft dauerhaft getrennt. Hinweise im Ereignisprotokoll. |
 | 2.36.3 | Einstellungen am breiten Bildschirm: Das Suchfeld steht jetzt oben in der Kopfzeile. |
 | 2.36.2 | Einstellungen am breiten Bildschirm: Die Gruppen stehen nur noch links im Menü (mit Punkt bei ungespeicherten Änderungen), oben bleiben die Bereiche der Gruppe und das Suchfeld. Am Handy unverändert. |

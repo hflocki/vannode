@@ -67,6 +67,7 @@ Passt zu den anderen Projekten:
 - **Info:** *Einstellungen → System → Über VanNode* zeigt Logo, Version, Urheber, Lizenz (GPL-3.0 mit Zusatzbedingungen) und die fremden Teile und verwendete Software. Auf dem Wandpanel steht der Vermerk auf der Logo-Karte der Systemseite
 - **Startbild:** Beim Einschalten zeigt das Display das VanNode-Logo mit Version und dem aktuellen Schritt (WLAN, Oberfläche), bis die Oberfläche fertig ist (mindestens 1,5 s). Oben auf der Systemseite steht das Logo mit Gerätename und Version
 - Uhrzeit per NTP (eingestellter Server, Router, pool.ntp.org); ohne Internet übernimmt die Webseite die Zeit vom Handy (Karte *Uhrzeit*, auch von Hand setzbar), Firmware-Update über die Webseite (`.bin`-Datei, mit Fortschrittsbalken) oder Arduino-IDE-Netzwerkport
+- **Updates der anderen Geräte über das Display:** Seite *Geräte* prüft die neuesten Versionen auf GitHub (Knopf oder stündlich), lädt die passende Firmware samt Webseite in den Speicher des Displays (*Update holen*) und gibt sie per *Update starten* an das Gerät (`camper/<gerät>/cmd/update`). Nie automatisch; braucht Internet am Display und im Gerät eine Firmware mit Update über das Display (bisher tanklevel, temp und Muster-Gerät).
 - **Einstellungen sichern und wiederherstellen** als JSON-Datei (ohne Passwörter)
 - **Verlauf der letzten 24 h** als Kurven auf der Webseite: Temperaturen, Ladestand bzw. Spannung der Batterien
 - **Warnungen für eigene Kacheln**, z. B. Landstrom über eine Zigbee-Messzange: Wert unter/über einer Grenze oder keine Daten mehr
@@ -230,6 +231,7 @@ docs/                      Screenshots
 | `wifi_manager.*` | WLAN, feste IP, Setup-AP, mDNS, NTP |
 | `settings.*` | Einstellungen, Seiten und Kacheln im NVS |
 | `notify.*` | Push-Nachrichten per Pushover (eigener Task, HTTPS mit Zertifikatsprüfung) |
+| `fwhub.*` | Updates der anderen Geräte: GitHub-Tags prüfen, Firmware in die FAT-Partition laden (`/fw/`), `cmd/update` senden, Fortschritt aus `…/update` |
 | `otaprog.*` | Fortschritt des Firmware-Uploads für den Update-Bildschirm |
 | `history.*` | 24-h-Verlauf der Temperaturen und Batterien im RAM |
 | `rules.*` | Automationen (Regeln, eigener NVS-Bereich) |

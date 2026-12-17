@@ -309,7 +309,7 @@ input.chg,select.chg,textarea.chg{border-color:var(--gas)!important}
 'use strict';
 const $=s=>document.querySelector(s);
 // one stroke icon set for all pages (no emoji: looks the same on every phone)
-const SVGP={blue:'M7 7l10 10-5 5V2l5 5L7 17',home:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',water:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+const SVGP={dl:'M12 4v11M7 10l5 5 5-5M5 20h14',blue:'M7 7l10 10-5 5V2l5 5L7 17',home:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',water:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
  fire:'M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 0-8z',therm:'M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v6',
  bat:'M4 7h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM21 10v4M7 10v4M10 10v4',carbat:'M4 8h16v11H4zM7 8V6h3v2M14 8V6h3v2M8 13h3M15 12v3M13.5 13.5h3',
  fan:'M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M12 10.5c0-4 1-6.5 4-6.5 2.5 0 2 4-2.5 6.5M13.5 12c4 0 6.5 1 6.5 4 0 2.5-4 2-6.5-2.5M12 13.5c0 4-1 6.5-4 6.5-2.5 0-2-4 2.5-6.5M10.5 12c-4 0-6.5-1-6.5-4 0-2.5 4-2 6.5 2.5',
@@ -645,7 +645,7 @@ function updDepart(){
 // ---------- Geräte: all nodes in one list (status, version, web page, update), events ----------
 // <root>/+/status and <root>/+/info are collected by the display (/api/devices). Newer firmware:
 // the browser asks GitHub for the releases (tag <device>-v<version>), cached for 6 hours.
-let devTimer=0,devTab='all',devOpen='',DEVL=null,REL=null;
+let devTimer=0,devTab='all',devOpen='',DEVL=null,REL=null,FH=null;
 const HW_NAMES={esp32:'ESP32',esp32c3:'ESP32-C3',esp32s3:'ESP32-S3','esp32s3-7':'ESP32-S3 7″',esp32c6:'ESP32-C6',esp8266:'ESP8266',atoms3:'AtomS3',core2:'Core2'};
 const upTxt=s=>s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':Math.floor(s/86400)+' d '+Math.floor(s%86400/3600)+' h';
 const FW_ALIAS={roadbuddy:'pocket',rut:''};
@@ -660,22 +660,56 @@ async function loadReleases(force){
     REL=m;try{localStorage.setItem('vnRel',JSON.stringify({t:Date.now(),r:m}))}catch(e){}
   }catch(e){REL=REL||null}
 }
-const devFw=d=>{const k=d.id in FW_ALIAS?FW_ALIAS[d.id]:d.id;return REL&&k?REL[k]:null};
+const devFw=d=>{const k=d.id in FW_ALIAS?FW_ALIAS[d.id]:d.id;if(!k)return null;
+  // newest version: the display's own check (fwhub) or the browser's (GitHub releases)
+  const a=FH&&FH.rel&&FH.rel[k]?{v:FH.rel[k],u:'https://github.com/hflocki/vannode/releases/tag/'+k+'-v'+FH.rel[k]}:null,b=REL&&REL[k];
+  return a&&b?(vcmp(a.v,b.v)>=0?a:b):a||b||null};
 const devState=d=>d.on===0?'off':(d.age==null||d.age>180||d.v==null)?'old':'ok';
 const devUpd=d=>{const r=devFw(d);return r&&d.v!=null&&vcmp(r.v,d.v)>0?r:null};
 function pgDevices(){
   const tb=[['all','Alle'],['prob','Probleme'],['upd','Update verfügbar'],['log','Ereignisse']];
   return `<div class="subtabs" role="tablist">${tb.map(([k,t])=>`<button type="button" data-dt="${k}" class="${devTab===k?'on':''}">${t}<span class="mu" id="dn_${k}"></span></button>`).join('')}</div>
+  <div class="card" id="fh_bar" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow"><b>Updates über das Display</b><br><span class="mu" id="fh_st">--</span></span>
+   <label class="chk"><input type="checkbox" id="fh_auto"> Stündlich prüfen</label><button class="btn sm" type="button" id="fh_chk">Updates prüfen</button></div>
+   <div class="mu" style="font-size:12px;margin-top:6px">Das Display lädt die passende Firmware von GitHub (braucht Internet) und gibt sie per „Update starten“ an das Gerät. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.</div></div>
   <div id="dv_box"><div class="card mu">Lade …</div></div>
   <div class="card" id="dv_log" hidden style="margin-top:0"><div class="fwu-log">Lade …</div><div class="mu" style="font-size:12px;margin-top:8px">Bleibt bei Neustart, Absturz und Update erhalten, nicht bei Stromausfall.</div></div>
   <div id="dv_links"></div>`;
 }
 function bindDevices(){
   document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{devTab=b.dataset.dt;document.querySelectorAll('[data-dt]').forEach(x=>x.classList.toggle('on',x===b));renderDevices();if(devTab==='log'&&window.vnSystemRefresh)vnSystemRefresh()});
+  $('#fh_chk').onclick=async()=>{if(await post('/api/fwhub?c=check',null,true)){toast('Prüfe …');setTimeout(loadDevices,4000)}};
+  $('#fh_auto').onchange=e=>post('/api/settings',{fwAuto:e.target.checked},true);
   loadDevices();loadReleases().then(renderDevices);if(window.vnSystemRefresh)vnSystemRefresh();
-  clearInterval(devTimer);devTimer=setInterval(()=>{if($('#dv_box'))loadDevices();else clearInterval(devTimer)},10000);
+  clearInterval(devTimer);let tick=0;
+  // every 10 s, every 2 s while an update runs
+  devTimer=setInterval(()=>{if(!$('#dv_box')){clearInterval(devTimer);return}tick++;if(fhActive()||tick%5===0)loadDevices()},2000);
+}
+const fhActive=()=>!!(FH&&(FH.busy||FH.chk||Object.values(FH.jobs||{}).some(j=>['loading','sent','flashing'].includes(j.st))));
+function renderFh(){
+  if(!$('#fh_st'))return;
+  if(!FH){set('fh_st','Nicht verfügbar (ältere Firmware des Displays?)');return}
+  const at=FH.at?new Date(FH.at*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  set('fh_st',esc(!FH.fs?'Speicher im Display nicht verfügbar':FH.chk?'Prüfe GitHub …':FH.msg?FH.msg:at?'Zuletzt geprüft: '+at:'Noch nicht geprüft'));
+  const a=$('#fh_auto');if(a&&document.activeElement!==a)a.checked=!!FH.auto;
+}
+// update line below a device row: fetch -> start -> progress -> done
+function fhLine(d,u){
+  const j=FH&&FH.jobs&&FH.jobs[d.id];if(!FH||!FH.fs||(!j&&(!u||d.on!==1||!d.hw)))return '';
+  const B=(c,t,cls)=>`<button class="btn sm ${cls||''}" type="button" data-fh="${c}" data-id="${esc(d.id)}">${t}</button>`;
+  let t='',b='';
+  if(!j){t=`Neue Firmware ${esc(u.v)} für ${esc(HW_NAMES[d.hw]||d.hw)}`;b=B('fetch','Update holen')}
+  else if(j.st==='loading'){t=`Lade ${esc(j.ver)} ins Display … ${j.kb?j.kb+' kB':''}`}
+  else if(j.st==='ready'){t=`${esc(j.ver)} liegt im Display bereit${j.web?' (mit Webseite)':''}`;b=B('start','Update starten','pri')+' '+B('remove','Verwerfen')}
+  else if(j.st==='sent'){t='Befehl gesendet, warte auf das Gerät …'}
+  else if(j.st==='flashing'){t='Gerät lädt und installiert, startet danach neu …'}
+  else if(j.st==='ok'){t=`<span class="okc">Fertig: läuft mit ${esc(j.ver)}</span>`;b=B('remove','Ausblenden')}
+  else if(j.st==='error'){t=`<span class="err">${esc(j.err||'Fehler')}</span>`;b=B('remove','Verwerfen')}
+  return `<div class="devdet" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">${svg('dl',14)} ${t}</span>${b}</div>`;
 }
 async function loadDevices(){
+  try{const r=await fetch('/api/fwhub');FH=r.ok?await r.json():null}catch(e){}
+  renderFh();
   try{const r=await fetch('/api/devices');if(!r.ok)throw 0;DEVL=await r.json()}catch(e){if(!DEVL){const b=$('#dv_box');if(b)b.innerHTML='<div class="card mu">Geräteliste nicht erreichbar.</div>'}return}
   renderDevices();
 }
@@ -689,15 +723,18 @@ function renderDevices(){
   if(devTab==='log')return;
   const f=devTab==='prob'?prob:devTab==='upd'?upd:l;
   if(!l.length){b.innerHTML='<div class="card mu">Noch keine Meldung. Geräte senden <code>&lt;prefix&gt;/info</code>, sobald sie mit dem Broker verbunden sind.</div>';return}
-  if(!f.length){b.innerHTML=`<div class="card mu">${devTab==='prob'?'Alle Geräte melden sich.':REL?'Alle Geräte sind aktuell.':'Ob es neue Firmware gibt, lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</div>`;return}
+  if(!f.length){b.innerHTML=`<div class="card mu">${devTab==='prob'?'Alle Geräte melden sich.':(REL||FH&&FH.at)?'Alle Geräte sind aktuell.':'Ob es neue Firmware gibt, lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</div>`;return}
   b.innerHTML=`<div class="card devl">${f.map(d=>{const st=devState(d),u=devUpd(d),r=devFw(d),col=st==='ok'?'var(--ok)':st==='off'?'var(--warn)':'var(--gas)';
     const ver=st==='off'?'<span class="err">offline</span>':d.v==null?'<span style="color:var(--gas)">keine Info</span>':`v${esc(d.v)}${d.hw?' · '+esc(HW_NAMES[d.hw]||d.hw):''}<br><span class="mu">${d.rssi?d.rssi+' dBm · ':''}${d.age!=null&&d.age<=180?upTxt(d.up):'keine Info'}</span>`;
     const fw=u?`<a href="${esc(u.u)}" target="_blank" rel="noopener" style="color:var(--gas)" onclick="event.stopPropagation()">Update ${esc(u.v)}</a>`:r&&d.v!=null?'<span class="mu">aktuell</span>':'<span class="mu">–</span>';
     const act=st!=='ok'?`<button class="btn sm danger" type="button" data-del="${esc(d.id)}" data-n="${esc(d.n)}">Löschen</button>`:d.ip?`<a class="btn sm" href="http://${esc(d.ip)}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">Webseite ↗</a>`:'';
     return `<div class="devrow" data-dev="${esc(d.id)}"><span class="dot" style="background:${col}"></span><div style="min-width:0"><b>${esc(d.n)}</b><div class="mu" style="font-family:ui-monospace,monospace;font-size:12px">…/${esc(d.id)}</div></div><div class="dh" style="font-size:13px">${ver}</div><div class="dh" style="font-size:13px">${fw}</div><div>${act}</div></div>`+
-      (devOpen===d.id?`<div class="devdet">${d.v!=null?`IP ${esc(d.ip||'?')} · letzter Neustart: ${esc(d.rst||'?')} · `:''}${d.hw?`Firmware-Datei: …-node-${esc(d.hw)}-v….bin · `:''}Topics …/${esc(d.id)}/status, …/${esc(d.id)}/info${r?` · neueste Version ${esc(r.v)}`:''}</div>`:'')}).join('')}</div>
+      fhLine(d,u)+(devOpen===d.id?`<div class="devdet">${d.v!=null?`IP ${esc(d.ip||'?')} · letzter Neustart: ${esc(d.rst||'?')} · `:''}${d.hw?`Firmware-Datei: …-node-${esc(d.hw)}-v….bin · `:''}Topics …/${esc(d.id)}/status, …/${esc(d.id)}/info${r?` · neueste Version ${esc(r.v)}`:''}</div>`:'')}).join('')}</div>
     <p class="mu">Klick auf eine Zeile zeigt Details. „Löschen“ entfernt einen alten Eintrag (Status und Info) vom Broker, z. B. nach einem Wechsel des Topics; ein Gerät, das noch läuft, meldet sich danach von selbst wieder.${REL?'':' Neue Firmware lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</p>`;
   b.querySelectorAll('[data-dev]').forEach(x=>x.onclick=()=>{devOpen=devOpen===x.dataset.dev?'':x.dataset.dev;renderDevices()});
+  b.querySelectorAll('[data-fh]').forEach(x=>x.onclick=async e=>{e.stopPropagation();const c=x.dataset.fh,id=x.dataset.id;
+    if(c==='start'&&!confirm('Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.'))return;
+    x.disabled=true;await post('/api/fwhub?c='+c+'&id='+encodeURIComponent(id),null,c!=='start');loadDevices()});
   b.querySelectorAll('[data-del]').forEach(x=>x.onclick=e=>{e.stopPropagation();
     if(!confirm(`„${x.dataset.n}“ (Topic …/${x.dataset.del}/status und /info) vom Broker löschen?`))return;
     send({c:'devdel',v:x.dataset.del});setTimeout(loadDevices,800)});
@@ -1917,6 +1954,12 @@ connect();
 // English words of this page (vannode-i18n.js). UI_LANG "en" in config_local.h switches the
 // page to English; German stays the original. The panel itself stays German.
 vnI18nAdd('en', {
+  'Updates über das Display': 'Updates through the display', 'Stündlich prüfen': 'Check hourly', 'Updates prüfen': 'Check for updates',
+  'Das Display lädt die passende Firmware von GitHub (braucht Internet) und gibt sie per „Update starten“ an das Gerät. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) and hands it to the device with “Start update”. It never installs anything by itself. Uploading through each device’s web page works as before.',
+  'Update holen': 'Get update', 'Update starten': 'Start update', 'Verwerfen': 'Discard', 'Ausblenden': 'Hide', 'Prüfe …': 'Checking …', 'Prüfe GitHub …': 'Checking GitHub …',
+  'Noch nicht geprüft': 'Not checked yet', 'Befehl gesendet, warte auf das Gerät …': 'Command sent, waiting for the device …', 'Gerät lädt und installiert, startet danach neu …': 'Device downloads and installs, then restarts …',
+  'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.': 'Start the update now? The device downloads the firmware from the display, installs it and restarts.',
+  'Nicht verfügbar (ältere Firmware des Displays?)': 'Not available (older display firmware?)', 'Speicher im Display nicht verfügbar': 'Storage in the display not available',
   "Home": "Home",
   "Schnell": "Quick",
   "Schnellaktionen": "Quick actions",

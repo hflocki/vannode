@@ -5,6 +5,8 @@
 
 #include "web.h"
 #include "netdev.h"
+#include "fwhub.h"
+#include <FFat.h>
 #include "alerts.h"
 #include "depart.h"
 #include "weather.h"
@@ -397,6 +399,7 @@ void getSettings(AsyncWebServerRequest* r) {
   d["poExpire"] = settings.poExpire;
   d["poToken"] = settings.poToken.isEmpty() ? "" : MASK;
   d["poUser"] = settings.poUser.isEmpty() ? "" : MASK;
+  d["fwAuto"] = settings.fwAuto;
   d["wxOn"] = settings.wxOn;
   d["wxLat"] = settings.wxLat;
   d["wxLon"] = settings.wxLon;
@@ -586,6 +589,7 @@ bool applySettings(JsonObject o, bool apply) {
   if (o["poRetry"].is<int>()) settings.poRetry = constrain(o["poRetry"].as<int>(), 30, 10800);
   if (o["poExpire"].is<int>()) settings.poExpire = constrain(o["poExpire"].as<int>(), 60, 10800);
   // weather
+  if (o["fwAuto"].is<bool>()) settings.fwAuto = o["fwAuto"];
   if (o["wxOn"].is<bool>()) settings.wxOn = o["wxOn"];
   auto coord = [&](const char* key, String& dst, float lim) {
     if (!o[key].is<const char*>() && !o[key].is<float>()) return;
@@ -1057,6 +1061,22 @@ void begin() {
   server.on("/api/devices", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
     r->send(200, "application/json", netdev::json());
+  });
+  // Node updates through the display (fwhub.h). /fw/ is open without login: the nodes fetch from there
+  server.serveStatic("/fw/", FFat, "/fw/").setCacheControl("no-store");
+  server.on("/api/fwhub", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!auth(r)) return;
+    JsonDocument d;
+    fwhub::json(d.to<JsonObject>());
+    sendJson(r, d);
+  });
+  server.on("/api/fwhub", HTTP_POST, [](AsyncWebServerRequest* r) {
+    if (!auth(r)) return;
+    String c = r->hasParam("c") ? r->getParam("c")->value() : "";
+    String id = r->hasParam("id") ? r->getParam("id")->value() : "";
+    String e = c == "check" ? fwhub::check() : c == "fetch" ? fwhub::fetch(id) : c == "start" ? fwhub::start(id)
+             : c == "remove" ? fwhub::remove(id) : String("Unbekannter Befehl");
+    sendResult(r, e.isEmpty(), e.isEmpty() ? String("OK") : e);
   });
   server.on("/api/history", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;

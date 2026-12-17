@@ -142,6 +142,7 @@ void load() {
     settings.pageName[BP_COUNT] = prefs.getString((String("pgn") + bknown).c_str(), "");
     for (int i = bknown; i < BP_COUNT; i++) settings.pageName[i] = "";
   }
+  settings.fwAuto       = prefs.getBool  ("fwauto", false);
   settings.wxOn         = prefs.getBool  ("wxon",   DEFAULT_WX_LAT[0] != 0);
   settings.wxLat        = prefs.getString("wxlat",  DEFAULT_WX_LAT);
   settings.wxLon        = prefs.getString("wxlon",  DEFAULT_WX_LON);
@@ -297,6 +298,7 @@ void save() {
   prefs.putString("wbt",    settings.webTiles);
   prefs.putString("navsel", settings.navSel);
   prefs.putUChar ("hsrc",   settings.heaterSrc);
+  prefs.putBool  ("fwauto", settings.fwAuto);
   prefs.putBool  ("wxon",   settings.wxOn);
   prefs.putString("wxlat",  settings.wxLat);
   prefs.putString("wxlon",  settings.wxLon);

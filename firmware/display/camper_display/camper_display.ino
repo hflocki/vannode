@@ -33,6 +33,7 @@
 #include "depart.h"
 #include "broker.h"
 #include "tailscale.h"
+#include "fwhub.h"
 #include <ArduinoOTA.h>
 #include "safeguard.h"
 #include "evlog.h"
@@ -93,6 +94,7 @@ void setup() {
   history::begin();
   rules::begin();
   sensors::begin();
+  fwhub::begin();   // FAT partition for node updates, before the web server serves /fw/
   web::begin();
   notify::begin();
 }
@@ -135,6 +137,7 @@ void loop() {
   history::loop();
   rules::loop();
   depart::loop();
+  fwhub::loop();
   ts::loop();
   disp::loop();
   if (!otaStarted && wifimgr::staConnected()) {   // network upload from the Arduino IDE

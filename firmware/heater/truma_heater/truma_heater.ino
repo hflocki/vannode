@@ -129,7 +129,7 @@ void setup() {
   leds_begin();
 
   // Start the LIN slave first: it does not depend on WiFi and the CP Plus should see us as early as possible.
-  if (!g_inetbox.begin(LIN_UART_NUM, LIN_TX_PIN, LIN_RX_PIN, LIN_CS_PIN, LIN_FAULT_PIN, LIN_OBSERVER_MODE)) {
+  if (!g_inetbox.begin(LIN_UART_NUM, LIN_TX_PIN, LIN_RX_PIN, LIN_CS_PIN, LIN_FAULT_PIN, g_settings.lin_observer)) {
     LOGE(TAG, "LIN start failed");
   }
   heater::begin(&g_inetbox);

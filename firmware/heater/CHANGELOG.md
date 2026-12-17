@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `heater-v<v
 
 | Version | Änderungen |
 | --- | --- |
+| 1.14.0 | **Nur mithören** als Einstellung (System → LIN-Bus): für den Betrieb neben einer echten Truma iNet Box, z. B. für die Truma-App. Der Node antwortet dann nie auf dem Bus und schaltet nichts; bisher nur beim Kompilieren (`LIN_OBSERVER_MODE`). Änderung startet neu. **Web-Oberfläche:** Ein gedrückter Knopf (Lüfter, Warmwasser, Klima) blinkt, bis der CP Plus den neuen Wert meldet – er übernimmt Befehle erst bei seiner nächsten Abfrage, das dauert einige Sekunden. Nach 45 s ohne Übernahme kommt ein Hinweis. |
 | 1.13.0 | **Update über das Display:** Das Gerät nimmt jetzt `…/cmd/update` an (Seite *Geräte* im Display: *Update holen* → *Update starten*), lädt Firmware vom Display, prüft sie wie beim Hochladen im Browser und startet neu; Stand auf `…/update`. Einmal von Hand auf diese Version bringen, danach geht es über das Display. Abgelehnt, solange die Heizung läuft. Das manuelle Hochladen bleibt wie bisher. |
 | 1.12.4 | Gemeinsame Update-Karte aktualisiert (zeigt eine Sprachdatei an); bei diesem Gerät ohne Wirkung, die Seite steckt mit Deutsch und Englisch in der Firmware. |
 | 1.12.3 | Gemeinsame Web-Bausteine aktualisiert (Update-Karte erkennt Sprachdateien, neue Übersetzungen). Die Seite steckt bei diesem Gerät in der Firmware und hat Deutsch und Englisch schon dabei – eine Sprachdatei ist hier nicht nötig. |

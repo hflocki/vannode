@@ -57,6 +57,7 @@ void settings_load() {
   g_settings.log_level = p.getUChar("loglvl", 2);
   g_settings.mqtt_log_level = p.getUChar("mloglvl", 1);
   g_settings.debug_tab = p.getBool("dbgtab", false);
+  g_settings.lin_observer = p.getBool("linobs", LIN_OBSERVER_MODE);
   p.end();
 
   if (g_settings.hostname.isEmpty()) g_settings.hostname = DEFAULT_HOSTNAME;

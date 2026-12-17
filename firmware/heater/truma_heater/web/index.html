@@ -38,6 +38,7 @@ color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;transition:
 .seg button:last-child{border-right:0}
 .seg button.on{background:var(--heat);color:var(--bg);font-weight:600}
 .seg.water button.on{background:var(--water)}
+.seg button.pend{animation:pend 1s ease-in-out infinite;outline:1px dashed currentColor}@keyframes pend{50%{opacity:.45}}
 .stepper{display:inline-flex;align-items:center;gap:10px;margin-left:auto}
 .stepper .btn{width:42px;padding:8px 0;font-size:1.1rem}
 .stepper b{font-size:1.3rem;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
@@ -380,6 +381,11 @@ nav button .ico{display:inline-flex}
     <div class="btns"><button class="btn save" data-save="f-sys">💾 Speichern</button></div>
   </div>
   <div class="card">
+    <div class="ct">LIN-Bus</div>
+    <div class="sw"><div><div class="t">Nur mithören</div><div class="hint">Für den Betrieb <b>neben einer echten Truma iNet Box</b> (z. B. für die Truma-App): Der Node antwortet nie auf dem Bus, er zeigt nur an. Schalten geht dann nicht. Ohne iNet Box aus lassen. Änderung startet das Gerät neu.</div></div>
+      <label class="toggle"><input type="checkbox" id="linobs"><span></span></label></div>
+  </div>
+  <div class="card">
     <div class="ct">Debug</div>
     <div class="sw"><div><div class="t">Debug-Reiter anzeigen</div><div class="hint">Blendet den Reiter <b>Debug</b> ein: LIN-Bus-Status, Sniffer, Rohdaten und das Log-Fenster mit Download. Bleibt nach einem Neustart eingeschaltet.</div></div>
       <label class="toggle"><input type="checkbox" id="dbgtab"><span></span></label></div>
@@ -431,13 +437,18 @@ const FAN_LBL={eco:'Eco',high:'High',boost:'Boost',night:'Nacht',auto:'Auto'};le
 // Rebuild fan buttons and timer fan options when the model changes.
 function buildFans(fans){const k=fans.join();if(k===fanKey)return;fanKey=k;
   $('seg-fan').innerHTML=fans.map(f=>'<button data-v="'+f+'">'+FAN_LBL[f]+'</button>').join('');
-  document.querySelectorAll('#seg-fan button').forEach(b=>b.onclick=()=>cmd('fan',b.dataset.v));
+  document.querySelectorAll('#seg-fan button').forEach(b=>b.onclick=()=>{pend(b);cmd('fan',b.dataset.v)});
   $('t-fan').innerHTML=fans.map(f=>'<option value="'+f+'">'+FAN_LBL[f]+'</option>').join('')}
 let modelList='';
 function buildModels(m){const k=m.list.map(o=>o.k).join();if(k!==modelList){modelList=k;
   $('model').innerHTML=m.list.map(o=>'<option value="'+o.k+'">'+o.n+'</option>').join('')}
   if(document.activeElement!==$('model'))$('model').value=m.key}
-function seg(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
+// A pressed button blinks until the CP Plus reports the new value: it takes commands only when it
+// polls the iNet Box (usually a few seconds, sometimes up to ~30 s)
+let OBS=false;
+function seg(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>{b.classList.toggle('on',b.dataset.v===val);
+  if(b.classList.contains('pend')&&(b.dataset.v===val||Date.now()-b._pt>45000)){if(b.dataset.v!==val)toast('CP Plus hat den Wert nicht übernommen');document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('pend'))}})}
+function pend(b){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('pend'));if(!b.classList.contains('on')){b.classList.add('pend');b._pt=Date.now()}}
 function setTxt(id,t){$(id).textContent=t}
 function dot(id,s){$(id).className='dot'+(s===true?' on':s===false?' bad':'')}
 function fmtUp(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return(d?d+' d ':'')+h+' h '+m+' min'}
@@ -505,7 +516,7 @@ function dbgShow(on){const b=$('tab-btn-dbg');b.style.display=on?'':'none';if(!o
 async function loadCfg(){const r=await fetch('/api/config');const c=await r.json();
   document.querySelectorAll('[data-cfg]').forEach(e=>{const v=c[e.dataset.cfg];if(e.type==='password')return;
     if(e.type==='checkbox')e.checked=!!v;else if(v!==undefined)e.value=v});
-  $('loglvl').value=c.log_level;$('dbgtab').checked=!!c.debug;dbgShow(!!c.debug);setTxt('logtopic',c.mqtt_base+'/log');setTxt('w-mdns',(c.hostname||'heater-node')+'.local')}
+  $('linobs').checked=!!c.observer;OBS=!!c.observer;$('loglvl').value=c.log_level;$('dbgtab').checked=!!c.debug;dbgShow(!!c.debug);setTxt('logtopic',c.mqtt_base+'/log');setTxt('w-mdns',(c.hostname||'heater-node')+'.local')}
 // Each tab saves only its own fields. Empty password fields keep the stored value. The device restarts.
 async function save(id,btn){const p=new URLSearchParams();
   for(const e of $(id).querySelectorAll('[data-cfg]')){const k=e.dataset.cfg;
@@ -520,8 +531,8 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelect
 $('room-on').onchange=e=>cmd('room_on',e.target.checked?'1':'0');
 document.querySelectorAll('#seg-energy button,#seg-energy2 button').forEach(b=>b.onclick=()=>cmd('energy',b.dataset.v));
 $('model').onchange=e=>{cmd('model',e.target.value);fanKey='';toast('Modell übernommen')};
-document.querySelectorAll('#seg-water button').forEach(b=>b.onclick=()=>cmd('water',b.dataset.v));
-document.querySelectorAll('#seg-ac button').forEach(b=>b.onclick=()=>cmd('ac_mode',b.dataset.v));
+document.querySelectorAll('#seg-water button').forEach(b=>b.onclick=()=>{pend(b);cmd('water',b.dataset.v)});
+document.querySelectorAll('#seg-ac button').forEach(b=>b.onclick=()=>{pend(b);cmd('ac_mode',b.dataset.v)});
 let localAc=null,acTimer=null;
 function acStep(d){const base=localAc??Math.round(+st.aircon.setpoint);localAc=Math.min(31,Math.max(16,base+d));setTxt('ac-setp',localAc+' °C');
   clearTimeout(acTimer);acTimer=setTimeout(()=>{cmd('ac_setpoint',localAc);setTimeout(()=>localAc=null,1500)},900)}
@@ -549,6 +560,7 @@ $('logsave').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([head+logLines.join('\n')+'\n'],{type:'text/plain'}));
   a.download='heater-node_'+d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+'_'+two(d.getHours())+'-'+two(d.getMinutes())+'.log';
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+$('linobs').onchange=e=>{if(!confirm(e.target.checked?'Nur mithören einschalten? Der Node schaltet dann nichts mehr und startet neu.':'Nur mithören ausschalten? Nur, wenn keine echte iNet Box am Bus hängt. Der Node startet neu.')){e.target.checked=!e.target.checked;return}cmd('observer',e.target.checked?'1':'0');toast('Neustart …')};
 $('dbgtab').onchange=e=>{cmd('debug',e.target.checked?'1':'0');dbgShow(e.target.checked)};
 $('loglvl').onchange=e=>cmd('log_level',e.target.value);
 $('sniff').onchange=e=>cmd('sniffer',e.target.checked?($('sniffall').checked?'all':'1'):'0');
@@ -559,6 +571,8 @@ load();setInterval(load,2000);loadCfg().catch(()=>{});
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
+  'LIN-Bus': 'LIN bus', 'Nur mithören': 'Listen only', 'CP Plus hat den Wert nicht übernommen': 'CP Plus did not take the value', 'Neustart …': 'Restarting …',
+  'Für den Betrieb <b>neben einer echten Truma iNet Box</b> (z. B. für die Truma-App): Der Node antwortet nie auf dem Bus, er zeigt nur an. Schalten geht dann nicht. Ohne iNet Box aus lassen. Änderung startet das Gerät neu.': 'For use <b>next to a real Truma iNet Box</b> (e.g. for the Truma app): the node never answers on the bus, it only shows values. Switching is not possible then. Leave it off without an iNet Box. A change restarts the device.',
   'CP Plus': 'CP Plus', 'Heizung': 'Heater', 'Heizungsmodell prüfen': 'Check heater model', 'Einstellbar unter System → Heizung.': 'Adjustable under System → Heater.',
   'Keine Verbindung zum CP Plus': 'No connection to the CP Plus', 'Raum': 'Room', 'Ziel': 'Target', 'Heizen': 'Heating', 'Lüfter': 'Fan', 'Warmwasser': 'Hot water', 'Klimaanlage': 'Air conditioner', 'Kühlen': 'Cool', 'Lüften': 'Fan', 'Zieltemperatur': 'Target temperature',
   'kühlt': 'cooling', 'kein Landstrom': 'no shore power',

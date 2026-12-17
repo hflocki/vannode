@@ -428,6 +428,15 @@ bool heater(const String& key, const String& value) {
     if (t < 16 || t > 31) return false;
     v = String((int)lroundf(t));
     if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;
+  } else if (key == "timer") {
+    // "hh:mm-hh:mm[,temp]" or "off" (heater-node set/timer); the CP Plus checks the rest
+    if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;
+    if (v != "off") {
+      int h1, m1, h2, m2;
+      if (sscanf(v.c_str(), "%d:%d-%d:%d", &h1, &m1, &h2, &m2) != 4 || h1 < 0 || h1 > 23 || h2 < 0 || h2 > 23 ||
+          m1 < 0 || m1 > 59 || m2 < 0 || m2 > 59 || v.length() > 24)
+        return false;
+    }
   } else if (key == "decoke" || key == "timer_active") {
     v.toUpperCase();
     if (v != "ON" && v != "OFF") return false;

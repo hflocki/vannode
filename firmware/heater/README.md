@@ -173,6 +173,10 @@ Wird die Heizung nicht erkannt, sagt das Log alle 10 Sekunden, woran es liegt. D
 
 Problem-Meldungen sind Warnungen und landen ohne Umstellen im Web-Log und im MQTT-Log. Mit dem Schalter **LIN-Rohdaten (60 s)** im Web-UI schreibt die Firmware zusätzlich jedes empfangene Byte als Hex ins Log (`RAW 00 55 20 …`), danach schaltet sie das selbst wieder ab.
 
+### Nur mithören (neben einer iNet Box)
+
+Hängt zusätzlich eine echte Truma iNet Box am Bus (z. B. für die Truma-App), dürfen nicht beide antworten. Dann unter *System → LIN-Bus* **Nur mithören** einschalten: Der Node zeigt alle Werte, schaltet aber nichts. Der LIN-Sniffer allein reicht dafür nicht, er schreibt nur zusätzlich ins Log. Ohne iNet Box bleibt der Schalter aus.
+
 ### LIN-Sniffer
 
 Zum Erforschen des Busses: Der Sniffer schreibt standardmäßig jeden Frame der übrigen PIDs (alles außer dem iNet-Box-Verkehr 0x18/0x3C/0x3D) ins Log, aber nur, wenn sich sein Inhalt ändert. Nach dem Einschalten kommt jeder PID einmal. Die Zeilen sind Warnungen (`SNIFF PID 07: 01 00 FF FF FF FF FF FF`), damit sie ohne Umstellen im Web-Log und im MQTT-Log landen.

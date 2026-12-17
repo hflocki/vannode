@@ -281,6 +281,7 @@ input.chg,select.chg,textarea.chg{border-color:var(--gas)!important}
 .ovc{display:flex;align-items:center;gap:8px;padding:8px;min-height:40px;border-radius:8px;background:var(--hi);border:1px solid var(--line2);color:var(--tx);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .ovc.on{border-color:var(--ac);background:var(--card)}
 .ovc small{margin-left:auto;color:var(--mu);white-space:nowrap}
+.btn.pend{animation:hkpend 1s ease-in-out infinite;outline:1px dashed currentColor}@keyframes hkpend{50%{opacity:.45}}
 </style>
 <!-- vannode-icon:begin -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0.0 0.0 200.0 200.0'%3E%3Cpolygon points='100,8 182,54 182,146 100,192 18,146 18,54' fill='%231E2A36' stroke='%232F8AE0' stroke-width='9' stroke-linejoin='round'/%3E %3Cpath d='M42 132 V96 Q42 82 56 81 H128 Q140 81 147 90 L162 111 Q166 116 166 123 V132 Z' fill='%23E7ECF0'/%3E %3Cpath d='M131 89 H139 L153 110 H131 Z' fill='%231E2A36'/%3E %3Ccircle cx='70' cy='134' r='13' fill='%23E7ECF0' stroke='%231E2A36' stroke-width='5'/%3E %3Ccircle cx='140' cy='134' r='13' fill='%23E7ECF0' stroke='%231E2A36' stroke-width='5'/%3E %3Cg stroke='%232F8AE0' stroke-width='4'%3E%3Cline x1='60' y1='110' x2='86' y2='96'/%3E%3Cline x1='86' y1='96' x2='112' y2='113'/%3E%3Cline x1='60' y1='110' x2='112' y2='113'/%3E%3C/g%3E %3Cg fill='%232F8AE0'%3E%3Ccircle cx='60' cy='110' r='7'/%3E%3Ccircle cx='86' cy='96' r='7'/%3E%3Ccircle cx='112' cy='113' r='7'/%3E%3C/g%3E %3Cline x1='100' y1='81' x2='100' y2='70' stroke='%23E7ECF0' stroke-width='4.5'/%3E %3Ccircle cx='100' cy='66' r='6.5' fill='%232F8AE0'/%3E %3Cpath d='M88 58 Q100 46 112 58' fill='none' stroke='%232F8AE0' stroke-width='4.5' stroke-linecap='round'/%3E %3Cpath d='M80 50 Q100 30 120 50' fill='none' stroke='%232F8AE0' stroke-width='4.5' stroke-linecap='round' opacity='.6'/%3E%3C/svg%3E">
@@ -940,6 +941,10 @@ function pgHeater(){
   <div class="card wide"><div class="row"><span class="grow mu">Gebläse</span><span class="seg" id="h_fan"><button class="btn" data-hk="fan_mode" data-hv="eco">Eco</button><button class="btn" data-hk="fan_mode" data-hv="high">High</button></span></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm"><button class="btn" data-hk="water_mode" data-hv="off">Aus</button><button class="btn" data-hk="water_mode" data-hv="eco">Eco</button><button class="btn" data-hk="water_mode" data-hv="high">High</button></span></div></div>
   <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div>
+  ${cfg&&cfg.heaterSrc===1?'':`<div class="card wide"><h3>${svg('clock')} Timer (CP Plus)</h3><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow mu" id="h_tm">--</span>
+   <input type="time" id="h_t1" value="06:30" style="width:auto"> – <input type="time" id="h_t2" value="08:00" style="width:auto">
+   <button class="btn" id="h_tset">Setzen</button><button class="btn" id="h_toff">Aus</button></div>
+   <div class="mu" style="font-size:12px;margin-top:6px">Heizt im Zeitfenster mit der eingestellten Solltemperatur; der Timer läuft im CP Plus.</div></div>`}
   </div>`;
 }
 // aircon page, laid out like the heater page
@@ -1029,7 +1034,9 @@ function bind(){
   document.querySelectorAll('[data-dev]').forEach(e=>e.onclick=()=>openDevW(e.dataset.dev));
   document.querySelectorAll('[data-devp]').forEach(e=>e.onclick=()=>{const d=bdFirst(e.dataset.devp);if(d)openDevW(d.id);else toast('Noch keine Daten von diesem Gerät')});
   document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{if(e.dataset.hk0!==undefined)hekiInst=+e.dataset.hk0;if(pages().some(p=>p.id===e.dataset.go))go(e.dataset.go)});
-  document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>send({c:'heat',k:e.dataset.hk,v:e.dataset.hv}));
+  document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>{hkPend(e);send({c:'heat',k:e.dataset.hk,v:e.dataset.hv})});
+  const ts=$('#h_tset');if(ts)ts.onclick=()=>{const a=$('#h_t1').value,b=$('#h_t2').value;if(!a||!b)return;send({c:'heat',k:'timer',v:a+'-'+b+(V.heat_set?','+Math.round(+V.heat_set):'')});toast('Timer gesendet – der CP Plus übernimmt ihn bei der nächsten Abfrage')};
+  const to=$('#h_toff');if(to)to.onclick=()=>{send({c:'heat',k:'timer',v:'off'});toast('Timer aus gesendet')};
   const pow=$('#h_pow');if(pow)pow.onclick=()=>send({c:'heat',k:'hvac_mode',v:V.heat_hvac==='heat'?'off':'heat'});
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
   document.querySelectorAll('[data-acset]').forEach(e=>e.onclick=()=>{
@@ -1061,6 +1068,12 @@ function setTank(p,pk,lk,dev){
   document.getElementById(p+'_b').style.width=(Math.max(0,Math.min(100,num(V[pk])??0)))+'%';
   e.closest('.card').classList.toggle('offline',!online(dev));
 }
+// A pressed heater / aircon button blinks until the heater-node reports the new value: the CP Plus
+// takes commands only when it polls the iNet Box (a few seconds, sometimes up to ~30 s)
+function hkPend(e){const g=e.parentNode;if(!g||g.querySelectorAll('[data-hk]').length<2||e.classList.contains('on'))return;
+  g.querySelectorAll('[data-hk]').forEach(x=>x.classList.remove('pend'));e.classList.add('pend');e._pt=Date.now()}
+function hkCheck(){document.querySelectorAll('[data-hk].pend').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('pend');
+  else if(Date.now()-e._pt>45000){e.classList.remove('pend');toast('CP Plus hat den Wert nicht übernommen')}})}
 function update(){
   updWeather();
   updDevTiles();
@@ -1154,7 +1167,9 @@ function update(){
     document.querySelectorAll('#h_wm .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_wmode||(b.dataset.hv==='high'&&V.heat_wmode==='boost')));
     const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
     const dc=V.heat_decoke==='ON';const de=$('#h_dec');de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
+    if($('#h_tm'))set('h_tm',!V.heat_timer?'Timer: unbekannt':V.heat_timer==='off'?'Timer aus':'Timer an: '+esc(V.heat_timer));
   }
+  hkCheck();
   if($('#ac_t')){
     set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',online('heat')&&!V.ac_mode?'Keine Klimaanlage gemeldet':acText());
     document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
@@ -1956,6 +1971,9 @@ connect();
 // English words of this page (vannode-i18n.js). UI_LANG "en" in config_local.h switches the
 // page to English; German stays the original. The panel itself stays German.
 vnI18nAdd('en', {
+  'Timer (CP Plus)': 'Timer (CP Plus)', 'Setzen': 'Set', 'Timer aus': 'Timer off', 'Timer: unbekannt': 'Timer: unknown', 'Timer aus gesendet': 'Timer off sent',
+  'Timer gesendet – der CP Plus übernimmt ihn bei der nächsten Abfrage': 'Timer sent – the CP Plus takes it at its next poll', 'CP Plus hat den Wert nicht übernommen': 'CP Plus did not take the value',
+  'Heizt im Zeitfenster mit der eingestellten Solltemperatur; der Timer läuft im CP Plus.': 'Heats in the time window with the set temperature; the timer runs in the CP Plus.',
   'Updates über das Display': 'Updates through the display', 'Stündlich prüfen': 'Check hourly', 'Updates prüfen': 'Check for updates',
   'Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) or from the SD card (folder <code>vannode</code>, files from the releases) and hands it to the device with “Start update”; it updates itself with “Update display”. It never installs anything by itself. Uploading through each device’s web page works as before.',
   'Display aktualisieren': 'Update display', 'Prüfe GitHub und SD-Karte …': 'Checking GitHub and SD card …', 'keine SD-Karte': 'no SD card',

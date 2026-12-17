@@ -209,7 +209,15 @@ static void handle_command(const WebCommand &c) {
   else if (a == "ac_setpoint") heater::set_aircon_temp(v.toFloat());
   else if (a == "sniffer") heater::set_sniffer(v == "1" || v == "all", v == "all");
   else if (a == "rawdump") heater::set_raw_dump(v == "1");
-  else if (a == "debug") {
+  else if (a == "observer") {
+    // only listen (next to a real iNet Box): takes effect after the restart
+    Preferences p;
+    p.begin("truma", false);
+    p.putBool("linobs", v == "1");
+    p.end();
+    LOGI(TAG, "LIN observer mode %s, restart", v == "1" ? "on" : "off");
+    g_reboot_at = millis() + 800;
+  } else if (a == "debug") {
     g_settings.debug_tab = v == "1";
     Preferences p;
     p.begin("truma", false);
@@ -253,6 +261,7 @@ static void config_json(AsyncWebServerRequest *req) {
   doc["log_level"] = (uint8_t) log_get_level();
   doc["mqtt_log_level"] = g_settings.mqtt_log_level;
   doc["debug"] = g_settings.debug_tab;
+  doc["observer"] = g_settings.lin_observer;
   String out;
   serializeJson(doc, out);
   req->send(200, "application/json", out);

@@ -31,9 +31,9 @@ enum DpId : uint8_t {
   // temp-node: JSON list of all sensors + readable alarm text
   DP_TEMP_STATUS, DP_TEMP_LIST, DP_TEMP_ALARM,
   // battery-node: JSON list of all batteries
-  DP_BAT_STATUS, DP_BAT_LIST,
+  DP_BAT_STATUS, DP_BAT_LIST, DP_BAT_ALARM,
   // ble-node: roof hatch (plugin rvtech)
-  DP_TB_STATUS, DP_HEKI_COVER, DP_HEKI_POS, DP_HEKI_REP, DP_HEKI_CONN,
+  DP_TB_STATUS, DP_TB_ALARM, DP_HEKI_COVER, DP_HEKI_POS, DP_HEKI_REP, DP_HEKI_CONN,
   // second roof hatch (plugin instance rvtech2, on any BLE node) + status of its node
   DP_TB2_STATUS, DP_HEKI2_COVER, DP_HEKI2_POS, DP_HEKI2_REP, DP_HEKI2_CONN,
   // further plugins of the BLE nodes for home tiles (taken from ble, ble2 or ble3)

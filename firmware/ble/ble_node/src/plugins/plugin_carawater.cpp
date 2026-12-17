@@ -199,6 +199,8 @@ public:
         }
     }
 
+    bool missPaused() override { return link.released(); }   // released for the phone app
+
     bool available() override {
         return link.connected() && hasData && millis() - lastFrame <= (PUMP_OFFLINE_MS * 2);
     }

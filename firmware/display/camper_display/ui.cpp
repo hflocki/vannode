@@ -706,6 +706,17 @@ String warnings(std::vector<uint8_t>* cats = nullptr) {
     add(a, WC_TEMP);
   }
   if (alerts::heaterFault().length()) add("Heizung: " + alerts::heaterFault(), WC_HEATER);
+  // devices of the BLE / battery node that do not report (their alarm_text)
+  if (store::devOnline(DEV_BLE)) {
+    String a = store::get(DP_TB_ALARM);
+    a.replace("; ", "\n");
+    add(a, WC_TILE);
+  }
+  if (store::devOnline(DEV_BATTERY)) {
+    String a = store::get(DP_BAT_ALARM);
+    a.replace("; ", "\n");
+    add(a, WC_BATTERY);
+  }
   // Batteries: the text before ':' identifies a warning for the push messages
   if (store::devOnline(DEV_BATTERY)) {
     for (auto& b : batItems()) {

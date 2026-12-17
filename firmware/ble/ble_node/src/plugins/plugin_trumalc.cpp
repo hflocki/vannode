@@ -145,6 +145,8 @@ public:
         }
     }
 
+    bool missPaused() override { return link.released(); }   // released for the phone app
+
     bool available() override {
         unsigned long maxAge = (unsigned long)c.interval * 3000UL + 120000UL;   // three rounds missed
         return hasData && millis() - lastOk <= maxAge;

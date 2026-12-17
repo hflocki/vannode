@@ -234,6 +234,8 @@ public:
         if (r) rssi = r;
     }
 
+    bool missPaused() override { return link.released(); }   // released for the phone app
+
     bool available() override { return hasData && millis() - lastData <= EF_STALE_MS; }
 
     void live(JsonObject o) override {

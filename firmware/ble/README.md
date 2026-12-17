@@ -43,6 +43,7 @@ Alle Plugin-Typen sind in der Release-`.bin` enthalten. Ab Werk ist kein Gerät 
 | **BTHome-Sensor** (ATC/pvvx-Firmware, Shelly BLU H&T / Door / Button / Motion …, BTHome v2, auch verschlüsselt) | Mithören | MAC, Schlüssel nur bei Verschlüsselung, die Werte werden erkannt (siehe unten) |
 | **Eigener BLE-Sensor** | Mithören | MAC, Datenquelle, bis zu 3 Werte mit Stelle und Umrechnung (siehe unten) |
 
+- **Warnung „meldet sich nicht“:** Jedes Gerät hat die Einstellung *Warnung, wenn es sich nicht meldet, nach … min* (Standard 15, 0 = aus). Danach erscheint es am Display als Warnung und unter `…/alarm_text`. Nicht während „Bluetooth für App freigeben“; OBD und Reifendruck ab Werk aus (Reifendruck warnt nur während der Fahrt).
 - **Mithören:** Sensoren, die nur senden. Beliebig viele gleichzeitig.
 - **Verbinden:** Geräte mit fester Bluetooth-Verbindung. Höchstens **3 gleichzeitig** eingeschaltet (Grenze von NimBLE). Die Web-Oberfläche sperrt weitere, das Gerät prüft es beim Speichern und beim Start noch einmal.
 - Insgesamt höchstens **12 Geräte** (Arbeitsspeicher, `MAX_PLUGINS`).

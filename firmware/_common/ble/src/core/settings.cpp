@@ -263,12 +263,23 @@ void pluginSchemaToJson(Plugin* p, JsonArray arr) {
         if (f[i].help) o["h"] = fixed(f[i].help);
         if (f[i].flags & FF_EXPERT) o["x"] = true;
     }
+    // core field of every device: warning "does not report" (Plugin::missMin)
+    JsonObject m = arr.add<JsonObject>();
+    m["k"] = fixed("miss");
+    m["l"] = fixed("Warnung, wenn es sich nicht meldet, nach");
+    m["t"] = fixed("int");
+    m["min"] = 0;
+    m["max"] = 1440;
+    m["step"] = 1;
+    m["u"] = fixed("min");
+    m["h"] = fixed("0 = keine Warnung. Die Warnung erscheint am Display und unter …/alarm_text.");
 }
 
 void pluginConfigToJson(Plugin* p, JsonObject o) {
     o["type"] = fixed(p->type);
     o["enabled"] = p->enabledNext;
     o["name"] = (const char*)p->name;
+    o["miss"] = p->missMin;
     const Field* f = nullptr;
     size_t n = p->fields(f);
     uint8_t* base = (uint8_t*)p->cfg();
@@ -308,6 +319,13 @@ const char* pluginConfigFromJson(Plugin* p, JsonObjectConst in, bool write, bool
         const char* s = nm.as<const char*>();
         if (strlen(s) >= sizeof(p->name)) return "Name zu lang";
         if (write && s[0]) strlcpy(p->name, s, sizeof(p->name));
+    }
+    JsonVariantConst ms = in["miss"];
+    if (!ms.isNull()) {
+        if (!ms.is<int>() && !ms.is<float>()) return "Ungültiger Wert: Warnung nach";
+        long x = lroundf(ms.as<float>());
+        if (x < 0 || x > 1440) return "Warnung nach: 0-1440 min";
+        if (write) p->missMin = (uint16_t)x;
     }
 
     const Field* f = nullptr;
@@ -464,6 +482,7 @@ static void loadConfig() {
             one.clear();
             one["enabled"] = pc["enabled"];
             one["name"] = pc["name"];
+            one["miss"] = pc["miss"];
             pluginConfigFromJson(p, one.as<JsonObjectConst>(), true, restart);
         }
         p->enabled = p->enabledNext;   // boot: the saved switch is the running state

@@ -195,6 +195,8 @@ public:
         }
     }
 
+    bool missPaused() override { return link.released(); }   // released for the phone app
+
     bool available() override {
         return link.connected();
     }

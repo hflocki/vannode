@@ -69,8 +69,10 @@ const DpDef DEFS[DP_COUNT] = {
 
   {"bat_status",  DEV_BATTERY, "status"},
   {"bat_list",    DEV_BATTERY, "batteries"},
+  {"bat_alarm",   DEV_BATTERY, "alarm_text"},       // "Name: meldet sich nicht; ..."
 
   {"tb_status",   DEV_BLE, "status"},
+  {"tb_alarm",    DEV_BLE, "alarm_text"},           // "Name: meldet sich nicht; ..."
   {"heki_cover",  DEV_BLE, "rvtech/cover"},            // open / closed / opening / closing
   {"heki_pos",    DEV_BLE, "rvtech/cover_position"},   // 0 .. 100 %
   {"heki_rep",    DEV_BLE, "rvtech/reported"},         // raw value, 102 = ventilation

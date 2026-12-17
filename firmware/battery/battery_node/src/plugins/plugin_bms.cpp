@@ -29,6 +29,8 @@
 #include "../core/ble_link.h"
 #include "../core/registry.h"
 #include "../core/mqtt_ha.h"
+#include "../../clockset.h"
+#include <time.h>
 #include "bms_plugin.h"
 #include "bms_proto.h"
 #include "mbedtls/aes.h"
@@ -55,7 +57,7 @@ static const char* const CELL_KEYS[BMS_MAX_CELLS] = {"cell_1", "cell_2", "cell_3
 static const char* const CELL_NAMES[BMS_MAX_CELLS] = {"Zelle 1", "Zelle 2", "Zelle 3", "Zelle 4", "Zelle 5", "Zelle 6",
                                                       "Zelle 7", "Zelle 8", "Zelle 9", "Zelle 10", "Zelle 11", "Zelle 12",
                                                       "Zelle 13", "Zelle 14", "Zelle 15", "Zelle 16"};
-#define BMS_FIXED_ENTITIES 17
+#define BMS_FIXED_ENTITIES 19
 static Entity BMS_ENTITIES[BMS_FIXED_ENTITIES + BMS_MAX_CELLS] = {
     {E_SENSOR, "soc",          "Ladestand",      "%",   "battery",        "measurement", "mdi:battery", 0, nullptr},
     {E_SENSOR, "voltage",      "Spannung",       "V",   "voltage",        "measurement", "mdi:sine-wave", 0, nullptr},
@@ -63,6 +65,8 @@ static Entity BMS_ENTITIES[BMS_FIXED_ENTITIES + BMS_MAX_CELLS] = {
     {E_SENSOR, "power",        "Leistung",       "W",   "power",          "measurement", "mdi:flash", 0, nullptr},
     {E_SENSOR, "charge",       "Restkapazität",  "Ah",  nullptr,          "measurement", "mdi:battery-plus", 0, nullptr},
     {E_SENSOR, "energy",       "Energie",        "Wh",  "energy_storage", "measurement", "mdi:battery-charging", 0, nullptr},
+    {E_SENSOR, "charged_today",    "Heute geladen",   "Wh", "energy", "total_increasing", "mdi:battery-arrow-up", 0, nullptr},
+    {E_SENSOR, "discharged_today", "Heute entnommen", "Wh", "energy", "total_increasing", "mdi:battery-arrow-down", 0, nullptr},
     {E_SENSOR, "runtime",      "Restlaufzeit",   "min", "duration",       "measurement", "mdi:timer-sand", 0, nullptr},
     {E_SENSOR, "temperature",  "Temperatur",     "°C",  "temperature",    "measurement", "mdi:thermometer", 0, nullptr},
     {E_SENSOR, "cycles",       "Zyklen",         nullptr, nullptr,        "total_increasing", "mdi:battery-sync", EF_DIAG, nullptr},
@@ -259,6 +263,8 @@ public:
         }
     }
 
+    bool missPaused() override { return link.released(); }   // released for the phone app
+
     bool available() override {
         return hasData && millis() - lastOk <= BMS_STALE_MS;
     }
@@ -282,6 +288,13 @@ public:
             }
             if (!isnan(s.charge_ah)) liveRowNum(o, "Restkapazität", s.charge_ah, 1, "Ah");
             if (!isnan(s.energy_wh)) liveRowNum(o, "Energie", s.energy_wh, 0, "Wh");
+            if (!isnan(s.current)) {
+                char buf[40];
+                snprintf(buf, sizeof(buf), "%.0f Wh · %.1f Ah", inWh, inAh);
+                liveRowText(o, dayKnown ? "Heute geladen" : "Geladen seit Start", buf);
+                snprintf(buf, sizeof(buf), "%.0f Wh · %.1f Ah", outWh, outAh);
+                liveRowText(o, dayKnown ? "Heute entnommen" : "Entnommen seit Start", buf);
+            }
             if (!isnan(s.runtime_s)) liveRowNum(o, "Restlaufzeit", s.runtime_s / 3600.0f, 1, "h");
             if (!isnan(s.temperature)) liveRowNum(o, "Temperatur", s.temperature, 1, "°C");
             if (s.cell_count) {
@@ -320,7 +333,7 @@ public:
         if (!strncmp(k, "cell_", 5)) return atoi(k + 5) <= announcedCells;
         if (!strcmp(k, "state")) return bm2;
         if (!strcmp(k, "current") || !strcmp(k, "power") || !strcmp(k, "charge") || !strcmp(k, "energy") ||
-            !strcmp(k, "runtime"))
+            !strcmp(k, "runtime") || !strcmp(k, "charged_today") || !strcmp(k, "discharged_today"))
             return !bm2;
         if (!strcmp(k, "temperature") || !strcmp(k, "cycles") || !strcmp(k, "delta")) return fullBms();
         if (!strcmp(k, "problem") || !strcmp(k, "problem_text")) return fullBms();
@@ -340,6 +353,10 @@ public:
         out.num("soc", s.soc, 0);
         out.num("charge", s.charge_ah, 1);
         out.num("energy", s.energy_wh, 0);
+        if (!isnan(s.current)) {
+            out.num("charged_today", inWh, 0);
+            out.num("discharged_today", outWh, 0);
+        }
         // "None" = unknown in HA (not discharging); an empty payload would keep the old value
         if (kind != BMS_BM2) {
             if (isnan(s.runtime_s)) out.text("runtime", "None");
@@ -380,6 +397,10 @@ public:
         if (!isnan(s.voltage)) o["v"] = roundf(s.voltage * 100) / 100;
         if (!isnan(s.current)) o["a"] = roundf(s.current * 100) / 100;
         if (!isnan(s.power)) o["w"] = roundf(s.power);
+        if (!isnan(s.current)) {   // energy today: charged / discharged Wh
+            o["ci"] = lroundf(inWh);
+            o["co"] = lroundf(outWh);
+        }
         const char* st = batStateName(s.bat_state);
         if (st) o["st"] = st;
         if (!isnan(s.runtime_s)) o["rt"] = (long)lroundf(s.runtime_s / 60.0f);
@@ -497,7 +518,37 @@ private:
         link.setTarget(want ? c.mac : "");
     }
 
+    // Energy of today: current x voltage summed up between two readings. Starts at 0 at local
+    // midnight (clock from NTP / the web page); without a clock it counts since the start.
+    // Not kept across a restart.
+    float inWh = 0, outWh = 0, inAh = 0, outAh = 0;
+    bool dayKnown = false;
+    int day = -1;
+    unsigned long lastSum = 0;
+
+    void addEnergy(const BmsSample& s) {
+        if (clockset::valid()) {
+            time_t now = time(nullptr);
+            struct tm t;
+            localtime_r(&now, &t);
+            int d = t.tm_year * 400 + t.tm_yday;
+            if (day != d) {
+                if (dayKnown) inWh = outWh = inAh = outAh = 0;   // a new day (not at the first clock)
+                day = d;
+                dayKnown = true;
+            }
+        }
+        unsigned long ms = millis();
+        unsigned long dt = lastSum ? ms - lastSum : 0;
+        lastSum = ms;
+        if (!dt || dt > 120000UL || isnan(s.current) || isnan(s.voltage)) return;   // gap: do not guess
+        float h = dt / 3600000.0f, ah = s.current * h, wh = s.current * s.voltage * h;
+        if (s.current > 0) { inAh += ah; inWh += wh; }
+        else { outAh -= ah; outWh -= wh; }
+    }
+
     void accept(const BmsSample& s, int r) {
+        addEnergy(s);
         sample = s;
         rssi = r;
         lastOk = millis();

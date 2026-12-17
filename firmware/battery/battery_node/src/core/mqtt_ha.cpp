@@ -26,6 +26,8 @@
 //   <prefix>/info                          diagnostics JSON (devinfo.h), retained
 //   <prefix>/rssi                          WiFi signal
 //   <prefix>/<plugin>/available            online / offline (device of the plugin reachable)
+//   <prefix>/<plugin>/missing              ON / OFF: unavailable for the set time (warning, Plugin::missMin)
+//   <prefix>/alarm_text                    "Name: meldet sich nicht; ..." of all such devices, "" = none
 //   <prefix>/<plugin>/<key>                values, retained
 //   <prefix>/cmd/<plugin>/<key>/set        commands, not retained
 //   <prefix>/batteries                     all battery devices as one JSON list (displays)
@@ -137,6 +139,7 @@ private:
 static void publishPlugin(Plugin* p, bool all) {
     PluginOut out(p, all);
     out.text("available", p->available() ? "online" : "offline");
+    out.onoff("missing", p->missing);   // warning "does not report" (Plugin::missMin)
     p->publish(out);
 }
 
@@ -468,6 +471,13 @@ void mqttLoop() {
         itoa(coreData.rssi, buf, 10);
         mqtt.publish(topic("rssi").c_str(), buf, true);
         mqtt.publish(topic("status").c_str(), "online", true);
+        mqtt.publish(topic("alarm_text").c_str(), registryMissText().c_str(), true);
+    }
+    // Warnings "does not report" of all devices, for the display: right away on every change
+    static uint32_t missSeen = 0;
+    if (registryMissSeq() != missSeen) {
+        missSeen = registryMissSeq();
+        mqtt.publish(topic("alarm_text").c_str(), registryMissText().c_str(), true);
     }
 
     // Plugins: immediately on changes, otherwise periodically

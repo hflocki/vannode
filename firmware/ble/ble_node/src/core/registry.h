@@ -64,6 +64,12 @@ void registryEnforceLinkLimit();
 // departure check does (<root>/+/driving = ON over MQTT, see mqtt_ha.cpp)
 bool registryDriving();
 
+// Warning "does not report" (Plugin::missMin): call from loop(); the sequence number changes with
+// every warning that starts or ends; the text lists all ("Gas: meldet sich nicht; ...")
+void registryMissLoop();
+uint32_t registryMissSeq();
+String registryMissText();
+
 #define FOR_EACH_PLUGIN(p) \
     for (uint8_t _i = 0; _i < pluginCount(); _i++) \
         for (Plugin* p = pluginAt(_i); p; p = nullptr)

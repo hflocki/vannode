@@ -188,6 +188,15 @@ public:
     // Vehicle is driving according to this device (OBD: engine running). Other plugins ask
     // registryDriving(), which also takes the departure check of the display (MQTT).
     virtual bool driving() const { return false; }
+
+    // ---- Warning "does not report" (registry.cpp) ----
+    // The device is unavailable (available() false) for missMin minutes: the node raises a warning
+    // (<prefix>/<id>/missing ON, text in <prefix>/alarm_text for the display). 0 = off.
+    uint16_t missMin = 0;                              // web UI field "miss", default missDefault()
+    virtual uint16_t missDefault() const { return 15; }
+    virtual bool missPaused() { return false; }        // not expected to report now (released for the app ...)
+    uint32_t missSince = 0;                            // millis() since unavailable, 0 = available
+    bool missing = false;
 };
 
 // Helpers for live() and command()

@@ -8,6 +8,7 @@
 
 #include "registry.h"
 #include "mqtt_ha.h"
+#include "../../evlog.h"
 
 // ============================================================
 // Plugin types (one factory per type, implemented in src/plugins/)
@@ -231,7 +232,10 @@ int8_t registryFreeIndex(const PluginType* t) {
 Plugin* registryNew(const PluginType* t, uint8_t index) {
     if (!t) return nullptr;
     Plugin* p = t->create(index);
-    if (p) p->setDefaults();
+    if (p) {
+        p->setDefaults();
+        p->missMin = p->missDefault();
+    }
     return p;
 }
 
@@ -418,4 +422,49 @@ void liveZoneStep(JsonObject z, const char* key, int v, int min, int max, int st
 
 bool payloadOn(const char* v) {
     return v && (strcasecmp(v, "on") == 0 || strcasecmp(v, "true") == 0 || strcmp(v, "1") == 0);
+}
+
+// ============================================================
+// Warning "does not report"
+// ============================================================
+
+static uint32_t missSeq = 0;
+
+void registryMissLoop() {
+    static uint32_t last = 0;
+    if (millis() - last < 1000) return;
+    last = millis();
+    FOR_EACH_ENABLED_PLUGIN(p) {
+        if (p->removed) continue;
+        if (!p->missMin || p->available() || p->missPaused()) {
+            p->missSince = 0;
+            if (p->missing) {
+                p->missing = false;
+                missSeq++;
+                p->updates++;
+                evlog::add("%s meldet sich wieder", p->name);
+            }
+            continue;
+        }
+        if (!p->missSince) p->missSince = millis() ? millis() : 1;
+        if (!p->missing && millis() - p->missSince >= (uint32_t)p->missMin * 60000UL) {
+            p->missing = true;
+            missSeq++;
+            p->updates++;
+            evlog::add("%s meldet sich seit %u min nicht", p->name, (unsigned)p->missMin);
+        }
+    }
+}
+
+uint32_t registryMissSeq() { return missSeq; }
+
+String registryMissText() {
+    String t;
+    FOR_EACH_ENABLED_PLUGIN(p) {
+        if (p->removed || !p->missing) continue;
+        if (t.length()) t += "; ";
+        t += p->name;
+        t += ": meldet sich nicht";
+    }
+    return t;
 }

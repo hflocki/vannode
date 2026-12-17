@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.38.1 | Warnungen: Geräte des BLE- und des battery-Nodes, die sich nicht melden (`…/alarm_text` dieser Nodes, z. B. „Gas: meldet sich nicht“), erscheinen jetzt in der Warnliste am Panel, auf der Webseite und in den Push-Nachrichten. |
 | 2.38.0 | Update über das Display: lädt jetzt auch die Sprachdatei (Englisch) des Releases mit und gibt sie dem Gerät, das sie nur nimmt, wenn es schon eine hat. Alle Geräte können ab dieser Runde per Display aktualisiert werden (alde, heater, level, io, maxxfan, ble, battery, ecoflow, pocket nach einmaligem Flashen von Hand; alde und Heizung nicht, solange die Heizung läuft). |
 | 2.37.2 | *Update holen* scheiterte mit „Fehler -1“: GitHub leitet Release-Dateien auf einen anderen Server weiter, das Display folgt der Weiterleitung jetzt selbst mit neuer Verbindung. Bei einem Fehler steht der freie Speicher mit in der Meldung. |
 | 2.37.1 | *Updates prüfen* brach mit „GitHub: IncompleteInput“ ab: Die Liste aller Tags war zu groß. Jetzt fragt das Display je bekanntem Gerät nur dessen Tags ab (kleine Antworten). |

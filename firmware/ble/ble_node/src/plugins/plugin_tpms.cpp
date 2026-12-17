@@ -12,6 +12,7 @@
 // data format); the sensor id may be entered in either byte order.
 
 #include "../core/plugin.h"
+#include "../core/registry.h"
 
 #if PLUGIN_TPMS
 
@@ -217,6 +218,12 @@ public:
             updates++;
         }
     }
+
+    // wheel sensors send only while the vehicle moves: warning off by default, and only while driving
+
+    uint16_t missDefault() const override { return 0; }
+
+    bool missPaused() override { return !registryDriving(); }
 
     bool available() override {
         for (uint8_t i = 0; i < TPMS_SLOTS; i++)

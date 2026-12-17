@@ -234,6 +234,7 @@ void loop() {
     heapWatch();
     bleLoop();
     FOR_EACH_ENABLED_PLUGIN(p) p->loop();
+    registryMissLoop();
     mqttLoop();
     webserverLoop();
     fwpull::loop();     // update pulled from the display (blocks while it downloads)

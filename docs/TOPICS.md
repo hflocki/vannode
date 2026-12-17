@@ -296,7 +296,9 @@ Der battery-node hat eine eigene Firmware (`firmware/battery`, bis ble 2.4.0 die
 | `…/victron/pv_power`, `yield_today`, `load`, `mode`, `error` | nur Solarladeregler: Solarleistung W, Ertrag heute Wh, Laststrom A, Zustand (Bulk, Absorption, Erhaltung …), Fehlercode |
 | `…/victron/power`, `soc`, `consumed`, `runtime`, `alarm`, `temperature`, `starter`, `midpoint` | nur Batteriemonitor: W, %, entnommene Ah, Restlaufzeit min, Alarm `ON`/`OFF`; Temperatur, Starter- oder Mittelpunktspannung je nach Hilfseingang |
 | `…/victron/input`, `off_reason`, `mode`, `error` | nur Ladebooster: Eingangsspannung, Grund für Aus (z. B. `Motor aus`), Zustand, Fehlercode |
-| `…/batteries` | alle Batterien als JSON-Liste für Displays: `[{"id","name","ok","t","soc","v","a","w","st","rt","p","pt"}, …]` (`t` = Typ: 1 Daly, 2 Ective, 3 BM2, 4 JBD, 5 JK-BMS, 6 LiTime, 7 Victron-Batteriemonitor; Victron-Solarregler und -Ladebooster stehen nicht in der Liste) |
+| `…/<id>/charged_today`, `…/<id>/discharged_today` | heute geladene / entnommene Energie Wh (ab Mitternacht, ohne Uhrzeit seit dem Start), nicht beim BM2 |
+| `…/<id>/missing`, `…/alarm_text` | Warnung „meldet sich nicht“ wie beim BLE-Node |
+| `…/batteries` | alle Batterien als JSON-Liste für Displays: `[{"id","name","ok","t","soc","v","a","w","st","rt","p","pt","ci","co"}, …]` (`ci` / `co` = heute geladen / entnommen Wh; `t` = Typ: 1 Daly, 2 Ective, 3 BM2, 4 JBD, 5 JK-BMS, 6 LiTime, 7 Victron-Batteriemonitor; Victron-Solarregler und -Ladebooster stehen nicht in der Liste) |
 
 ## EcoFlow `camper/ecoflow`
 
@@ -324,6 +326,8 @@ Jedes Plugin hat eine eigene ID: `rvtech` (Dachhaube), `pump` (CaraWater), `frid
 | --- | --- |
 | `…/<plugin>/available` | `online`, solange das Bluetooth-Gerät erreichbar ist |
 | `…/<plugin>/state` | Verbindungsstatus als Text („Verbunden“, „Nicht erreichbar“ …) |
+| `…/<plugin>/missing` | `ON`, wenn das Gerät länger als die eingestellte Zeit nicht erreichbar ist (Einstellung *Warnung … nach*, Standard 15 min, 0 = aus; nicht während „für App freigegeben“; OBD und Reifendruck ab Werk aus) |
+| `…/alarm_text` | Text aller solchen Geräte für Displays, z. B. `Gas: meldet sich nicht; Kühlschrank: meldet sich nicht`; leer = keins (retained, gilt auch für battery- und ecoflow-Node) |
 | `…/<plugin>/connected`, `…/<plugin>/release` | `ON` / `OFF`: Verbindung steht, Bluetooth für die Hersteller-App freigegeben |
 | `…/rvtech/cover` | Dachhaube `open` / `closed` / `opening` / `closing` |
 | `…/rvtech/cover_position` | Position 0 … 100 % |

@@ -300,6 +300,12 @@ public:
         trackAvailable();
     }
 
+    // reports only with the engine running: no "does not report" warning unless set in the web UI
+
+    uint16_t missDefault() const override { return 0; }
+
+    bool missPaused() override { return link.released(); }
+
     bool available() override {
         return link.connected() && ecuOk && millis() - lastEcu <= OBD_STALE_MS;
     }

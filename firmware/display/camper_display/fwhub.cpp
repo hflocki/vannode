@@ -193,6 +193,35 @@ String fetchTags(const String& fw, String& ver) {
   return "";
 }
 
+// Result of the last check, kept across restarts in the FAT partition (/rel.json). Written only
+// when it changed, a few times a week at most: no wear worth mentioning.
+const char* const REL_FILE = "/rel.json";
+
+void relLoad() {
+  File f = FFat.open(REL_FILE, FILE_READ);
+  if (!f) return;
+  JsonDocument d;
+  if (!deserializeJson(d, f)) {
+    chkAt = d["at"] | 0L;
+    for (JsonPairConst kv : d["rel"].as<JsonObjectConst>())
+      if (kv.value().is<const char*>()) rel[kv.key().c_str()] = kv.value().as<const char*>();
+  }
+  f.close();
+}
+
+void relSave() {
+  JsonDocument d;
+  d["at"] = (long)chkAt;
+  JsonObject o = d["rel"].to<JsonObject>();
+  for (auto& kv : rel) o[kv.first] = kv.second;
+  File f = FFat.open("/rel.tmp", FILE_WRITE);
+  if (!f) return;
+  serializeJson(d, f);
+  f.close();
+  FFat.remove(REL_FILE);
+  FFat.rename("/rel.tmp", REL_FILE);
+}
+
 void doCheck() {
   // devices the display knows (status / info on the broker)
   std::vector<String> fws;
@@ -222,8 +251,13 @@ void doCheck() {
   }
   if (sdSeen) msg = (msg.length() ? msg + " · " : String("")) + "SD-Karte: " + String((unsigned)sdFiles.size()) + " Dateien";
   Lock l;
-  for (auto& kv : found) rel[kv.first] = kv.second;
+  bool changed = false;
+  for (auto& kv : found) {
+    auto it = rel.find(kv.first);
+    if (it == rel.end() || it->second != kv.second) { rel[kv.first] = kv.second; changed = true; }
+  }
   if (!found.empty()) chkAt = time(nullptr);
+  if (changed && fsOk) relSave();   // only on a new version, not on every check
   chkMsg = msg;
   checking = false;
 }
@@ -455,6 +489,7 @@ void begin() {
   for (File f = d.openNextFile(); f; f = d.openNextFile()) old.push_back(String(DIR) + "/" + f.name());
   d.close();
   for (auto& p : old) FFat.remove(p);
+  relLoad();   // newest versions of the last check
 }
 
 void loop() {

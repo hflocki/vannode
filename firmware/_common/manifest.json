@@ -243,6 +243,16 @@
       "firmware/ecoflow/ecoflow_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde"
+    ],
+    "fwpull.h": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp"
+    ],
+    "fwpull.cpp": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp"
     ]
   },
   "blocks": {

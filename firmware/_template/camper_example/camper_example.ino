@@ -29,6 +29,7 @@
 #include "sensor.h"
 #include "mqtt_ha.h"
 #include "webserver.h"
+#include "fwpull.h"
 
 AppConfig config;
 SensorData sensorData;
@@ -105,6 +106,7 @@ void loop() {
     sensorLoop();
     webserverLoop();
     mqttLoop();
+    fwpull::loop();     // update pulled from the display (blocks while it downloads)
 
     // Serial commands (115200 baud, line end "newline")
     if (Serial.available()) {

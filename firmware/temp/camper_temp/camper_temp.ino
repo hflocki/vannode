@@ -25,6 +25,7 @@
 #include "temp_sensor.h"
 #include "mqtt_ha.h"
 #include "webserver.h"
+#include "fwpull.h"
 
 AppConfig config;
 SensorData sensorData;
@@ -132,6 +133,7 @@ void loop() {
     tempLoop();
     webserverLoop();
     mqttLoop();
+    fwpull::loop();     // update pulled from the display (blocks while it downloads)
 
     if (Serial.available()) {
         String cmd = Serial.readStringUntil('\n');

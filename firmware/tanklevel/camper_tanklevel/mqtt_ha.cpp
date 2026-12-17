@@ -6,6 +6,7 @@
 #include "mqtt_ha.h"
 #include "mqttfb.h"
 #include "devinfo.h"
+#include "fwpull.h"
 #include "wifi_manager.h"
 #include "webserver.h"
 
@@ -111,6 +112,7 @@ void mqttLoop() {
     mqtt.loop();
     if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+    if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
     if (!discoveryPublished) {
         mqttPublishDiscovery();
@@ -150,6 +152,11 @@ void mqttRequestDiscovery() {
 
 static void mqttCallback(char* topicName, byte* payload, unsigned int length) {
     String topicStr = String(topicName);
+    // Update pulled from the display (fwpull.h), result on <prefix>/update
+    if (topicStr == topic("cmd/update")) {
+        fwpull::request((const char*)payload, length);
+        return;
+    }
     String payloadStr;
     for (unsigned int i = 0; i < length; i++) payloadStr += (char)payload[i];
     payloadStr.trim();

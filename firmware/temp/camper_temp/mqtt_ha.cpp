@@ -6,6 +6,7 @@
 #include "mqtt_ha.h"
 #include "mqttfb.h"
 #include "devinfo.h"
+#include "fwpull.h"
 #include "wifi_manager.h"
 #include "temp_sensor.h"
 
@@ -25,6 +26,8 @@
 //   <prefix>/<id>/alarm           ON / OFF (limit violated for the set delay, see web UI)
 //   <prefix>/alarm                ON while at least one sensor is in alarm
 //   <prefix>/alarm_text           readable text of all active alarms ("" if none), for displays
+//   <prefix>/cmd/update           {"bin":"http://…","web":"http://…"}: update from the display (fwpull.h)
+//   <prefix>/update               state of that update (not retained)
 //   <prefix>/sensors              all sensors as one JSON list for displays:
 //                                 [{"id":"fridge","name":"Fridge","t":4.31,"alarm":0}, ...]
 //                                 t = null without a valid reading, alarm 0 = none, 1 = low, 2 = high
@@ -50,6 +53,11 @@ static Removal removals[MAX_SENSORS * 2];
 static uint8_t removalCount = 0;   // Only touched from loop() and the web callback (not concurrently on ESP8266)
 
 static void publishStates();
+
+// Commands: only the update pulled from the display (fwpull.h)
+static void onMessage(char* t, byte* payload, unsigned int len) {
+    if (String(t) == String(config.mqtt_prefix) + "/cmd/update") fwpull::request((const char*)payload, len);
+}
 static void publishTempSensor(int i);
 static void publishSensor(const char* name, const char* id, const char* topic, const char* unit,
                           const char* devClass, const char* icon, bool measurement, bool withAvailability);
@@ -78,6 +86,7 @@ void mqttInit() {
     mqttfb::begin(config.mqtt_server, config.mqtt_port, config.mqtt_fb);
     mqtt.setServer(mqttfb::host(), mqttfb::port());
     mqtt.setBufferSize(1280);   // sensor list JSON + topic
+    mqtt.setCallback(onMessage);
     mqtt.setKeepAlive(30);
     mqtt.setSocketTimeout(5);
 
@@ -112,6 +121,7 @@ void mqttLoop() {
             mqttfb::result(connected);
             if (connected) {
                 Serial.println("[MQTT] Connected!");
+                mqtt.subscribe((String(config.mqtt_prefix) + "/cmd/update").c_str());
                 discoveryPublished = false;   // Always re-announce after (re)connect
                 mqtt.publish(willTopic.c_str(), "online", true);
                 lastPublish = 0;              // Publish all states right away
@@ -125,6 +135,7 @@ void mqttLoop() {
     mqtt.loop();
     if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+    if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
     if (removalCount > 0) processRemovals();
 

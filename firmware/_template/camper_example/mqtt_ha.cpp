@@ -6,6 +6,7 @@
 #include "mqtt_ha.h"
 #include "mqttfb.h"
 #include "devinfo.h"
+#include "fwpull.h"
 #include "wifi_manager.h"
 #include "sensor.h"
 
@@ -18,6 +19,8 @@
 //   <prefix>/rssi            WiFi signal
 //   <prefix>/<key>           one topic per entry of VALUES[] (sensor.cpp), retained
 //   <prefix>/cmd/measure     any payload: measure right away (example command)
+//   <prefix>/cmd/update      {"bin":"http://…","web":"http://…"}: update from the display (fwpull.h)
+//   <prefix>/update          state of that update (not retained)
 //
 // Home Assistant: one device DEVICE_NAME, one sensor entity per value,
 // plus WiFi signal, status and a "measure now" button.
@@ -51,6 +54,8 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
 
     if (cmd == "measure") {
         sensorRequestMeasure();
+    } else if (cmd == "update") {
+        fwpull::request((const char*)payload, len);   // result follows on <prefix>/update
     }
     // TODO: further commands, e.g. else if (cmd == "relay/set") { ... }
 }
@@ -106,6 +111,7 @@ void mqttLoop() {
     mqtt.loop();
     if (mqttfb::backDue()) { mqtt.disconnect(); return; }   // main broker is back
     if (devinfoDue(mqtt.connected())) mqtt.publish(topic("info").c_str(), devinfoJson(FW_VERSION).c_str(), true);
+    if (fwpull::changed()) mqtt.publish(topic("update").c_str(), fwpull::json().c_str());
 
     if (!discoveryPublished) {
         mqttPublishDiscovery();

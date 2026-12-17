@@ -82,14 +82,57 @@ static void scanBus() {
     Serial.printf("[Temp] Bus scan: %u sensor(s) found\n", count);
 }
 
+// Hour buckets for min/max of the last MINMAX_HOURS, counted from the uptime (no clock needed)
+static uint8_t hourIdx = 0;
+static unsigned long hourStart = 0;
+
+static void clearBuckets(TempData& t) {
+    for (uint8_t h = 0; h < MINMAX_HOURS; h++) t.hmin[h] = t.hmax[h] = NAN;
+    t.has_minmax = false;
+    t.min = t.max = NAN;
+}
+
+// New hour: drop the bucket of 24 h ago
+static void advanceHour() {
+    while (millis() - hourStart >= 3600000UL) {
+        hourStart += 3600000UL;
+        hourIdx = (hourIdx + 1) % MINMAX_HOURS;
+        for (int i = 0; i < MAX_SENSORS; i++) sensorData.temps[i].hmin[hourIdx] = sensorData.temps[i].hmax[hourIdx] = NAN;
+    }
+}
+
+static void addMinMax(TempData& t, float v) {
+    if (isnan(t.hmin[hourIdx]) || v < t.hmin[hourIdx]) t.hmin[hourIdx] = v;
+    if (isnan(t.hmax[hourIdx]) || v > t.hmax[hourIdx]) t.hmax[hourIdx] = v;
+    t.min = t.max = NAN;
+    for (uint8_t h = 0; h < MINMAX_HOURS; h++) {
+        if (!isnan(t.hmin[h]) && (isnan(t.min) || t.hmin[h] < t.min)) t.min = t.hmin[h];
+        if (!isnan(t.hmax[h]) && (isnan(t.max) || t.hmax[h] > t.max)) t.max = t.hmax[h];
+    }
+    t.has_minmax = !isnan(t.min);
+}
+
+// No valid value: after MISSING_ALARM_MS the sensor raises ALARM_MISSING (cable, contact)
+static void markFailed(int i) {
+    TempData& t = sensorData.temps[i];
+    t.ok = false;
+    t.errors++;
+    unsigned long ref = t.last_ok ? t.last_ok : t.since;
+    if (t.alarm != ALARM_MISSING && millis() - ref >= MISSING_ALARM_MS) {
+        t.alarm = ALARM_MISSING;
+        t.pending = ALARM_NONE;
+        sensorData.alarmSeq++;
+        Serial.printf("[Alarm] %s: sensor missing\n", config.sensors[i].name);
+    }
+}
+
 static void resetData(int i) {
     TempData& t = sensorData.temps[i];
     t.ok = false;
     t.temp = NAN;
-    t.min = NAN;
-    t.max = NAN;
-    t.has_minmax = false;
+    clearBuckets(t);
     t.last_ok = 0;
+    t.since = millis();
     t.errors = 0;
     if (t.alarm != ALARM_NONE) sensorData.alarmSeq++;   // Alarm disappears: publish the change
     t.alarm = ALARM_NONE;
@@ -105,6 +148,7 @@ static void evalAlarm(int i) {
     const TempSensorConfig& s = config.sensors[i];
     TempData& t = sensorData.temps[i];
     uint8_t before = t.alarm;
+    if (t.alarm == ALARM_MISSING) t.alarm = ALARM_NONE;   // a valid value again
 
     bool hasLo = !isnan(s.alarm_lo);
     bool hasHi = !isnan(s.alarm_hi);
@@ -157,6 +201,7 @@ static bool validReading(float raw, float previous) {
 }
 
 static void readAll() {
+    advanceHour();
     for (uint8_t b = 0; b < sensorData.busCount; b++) {
         BusDevice& dev = sensorData.bus[b];
         float previous = dev.temp;
@@ -177,8 +222,7 @@ static void readAll() {
         }
 
         if (isnan(raw)) {
-            t.ok = false;
-            t.errors++;
+            markFailed(i);
             continue;
         }
 
@@ -186,13 +230,7 @@ static void readAll() {
         t.ok = true;
         t.temp = v;
         t.last_ok = millis();
-        if (!t.has_minmax) {
-            t.min = t.max = v;
-            t.has_minmax = true;
-        } else {
-            if (v < t.min) t.min = v;
-            if (v > t.max) t.max = v;
-        }
+        addMinMax(t, v);
         evalAlarm(i);
     }
     sensorData.readCount++;
@@ -226,7 +264,7 @@ void tempLoop() {
         if (sensorData.busCount == 0) {
             // Nothing on the bus: count the configured sensors as failed
             for (int i = 0; i < MAX_SENSORS; i++) {
-                if (config.sensors[i].used) { sensorData.temps[i].ok = false; sensorData.temps[i].errors++; }
+                if (config.sensors[i].used) markFailed(i);
             }
             sensorData.readCount++;
             return;
@@ -257,8 +295,8 @@ void tempRequestReconfigure() {
 void tempResetMinMax() {
     for (int i = 0; i < MAX_SENSORS; i++) {
         TempData& t = sensorData.temps[i];
-        t.has_minmax = t.ok;
-        t.min = t.max = t.ok ? t.temp : NAN;
+        clearBuckets(t);
+        if (t.ok) addMinMax(t, t.temp);
     }
 }
 

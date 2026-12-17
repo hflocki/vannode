@@ -22,11 +22,13 @@
 //   <prefix>/<id>/alarm           ON / OFF (limit violated for the set delay, see web UI)
 //   <prefix>/alarm                ON while at least one sensor is in alarm
 //   <prefix>/alarm_text           readable text of all active alarms ("" if none), for displays
+//   <prefix>/cmd/minmax_reset     any payload: start min/max (last 24 h) of all sensors anew
 //   <prefix>/cmd/update           {"bin":"http://…","web":"http://…"}: update from the display (fwpull.h)
 //   <prefix>/update               state of that update (not retained)
 //   <prefix>/sensors              all sensors as one JSON list for displays:
 //                                 [{"id":"fridge","name":"Fridge","t":4.31,"alarm":0}, ...]
-//                                 t = null without a valid reading, alarm 0 = none, 1 = low, 2 = high
+//                                 t = null without a valid reading, alarm 0 = none, 1 = low, 2 = high,
+//                                 3 = sensor missing (no valid value for 5 min)
 //
 // Home Assistant: one device "Temp Node" with one entity per sensor,
 // plus one alarm binary_sensor per sensor with limits and an overall alarm.
@@ -50,9 +52,11 @@ static uint8_t removalCount = 0;   // Only touched from loop() and the web callb
 
 static void publishStates();
 
-// Commands: only the update pulled from the display (fwpull.h)
+// Commands (called from mqtt.loop() in loop())
 static void onMessage(char* t, byte* payload, unsigned int len) {
-    if (String(t) == String(config.mqtt_prefix) + "/cmd/update") fwpull::request((const char*)payload, len);
+    String base = String(config.mqtt_prefix) + "/cmd/";
+    if (String(t) == base + "update") fwpull::request((const char*)payload, len);   // update pulled from the display
+    else if (String(t) == base + "minmax_reset") tempResetMinMax();
 }
 static void publishTempSensor(int i);
 static void publishSensor(const char* name, const char* id, const char* topic, const char* unit,
@@ -117,7 +121,7 @@ void mqttLoop() {
             mqttfb::result(connected);
             if (connected) {
                 Serial.println("[MQTT] Connected!");
-                mqtt.subscribe((String(config.mqtt_prefix) + "/cmd/update").c_str());
+                mqtt.subscribe((String(config.mqtt_prefix) + "/cmd/#").c_str());
                 discoveryPublished = false;   // Always re-announce after (re)connect
                 mqtt.publish(willTopic.c_str(), "online", true);
                 lastPublish = 0;              // Publish all states right away
@@ -220,12 +224,17 @@ String alarmText() {
         const TempSensorConfig& s = config.sensors[i];
         const TempData& t = sensorData.temps[i];
         if (!s.used || t.alarm == ALARM_NONE) continue;
+        if (txt.length()) txt += "; ";
+        if (t.alarm == ALARM_MISSING) {
+            txt += s.name;
+            txt += ": F\xC3\xBChler fehlt";
+            continue;
+        }
         bool high = (t.alarm == ALARM_HIGH);
         dtostrf(t.temp, 1, 1, v);
         dtostrf(high ? s.alarm_hi : s.alarm_lo, 1, 1, l);
         for (char* c = v; *c; c++) if (*c == '.') *c = ',';
         for (char* c = l; *c; c++) if (*c == '.') *c = ',';
-        if (txt.length()) txt += "; ";
         txt += s.name;
         txt += high ? " zu warm: " : " zu kalt: ";
         txt += v;

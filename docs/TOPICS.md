@@ -274,8 +274,9 @@ Die MaxxFan meldet ihren Zustand (an/aus, Stufe) nicht zurück, es werden nur Ta
 | `…/<id>/available` | `online` / `offline` – Sensor antwortet am Bus |
 | `…/<id>/alarm` | `ON` / `OFF` – Grenzwert dieses Sensors verletzt |
 | `…/alarm` | `ON`, solange irgendein Sensor im Alarm ist |
-| `…/alarm_text` | Lesbarer Text aller Alarme, z. B. `Kühlschrank zu warm: 9,2 °C (Grenze 8,0 °C)`; leer = kein Alarm |
-| `…/sensors` | Alle Sensoren als eine JSON-Liste für Displays: `[{"id":"fridge","name":"Kühlschrank","t":4.31,"alarm":0}, …]` (`t` = `null` ohne gültigen Wert, `alarm` 0 = keiner, 1 = zu kalt, 2 = zu warm) |
+| `…/alarm_text` | Lesbarer Text aller Alarme, z. B. `Kühlschrank zu warm: 9,2 °C (Grenze 8,0 °C)` oder `Kühlschrank: Fühler fehlt`; leer = kein Alarm |
+| `…/cmd/minmax_reset` | beliebiger Inhalt: Min/Max (letzte 24 h) aller Fühler neu beginnen (nicht retained) |
+| `…/sensors` | Alle Sensoren als eine JSON-Liste für Displays: `[{"id":"fridge","name":"Kühlschrank","t":4.31,"alarm":0}, …]` (`t` = `null` ohne gültigen Wert, `alarm` 0 = keiner, 1 = zu kalt, 2 = zu warm, 3 = Fühler fehlt seit 5 min) |
 
 Gesendet wird nach jeder Messung (Intervall in der Web-UI, Standard 10 s), spätestens jede Minute. Liefert ein Sensor keinen gültigen Wert (abgezogen, Kabelbruch, 85-°C-Startwert), wird kein Wert gesendet und die Entität in HA als nicht verfügbar markiert.
 
@@ -438,7 +439,7 @@ Reiner Empfänger, fragt nichts ab. Gelesen:
 | `camper/tanklevel/gas/battery` | Akku des Gassensors in % |
 | `camper/tanklevel/gas/ble_state` | `OK`, sonst wird „BLE“ als Warnung gezeigt |
 | `camper/tanklevel/status` | `online` / `offline` (Last Will, gilt für Wasser und Gas) |
-| `camper/temp/sensors` | Alle Temperatursensoren als JSON-Liste: `[{"id":"fridge","name":"Kühlschrank","t":4.31,"alarm":0}, …]` |
+| `camper/temp/sensors` | Alle Temperatursensoren als JSON-Liste: `[{"id":"fridge","name":"Kühlschrank","t":4.31,"alarm":0}, …]` (`alarm` 3 = Fühler fehlt) |
 | `camper/temp/status` | `online` / `offline` von temp-node |
 | `camper/battery/batteries` | Alle Batterien als JSON-Liste: `[{"name":"Bordbatterie","ok":true,"soc":78,"v":13.31,"w":-56,"rt":2830}, …]` (ab battery-node 1.2.2 mit Restlaufzeit) |
 | `camper/battery/status` | `online` / `offline` von battery-node |

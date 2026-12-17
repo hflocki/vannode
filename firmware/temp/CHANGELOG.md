@@ -6,6 +6,7 @@ Die laufende Version steht in der Web-UI im Tab **WiFi** und in Home Assistant i
 
 | Version | Änderungen |
 |---|---|
+| 1.9.2 | **Fühler fehlt:** Liefert ein eingetragener Fühler 5 Minuten lang keinen gültigen Wert, meldet der Node einen eigenen Alarm (`alarm` 3 in `…/sensors`, „Kühlschrank: Fühler fehlt“ in `…/alarm_text`, `…/<id>/alarm` = `ON`); er endet mit dem nächsten gültigen Wert. **Min/Max** gelten jetzt für die letzten 24 Stunden statt seit dem Start (stündliche Abschnitte, ohne Uhrzeit), zurücksetzen auch per MQTT `…/cmd/minmax_reset`. |
 | 1.9.1 | **ESP8266 nicht mehr unterstützt:** temp-node gibt es nur noch für den ESP32-C3. Wer einen ESP8266 nutzt, bleibt bei 1.8.1 oder steigt auf einen ESP32-C3 Super Mini um (gleicher Pin GPIO4). |
 | 1.9.0 | **Update übers Display (Vorbereitung):** Neuer Befehl `<prefix>/cmd/update` mit `{"bin":"http://…","web":"http://…"}` – das Gerät lädt Firmware und Web-Oberfläche von einer lokalen Adresse (nur `http://` an eine private IP), prüft sie wie beim Hochladen im Browser und startet neu; Stand auf `<prefix>/update`. Auch auf dem ESP8266. Das manuelle Hochladen bleibt unverändert. |
 | 1.8.1 | Update-Karte zeigt eine eingespielte Sprachdatei jetzt direkt unter *Installiert* an (z. B. „Sprachdatei: English“), mit Knopf **Sprachdatei entfernen** – bisher nur auf *Über VanNode*. Das Hochladen einer neuen Web-Oberfläche lässt die Sprachdatei absichtlich liegen. |

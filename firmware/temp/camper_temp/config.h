@@ -17,7 +17,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.9.1"
+#define FW_VERSION            "1.9.2"
 #define FW_DEVICE            "temp"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -141,6 +141,15 @@
 #ifndef ALARM_HIGH
 #define ALARM_HIGH            2
 #endif
+#ifndef ALARM_MISSING
+#define ALARM_MISSING         3      // sensor in the list sends no valid value
+#endif
+#ifndef MISSING_ALARM_MS
+#define MISSING_ALARM_MS      (5UL * 60UL * 1000UL)   // no valid value for this long -> ALARM_MISSING
+#endif
+#ifndef MINMAX_HOURS
+#define MINMAX_HOURS          24     // min/max cover the last 24 h (hourly buckets, from the uptime)
+#endif
 
 // ============================================================
 // TYPES
@@ -198,14 +207,17 @@ struct TempData {
     bool ok;               // Last reading was valid
     bool present;          // Found on the bus during the last scan
     float temp;            // Temperature incl. offset in °C
-    float min;             // Lowest value since boot (or since the last reset)
-    float max;             // Highest value since boot
+    float min;             // Lowest value of the last MINMAX_HOURS (or since the last reset)
+    float max;             // Highest value of the last MINMAX_HOURS
+    float hmin[MINMAX_HOURS];   // per hour of uptime, NAN = no value
+    float hmax[MINMAX_HOURS];
     bool has_minmax;
     unsigned long last_ok; // millis() of the last valid reading
     uint32_t errors;       // Failed readings since boot
     uint8_t alarm;         // ALARM_NONE / ALARM_LOW / ALARM_HIGH (active alarm)
     uint8_t pending;       // Limit currently violated, waiting for the delay
     unsigned long pending_since;
+    unsigned long since;   // millis() of the reset: reference for ALARM_MISSING before the first value
 };
 
 struct SensorData {

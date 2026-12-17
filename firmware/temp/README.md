@@ -19,7 +19,8 @@ Liest bis zu **8 DS18B20-Temperaturfühler** an einem 1-Wire-Bus – z. B. Kühl
 
 - Fühler werden am Bus **automatisch gefunden** und in der Web-Oberfläche benannt, keine Adressen im Code
 - **Alarm-Grenzwerte** je Fühler mit Verzögerung (z. B. „Kühlschrank über 8 °C seit 15 min“), per MQTT auch ohne Home Assistant nutzbar; das [Display](../display/README.md) zeigt sie als Warnung
-- Live-Werte, Min/Max seit Start, Offset-Korrektur je Fühler
+- **Fühler fehlt:** Liefert ein eingetragener Fühler 5 Minuten lang keinen gültigen Wert (Kabel, Wackelkontakt), gibt es einen eigenen Alarm – auch im Alarmtext fürs Display
+- Live-Werte, Min/Max der letzten 24 Stunden (zurücksetzbar per Knopf oder `cmd/minmax_reset`), Offset-Korrektur je Fühler
 - Werte per MQTT mit Home-Assistant-Discovery
 - 1-Wire-Pin in der Web-Oberfläche wählbar
 

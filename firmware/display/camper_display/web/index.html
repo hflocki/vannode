@@ -671,7 +671,7 @@ function pgDevices(){
   return `<div class="subtabs" role="tablist">${tb.map(([k,t])=>`<button type="button" data-dt="${k}" class="${devTab===k?'on':''}">${t}<span class="mu" id="dn_${k}"></span></button>`).join('')}</div>
   <div class="card" id="fh_bar" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow"><b>Updates über das Display</b><br><span class="mu" id="fh_st">--</span></span>
    <label class="chk"><input type="checkbox" id="fh_auto"> Stündlich prüfen</label><button class="btn sm" type="button" id="fh_chk">Updates prüfen</button></div>
-   <div class="mu" style="font-size:12px;margin-top:6px">Das Display lädt die passende Firmware von GitHub (braucht Internet) und gibt sie per „Update starten“ an das Gerät. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.</div></div>
+   <div class="mu" style="font-size:12px;margin-top:6px">Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.</div></div>
   <div id="dv_box"><div class="card mu">Lade …</div></div>
   <div class="card" id="dv_log" hidden style="margin-top:0"><div class="fwu-log">Lade …</div><div class="mu" style="font-size:12px;margin-top:8px">Bleibt bei Neustart, Absturz und Update erhalten, nicht bei Stromausfall.</div></div>
   <div id="dv_links"></div>`;
@@ -685,12 +685,12 @@ function bindDevices(){
   // every 10 s, every 2 s while an update runs
   devTimer=setInterval(()=>{if(!$('#dv_box')){clearInterval(devTimer);return}tick++;if(fhActive()||tick%5===0)loadDevices()},2000);
 }
-const fhActive=()=>!!(FH&&(FH.busy||FH.chk||Object.values(FH.jobs||{}).some(j=>['loading','sent','flashing'].includes(j.st))));
+const fhActive=()=>!!(FH&&(FH.busy||FH.chk||Object.values(FH.jobs||{}).some(j=>['loading','sent','flashing','self'].includes(j.st))));
 function renderFh(){
   if(!$('#fh_st'))return;
   if(!FH){set('fh_st','Nicht verfügbar (ältere Firmware des Displays?)');return}
   const at=FH.at?new Date(FH.at*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  set('fh_st',esc(!FH.fs?'Speicher im Display nicht verfügbar':FH.chk?'Prüfe GitHub …':FH.msg?FH.msg:at?'Zuletzt geprüft: '+at:'Noch nicht geprüft'));
+  set('fh_st',esc(!FH.fs?'Speicher im Display nicht verfügbar':FH.chk?'Prüfe GitHub und SD-Karte …':FH.msg?FH.msg:at?'Zuletzt geprüft: '+at:'Noch nicht geprüft')+(FH.sd===1?' · <span class="mu">keine SD-Karte</span>':''));
   const a=$('#fh_auto');if(a&&document.activeElement!==a)a.checked=!!FH.auto;
 }
 // update line below a device row: fetch -> start -> progress -> done
@@ -700,7 +700,8 @@ function fhLine(d,u){
   let t='',b='';
   if(!j){t=`Neue Firmware ${esc(u.v)} für ${esc(HW_NAMES[d.hw]||d.hw)}`;b=B('fetch','Update holen')}
   else if(j.st==='loading'){t=`Lade ${esc(j.ver)} ins Display … ${j.kb?j.kb+' kB':''}`}
-  else if(j.st==='ready'){t=`${esc(j.ver)} liegt im Display bereit${j.web?' (mit Webseite)':''}`;b=B('start','Update starten','pri')+' '+B('remove','Verwerfen')}
+  else if(j.st==='ready'){t=`${esc(j.ver)} liegt im Display bereit${j.web?' (mit Webseite)':''}${j.sd?' · von der SD-Karte':''}`;b=B('start',d.id===FH.self?'Display aktualisieren':'Update starten','pri')+' '+B('remove','Verwerfen')}
+  else if(j.st==='self'){t=`Display installiert ${esc(j.ver)} … ${j.kb?j.kb+' kB':''} – startet danach neu`}
   else if(j.st==='sent'){t='Befehl gesendet, warte auf das Gerät …'}
   else if(j.st==='flashing'){t='Gerät lädt und installiert, startet danach neu …'}
   else if(j.st==='ok'){t=`<span class="okc">Fertig: läuft mit ${esc(j.ver)}</span>`;b=B('remove','Ausblenden')}
@@ -733,7 +734,8 @@ function renderDevices(){
     <p class="mu">Klick auf eine Zeile zeigt Details. „Löschen“ entfernt einen alten Eintrag (Status und Info) vom Broker, z. B. nach einem Wechsel des Topics; ein Gerät, das noch läuft, meldet sich danach von selbst wieder.${REL?'':' Neue Firmware lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</p>`;
   b.querySelectorAll('[data-dev]').forEach(x=>x.onclick=()=>{devOpen=devOpen===x.dataset.dev?'':x.dataset.dev;renderDevices()});
   b.querySelectorAll('[data-fh]').forEach(x=>x.onclick=async e=>{e.stopPropagation();const c=x.dataset.fh,id=x.dataset.id;
-    if(c==='start'&&!confirm('Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.'))return;
+    if(c==='start'&&!confirm(FH&&id===FH.self?'Display jetzt aktualisieren? Es installiert die neue Firmware und startet neu (die Seite lädt danach neu).':'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.'))return;
+    if(c==='start'&&FH&&id===FH.self)setTimeout(()=>location.reload(),60000);
     x.disabled=true;await post('/api/fwhub?c='+c+'&id='+encodeURIComponent(id),null,c!=='start');loadDevices()});
   b.querySelectorAll('[data-del]').forEach(x=>x.onclick=e=>{e.stopPropagation();
     if(!confirm(`„${x.dataset.n}“ (Topic …/${x.dataset.del}/status und /info) vom Broker löschen?`))return;
@@ -1955,7 +1957,8 @@ connect();
 // page to English; German stays the original. The panel itself stays German.
 vnI18nAdd('en', {
   'Updates über das Display': 'Updates through the display', 'Stündlich prüfen': 'Check hourly', 'Updates prüfen': 'Check for updates',
-  'Das Display lädt die passende Firmware von GitHub (braucht Internet) und gibt sie per „Update starten“ an das Gerät. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) and hands it to the device with “Start update”. It never installs anything by itself. Uploading through each device’s web page works as before.',
+  'Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) or from the SD card (folder <code>vannode</code>, files from the releases) and hands it to the device with “Start update”; it updates itself with “Update display”. It never installs anything by itself. Uploading through each device’s web page works as before.',
+  'Display aktualisieren': 'Update display', 'Prüfe GitHub und SD-Karte …': 'Checking GitHub and SD card …', 'keine SD-Karte': 'no SD card',
   'Update holen': 'Get update', 'Update starten': 'Start update', 'Verwerfen': 'Discard', 'Ausblenden': 'Hide', 'Prüfe …': 'Checking …', 'Prüfe GitHub …': 'Checking GitHub …',
   'Noch nicht geprüft': 'Not checked yet', 'Befehl gesendet, warte auf das Gerät …': 'Command sent, waiting for the device …', 'Gerät lädt und installiert, startet danach neu …': 'Device downloads and installs, then restarts …',
   'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.': 'Start the update now? The device downloads the firmware from the display, installs it and restarts.',

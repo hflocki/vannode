@@ -9,6 +9,11 @@
 #include "mqtt_client.h"
 #include "wifi_manager.h"
 #include "evlog.h"
+#include "fwcheck.h"
+#include "safeguard.h"
+#include "config.h"
+#include <SD.h>
+#include <SPI.h>
 #include <FFat.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
@@ -34,7 +39,8 @@ extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start"
 extern const uint8_t x509_crt_bundle_end[]   asm("_binary_x509_crt_bundle_end");
 
 struct Job {
-  String st;          // loading, ready, sent, flashing, ok, error ("" = none)
+  String st;          // loading, ready, sent, flashing, self, ok, error ("" = none)
+  bool fromSd = false;   // files came from the SD card
   String ver, bin, web, lang, err;   // lang: language file "en" (the node takes it only if it has one)
   uint32_t kb = 0, at = 0;
 };
@@ -53,7 +59,60 @@ time_t chkAt = 0;
 bool checking = false;
 uint32_t lastAuto = 0;
 TaskHandle_t task = nullptr;
-enum Act { A_NONE, A_CHECK, A_FETCH };
+enum Act { A_NONE, A_CHECK, A_FETCH, A_SELF };
+
+// ---- SD card (read only) ----
+const char* const SD_DIR = "/vannode";
+struct SdFile { String fw, hw, ver; };
+std::vector<SdFile> sdFiles;      // <fw>-node-<hw>-v<ver>.bin found on the card (no -full.bin)
+bool sdSeen = false;              // card readable at the last check
+SPIClass* sdSpi = nullptr;
+
+bool sdMount() {
+#if SD_CS >= 0
+  if (!sdSpi) sdSpi = new SPIClass(FSPI);
+  sdSpi->begin(SD_CLK, SD_MISO, SD_MOSI, SD_CS);
+  if (SD.begin(SD_CS, *sdSpi, 20000000, "/sd", 5, false)) return true;
+  sdSpi->end();
+#endif
+  return false;
+}
+void sdUnmount() {
+#if SD_CS >= 0
+  SD.end();
+  if (sdSpi) sdSpi->end();
+#endif
+}
+
+// "temp-node-esp32c3-v1.9.3.bin" -> fw temp, hw esp32c3, ver 1.9.3
+bool parseBin(const String& n, SdFile& f) {
+  if (!n.endsWith(".bin") || n.endsWith("-full.bin")) return false;
+  int a = n.indexOf("-node-"), v = n.lastIndexOf("-v");
+  if (a <= 0 || v <= a + 6) return false;
+  f.fw = n.substring(0, a);
+  f.hw = n.substring(a + 6, v);
+  f.ver = n.substring(v + 2, n.length() - 4);
+  return f.ver.length() > 4;
+}
+
+void sdScan() {
+  sdFiles.clear();
+  sdSeen = false;
+  if (!sdMount()) return;
+  sdSeen = true;
+  File d = SD.open(SD_DIR);
+  if (d && d.isDirectory()) {
+    for (File f = d.openNextFile(); f; f = d.openNextFile()) {
+      SdFile x;
+      if (!f.isDirectory() && parseBin(String(f.name()), x)) sdFiles.push_back(x);
+    }
+  }
+  if (d) d.close();
+  sdUnmount();
+}
+
+// copy <SD_DIR>/name -> FAT path; "" = ok, "404" = not on the card
+String sdCopy(const String& name, const String& path, const String& id, bool progress);
 volatile Act act = A_NONE;
 String actId;                     // node id for A_FETCH
 
@@ -146,10 +205,22 @@ void doCheck() {
   for (auto& fw : fws) {
     String ver;
     String e = fetchTags(fw, ver);
-    if (e.length()) { msg = e; if (e.indexOf("zu viele") >= 0) break; continue; }
+    if (e.length()) {
+      msg = e;
+      // rate limit or no internet at all: stop asking (the SD card may still have files)
+      if (e.indexOf("zu viele") >= 0 || e.indexOf("Fehler -") >= 0 || e.indexOf("nicht erreichbar") >= 0) break;
+      continue;
+    }
     if (ver.length()) found[fw] = ver;
   }
   if (fws.empty()) msg = "Noch keine Geräte bekannt";
+  // SD card: newer files there count too (e.g. without internet)
+  sdScan();
+  for (auto& f : sdFiles) {
+    auto it = found.find(f.fw);
+    if (it == found.end() || vcmp(f.ver, it->second) > 0) found[f.fw] = f.ver;
+  }
+  if (sdSeen) msg = (msg.length() ? msg + " · " : String("")) + "SD-Karte: " + String((unsigned)sdFiles.size()) + " Dateien";
   Lock l;
   for (auto& kv : found) rel[kv.first] = kv.second;
   if (!found.empty()) chkAt = time(nullptr);
@@ -238,28 +309,99 @@ void doFetch(const String& id) {
   if (!findNode(id, e) || !e.hw.length() || !ver.length()) { setJob(id, "error", "Version oder Board unbekannt"); return; }
   removeFiles(id);
   String tag = fw + "-v" + ver;
+  // the same file on the SD card: copy it from there (no internet needed)
+  bool onSd = false;
+  for (auto& f : sdFiles) if (f.fw == fw && f.hw == e.hw && f.ver == ver) onSd = true;
   String bin = fw + "-node-" + e.hw + "-v" + ver + ".bin";
   String web = fw + "-node-web-v" + ver + ".html.gz";
   { Lock l; Job& j = jobs[id]; j.ver = ver; j.kb = 0; }
-  String r = download(String(REPO_DL) + tag + "/" + bin, String(DIR) + "/" + bin, id, true);
+  String r = onSd ? sdCopy(bin, String(DIR) + "/" + bin, id, true)
+                  : download(String(REPO_DL) + tag + "/" + bin, String(DIR) + "/" + bin, id, true);
   if (r.length()) {
     setJob(id, "error", r == "404" ? "Datei " + bin + " gibt es im Release nicht (noch nicht gebaut?)" : r);
     evlog::add("Update %s: Download fehlgeschlagen", id.c_str());
     return;
   }
-  String rw = download(String(REPO_DL) + tag + "/" + web, String(DIR) + "/" + web, id, false);
+  String rw = onSd ? sdCopy(web, String(DIR) + "/" + web, id, false)
+                   : download(String(REPO_DL) + tag + "/" + web, String(DIR) + "/" + web, id, false);
   // Language file: only English exists so far (tools/web/pack_lang.py); add codes here when more come
   String lang = fw + "-node-lang-en-v" + ver + ".json.gz";
-  String rl = rw.length() ? String("skip") : download(String(REPO_DL) + tag + "/" + lang, String(DIR) + "/" + lang, id, false);
+  String rl = rw.length() ? String("skip")
+             : onSd ? sdCopy(lang, String(DIR) + "/" + lang, id, false)
+                    : download(String(REPO_DL) + tag + "/" + lang, String(DIR) + "/" + lang, id, false);
   Lock l;
   Job& j = jobs[id];
   j.bin = bin;
   j.web = rw.length() ? "" : web;   // no page in the release: the node keeps its page
   j.lang = rl.length() ? "" : lang;
+  j.fromSd = onSd;
   j.st = "ready";
   j.err = "";
   j.at = millis();
   evlog::add("Update %s %s geladen (%u kB)", id.c_str(), ver.c_str(), (unsigned)j.kb);
+}
+
+String sdCopy(const String& name, const String& path, const String& id, bool progress) {
+  if (!sdMount()) return "SD-Karte nicht lesbar";
+  String err;
+  File in = SD.open(String(SD_DIR) + "/" + name, FILE_READ);
+  if (!in) { sdUnmount(); return "404"; }
+  size_t total = in.size();
+  if (total + 64 * 1024 > FFat.totalBytes() - FFat.usedBytes()) err = "Speicher im Display voll";
+  String tmp = path + ".tmp";
+  File out = err.length() ? File() : FFat.open(tmp, FILE_WRITE);
+  if (!err.length() && !out) err = "Datei im Display nicht anlegbar";
+  uint8_t* buf = err.length() ? nullptr : (uint8_t*)malloc(4096);
+  size_t got = 0;
+  while (buf && !err.length() && got < total) {
+    int n = in.read(buf, 4096);
+    if (n <= 0) { err = "SD-Karte: Lesefehler"; break; }
+    if (out.write(buf, n) != (size_t)n) { err = "Speicher im Display voll"; break; }
+    got += n;
+    if (progress) { Lock l; jobs[id].kb = got / 1024; }
+  }
+  free(buf);
+  in.close();
+  if (out) out.close();
+  sdUnmount();
+  if (err.length()) { FFat.remove(tmp); return err; }
+  FFat.remove(path);
+  if (!FFat.rename(tmp, path)) { FFat.remove(tmp); return "Datei im Display nicht speicherbar"; }
+  return "";
+}
+
+// Own update: the .bin in the FAT partition goes into the OTA partition, checked by fwcheck
+// like an upload in the browser; restart afterwards (safeguard rolls a crash loop back)
+void doSelf(const String& id) {
+  String bin;
+  { Lock l; bin = jobs[id].bin; }
+  File f = FFat.open(String(DIR) + "/" + bin, FILE_READ);
+  if (!f) { setJob(id, "error", "Datei fehlt im Display"); return; }
+  size_t total = f.size();
+  fwcheck::begin(total, false);
+  uint8_t* buf = (uint8_t*)malloc(4096);
+  size_t got = 0;
+  while (buf && got < total) {
+    int n = f.read(buf, 4096);
+    if (n <= 0) break;
+    got += n;
+    fwcheck::chunk(buf, n, got >= total);
+    { Lock l; jobs[id].kb = got / 1024; }
+  }
+  free(buf);
+  f.close();
+  if (got < total || !fwcheck::ok()) {
+    String e = got < total ? String("Lesefehler") : fwcheck::error();
+    setJob(id, "error", "Update abgelehnt: " + e);
+    evlog::add("Eigenes Update abgelehnt: %s", e.c_str());
+    return;
+  }
+  guard::otaDone();
+  evlog::add("Eigenes Update %s ok, Neustart", bin.c_str());
+  setJob(id, "ok");
+  delay(1500);
+  guard::plannedRestart();
+  ESP.restart();
 }
 
 void run(void*) {
@@ -269,6 +411,7 @@ void run(void*) {
     act = A_NONE;
     if (a == A_CHECK) doCheck();
     else if (a == A_FETCH) doFetch(id);
+    else if (a == A_SELF) doSelf(id);
     else break;
   }
   task = nullptr;
@@ -277,7 +420,6 @@ void run(void*) {
 
 String kick(Act a, const String& id) {
   if (act != A_NONE || task) return "Display ist noch beschäftigt";
-  if (!wifimgr::staConnected()) return "Display ohne WLAN-Verbindung";
   actId = id;
   act = a;
   if (xTaskCreatePinnedToCore(run, "fwhub", TASK_STACK, nullptr, 1, &task, 0) != pdPASS) {
@@ -290,7 +432,7 @@ String kick(Act a, const String& id) {
 
 bool nodeBusy() {
   for (auto& kv : jobs)
-    if (kv.second.st == "loading" || kv.second.st == "sent" || kv.second.st == "flashing") return true;
+    if (kv.second.st == "loading" || kv.second.st == "sent" || kv.second.st == "flashing" || kv.second.st == "self") return true;
   return false;
 }
 
@@ -407,6 +549,12 @@ String fetch(const String& id) {
   return r;
 }
 
+// own node id: "display" for "camper/display"
+String selfId() {
+  int i = settings.prefixSelf.indexOf('/');
+  return i > 0 ? settings.prefixSelf.substring(i + 1) : settings.prefixSelf;
+}
+
 String start(const String& id) {
   String bin, web, lang, ver;
   {
@@ -415,6 +563,12 @@ String start(const String& id) {
     if (it == jobs.end() || it->second.st != "ready") return "Erst „Update holen“";
     for (auto& kv : jobs) if (kv.first != id && (kv.second.st == "sent" || kv.second.st == "flashing")) return "Es läuft schon ein Update";
     bin = it->second.bin; web = it->second.web; lang = it->second.lang; ver = it->second.ver;
+  }
+  if (id == selfId()) {   // the display itself: no MQTT, flash from the own storage
+    setJob(id, "self");
+    String r = kick(A_SELF, id);
+    if (r.length()) setJob(id, "ready");
+    return r;
   }
   netdev::Entry e;
   if (!findNode(id, e) || e.online != 1) return "Gerät ist offline";
@@ -438,7 +592,7 @@ String remove(const String& id) {
     Lock l;
     auto it = jobs.find(id);
     if (it == jobs.end()) return "";
-    if (it->second.st == "loading" || it->second.st == "sent" || it->second.st == "flashing") return "Update läuft gerade";
+    if (it->second.st == "loading" || it->second.st == "sent" || it->second.st == "flashing" || it->second.st == "self") return "Update läuft gerade";
   }
   removeFiles(id);
   Lock l;
@@ -454,6 +608,8 @@ void json(JsonObject o) {
   if (chkAt) o["at"] = (long)chkAt;
   if (chkMsg.length()) o["msg"] = chkMsg;
   o["fs"] = fsOk;
+  o["self"] = selfId();
+  o["sd"] = SD_CS >= 0 ? (sdSeen ? 2 : 1) : 0;   // 0 no slot, 1 no card / unreadable, 2 card ok
   JsonObject r = o["rel"].to<JsonObject>();
   for (auto& kv : rel) r[kv.first] = kv.second;
   JsonObject js = o["jobs"].to<JsonObject>();
@@ -464,6 +620,7 @@ void json(JsonObject o) {
     if (kv.second.kb) j["kb"] = kv.second.kb;
     if (kv.second.err.length()) j["err"] = kv.second.err;
     if (kv.second.web.length()) j["web"] = true;
+    if (kv.second.fromSd) j["sd"] = true;
   }
 }
 

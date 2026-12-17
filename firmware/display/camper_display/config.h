@@ -33,13 +33,27 @@
 #endif
 
 #define FW_NAME                 "display-node"
+
+// micro SD card, only read: update files in the folder /vannode on the card (fwhub.h).
+// 4": SPI on GPIO 42 (CS), 47 (MOSI), 41 (MISO), 48 (CLK); MOSI/CLK are also the panel's init bus,
+// which is bit-banged once at the start and idle afterwards. 7": pins not checked yet, off.
+#ifndef SD_CS
+#if DISPLAY_BOARD == BOARD_4848S040
+#define SD_CS                   42
+#define SD_MOSI                 47
+#define SD_MISO                 41
+#define SD_CLK                  48
+#else
+#define SD_CS                   -1
+#endif
+#endif
 // Language of the web page: "de" (default) or "en". Set it in config_local.h before the
 // first flash; the browser then shows the page in that language (vannode-i18n.js).
 // The panel itself stays German.
 #ifndef UI_LANG
 #define UI_LANG                 "de"
 #endif
-#define FW_VERSION              "2.38.1"
+#define FW_VERSION              "2.39.0"
 #define FW_DEVICE               "display"   // device id in the firmware marker (fwcheck.h)
 #ifndef WIFI_TRIAL_MS
 #define WIFI_TRIAL_MS           50000   // a changed WiFi must connect this fast, else the old one returns

@@ -36,6 +36,8 @@ def main():
             errors.append(f"{repo}: docs/ARDUINO.md has another version than the CI ({ver})")
 
     for name, var in (("esp32", "ESP32_CORE"), ("esp8266", "ESP8266_CORE")):
+        if name == "esp8266" and not re.search(r"target:\s*esp8266\b", wf):
+            continue   # core only kept for the tools, no device builds for it
         m = re.search(var + r":\s*\S+@([\d.]+)", wf)
         if m and f"CI: {m.group(1)}" not in doc:
             errors.append(f"board package {name}: docs/ARDUINO.md should say \"CI: {m.group(1)}\"")

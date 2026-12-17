@@ -16,6 +16,7 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <map>
+#include <algorithm>
 
 namespace {
 
@@ -100,43 +101,56 @@ void removeFiles(const String& id) {
 
 // ---------- work of the task (network) ----------
 
-void doCheck() {
+// One small request per device: the tags <fw>-v* (the list of all tags is too big for the display)
+String fetchTags(const String& fw, String& ver) {
   NetworkClientSecure client;
   client.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
   HTTPClient http;
   http.setTimeout(15000);
-  http.useHTTP10(true);   // plain stream, parsed directly
   http.setUserAgent("VanNode-Display");
-  String msg;
-  std::map<String, String> found;
-  if (!http.begin(client, REPO_TAGS)) {
-    msg = "GitHub nicht erreichbar";
-  } else {
-    int code = http.GET();
-    if (code != 200) {
-      msg = code == 403 ? "GitHub: zu viele Abfragen, später erneut" : "GitHub: Fehler " + String(code);
-    } else {
-      JsonDocument filter;
-      filter[0]["ref"] = true;
-      JsonDocument doc;
-      DeserializationError e = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
-      if (e) msg = String("GitHub: ") + e.c_str();
-      for (JsonVariantConst t : doc.as<JsonArrayConst>()) {
-        const char* r = t["ref"] | "";
-        if (strncmp(r, "refs/tags/", 10) != 0) continue;
-        const char* tag = r + 10;
-        const char* v = strstr(tag, "-v");
-        if (!v || v == tag || !validVer(v + 2)) continue;
-        String dev(tag, v - tag), ver(v + 2);
-        auto it = found.find(dev);
-        if (it == found.end() || vcmp(ver, it->second) > 0) found[dev] = ver;
-      }
-      if (!e) msg = found.empty() ? "Keine Versionen gefunden" : "";
-    }
+  if (!http.begin(client, String(REPO_TAGS) + fw + "-v")) return "GitHub nicht erreichbar";
+  int code = http.GET();
+  if (code != 200) {
     http.end();
+    return code == 403 || code == 429 ? "GitHub: zu viele Abfragen, später erneut" : "GitHub: Fehler " + String(code);
   }
+  String body = http.getString();   // a few kB, read completely before parsing
+  http.end();
+  JsonDocument filter;
+  filter[0]["ref"] = true;
+  JsonDocument doc;
+  DeserializationError e = deserializeJson(doc, body, DeserializationOption::Filter(filter));
+  if (e) return String("GitHub: ") + e.c_str();
+  String prefix = "refs/tags/" + fw + "-v";
+  for (JsonVariantConst t : doc.as<JsonArrayConst>()) {
+    String r = t["ref"] | "";
+    if (!r.startsWith(prefix)) continue;
+    String v = r.substring(prefix.length());
+    if (!validVer(v.c_str())) continue;
+    if (ver.isEmpty() || vcmp(v, ver) > 0) ver = v;
+  }
+  return "";
+}
+
+void doCheck() {
+  // devices the display knows (status / info on the broker)
+  std::vector<String> fws;
+  for (auto& e : netdev::list()) {
+    String fw = fwhub::fwName(e.id);
+    if (fw.length() && std::find(fws.begin(), fws.end(), fw) == fws.end()) fws.push_back(fw);
+  }
+  std::map<String, String> found;
+  String msg;
+  for (auto& fw : fws) {
+    String ver;
+    String e = fetchTags(fw, ver);
+    if (e.length()) { msg = e; if (e.indexOf("zu viele") >= 0) break; continue; }
+    if (ver.length()) found[fw] = ver;
+  }
+  if (fws.empty()) msg = "Noch keine Geräte bekannt";
   Lock l;
-  if (!found.empty()) { rel = found; chkAt = time(nullptr); }
+  for (auto& kv : found) rel[kv.first] = kv.second;
+  if (!found.empty()) chkAt = time(nullptr);
   chkMsg = msg;
   checking = false;
 }

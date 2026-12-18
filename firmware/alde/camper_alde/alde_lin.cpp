@@ -127,8 +127,16 @@ void AldeLin::parse(uint32_t now_ms) {
             uint8_t cs = buf_[nxt - 1];
             uint8_t fid = pid & 0x3F;
             bool classic = (fid == 0x3C || fid == 0x3D);
-            if (dlen < 1 || dlen > 8 || aldeLinChecksum(pid, d, dlen, classic) != cs) {
+            // Some heaters (older 3010/3020 generations) send all frames with the classic checksum
+            // (data only, LIN 1.x): accepted as well, counted separately
+            bool ok = dlen >= 1 && dlen <= 8 && aldeLinChecksum(pid, d, dlen, classic) == cs;
+            if (!ok && !classic && dlen >= 1 && dlen <= 8 && aldeLinChecksum(pid, d, dlen, true) == cs) {
+                ok = true;
+                s_.frames_classic++;
+            }
+            if (!ok) {
                 s_.frames_bad++;
+                if (s_.bad_by_id[fid] < 0xFFFF) s_.bad_by_id[fid]++;
             } else {
                 s_.frames_ok++;
                 s_.last_frame_ms = now_ms ? now_ms : 1;

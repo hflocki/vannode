@@ -43,6 +43,8 @@ struct AldeBusStats {
     uint32_t frames_ok;    // frames with a valid checksum
     uint32_t frames_bad;   // rejected (length or checksum)
     uint32_t headers_empty;// headers without a response
+    uint32_t frames_classic;// valid only with the classic checksum (older heaters, e.g. 3010/3020)
+    uint16_t bad_by_id[64];// rejected frames per frame id (diagnosis)
     uint32_t last_frame_ms;// time of the last valid frame (0 = never)
     uint32_t last_ac_ms;   // time of the last 0x08 response (0 = never)
 };

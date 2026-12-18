@@ -752,6 +752,19 @@ void sensorPrint() {
     dbglogf("[LIN] ok=%u bad=%u empty=%u bus=%s ac_seen=%lus ago\n", (unsigned)s.frames_ok,
                   (unsigned)s.frames_bad, (unsigned)s.headers_empty, lin.busOk(millis()) ? "OK" : "---",
                   s.last_ac_ms ? (unsigned long)((millis() - s.last_ac_ms) / 1000) : 0UL);
+    if (s.frames_classic) dbglogf("[LIN] %u frames with the classic checksum (older heater)\n", (unsigned)s.frames_classic);
+    {
+        char b[160];
+        int o = 0;
+        for (int id = 0; id < 64 && o < (int)sizeof(b) - 12; id++)
+            if (s.bad_by_id[id]) {
+                // protected id (with parity bits) as in the [SIG] lines and the code: 0x5B, 0xD6 ...
+                uint8_t p0 = ((id >> 0) ^ (id >> 1) ^ (id >> 2) ^ (id >> 4)) & 1;
+                uint8_t p1 = ~((id >> 1) ^ (id >> 3) ^ (id >> 4) ^ (id >> 5)) & 1;
+                o += snprintf(b + o, sizeof(b) - o, " %02X:%u", id | (p0 << 6) | (p1 << 7), (unsigned)s.bad_by_id[id]);
+            }
+        if (o) dbglogf("[LIN] rejected per id:%s\n", b);
+    }
     if (!sensorCiPossible()) dbglogf("[CI] not available (C3: the only UART runs the heater bus)");
     if (sensorCiForeign()) dbglogf("[CI] foreign LIN master heard (%u times), not sending\n", (unsigned)ciForeignCount);
     dbglogf("[CI] mode=%u el_max=%u polls ok=%u bad=%u commands=%u link=%s raw=%02X %02X %02X %02X %02X %02X\n",
@@ -788,6 +801,7 @@ void sensorDebugJson(JsonObject o) {
     h["frames_ok"] = s.frames_ok;
     h["frames_bad"] = s.frames_bad;
     h["empty"] = s.headers_empty;
+    h["classic"] = s.frames_classic;
     h["age"] = (linActive && s.last_frame_ms) ? (long)((now - s.last_frame_ms) / 1000) : -1;
     JsonObject c = o["ci"].to<JsonObject>();
     c["mode"] = config.ci_mode;

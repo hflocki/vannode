@@ -34,7 +34,7 @@ struct AldeReadings {
     float el_allowed;      // 0x06 @0-1  permitted electric power (W) - a state, drops on load shedding
     float el_power;        // 0x55 @0-1  applied electric power (W)
     float burner_fan;      // 0x5B @6    burner fan (rpm) = byte * 32
-    float gas;             // 0x85 @0    1 = on (0x04), 0 = off (0x02), other values ignored
+    float gas;             // 0x85 @0    1 = on (0x04, older heaters 0x01), 0 = off (0x02 / 0x00), others ignored
     float ac_light;        // 0x97 @6    light level of the AC unit (%)
     float ac_active;       // 1 = AC unit awake (0x08 answered recently), 0 = dormant - derived
 };
@@ -45,6 +45,8 @@ struct AldeBusStats {
     uint32_t headers_empty;// headers without a response
     uint32_t frames_classic;// valid only with the classic checksum (older heaters, e.g. 3010/3020)
     uint16_t bad_by_id[64];// rejected frames per frame id (diagnosis)
+    uint8_t bad_raw[64][11];// last rejected response per frame id: data plus checksum byte (diagnosis)
+    uint8_t bad_len[64];   // its real length in bytes (may exceed the 11 stored)
     uint32_t last_frame_ms;// time of the last valid frame (0 = never)
     uint32_t last_ac_ms;   // time of the last 0x08 response (0 = never)
 };

@@ -482,9 +482,23 @@ void onSetpoint(lv_event_t* e) {
   lv_label_set_text_fmt(hSet, "%d \xC2\xB0""C", (int)pendingSet);
 }
 
+// On/off pressed: the button blinks until the heater-node reports the new state (the CP Plus
+// takes a command only at its next poll, often several seconds), 45 s without it: back to the reported state
+static int8_t   powerPend = -1;   // wanted state 0/1, -1 = nothing pending
+static uint32_t powerPendAt = 0;
+static const uint32_t POWER_PEND_MS = 45000;
+
 void onPower(lv_event_t*) {
   bool on = store::get(DP_HEAT_HVAC) == "heat";
   cmd::heater("hvac_mode", on ? "off" : "heat");
+  powerPend = on ? 0 : 1;
+  powerPendAt = millis();
+}
+
+// Decoking only for a diesel heater (heater model combi_d / combi_d_e); unknown model: shown
+static bool heaterIsDiesel() {
+  String m = store::get(DP_HEAT_MODEL);
+  return m.length() == 0 || m.startsWith("combi_d");
 }
 
 void onHeaterFan(lv_event_t* e) {
@@ -2852,9 +2866,16 @@ void refreshValues() {
     lv_label_set_text(hWater, w.c_str());
 
     bool on = store::get(DP_HEAT_HVAC) == "heat";
-    lv_label_set_text(hPowerLbl, on ? LV_SYMBOL_POWER "\nAn" : LV_SYMBOL_POWER "\nAus");
+    if (powerPend >= 0 && (on == (powerPend == 1) || millis() - powerPendAt > POWER_PEND_MS)) {
+      powerPend = -1;
+    }
+    bool pend = powerPend >= 0;
+    bool shown = pend ? powerPend == 1 : on;
+    lv_label_set_text(hPowerLbl, shown ? LV_SYMBOL_POWER "\nAn" : LV_SYMBOL_POWER "\nAus");
     lv_obj_set_style_text_align(hPowerLbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_bg_color(hPower, on ? C_HEAT : C_CARD_HI, 0);
+    lv_obj_set_style_bg_color(hPower, shown ? C_HEAT : C_CARD_HI, 0);
+    // pending: blink at 1 Hz like the buttons on the web page
+    lv_obj_set_style_opa(hPower, (pend && (millis() / 500) % 2) ? LV_OPA_50 : LV_OPA_COVER, 0);
 
     uint32_t now = millis();
     if (!isnan(pendingSet) && pendingSentAt && now - pendingSentAt > SETPOINT_HOLD_MS) pendingSet = NAN;
@@ -2886,6 +2907,9 @@ void refreshValues() {
     bool dec = store::get(DP_HEAT_DECOKE) == "ON";
     if (dec) lv_label_set_text_fmt(hDecokeLbl, "Stop (%s min)", store::get(DP_HEAT_DECOKE_REM).c_str());
     else     lv_label_set_text(hDecokeLbl, "Freibrennen");
+    bool decShow = settings.heaterSrc != HEAT_SRC_CAMPMATIC && (heaterIsDiesel() || dec);
+    if (decShow) lv_obj_remove_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);
+    else         lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_bg_color(hDecoke, dec ? C_HEAT : C_CARD_HI, 0);
   }
 

@@ -1041,7 +1041,7 @@ function bind(){
   document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>{hkPend(e);send({c:'heat',k:e.dataset.hk,v:e.dataset.hv})});
   const ts=$('#h_tset');if(ts)ts.onclick=()=>{const a=$('#h_t1').value,b=$('#h_t2').value;if(!a||!b)return;send({c:'heat',k:'timer',v:a+'-'+b+(V.heat_set?','+Math.round(+V.heat_set):'')});toast('Timer gesendet – der CP Plus übernimmt ihn bei der nächsten Abfrage')};
   const to=$('#h_toff');if(to)to.onclick=()=>{send({c:'heat',k:'timer',v:'off'});toast('Timer aus gesendet')};
-  const pow=$('#h_pow');if(pow)pow.onclick=()=>send({c:'heat',k:'hvac_mode',v:V.heat_hvac==='heat'?'off':'heat'});
+  const pow=$('#h_pow');if(pow)pow.onclick=()=>{const v=V.heat_hvac==='heat'?'off':'heat';pow._want=v;pow._pt=Date.now();pow.classList.add('pend');send({c:'heat',k:'hvac_mode',v})};
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
   document.querySelectorAll('[data-acset]').forEach(e=>e.onclick=()=>{
     const au=V.ac_mode==='auto',base=pendingAc??Math.round(num(V.ac_set)??22);
@@ -1076,7 +1076,9 @@ function setTank(p,pk,lk,dev){
 // takes commands only when it polls the iNet Box (a few seconds, sometimes up to ~30 s)
 function hkPend(e){const g=e.parentNode;if(!g||g.querySelectorAll('[data-hk]').length<2||e.classList.contains('on'))return;
   g.querySelectorAll('[data-hk]').forEach(x=>x.classList.remove('pend'));e.classList.add('pend');e._pt=Date.now()}
-function hkCheck(){document.querySelectorAll('[data-hk].pend').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('pend');
+function hkCheck(){const p=$('#h_pow');if(p&&p.classList.contains('pend')){if((V.heat_hvac==='heat')===(p._want==='heat'))p.classList.remove('pend');
+  else if(Date.now()-p._pt>45000){p.classList.remove('pend');toast('CP Plus hat den Wert nicht übernommen')}}
+  document.querySelectorAll('[data-hk].pend').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('pend');
   else if(Date.now()-e._pt>45000){e.classList.remove('pend');toast('CP Plus hat den Wert nicht übernommen')}})}
 function update(){
   updWeather();
@@ -1170,7 +1172,7 @@ function update(){
     document.querySelectorAll('#h_fan .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_fan||(b.dataset.hv==='high'&&V.heat_fan==='boost')));
     document.querySelectorAll('#h_wm .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_wmode||(b.dataset.hv==='high'&&V.heat_wmode==='boost')));
     const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
-    const dc=V.heat_decoke==='ON';const de=$('#h_dec');de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
+    const dc=V.heat_decoke==='ON';const de=$('#h_dec');if(de)de.hidden=(cfg&&cfg.heaterSrc===1)||(!dc&&!!V.heat_model&&!String(V.heat_model).startsWith('combi_d'));de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
     if($('#h_tm'))set('h_tm',!V.heat_timer?'Timer: unbekannt':V.heat_timer==='off'?'Timer aus':'Timer an: '+esc(V.heat_timer));
   }
   hkCheck();

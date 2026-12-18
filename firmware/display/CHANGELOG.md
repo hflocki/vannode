@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.40.3 | **Truma-Seite:** Der An/Aus-Knopf der Heizung blinkt nach dem Drücken (Display und Webseite), bis die Heizung den neuen Stand meldet; nach 45 s ohne Übernahme zeigt er wieder den gemeldeten Stand, die Webseite mit Hinweis. *Freibrennen* erscheint nur noch bei einer Dieselheizung (Heizungsmodell im heater-node Combi D / Combi D E), bei Gas nicht mehr. |
 | 2.40.2 | Updates über das Display: Das Ergebnis von *Updates prüfen* (neueste Version je Gerät, Zeitpunkt) bleibt über einen Neustart erhalten (`/rel.json` im Speicher des Displays, geschrieben nur bei einer neuen Version). |
 | 2.40.1 | *Update holen* meldete nach einem Neustart des Displays „Keine Version bekannt – erst Updates prüfen“, obwohl die Seite die neue Version schon anzeigte: Das Display hält die geprüften Versionen nur im RAM. Jetzt gibt die Seite die Version, die sie kennt, beim Klick mit. |
 | 2.40.0 | **Truma-Seite (Webseite):** Karte *Timer* mit Start- und Endzeit, *Setzen* und *Aus* (`…/set/timer` am heater-node, mit der aktuellen Solltemperatur), dazu der Stand des Timers. Gedrückte Knöpfe für Gebläse, Warmwasser und Klima blinken, bis die Heizung den neuen Wert meldet; nach 45 s ohne Übernahme ein Hinweis. |

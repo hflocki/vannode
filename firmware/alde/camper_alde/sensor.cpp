@@ -765,6 +765,24 @@ void sensorPrint() {
             }
         if (o) dbglogf("[LIN] rejected per id:%s\n", b);
     }
+    // Last rejected response per id, raw, with both computed checksums: shows whether
+    // length or checksum is off (unknown frame layout of a heater generation)
+    for (int id = 0; id < 64; id++) {
+        if (!s.bad_by_id[id] || !s.bad_len[id]) continue;
+        uint8_t p0 = ((id >> 0) ^ (id >> 1) ^ (id >> 2) ^ (id >> 4)) & 1;
+        uint8_t p1 = ~((id >> 1) ^ (id >> 3) ^ (id >> 4) ^ (id >> 5)) & 1;
+        uint8_t pid = id | (p0 << 6) | (p1 << 7);
+        int n = s.bad_len[id] < 11 ? s.bad_len[id] : 11;
+        char b[48];
+        int o = 0;
+        for (int k = 0; k < n; k++) o += snprintf(b + o, sizeof(b) - o, " %02X", s.bad_raw[id][k]);
+        int dl = s.bad_len[id] - 1;
+        if (dl >= 1 && dl <= 10 && dl < n + 1)
+            dbglogf("[LIN] rejected %02X len=%u:%s (expected cs enhanced %02X classic %02X)\n", pid, (unsigned)s.bad_len[id], b,
+                    aldeLinChecksum(pid, s.bad_raw[id], dl, false), aldeLinChecksum(pid, s.bad_raw[id], dl, true));
+        else
+            dbglogf("[LIN] rejected %02X len=%u:%s\n", pid, (unsigned)s.bad_len[id], b);
+    }
     if (!sensorCiPossible()) dbglogf("[CI] not available (C3: the only UART runs the heater bus)");
     if (sensorCiForeign()) dbglogf("[CI] foreign LIN master heard (%u times), not sending\n", (unsigned)ciForeignCount);
     dbglogf("[CI] mode=%u el_max=%u polls ok=%u bad=%u commands=%u link=%s raw=%02X %02X %02X %02X %02X %02X\n",

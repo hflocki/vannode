@@ -137,6 +137,8 @@ void AldeLin::parse(uint32_t now_ms) {
             if (!ok) {
                 s_.frames_bad++;
                 if (s_.bad_by_id[fid] < 0xFFFF) s_.bad_by_id[fid]++;
+                s_.bad_len[fid] = raw > 255 ? 255 : (uint8_t)raw;
+                memcpy(s_.bad_raw[fid], d, raw < 11 ? raw : 11);
             } else {
                 s_.frames_ok++;
                 s_.last_frame_ms = now_ms ? now_ms : 1;
@@ -204,8 +206,9 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
     case 0xC4:   // hot water target; 0.0 = off, so the gate lets zero through
         if (dk(d, n, 0, &t) && t >= 0.0f && t < 100.0f) set(r_.hotwater_target, t);
         break;
-    case 0x85:   // gas: only the two observed values, an unknown byte must not become "off"
-        if (n >= 1 && (d[0] == 0x02 || d[0] == 0x04)) set(r_.gas, d[0] == 0x04 ? 1.0f : 0.0f);
+    case 0x85:   // gas: only the observed values, an unknown byte must not become "off"
+        // newer heaters: 0x04 on / 0x02 off, older ones (3010/3020): 0x01 on / 0x00 off
+        if (n >= 1 && d[0] <= 0x04 && d[0] != 0x03) set(r_.gas, (d[0] == 0x04 || d[0] == 0x01) ? 1.0f : 0.0f);
         break;
     case 0x97:   // AC unit: @6 light level in percent
         if (n > 6 && d[6] <= 100) set(r_.ac_light, (float)d[6]);

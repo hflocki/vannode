@@ -1182,7 +1182,7 @@ function update(){
   if($('#ac_t')){
     set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',online('heat')&&!V.ac_mode?'Keine Klimaanlage gemeldet':acText());
     document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
-    document.querySelectorAll('#ac_f .btn').forEach(b=>b.classList.toggle('on',V.ac_mode!=='off'&&b.dataset.hv===V.ac_fan));
+    {const ok=({heat:['low','high'],cool:['low','medium','high','night'],fan_only:['low','medium','high'],auto:['auto'],off:['auto','low','medium','high','night']})[V.ac_mode]||[];document.querySelectorAll('#ac_f .btn').forEach(b=>{b.classList.toggle('on',V.ac_mode!=='off'&&b.dataset.hv===V.ac_fan);b.disabled=!ok.includes(b.dataset.hv)})}
     document.querySelectorAll('#ac_l .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===String(V.ac_light)));
     if(pendingAc!==null&&!acTimer&&Date.now()>acHold)pendingAc=null;
     if(pendingAc===null)set('ac_set',fmt(V.ac_set,0,'°C'));

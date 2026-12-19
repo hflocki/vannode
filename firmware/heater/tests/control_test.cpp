@@ -275,6 +275,9 @@ int main() {
           "aircon frame: heat 20 C, fan high, light kept");
     b2.cmd_aircon_(AirconMode::HEAT, NAN, 0, 5);
     check(b2.aircon_update_.vent == AirconVent::FAN_HIGH && b2.aircon_update_.light == 100, "aircon frame: light 5, fan kept");
+    b2.cmd_aircon_(AirconMode::COOL, 22, (uint8_t) AirconVent::FAN_MID);
+    b2.cmd_aircon_(AirconMode::HEAT, 22);
+    check(b2.aircon_update_.vent == AirconVent::FAN_HIGH, "aircon frame: medium becomes high when switching to heat");
     b2.cmd_aircon_(AirconMode::OFF, NAN);
     check(b2.aircon_update_.vent == AirconVent::SWITCH_OFF && b2.aircon_update_.energy_mix == EnergyMix::GAS,
           "aircon frame: off 0x70, byte 3 = 1");
@@ -291,6 +294,11 @@ int main() {
     check(heater::set_aircon_fan("auto") && pop(c) && c.ac_mode == AirconMode::AUTO, "aircon fan: auto -> mode auto");
     check(heater::set_aircon_light(9) && pop(c) && c.ac_light == 5, "aircon light: clamped to 5");
     check(heater::set_aircon_mode("heat") && pop(c) && c.ac_mode == AirconMode::HEAT, "aircon mode: heat");
+    box.state_.aircon.mode = AirconMode::HEAT;
+    heater::loop();
+    check(!heater::set_aircon_fan("medium") && !heater::set_aircon_fan("night") && queued() == 0,
+          "aircon fan: medium / night refused while heating");
+    check(heater::set_aircon_fan("high") && pop(c) && c.ac_mode == AirconMode::HEAT, "aircon fan: high while heating");
   }
   drain();
 

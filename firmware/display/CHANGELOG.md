@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.41.1 | **Klima-Seite:** Lüfterstufen, die die Aventa im gewählten Modus nicht annimmt, sind ausgegraut (Heizen nur Niedrig/Hoch, Lüften ohne Nacht, Auto nur Auto). |
 | 2.41.0 | **Klima-Seite:** Modus **Heizen**, **Lüfterstufe** (Auto, 1–3, Nacht) und **Licht** (aus, 1–5) – am Display und auf der Webseite. Braucht heater-node 1.15.0. |
 | 2.40.3 | **Truma-Seite:** Der An/Aus-Knopf der Heizung blinkt nach dem Drücken (Display und Webseite), bis die Heizung den neuen Stand meldet; nach 45 s ohne Übernahme zeigt er wieder den gemeldeten Stand, die Webseite mit Hinweis. *Freibrennen* erscheint nur noch bei einer Dieselheizung (Heizungsmodell im heater-node Combi D / Combi D E), bei Gas nicht mehr. |
 | 2.40.2 | Updates über das Display: Das Ergebnis von *Updates prüfen* (neueste Version je Gerät, Zeitpunkt) bleibt über einen Neustart erhalten (`/rel.json` im Speicher des Displays, geschrieben nur bei einer neuen Version). |

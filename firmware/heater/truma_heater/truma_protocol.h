@@ -465,6 +465,18 @@ inline const char *aircon_vent_to_str(AirconVent v) {
   }
 }
 
+// Fan levels the Aventa accepts per mode (the CP Plus rejects others with code 2):
+// heat low / high, cool low / medium / high / night, ventilation low / medium / high, auto only auto.
+inline bool aircon_vent_allowed(AirconMode m, AirconVent v) {
+  switch (m) {
+    case AirconMode::HEAT: return v == AirconVent::FAN_LOW || v == AirconVent::FAN_HIGH;
+    case AirconMode::COOL: return v >= AirconVent::FAN_LOW && v <= AirconVent::FAN_NIGHT;
+    case AirconMode::VENT: return v >= AirconVent::FAN_LOW && v <= AirconVent::FAN_HIGH;
+    case AirconMode::AUTO: return v == AirconVent::AUTO;
+    default: return false;
+  }
+}
+
 inline uint8_t aircon_light_level(uint16_t raw) {
   uint16_t l = (raw + AIRCON_LIGHT_STEP / 2) / AIRCON_LIGHT_STEP;
   return l > AIRCON_LIGHT_MAX ? AIRCON_LIGHT_MAX : (uint8_t) l;

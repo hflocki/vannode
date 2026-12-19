@@ -1016,7 +1016,9 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp, uint8_t vent, int8_t ligh
     case AirconMode::HEAT:
       // manual modes: low / medium / high / night; keep the current level unless one is given
       if (vent != 0) u->vent = v;
-      if (u->vent < AirconVent::FAN_LOW || u->vent > AirconVent::FAN_NIGHT) u->vent = AirconVent::FAN_LOW;
+      // keep a level this mode accepts: heat has no medium / night, ventilation no night
+      if (!aircon_vent_allowed(mode, u->vent)) u->vent = u->vent == AirconVent::FAN_MID && mode == AirconMode::HEAT
+                                                             ? AirconVent::FAN_HIGH : AirconVent::FAN_LOW;
       if (mode == AirconMode::VENT) {
         u->target_temp = TargetTemp::OFF;
       } else {

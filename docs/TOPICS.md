@@ -144,7 +144,7 @@ Unterstruktur wie bei inetbox2mqtt (bis heater 1.0 lag sie unter `service/truma`
 | `timer` | `22:00-06:30[,temp[,eco/high[,off/eco/high]]]`, `on`, `off` | Timer setzen. Fehlende Werte: bisherige Timer-Werte, sonst gemerkte Solltemperatur und Lüfterstufe. Warmwasser ohne Angabe bleibt unverändert |
 | `timer_active` | ON/OFF | Timer mit den gespeicherten Zeiten ein- oder ausschalten |
 | `aircon_mode` | off / cool / heat / auto / fan_only | Klimaanlage schalten; cool/heat/auto mit der gemerkten Zieltemperatur |
-| `aircon_fan` | low / medium / high / night / auto | Lüfterstufe; `auto` schaltet auf Modus Auto, eine feste Stufe verlässt Auto (→ Kühlen) und schaltet eine ausgeschaltete Klimaanlage auf Lüften |
+| `aircon_fan` | low / medium / high / night / auto | Lüfterstufe; `auto` schaltet auf Modus Auto, eine feste Stufe verlässt Auto (→ Kühlen) und schaltet eine ausgeschaltete Klimaanlage auf Lüften (`night` auf Kühlen). Erlaubt je Modus: Heizen low/high, Kühlen low/medium/high/night, Lüften low/medium/high, Auto auto – andere werden abgelehnt |
 | `aircon_light` | 0–5 | Licht der Klimaanlage (0 = aus) |
 | `aircon_setpoint` | 16–31 | Zieltemperatur der Klimaanlage (Auto: 18–25); bei aus oder Lüften nur gemerkt |
 | `sniffer` | ON / ALL / OFF | LIN-Sniffer (Diagnose): `ON` geänderte Frames, `ALL` jeder Frame aller PIDs mit Zeitstempel (Mitschnitt); nach Neustart aus |

@@ -37,6 +37,7 @@ color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;transition:
 .seg button{border:0;background:transparent;color:var(--ink);padding:9px 14px;font:inherit;font-size:.85rem;cursor:pointer;border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}
 .seg button.on{background:var(--heat);color:var(--bg);font-weight:600}
+.seg button:disabled{opacity:.35;cursor:default}
 .seg.water button.on{background:var(--water)}
 .seg button.pend{animation:pend 1s ease-in-out infinite;outline:1px dashed currentColor}@keyframes pend{50%{opacity:.45}}
 .stepper{display:inline-flex;align-items:center;gap:10px;margin-left:auto}
@@ -478,7 +479,7 @@ function render(){
     const acOn=ac.mode==='cool'||ac.mode==='heat'||ac.mode==='auto';
     setTxt('ac-target',acOn?Math.round(ac.setpoint)+' °C':(ac.mode==='fan_only'?'Lüften':'aus'));
     setTxt('ac-status',ac.listed&&!ac.online?'kein Landstrom':(ac.action==='cooling'?'kühlt':ac.action==='heating'?'heizt':ac.action==='fan'?'Lüfter läuft':acOn?'Temperatur erreicht':'aus'));
-    seg('seg-ac',ac.mode);seg('seg-acfan',ac.fan);seg('seg-aclight',ac.light>=0?String(ac.light):'');if(localAc===null)setTxt('ac-setp',Math.round(ac.setpoint)+' °C');
+    seg('seg-ac',ac.mode);seg('seg-acfan',ac.fan);{const ok=({heat:['low','high'],cool:['low','medium','high','night'],fan_only:['low','medium','high'],auto:['auto'],off:['auto','low','medium','high','night']})[ac.mode]||[];document.querySelectorAll('#seg-acfan button').forEach(b=>b.disabled=!ok.includes(b.dataset.v))}seg('seg-aclight',ac.light>=0?String(ac.light):'');if(localAc===null)setTxt('ac-setp',Math.round(ac.setpoint)+' °C');
     setTxt('ac-hint',ac.listed&&!ac.online?'Die Klimaanlage läuft nur mit 230 V.':(ac.mode==='auto'?'Auto: 18–25 °C, kühlt und heizt zusammen mit der Heizung.':ac.mode==='heat'?'Heizen: 16–31 °C.':'Kühlen: 16–31 °C.'))}
   setTxt('acc-text','Klimaautomatik des CP Plus ist an: Raum und Warmwasser regelt dann das CP Plus.');
   $('acc-text').classList.toggle('hide',!s.acc);

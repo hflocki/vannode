@@ -504,8 +504,12 @@ bool set_aircon_fan(const String &fan) {
   }
   AirconMode m = g_state.aircon_valid ? g_state.aircon.mode : AirconMode::OFF;
   if (v == AirconVent::AUTO) m = AirconMode::AUTO;
-  else if (m == AirconMode::OFF) m = AirconMode::VENT;
+  else if (m == AirconMode::OFF) m = v == AirconVent::FAN_NIGHT ? AirconMode::COOL : AirconMode::VENT;
   else if (m == AirconMode::AUTO) m = AirconMode::COOL;
+  if (!aircon_vent_allowed(m, v)) {
+    LOGW(TAG, "Aircon fan '%s' not available in mode %s", fan.c_str(), aircon_mode_to_str(m));
+    return false;
+  }
   return send_aircon(m, m == AirconMode::VENT ? NAN : g_ac_setpoint, (uint8_t) v);
 }
 

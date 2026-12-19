@@ -2951,6 +2951,12 @@ void refreshValues() {
     int fi = -1;
     if (m != "off") for (int i = 0; i < 5; i++) if (f == AC_FANS[i]) fi = i;
     setMatrix(aFanBm, fi);
+    // fan levels the Aventa accepts per mode: heat low/high, cool all fixed, vent no night, auto only auto
+    for (int i = 0; i < 5; i++) {
+      bool ok = m == "off" || (m == "auto" ? i == 0 : i > 0 && (m == "cool" || (m == "heat" ? (i == 1 || i == 3) : i < 4)));
+      if (ok) lv_buttonmatrix_clear_button_ctrl(aFanBm, i, LV_BUTTONMATRIX_CTRL_DISABLED);
+      else lv_buttonmatrix_set_button_ctrl(aFanBm, i, LV_BUTTONMATRIX_CTRL_DISABLED);
+    }
     String l = store::get(DP_AC_LIGHT);
     setMatrix(aLightBm, l.length() ? constrain(l.toInt(), 0, 5) : -1);
     uint32_t now = millis();

@@ -980,10 +980,10 @@ bool InetBox::cmd_timer_off_() {
 
 // ---- Aircon (Aventa) --------------------------------------------------------------------------
 // Write frame 0x34 as the original iNet Box sends it (community captures, Truma app):
-// mode, 00, operation, energy mix, target, 00 x4, bytes 10-11 of the status.
+// mode, 00, fan level, 01, target, light (u16), 00 00, water target.
 //   auto 22 °C: 07 00 77 01 86 0B 00 ..   ventilation: 04 00 71 01 00 00 ..   off: 00 00 70 01 00 00 ..
 
-bool InetBox::cmd_aircon_(AirconMode mode, float temp) {
+bool InetBox::cmd_aircon_(AirconMode mode, float temp, uint8_t vent, int8_t light) {
   if (!aircon_valid_) {
     LOGW(TAG, "Cannot update aircon yet (no aircon status from CP Plus)");
     return false;
@@ -993,31 +993,42 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp) {
   } else {
     aircon_update_ = {};
     aircon_update_.mode = aircon_.mode;
-    aircon_update_.operation = aircon_.operation;
+    aircon_update_.vent = aircon_.vent;
     aircon_update_.energy_mix = aircon_.energy_mix;
     aircon_update_.target_temp = aircon_.target_temp;
     // bytes 6-7: Aventa light, kept as it is (zeros would switch it off)
-    memcpy(aircon_update_.unknown_6, aircon_.unknown_6, sizeof(aircon_.unknown_6));
+    aircon_update_.light = aircon_.light;
     memcpy(aircon_update_.unknown_10, aircon_.unknown_10, sizeof(aircon_update_.unknown_10));
     aircon_update_prepared_ = true;
   }
   auto *u = &aircon_update_;
-  if (u->energy_mix == EnergyMix::NONE) u->energy_mix = EnergyMix::GAS;
+  // byte 3 must be 0x01 in the write frame, otherwise the CP Plus rejects the command
+  u->energy_mix = EnergyMix::GAS;
   u->mode = mode;
+  AirconVent v = (AirconVent) vent;
   switch (mode) {
     case AirconMode::OFF:
-      u->operation = AirconOperation::SWITCH_OFF;
+      u->vent = AirconVent::SWITCH_OFF;
       u->target_temp = TargetTemp::OFF;
       break;
     case AirconMode::VENT:
-      u->operation = AirconOperation::MANUAL;
-      u->target_temp = TargetTemp::OFF;
-      break;
     case AirconMode::COOL:
+    case AirconMode::HEAT:
+      // manual modes: low / medium / high / night; keep the current level unless one is given
+      if (vent != 0) u->vent = v;
+      if (u->vent < AirconVent::FAN_LOW || u->vent > AirconVent::FAN_NIGHT) u->vent = AirconVent::FAN_LOW;
+      if (mode == AirconMode::VENT) {
+        u->target_temp = TargetTemp::OFF;
+      } else {
+        float t = temp;
+        if (isnan(t)) t = temp_code_to_decimal(u->target_temp, 22);  // keep the current target
+        u->target_temp = decimal_to_aircon_temp(t, mode);
+      }
+      break;
     case AirconMode::AUTO: {
-      u->operation = mode == AirconMode::AUTO ? AirconOperation::AUTO : AirconOperation::MANUAL;
+      u->vent = AirconVent::AUTO;
       float t = temp;
-      if (isnan(t)) t = temp_code_to_decimal(u->target_temp, 22);  // keep the current target
+      if (isnan(t)) t = temp_code_to_decimal(u->target_temp, 22);
       u->target_temp = decimal_to_aircon_temp(t, mode);
       break;
     }
@@ -1025,8 +1036,10 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp) {
       aircon_update_prepared_ = false;
       return false;
   }
+  if (light >= 0) u->light = (uint16_t) (light > AIRCON_LIGHT_MAX ? AIRCON_LIGHT_MAX : light) * AIRCON_LIGHT_STEP;
   aircon_update_unsubmitted_ = true;
-  LOGI(TAG, "Aircon %s %.0f C", aircon_mode_to_str(mode), temp_code_to_decimal(u->target_temp, 0));
+  LOGI(TAG, "Aircon %s %.0f C, fan %s, light %u", aircon_mode_to_str(mode), temp_code_to_decimal(u->target_temp, 0),
+       aircon_vent_to_str(u->vent), (unsigned) aircon_light_level(u->light));
   return true;
 }
 
@@ -1109,7 +1122,7 @@ void InetBox::process_command_(const Command &cmd) {
     case CommandType::SYNC_CLOCK: ok = cmd_sync_clock_(); break;
     case CommandType::SET_TIMER: ok = cmd_timer_(cmd.start, cmd.stop, cmd.value, cmd.mode, cmd.water); break;
     case CommandType::TIMER_OFF: ok = cmd_timer_off_(); break;
-    case CommandType::SET_AIRCON: ok = cmd_aircon_(cmd.ac_mode, cmd.value); break;
+    case CommandType::SET_AIRCON: ok = cmd_aircon_(cmd.ac_mode, cmd.value, cmd.ac_vent, cmd.ac_light); break;
   }
   if (ok) state_dirty_ = true;
 }

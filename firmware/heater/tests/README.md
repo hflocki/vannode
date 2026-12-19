@@ -50,7 +50,7 @@ The script stops with an error at the first failed check; the CI runs it on ever
 - Clock: the original iNet Box never sets the clock (no frame 0x14 in any capture). Changing the time on the CP Plus is reported immediately with a clock status frame (0x15).
 - Community captures: all 19 logs (about 16,000 frames incl. aircon, ACC and timer frames) decode without checksum errors.
 - **Heater ventilation (CP Plus „Lüften“, levels 1–10) is not visible in the heater status frame (0x33).** Room target, heating mode and water target stay 0 for every level; only the operating status changes (4 start → 5 running, back to 4 when switched off). The vent level is therefore neither readable nor settable via the iNet Box interface (esphome-truma_inetbox and inetbox.py have no such mode either; inetbox2mqtt only reads it from the CP Plus ↔ heater frame 0x20, which the iNet Box slot does not see). The firmware reports `hvac_action = fan` when the heater runs with room and water off (ventilation or fan after-run).
-- Aircon AUTO: the CP Plus reports it with the *manual* aircon status frame 0x35 (operating mode 0x07, fan 0x77); the AUTO frame 0x37 never appears. Writes from the original iNet Box use frame 0x34 (length 0x0C): `mode, 00, fan, 01, target temp (u16, 0 = keep), …` – on: mode 0x04 → 0x07 with target 0, then target 22 °C; off: mode 0x00, fan 0x70. Modes: 0x00 off, 0x04 ventilation, 0x05 cool (aircon timer captures), 0x07 auto. The CP Plus also sends 0x35 without an aircon (mode 0, operation 0x71), so the firmware takes presence from the device list (aircon = hardware 0x0C..). `run.sh` replays the app capture with our commands (auto 22 °C, auto 24 °C, ventilation, off): our 0x34 frames are byte-identical.
+- Aircon AUTO: the CP Plus reports it with the *manual* aircon status frame 0x35 (operating mode 0x07, fan 0x77); the AUTO frame 0x37 never appears. Writes from the original iNet Box use frame 0x34 (length 0x0C): `mode, 00, fan, 01, target temp (u16, 0 = keep), …` – on: mode 0x04 → 0x07 with target 0, then target 22 °C; off: mode 0x00, fan 0x70. Modes: 0x00 off, 0x04 ventilation, 0x05 cool (aircon timer captures), 0x06 heat (havanti/esphome-truma), 0x07 auto. Byte 2 is the fan level, bytes 6-7 the light (level × 20). The CP Plus also sends 0x35 without an aircon (mode 0, operation 0x71), so the firmware takes presence from the device list (aircon = hardware 0x0C..). `run.sh` replays the app capture with our commands (auto 22 °C, auto 24 °C, ventilation, off): our 0x34 frames are byte-identical.
 - Differences to the original iNet Box (all also present in the proven ESPHome implementation, so they are accepted by the CP Plus):
   - The original pads state-buffer answers to 41 bytes (transport length 0x29), we send the real length (e.g. 0x1D).
   - Read-by-identifier 0x00: the original answers variant `0x00`, we answer `0x01`.
@@ -82,7 +82,7 @@ Layouts checked against all frames of the community captures (byte positions in 
 | Byte | 0x3E (write) | 0x3F (status) |
 |---|---|---|
 | 0 | mode (05 cool) | mode |
-| 2 | operation (71) | operation |
+| 2 | fan level (71 low, 72 medium, 73 high, 74 night, 77 auto; 70 = off) | fan level |
 | 3 | energy mix (01) | energy mix |
 | 4–5 | aircon target | aircon target |
 | 10–11 | water target | water target |

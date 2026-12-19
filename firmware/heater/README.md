@@ -91,7 +91,8 @@ Hängt eine Aventa am CP Plus, steuert derselbe ESP sie mit – über die Heizun
 
 - Betriebsarten **Aus**, **Kühlen** (16–31 °C), **Auto** (18–25 °C, kühlt und heizt zusammen mit der Heizung) und **Lüften**. Die Zieltemperatur wird bei ausgeschalteter Anlage gemerkt und beim Einschalten verwendet.
 - Die Aventa läuft nur mit 230 V. Ohne Landstrom meldet das CP Plus sie als nicht erreichbar; die Weboberfläche zeigt dann „kein Landstrom“ (`aircon_online` = OFF).
-- Ob der Kompressor gerade läuft, meldet das CP Plus nicht; „kühlt“ heißt: Temperatur am Fühler der Klimaanlage liegt über dem Ziel.
+- Betriebsarten: Aus, Kühlen, Heizen (16–31 °C), Auto (18–25 °C, zusammen mit der Heizung) und Lüften. Dazu Lüfterstufe (Auto, Niedrig, Mittel, Hoch, Nacht; Auto nur im Modus Auto) und Licht (aus, 1–5). Heizen, Lüfterstufen und Licht sind an einer Aventa noch nicht getestet.
+- Ob der Kompressor gerade läuft, meldet das CP Plus nicht; „kühlt“ bzw. „heizt“ heißt: Temperatur am Fühler der Klimaanlage liegt über bzw. unter dem Ziel.
 - Das Frame (Typ 0x34, 12 Byte) ist für Auto 22 °C, Auto 24 °C, Lüften und Aus byte-gleich mit dem der Original-iNet-Box (Community-Mitschnitt, Truma-App). **Kühlen** und das Zusammenspiel am echten Bus sind noch nicht getestet.
 - Klimaautomatik (ACC, im Servicemenü des CP Plus): Ist sie an, regelt das CP Plus Raum und Warmwasser selbst; Ziele stehen dann in `acc_target_temp_room` / `acc_target_temp_water` und als Hinweis auf der Raum-Karte. Gesteuert wird ACC nicht.
 - Der Klima-Timer des CP Plus wird nicht unterstützt.
@@ -272,6 +273,6 @@ Der LIN-Teil läuft in einem eigenen Task mit hoher Priorität, damit Antworten 
 
 ## Lizenz
 
-GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Die Protokoll-Logik ist aus [skrebber/esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) (GPL-3.0, Fork von Fabian-Schmidt/esphome-truma_inetbox) portiert, das Setzen des Timers sowie Korrekturen beim Schreiben der Klimaanlage und beim Filtern der Temperaturen aus [havanti/esphome-truma](https://github.com/havanti/esphome-truma) (GPL-3.0); die Mitschnitte in `tests/captures` stammen aus [WomoLIN](https://github.com/muccc/WomoLIN) (GPL-3.0).
+GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Die Protokoll-Logik ist aus [skrebber/esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) (GPL-3.0, Fork von Fabian-Schmidt/esphome-truma_inetbox) portiert, das Setzen des Timers, Heizen, Lüfterstufen und Licht der Klimaanlage sowie Korrekturen beim Schreiben der Klimaanlage und beim Filtern der Temperaturen aus [havanti/esphome-truma](https://github.com/havanti/esphome-truma) (GPL-3.0); die Mitschnitte in `tests/captures` stammen aus [WomoLIN](https://github.com/muccc/WomoLIN) (GPL-3.0).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.

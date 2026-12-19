@@ -428,10 +428,19 @@ const char *aircon_action() {
   float cur = temp_code_to_decimal(a.current_temp);
   float tgt = temp_code_to_decimal(a.target_temp);
   if (isnan(cur) || isnan(tgt)) return "idle";
+  if (a.mode == AirconMode::HEAT) return cur < tgt ? "heating" : "idle";
   return cur > tgt ? "cooling" : "idle";
 }
 
-static bool send_aircon(AirconMode mode, float temp) {
+const char *aircon_fan() {
+  if (!g_state.aircon_valid || g_state.aircon.mode == AirconMode::OFF) return "off";
+  return aircon_vent_to_str(g_state.aircon.vent);
+}
+
+int aircon_light() { return g_state.aircon_valid ? aircon_light_level(g_state.aircon.light) : -1;
+}
+
+static bool send_aircon(AirconMode mode, float temp, uint8_t vent = 0, int8_t light = -1) {
   if (g_box == nullptr) return false;
   if (!g_state.aircon_valid) {
     LOGW(TAG, "Aircon command ignored: no aircon status from CP Plus yet");
@@ -441,6 +450,8 @@ static bool send_aircon(AirconMode mode, float temp) {
   c.type = CommandType::SET_AIRCON;
   c.ac_mode = mode;
   c.value = temp;
+  c.ac_vent = vent;
+  c.ac_light = light;
   if (!g_box->send_command(c)) {
     LOGW(TAG, "Command queue full");
     return false;
@@ -456,12 +467,14 @@ bool set_aircon_mode(const String &mode) {
   if (m == "off") am = AirconMode::OFF;
   else if (m == "fan_only" || m == "fan" || m == "vent") am = AirconMode::VENT;
   else if (m == "cool") am = AirconMode::COOL;
-  else if (m == "auto") am = AirconMode::AUTO;
+  else if (m == "heat") am = AirconMode::HEAT;
+  else if (m == "auto" || m == "heat_cool") am = AirconMode::AUTO;
   else {
     LOGW(TAG, "Unsupported aircon mode '%s'", mode.c_str());
     return false;
   }
-  return send_aircon(am, (am == AirconMode::COOL || am == AirconMode::AUTO) ? g_ac_setpoint : NAN);
+  bool temp_mode = am == AirconMode::COOL || am == AirconMode::HEAT || am == AirconMode::AUTO;
+  return send_aircon(am, temp_mode ? g_ac_setpoint : NAN);
 }
 
 bool set_aircon_temp(float celsius) {
@@ -471,6 +484,37 @@ bool set_aircon_temp(float celsius) {
   g_ac_setpoint = roundf(celsius);
   if (!aircon_on() || g_state.aircon.mode == AirconMode::VENT) return true;  // applied on the next switch-on
   return send_aircon(g_state.aircon.mode, g_ac_setpoint);
+}
+
+// Fan level. "auto" switches the aircon to AUTO; a manual level leaves AUTO for cool (like the CP Plus)
+// and switches an aircon that is off to ventilation.
+bool set_aircon_fan(const String &fan) {
+  String f = fan;
+  f.trim();
+  f.toLowerCase();
+  AirconVent v;
+  if (f == "low") v = AirconVent::FAN_LOW;
+  else if (f == "medium" || f == "mid") v = AirconVent::FAN_MID;
+  else if (f == "high") v = AirconVent::FAN_HIGH;
+  else if (f == "night") v = AirconVent::FAN_NIGHT;
+  else if (f == "auto") v = AirconVent::AUTO;
+  else {
+    LOGW(TAG, "Unsupported aircon fan '%s'", fan.c_str());
+    return false;
+  }
+  AirconMode m = g_state.aircon_valid ? g_state.aircon.mode : AirconMode::OFF;
+  if (v == AirconVent::AUTO) m = AirconMode::AUTO;
+  else if (m == AirconMode::OFF) m = AirconMode::VENT;
+  else if (m == AirconMode::AUTO) m = AirconMode::COOL;
+  return send_aircon(m, m == AirconMode::VENT ? NAN : g_ac_setpoint, (uint8_t) v);
+}
+
+// Light 0 (off) to 5. Works in every mode; with the aircon off the CP Plus may ignore it.
+bool set_aircon_light(int level) {
+  if (level < 0) level = 0;
+  if (level > AIRCON_LIGHT_MAX) level = AIRCON_LIGHT_MAX;
+  AirconMode m = g_state.aircon_valid ? g_state.aircon.mode : AirconMode::OFF;
+  return send_aircon(m, NAN, 0, (int8_t) level);
 }
 
 // ---- decoking -----------------------------------------------------------------------------------

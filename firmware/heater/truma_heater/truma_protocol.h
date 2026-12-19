@@ -67,15 +67,24 @@ enum class AirconMode : uint8_t {
   OFF = 0x0,
   VENT = 0x4,   // ventilation only
   COOL = 0x5,
+  HEAT = 0x6,
   AUTO = 0x7,   // cooling and heating automatically (with the heater)
 };
 
-// Byte 2 of the aircon frame. 0x70 is only written to switch off; the CP Plus then reports 0x71 again.
-enum class AirconOperation : uint8_t {
+// Byte 2 of the aircon frame: fan level. 0x70 is only written to switch off; the CP Plus then
+// reports 0x71 again. AUTO belongs to aircon mode AUTO, the other levels to vent / cool / heat.
+enum class AirconVent : uint8_t {
   SWITCH_OFF = 0x70,
-  MANUAL = 0x71,
+  FAN_LOW = 0x71,
+  FAN_MID = 0x72,
+  FAN_HIGH = 0x73,
+  FAN_NIGHT = 0x74,
   AUTO = 0x77,
 };
+
+// Aventa light in bytes 6-7: raw = level * 20, level 0 (off) to 5.
+static const uint16_t AIRCON_LIGHT_STEP = 20;
+static const uint8_t AIRCON_LIGHT_MAX = 5;
 
 enum class ResponseAckResult : uint8_t {
   OKAY = 0x0,
@@ -231,10 +240,10 @@ struct StatusFrameDevice {
 struct StatusFrameAirconManual {
   AirconMode mode;
   uint8_t unknown_1;
-  AirconOperation operation;
+  AirconVent vent;            // fan level
   EnergyMix energy_mix;
   TargetTemp target_temp;     // 1/10 K, 0 = none (ventilation, off)
-  uint8_t unknown_6[2];
+  uint16_t light;             // level * AIRCON_LIGHT_STEP
   uint16_t current_temp;      // aircon room sensor, 1/10 K
   uint8_t unknown_10[2];      // copied into the write frame (seen non-zero with ACC enabled)
   uint8_t unknown_12[4];
@@ -245,10 +254,11 @@ struct StatusFrameAirconManual {
 struct StatusFrameAirconManualResponse {
   AirconMode mode;
   uint8_t unknown_1;
-  AirconOperation operation;
+  AirconVent vent;
   EnergyMix energy_mix;
   TargetTemp target_temp;
-  uint8_t unknown_6[4];
+  uint16_t light;             // same position as in the status, 0 switches the light off
+  uint8_t unknown_8[2];
   uint8_t unknown_10[2];
 } __attribute__((packed));
 
@@ -424,7 +434,7 @@ inline const char *vent_mode_to_str(uint8_t raw) {
   return "unknown";
 }
 
-// Aircon target range per mode (CP Plus limits): cool 16-31 °C, auto 18-25 °C.
+// Aircon target range per mode (CP Plus limits): cool / heat 16-31 °C, auto 18-25 °C.
 inline TargetTemp decimal_to_aircon_temp(float val, AirconMode mode) {
   if (isnan(val)) return TargetTemp::OFF;
   float lo = mode == AirconMode::AUTO ? 18 : 16, hi = mode == AirconMode::AUTO ? 25 : 31;
@@ -437,10 +447,27 @@ inline const char *aircon_mode_to_str(AirconMode m) {
   switch (m) {
     case AirconMode::VENT: return "fan_only";
     case AirconMode::COOL: return "cool";
+    case AirconMode::HEAT: return "heat";
     case AirconMode::AUTO: return "auto";
     case AirconMode::OFF: return "off";
     default: return "unknown";
   }
+}
+
+inline const char *aircon_vent_to_str(AirconVent v) {
+  switch (v) {
+    case AirconVent::FAN_LOW: return "low";
+    case AirconVent::FAN_MID: return "medium";
+    case AirconVent::FAN_HIGH: return "high";
+    case AirconVent::FAN_NIGHT: return "night";
+    case AirconVent::AUTO: return "auto";
+    default: return "unknown";
+  }
+}
+
+inline uint8_t aircon_light_level(uint16_t raw) {
+  uint16_t l = (raw + AIRCON_LIGHT_STEP / 2) / AIRCON_LIGHT_STEP;
+  return l > AIRCON_LIGHT_MAX ? AIRCON_LIGHT_MAX : (uint8_t) l;
 }
 
 inline const char *operating_status_to_str(OperatingStatus s) {

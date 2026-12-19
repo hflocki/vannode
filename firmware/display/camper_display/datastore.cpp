@@ -54,11 +54,13 @@ const DpDef DEFS[DP_COUNT] = {
   {"heat_drem",   DEV_HEATER, "control_status/decoke_remaining"},
   {"heat_model",  DEV_HEATER, "control_status/heater_model"},   // fault code meaning per family
   {"heat_timer",  DEV_HEATER, "control_status/timer"},          // "22:00-06:30" or "off" (CP Plus timer)
-  {"ac_mode",     DEV_HEATER, "control_status/aircon_mode"},     // off / cool / auto / fan_only
+  {"ac_mode",     DEV_HEATER, "control_status/aircon_mode"},     // off / cool / heat / auto / fan_only
   {"ac_set",      DEV_HEATER, "control_status/aircon_setpoint"},
   {"ac_temp",     DEV_HEATER, "control_status/aircon_current_temp"},
-  {"ac_action",   DEV_HEATER, "control_status/aircon_action"},   // off / fan / cooling / idle
+  {"ac_action",   DEV_HEATER, "control_status/aircon_action"},   // off / fan / cooling / heating / idle
   {"ac_online",   DEV_HEATER, "control_status/aircon_online"},   // OFF = no shore power
+  {"ac_fan",      DEV_HEATER, "control_status/aircon_fan"},      // low / medium / high / night / auto (heater 1.15+)
+  {"ac_light",    DEV_HEATER, "control_status/aircon_light"},    // 0-5
 
   {"fan_status",  DEV_FAN, "status"},
   {"fan_hold",    DEV_FAN, "p#/auto_hold"},

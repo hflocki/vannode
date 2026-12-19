@@ -163,6 +163,9 @@ static void publish_state() {
     pub("aircon_setpoint", String((int) lroundf(heater::aircon_setpoint())));
     pub("aircon_action", heater::aircon_action());
     pub("aircon_online", s.aircon_online ? "ON" : "OFF");
+    const char *fan = heater::aircon_fan();
+    if (strcmp(fan, "off") != 0 && strcmp(fan, "unknown") != 0) pub("aircon_fan", fan);
+    if (heater::aircon_light() >= 0) pub("aircon_light", String(heater::aircon_light()));
     float cur = temp_code_to_decimal(s.aircon.current_temp);
     if (s.aircon_valid && !isnan(cur)) pub("aircon_current_temp", fmt1(cur));
   }
@@ -305,11 +308,16 @@ static void publish_discovery() {
   if (!heater::aircon_available()) {
     disc_remove("climate", "aircon");
     disc_remove("binary_sensor", "aircon_online");
+    disc_remove("number", "aircon_light");
   } else {  // Aircon (Aventa)
     JsonDocument doc;
     disc_common(doc, "aircon", "Aircon", AVAIL_HEATER);
     JsonArray modes = doc["modes"].to<JsonArray>();
-    for (const char *m : {"off", "cool", "auto", "fan_only"}) modes.add(m);
+    for (const char *m : {"off", "cool", "heat", "auto", "fan_only"}) modes.add(m);
+    JsonArray fans = doc["fan_modes"].to<JsonArray>();
+    for (const char *f : {"auto", "low", "medium", "high", "night"}) fans.add(f);
+    doc["fan_mode_command_topic"] = topic("set", "aircon_fan");
+    doc["fan_mode_state_topic"] = topic("control_status", "aircon_fan");
     doc["mode_command_topic"] = topic("set", "aircon_mode");
     doc["mode_state_topic"] = topic("control_status", "aircon_mode");
     doc["temperature_command_topic"] = topic("set", "aircon_setpoint");
@@ -324,6 +332,16 @@ static void publish_discovery() {
     doc["icon"] = "mdi:air-conditioner";
     disc_publish("climate", "aircon", doc);
     disc_binary("aircon_online", "Aircon 230 V", "aircon_online", "power", true, AVAIL_HEATER);
+    JsonDocument ld;
+    disc_common(ld, "aircon_light", "Aircon light", AVAIL_HEATER);
+    ld["command_topic"] = topic("set", "aircon_light");
+    ld["state_topic"] = topic("control_status", "aircon_light");
+    ld["min"] = 0;
+    ld["max"] = AIRCON_LIGHT_MAX;
+    ld["step"] = 1;
+    ld["mode"] = "slider";
+    ld["icon"] = "mdi:lightbulb";
+    disc_publish("number", "aircon_light", ld);
   }
 
   if (!mi.water) {
@@ -559,6 +577,10 @@ static void on_message(char *t, byte *payload, unsigned int length) {
     ok = heater::set_aircon_mode(value);
   } else if (key == "aircon_setpoint") {
     ok = heater::set_aircon_temp(value.toFloat());
+  } else if (key == "aircon_fan") {
+    ok = heater::set_aircon_fan(value);
+  } else if (key == "aircon_light") {
+    ok = heater::set_aircon_light(value.toInt());
   } else if (key == "sniffer") {
     watch = false;
     const bool all = value.equalsIgnoreCase("ALL");

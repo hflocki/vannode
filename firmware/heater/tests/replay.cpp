@@ -109,7 +109,7 @@ int main(int argc, char **argv) {
   }
   if (box.aircon_valid_ || box.aircon_present_)
     printf("aircon: present=%d online=%d valid=%d mode 0x%X op 0x%02X target %.1f current %.1f\n", box.aircon_present_,
-           box.aircon_online_, box.aircon_valid_, (unsigned) box.aircon_.mode, (unsigned) box.aircon_.operation,
+           box.aircon_online_, box.aircon_valid_, (unsigned) box.aircon_.mode, (unsigned) box.aircon_.vent,
            temp_code_to_decimal(box.aircon_.target_temp, 0), temp_code_to_decimal(box.aircon_.current_temp, 0));
   if (box.acc_valid_)
     printf("acc: room target %.1f water target %.1f current room %.1f\n", temp_code_to_decimal(box.acc_.target_temp_room, 0),

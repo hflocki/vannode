@@ -145,7 +145,7 @@ const int LVL_RING = BADGE, LVL_DOT = 10;
 
 lv_obj_t *hRoom, *hWater, *hSet, *hPower, *hPowerLbl, *hFanBm, *hWaterBm, *hStatus, *hDecoke, *hDecokeLbl;
 // aircon (Truma Aventa via the heater-node): own page
-lv_obj_t *aTemp = nullptr, *aState = nullptr, *aModeBm = nullptr, *aSet = nullptr;
+lv_obj_t *aTemp = nullptr, *aState = nullptr, *aModeBm = nullptr, *aSet = nullptr, *aFanBm = nullptr, *aLightBm = nullptr;
 lv_obj_t *ovAcVal = nullptr, *ovAcSub = nullptr, *ovAcIcon = nullptr;
 lv_obj_t *fStatus, *fSpeed, *fSpeedLbl;
 // roof hatch (ble-node, plugin rvtech): page and overview tile
@@ -515,12 +515,25 @@ void onHeaterWater(lv_event_t* e) {
   if (id < 3) cmd::heater("water_mode", modes[id]);
 }
 
-// aircon: the four modes of the heater-node, setpoint 16-31 °C (auto 18-25)
-static const char* const AC_MODES[] = {"off", "cool", "auto", "fan_only"};
+// aircon: the five modes of the heater-node, setpoint 16-31 °C (auto 18-25), fan level and light
+static const char* const AC_MODES[] = {"off", "cool", "heat", "auto", "fan_only"};
+static const char* const AC_FANS[] = {"auto", "low", "medium", "high", "night"};
 void onAcMode(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
-  if (id < 4) cmd::heater("aircon_mode", AC_MODES[id]);
+  if (id < 5) cmd::heater("aircon_mode", AC_MODES[id]);
+}
+
+void onAcFan(lv_event_t* e) {
+  lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
+  uint32_t id = lv_buttonmatrix_get_selected_button(bm);
+  if (id < 5) cmd::heater("aircon_fan", AC_FANS[id]);
+}
+
+void onAcLight(lv_event_t* e) {
+  lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
+  uint32_t id = lv_buttonmatrix_get_selected_button(bm);
+  if (id < 6) cmd::heater("aircon_light", String(id));
 }
 
 void onAcSet(lv_event_t* e) {
@@ -1627,7 +1640,9 @@ void buildHeater(lv_obj_t* tab) {
 // aircon page, laid out like the heater page: 7" left temperature and state, right mode and setpoint
 void buildAircon(lv_obj_t* tab) {
   pageContainer(tab);
-  static const char* acMap[] = {"Aus", "K\xC3\xBChlen", "Auto", "L\xC3\xBC""ften", ""};
+  static const char* acMap[] = {"Aus", "K\xC3\xBChl.", "Heiz.", "Auto", "L\xC3\xBC""ft.", ""};
+  static const char* fanMap[] = {"Auto", "1", "2", "3", "Nacht", ""};
+  static const char* lightMap[] = {"Aus", "1", "2", "3", "4", "5", ""};
   const int CW = COL_W;
   lv_obj_t* left = column(tab);
   lv_obj_t* right = column(tab);
@@ -1653,6 +1668,16 @@ void buildAircon(lv_obj_t* tab) {
   lv_obj_align(aSet, LV_ALIGN_CENTER, 50, 0);
   lv_obj_t* plus = button(sp, LV_SYMBOL_PLUS, 70, 52, onAcSet, (void*)(intptr_t)1);
   lv_obj_align(plus, LV_ALIGN_RIGHT_MID, 0, 0);
+
+  lv_obj_t* fr = rowCard(right, "L\xC3\xBC""fter");
+  aFanBm = modeMatrix(fr, fanMap, onAcFan);
+  lv_obj_set_style_bg_color(aFanBm, C_PURPLE, LV_PART_ITEMS | LV_STATE_CHECKED);
+  lv_obj_align(aFanBm, LV_ALIGN_RIGHT_MID, 0, 0);
+
+  lv_obj_t* lr = rowCard(right, "Licht");
+  aLightBm = modeMatrix(lr, lightMap, onAcLight);
+  lv_obj_set_style_bg_color(aLightBm, C_PURPLE, LV_PART_ITEMS | LV_STATE_CHECKED);
+  lv_obj_align(aLightBm, LV_ALIGN_RIGHT_MID, 0, 0);
 }
 
 void buildFan(lv_obj_t* tab) {
@@ -2471,6 +2496,7 @@ String acSummary(bool heatOn) {
   String m = store::get(DP_AC_MODE), a = store::get(DP_AC_ACTION);
   String set = fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C");
   if (m == "cool") return String(a == "cooling" ? "K\xC3\xBChlt" : "K\xC3\xBChlen") + ", Soll " + set;
+  if (m == "heat") return String(a == "heating" ? "Heizt" : "Heizen") + ", Soll " + set;
   if (m == "auto") return "Auto, Soll " + set;
   if (m == "fan_only") return "L\xC3\xBC""ften";
   return "Aus";
@@ -2919,8 +2945,14 @@ void refreshValues() {
     lv_label_set_text(aTemp, fmt(store::get(DP_AC_TEMP), 1, "\xC2\xB0""C").c_str());
     lv_label_set_text(aState, (heatOn && !m.length()) ? "Keine Klimaanlage gemeldet" : acSummary(heatOn).c_str());
     int idx = -1;
-    for (int i = 0; i < 4; i++) if (m == AC_MODES[i]) idx = i;
+    for (int i = 0; i < 5; i++) if (m == AC_MODES[i]) idx = i;
     setMatrix(aModeBm, idx);
+    String f = store::get(DP_AC_FAN);
+    int fi = -1;
+    if (m != "off") for (int i = 0; i < 5; i++) if (f == AC_FANS[i]) fi = i;
+    setMatrix(aFanBm, fi);
+    String l = store::get(DP_AC_LIGHT);
+    setMatrix(aLightBm, l.length() ? constrain(l.toInt(), 0, 5) : -1);
     uint32_t now = millis();
     if (!isnan(pendingAc) && pendingAcSentAt && now - pendingAcSentAt > SETPOINT_HOLD_MS) pendingAc = NAN;
     if (isnan(pendingAc)) lv_label_set_text(aSet, fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C").c_str());
@@ -3250,7 +3282,7 @@ void clearHandles() {
   ovLvlRing = ovLvlDot = nullptr;
   ovHeatIcon = ovFanIcon = ovOkBadge = nullptr;
   hRoom = hWater = hSet = hPower = hPowerLbl = hFanBm = hWaterBm = hStatus = hDecoke = hDecokeLbl = nullptr;
-  aTemp = aState = aModeBm = aSet = nullptr;
+  aTemp = aState = aModeBm = aSet = aFanBm = aLightBm = nullptr;
   ovAcVal = ovAcSub = ovAcIcon = nullptr;
   fStatus = fSpeed = fSpeedLbl = nullptr;
   kState = kSub = kPos = kPosLbl = nullptr;

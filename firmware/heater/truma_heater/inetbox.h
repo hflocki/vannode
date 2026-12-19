@@ -75,7 +75,7 @@ enum class CommandType : uint8_t {
   SYNC_CLOCK,     // write system time to CP Plus
   SET_TIMER,      // start/stop = minutes of day, value = room °C, mode = HeatingMode, water = °C
   TIMER_OFF,      // disable the timer
-  SET_AIRCON,     // ac_mode = AirconMode, value = °C (NAN = keep the current target)
+  SET_AIRCON,     // ac_mode = AirconMode, value = °C (NAN = keep), ac_vent / ac_light (keep if unset)
 };
 
 // One LIN frame seen by the sniffer (any PID, any sender).
@@ -96,6 +96,8 @@ struct Command {
   uint16_t stop = 0;   // SET_TIMER: minutes of day 0..1439
   float water = NAN;   // SET_TIMER: water °C (0/40/60/200), NAN = keep
   AirconMode ac_mode = AirconMode::OFF;  // SET_AIRCON
+  uint8_t ac_vent = 0;                   // SET_AIRCON: AirconVent, 0 = keep / derive from the mode
+  int8_t ac_light = -1;                  // SET_AIRCON: light level 0-5, -1 = keep
 };
 
 class InetBox {
@@ -283,7 +285,7 @@ class InetBox {
   bool cmd_timer_off_();
 
   void aircon_create_update_(StatusFrame *f, uint8_t *len);
-  bool cmd_aircon_(AirconMode mode, float temp);
+  bool cmd_aircon_(AirconMode mode, float temp, uint8_t vent = 0, int8_t light = -1);
 
   void process_command_(const Command &cmd);
   bool cmd_room_(float temp, HeatingMode mode);

@@ -173,6 +173,8 @@ static void render_state() {
     ac["mode"] = heater::aircon_mode();
     ac["setpoint"] = heater::aircon_setpoint();
     ac["action"] = heater::aircon_action();
+    ac["fan"] = heater::aircon_fan();
+    ac["light"] = heater::aircon_light();
     float cur = temp_code_to_decimal(s.aircon.current_temp);
     if (s.aircon_valid && !isnan(cur)) ac["temp"] = roundf(cur * 10) / 10;
   }
@@ -207,6 +209,8 @@ static void handle_command(const WebCommand &c) {
   else if (a == "timer") heater::set_timer(v);
   else if (a == "ac_mode") heater::set_aircon_mode(v);
   else if (a == "ac_setpoint") heater::set_aircon_temp(v.toFloat());
+  else if (a == "ac_fan") heater::set_aircon_fan(v);
+  else if (a == "ac_light") heater::set_aircon_light(v.toInt());
   else if (a == "sniffer") heater::set_sniffer(v == "1" || v == "all", v == "all");
   else if (a == "rawdump") heater::set_raw_dump(v == "1");
   else if (a == "observer") {

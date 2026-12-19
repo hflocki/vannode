@@ -421,8 +421,16 @@ bool heater(const String& key, const String& value) {
   } else if (key == "water_mode") {
     if (v != "off" && v != "eco" && v != "high" && v != "boost") return false;
   } else if (key == "aircon_mode") {
-    if (v != "off" && v != "cool" && v != "auto" && v != "fan_only") return false;
+    if (v != "off" && v != "cool" && v != "heat" && v != "auto" && v != "fan_only") return false;
     if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;   // aircon only via the heater-node
+  } else if (key == "aircon_fan") {
+    if (v != "auto" && v != "low" && v != "medium" && v != "high" && v != "night") return false;
+    if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;
+  } else if (key == "aircon_light") {
+    int l = v.toInt();
+    if (l < 0 || l > 5) return false;
+    v = String(l);
+    if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) return false;
   } else if (key == "aircon_setpoint") {
     float t = v.toFloat();
     if (t < 16 || t > 31) return false;

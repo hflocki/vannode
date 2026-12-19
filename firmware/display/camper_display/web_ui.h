@@ -933,6 +933,7 @@ function acText(){
   if(V.ac_online==='OFF')return 'kein Landstrom';
   const m=V.ac_mode,set=fmt(V.ac_set,0,'°C');
   if(m==='cool')return (V.ac_action==='cooling'?'Kühlt':'Kühlen')+', Soll '+set;
+  if(m==='heat')return (V.ac_action==='heating'?'Heizt':'Heizen')+', Soll '+set;
   if(m==='auto')return 'Auto, Soll '+set;
   if(m==='fan_only')return 'Lüften';
   return m?'Aus':'--';
@@ -956,8 +957,10 @@ function pgAircon(){
   return `<div class="grid">
   <div class="card wide"><div class="row"><div class="grow"><div class="huge" id="ac_t">--</div><div class="mu" id="ac_s"></div></div>
    <span style="color:var(--klima)">${svg('snow')}</span></div></div>
-  <div class="card wide"><div class="row"><span class="grow mu">Betrieb</span><span class="seg" id="ac_m">${[['off','Aus'],['cool','Kühlen'],['auto','Auto'],['fan_only','Lüften']].map(m=>`<button class="btn" data-hk="aircon_mode" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Betrieb</span><span class="seg" id="ac_m">${[['off','Aus'],['cool','Kühlen'],['heat','Heizen'],['auto','Auto'],['fan_only','Lüften']].map(m=>`<button class="btn" data-hk="aircon_mode" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-acset="-1">−</button><span class="big" id="ac_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-acset="1">+</button></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Lüfter</span><span class="seg" id="ac_f">${[['auto','Auto'],['low','Niedrig'],['medium','Mittel'],['high','Hoch'],['night','Nacht']].map(m=>`<button class="btn" data-hk="aircon_fan" data-hv="${m[0]}">${m[1]}</button>`).join('')}</span></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Licht</span><span class="seg" id="ac_l">${['Aus','1','2','3','4','5'].map((t,i)=>`<button class="btn" data-hk="aircon_light" data-hv="${i}">${t}</button>`).join('')}</span></div></div>
   </div>`;
 }
 function pgFan(){
@@ -1179,6 +1182,8 @@ function update(){
   if($('#ac_t')){
     set('ac_t',fmt(V.ac_temp,1,'°C'));set('ac_s',online('heat')&&!V.ac_mode?'Keine Klimaanlage gemeldet':acText());
     document.querySelectorAll('#ac_m .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.ac_mode));
+    document.querySelectorAll('#ac_f .btn').forEach(b=>b.classList.toggle('on',V.ac_mode!=='off'&&b.dataset.hv===V.ac_fan));
+    document.querySelectorAll('#ac_l .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===String(V.ac_light)));
     if(pendingAc!==null&&!acTimer&&Date.now()>acHold)pendingAc=null;
     if(pendingAc===null)set('ac_set',fmt(V.ac_set,0,'°C'));
   }
@@ -2047,6 +2052,10 @@ vnI18nAdd('en', {
   "Auto, Soll *": "Auto, target *",
   "Kühlen, Soll *": "Cool, target *",
   "Kühlt, Soll *": "Cooling, target *",
+  "Heizen": "Heat",
+  "Heizen, Soll *": "Heat, target *",
+  "Heizt, Soll *": "Heating, target *",
+  "Lüfter": "Fan",
   "1 Warnung": "1 warning",
   "* Warnungen": "* warnings",
   "Frischwasser": "Fresh water",
@@ -2472,6 +2481,9 @@ vnI18nAdd('en', {
   "zeigt die Warnung nur am Display.": "shows the warning on the display only.",
   "Erst speichern, dann testen.": "Save first, then test.",
   "Test senden": "Send test",
+  "Mittel": "Medium",
+  "Nacht": "Night",
+  "Heizt": "Heating",
   "Niedrig": "Low",
   "Normal": "Normal",
   "Hoch": "High",

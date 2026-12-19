@@ -115,10 +115,12 @@ Unterstruktur wie bei inetbox2mqtt (bis heater 1.0 lag sie unter `service/truma`
 | `heater_model` | combi / combi_e / combi_d / combi_d_e / vario | gewähltes Heizungsmodell |
 | `energy_select` | gas / mix_900 / mix_1800 / electricity_900 / electricity_1800 | Energie als ein Wert (nur E-Modelle) |
 | `cpplus_version`, `heater_version`, `release`, `rssi`, `lin_traffic` | | Diagnose |
-| `aircon_mode` | off / cool / auto / fan_only | Klimaanlage (Truma Aventa) – nur gesendet, wenn das CP Plus eine Klimaanlage meldet |
+| `aircon_mode` | off / cool / heat / auto / fan_only | Klimaanlage (Truma Aventa) – nur gesendet, wenn das CP Plus eine Klimaanlage meldet |
 | `aircon_setpoint` | 16–31 (Auto 18–25) | Zieltemperatur der Klimaanlage (bei aus: gemerkter Wert) |
 | `aircon_current_temp` | °C | Temperatur am Fühler der Klimaanlage |
-| `aircon_action` | off / fan / cooling / idle | `cooling`, solange die Temperatur über dem Ziel liegt (abgeleitet, das CP Plus meldet keinen Kompressorstatus) |
+| `aircon_action` | off / fan / cooling / heating / idle | `cooling` bzw. `heating`, solange die Temperatur über bzw. unter dem Ziel liegt (abgeleitet, das CP Plus meldet keinen Kompressorstatus) |
+| `aircon_fan` | low / medium / high / night / auto | Lüfterstufe der Klimaanlage (nur wenn sie läuft; auto gehört zum Modus Auto) |
+| `aircon_light` | 0–5 | Licht der Klimaanlage (0 = aus) |
 | `aircon_online` | ON / OFF | Klimaanlage am Bus erreichbar (OFF = kein Landstrom, sie läuft nur mit 230 V) |
 | `acc_target_temp_room`, `acc_target_temp_water` | °C, 0 = aus | Nur bei eingeschalteter Klimaautomatik (ACC) des CP Plus: Raum- und Wasserziel. Nur Anzeige |
 
@@ -141,7 +143,9 @@ Unterstruktur wie bei inetbox2mqtt (bis heater 1.0 lag sie unter `service/truma`
 | `sync_clock` | 1 | Uhrzeit sofort ans CP Plus senden |
 | `timer` | `22:00-06:30[,temp[,eco/high[,off/eco/high]]]`, `on`, `off` | Timer setzen. Fehlende Werte: bisherige Timer-Werte, sonst gemerkte Solltemperatur und Lüfterstufe. Warmwasser ohne Angabe bleibt unverändert |
 | `timer_active` | ON/OFF | Timer mit den gespeicherten Zeiten ein- oder ausschalten |
-| `aircon_mode` | off / cool / auto / fan_only | Klimaanlage schalten; cool/auto mit der gemerkten Zieltemperatur |
+| `aircon_mode` | off / cool / heat / auto / fan_only | Klimaanlage schalten; cool/heat/auto mit der gemerkten Zieltemperatur |
+| `aircon_fan` | low / medium / high / night / auto | Lüfterstufe; `auto` schaltet auf Modus Auto, eine feste Stufe verlässt Auto (→ Kühlen) und schaltet eine ausgeschaltete Klimaanlage auf Lüften |
+| `aircon_light` | 0–5 | Licht der Klimaanlage (0 = aus) |
 | `aircon_setpoint` | 16–31 | Zieltemperatur der Klimaanlage (Auto: 18–25); bei aus oder Lüften nur gemerkt |
 | `sniffer` | ON / ALL / OFF | LIN-Sniffer (Diagnose): `ON` geänderte Frames, `ALL` jeder Frame aller PIDs mit Zeitstempel (Mitschnitt); nach Neustart aus |
 | `reboot` | 1 | Neustart |

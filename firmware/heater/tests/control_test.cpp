@@ -242,7 +242,7 @@ int main() {
   check(heater::set_aircon_mode("fan_only") && pop(c) && c.ac_mode == AirconMode::VENT && isnan(c.value), "aircon: ventilation");
   check(heater::set_aircon_mode("auto") && pop(c) && c.ac_mode == AirconMode::AUTO, "aircon: auto");
   check(heater::set_aircon_mode("off") && pop(c) && c.ac_mode == AirconMode::OFF, "aircon: off");
-  check(!heater::set_aircon_mode("heat") && queued() == 0, "aircon: unknown mode refused");
+  check(!heater::set_aircon_mode("dry") && queued() == 0, "aircon: unknown mode refused");
   box.state_.aircon.mode = AirconMode::COOL;
   box.state_.aircon.target_temp = decimal_to_temp(20);
   box.state_.aircon.current_temp = (uint16_t) decimal_to_temp(26);
@@ -259,12 +259,38 @@ int main() {
     b2.aircon_valid_ = true;
     b2.aircon_.energy_mix = EnergyMix::GAS;
     b2.cmd_aircon_(AirconMode::AUTO, 30);
-    check(near(temp_code_to_decimal(b2.aircon_update_.target_temp), 25) && b2.aircon_update_.operation == AirconOperation::AUTO,
-          "aircon frame: auto clamped to 25 C, operation 0x77");
+    check(near(temp_code_to_decimal(b2.aircon_update_.target_temp), 25) && b2.aircon_update_.vent == AirconVent::AUTO,
+          "aircon frame: auto clamped to 25 C, fan 0x77");
     b2.aircon_update_prepared_ = false;
     b2.cmd_aircon_(AirconMode::COOL, 10);
-    check(near(temp_code_to_decimal(b2.aircon_update_.target_temp), 16) && b2.aircon_update_.operation == AirconOperation::MANUAL,
-          "aircon frame: cool clamped to 16 C, operation 0x71");
+    check(near(temp_code_to_decimal(b2.aircon_update_.target_temp), 16) && b2.aircon_update_.vent == AirconVent::FAN_LOW,
+          "aircon frame: cool clamped to 16 C, fan 0x71");
+    // heat, fan level and light; the light is kept by other commands
+    b2.aircon_update_prepared_ = false;
+    b2.aircon_.light = 3 * AIRCON_LIGHT_STEP;
+    b2.aircon_update_stale_ = false;
+    b2.cmd_aircon_(AirconMode::HEAT, 20, (uint8_t) AirconVent::FAN_HIGH);
+    check(b2.aircon_update_.mode == AirconMode::HEAT && near(temp_code_to_decimal(b2.aircon_update_.target_temp), 20) &&
+              b2.aircon_update_.vent == AirconVent::FAN_HIGH && b2.aircon_update_.light == 60,
+          "aircon frame: heat 20 C, fan high, light kept");
+    b2.cmd_aircon_(AirconMode::HEAT, NAN, 0, 5);
+    check(b2.aircon_update_.vent == AirconVent::FAN_HIGH && b2.aircon_update_.light == 100, "aircon frame: light 5, fan kept");
+    b2.cmd_aircon_(AirconMode::OFF, NAN);
+    check(b2.aircon_update_.vent == AirconVent::SWITCH_OFF && b2.aircon_update_.energy_mix == EnergyMix::GAS,
+          "aircon frame: off 0x70, byte 3 = 1");
+  }
+  { // fan level selection
+    box.state_.aircon.mode = AirconMode::OFF;
+    heater::loop();
+    check(heater::set_aircon_fan("medium") && pop(c) && c.ac_mode == AirconMode::VENT && c.ac_vent == 0x72,
+          "aircon fan: medium while off -> ventilation");
+    box.state_.aircon.mode = AirconMode::AUTO;
+    heater::loop();
+    check(heater::set_aircon_fan("high") && pop(c) && c.ac_mode == AirconMode::COOL && c.ac_vent == 0x73,
+          "aircon fan: fixed level leaves auto -> cool");
+    check(heater::set_aircon_fan("auto") && pop(c) && c.ac_mode == AirconMode::AUTO, "aircon fan: auto -> mode auto");
+    check(heater::set_aircon_light(9) && pop(c) && c.ac_light == 5, "aircon light: clamped to 5");
+    check(heater::set_aircon_mode("heat") && pop(c) && c.ac_mode == AirconMode::HEAT, "aircon mode: heat");
   }
   drain();
 

@@ -116,6 +116,7 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:880px;
 .seg .btn.on{background:var(--ac);color:var(--acx)}
 @media (max-width:560px){.row>.seg{display:flex;width:100%}.seg .btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;font-size:14px;white-space:nowrap}.row>.big{min-width:56px!important}}
 .offline{opacity:.45}
+.fhbars{display:flex;gap:12px;width:100%}.fhb{flex:1 1 0;min-width:0;font-size:12px}.fhb .mu{display:flex;justify-content:space-between;margin-bottom:3px}.fhbt{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.fhbf{height:100%;background:var(--ac);transition:width .4s}.fhbf.busy{animation:fhp 1.2s ease-in-out infinite}@keyframes fhp{50%{opacity:.55}}
 input[type=range]{width:100%;accent-color:var(--ac)}
 .err{color:var(--warn)}
 .okc{color:var(--ok)}
@@ -712,7 +713,16 @@ function fhLine(d,u){
   else if(j.st==='flashing'){t='Gerät lädt und installiert, startet danach neu …'}
   else if(j.st==='ok'){t=`<span class="okc">Fertig: läuft mit ${esc(j.ver)}</span>`;b=B('remove','Ausblenden')}
   else if(j.st==='error'){t=`<span class="err">${esc(j.err||'Fehler')}</span>`;b=B('remove','Verwerfen')}
-  return `<div class="devdet" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">${svg('dl',14)} ${t}</span>${b}</div>`;
+  // two bars: left fetching into the display, right installing on the device (node fetches from the display / self flash)
+  let bars='';
+  if(j&&j.st!=='error'){
+    const p=(a,b)=>b?Math.min(100,Math.round(a*100/b)):0;
+    const f=j.st==='loading'?p(j.kb||0,j.tkb):100;
+    const i=j.st==='ok'?100:j.st==='self'?p(j.kb||0,j.tkb):(j.st==='sent'||j.st==='flashing')?p(j.skb||0,j.tkb):0;
+    const bar=(lbl,v,busy)=>`<div class="fhb"><div class="mu">${lbl} <span>${v}%</span></div><div class="fhbt"><div class="fhbf${busy?' busy':''}" style="width:${v}%"></div></div></div>`;
+    bars=`<div class="fhbars">${bar('Holen',f,j.st==='loading')}${bar('Installieren',i,['self','sent','flashing'].includes(j.st))}</div>`;
+  }
+  return `<div class="devdet" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="grow">${svg('dl',14)} ${t}</span>${b}${bars}</div>`;
 }
 async function loadDevices(){
   try{const r=await fetch('/api/fwhub');FH=r.ok?await r.json():null}catch(e){}
@@ -1989,7 +1999,7 @@ vnI18nAdd('en', {
   'Updates über das Display': 'Updates through the display', 'Stündlich prüfen': 'Check hourly', 'Updates prüfen': 'Check for updates',
   'Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) or from the SD card (folder <code>vannode</code>, files from the releases) and hands it to the device with “Start update”; it updates itself with “Update display”. It never installs anything by itself. Uploading through each device’s web page works as before.',
   'Display aktualisieren': 'Update display', 'Prüfe GitHub und SD-Karte …': 'Checking GitHub and SD card …', 'keine SD-Karte': 'no SD card',
-  'Update holen': 'Get update', 'Update starten': 'Start update', 'Verwerfen': 'Discard', 'Ausblenden': 'Hide', 'Prüfe …': 'Checking …', 'Prüfe GitHub …': 'Checking GitHub …',
+  'Holen': 'Fetch', 'Installieren': 'Install', 'Update holen': 'Get update', 'Update starten': 'Start update', 'Verwerfen': 'Discard', 'Ausblenden': 'Hide', 'Prüfe …': 'Checking …', 'Prüfe GitHub …': 'Checking GitHub …',
   'Noch nicht geprüft': 'Not checked yet', 'Befehl gesendet, warte auf das Gerät …': 'Command sent, waiting for the device …', 'Gerät lädt und installiert, startet danach neu …': 'Device downloads and installs, then restarts …',
   'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.': 'Start the update now? The device downloads the firmware from the display, installs it and restarts.',
   'Nicht verfügbar (ältere Firmware des Displays?)': 'Not available (older display firmware?)', 'Speicher im Display nicht verfügbar': 'Storage in the display not available',

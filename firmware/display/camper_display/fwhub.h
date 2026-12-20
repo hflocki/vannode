@@ -28,6 +28,7 @@ String check();
 String fetch(const String& id, const String& ver = "");   // ver: newest version the page knows (fallback)
 String start(const String& id);
 String remove(const String& id);
+void served(const String& file, size_t bytes);   // /fw/ handler: bytes of <file> sent to a node
 void json(JsonObject o);               // {"busy","chk","msg","rel":{id:ver},"jobs":{id:{st,ver,file,kb,err}}}
 bool ready();                          // FAT partition mounted
 const char* fsRoot();                  // "/fw"

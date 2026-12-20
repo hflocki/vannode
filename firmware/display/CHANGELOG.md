@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.42.0 | **Updates über das Display:** Zwei Fortschrittsbalken je Gerät – links *Holen* (Firmware von GitHub oder SD-Karte ins Display), rechts *Installieren* (wie viel das Gerät schon vom Display geladen hat bzw. beim eigenen Update, wie weit das Display geschrieben ist). Dafür liefert das Display die Dateien unter `/fw/` selbst aus und zählt mit. |
 | 2.41.2 | **Webseite auf dem Handy:** Auswahlleisten (Klima-Betrieb, Lüfter, Licht, Gebläse, Warmwasser) passen jetzt auf schmale Bildschirme – sie nehmen die volle Breite ein, die Knöpfe teilen sie sich; die Solltemperatur-Zeile bleibt in einer Zeile. |
 | 2.41.1 | **Klima-Seite:** Lüfterstufen, die die Aventa im gewählten Modus nicht annimmt, sind ausgegraut (Heizen nur Niedrig/Hoch, Lüften ohne Nacht, Auto nur Auto). |
 | 2.41.0 | **Klima-Seite:** Modus **Heizen**, **Lüfterstufe** (Auto, 1–3, Nacht) und **Licht** (aus, 1–5) – am Display und auf der Webseite. Braucht heater-node 1.15.0. |

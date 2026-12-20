@@ -43,6 +43,8 @@ struct Job {
   bool fromSd = false;   // files came from the SD card
   String ver, bin, web, lang, err;   // lang: language file "en" (the node takes it only if it has one)
   uint32_t kb = 0, at = 0;
+  uint32_t tkb = 0;   // size of the .bin in kB (progress bars), 0 = unknown
+  uint32_t skb = 0;   // kB of the .bin the node has fetched from /fw/ so far
 };
 
 SemaphoreHandle_t mtx = nullptr;
@@ -158,6 +160,7 @@ void removeFiles(const String& id) {
   }
   j.bin = j.web = j.lang = "";
   j.kb = 0;
+  j.tkb = j.skb = 0;
 }
 
 // ---------- work of the task (network) ----------
@@ -298,6 +301,7 @@ String download(const String& startUrl, const String& path, const String& id, bo
   }
   int total = http.getSize();
   if (total > 0 && (size_t)total + 64 * 1024 > FFat.totalBytes() - FFat.usedBytes()) { http.end(); return "Speicher im Display voll"; }
+  if (progress && total > 0) { Lock l; jobs[id].tkb = (uint32_t)total / 1024; }
   String tmp = path + ".tmp";
   File f = FFat.open(tmp, FILE_WRITE);
   if (!f) { http.end(); return "Datei im Display nicht anlegbar"; }
@@ -381,6 +385,7 @@ String sdCopy(const String& name, const String& path, const String& id, bool pro
   File in = SD.open(String(SD_DIR) + "/" + name, FILE_READ);
   if (!in) { sdUnmount(); return "404"; }
   size_t total = in.size();
+  if (progress) { Lock l; jobs[id].tkb = (uint32_t)total / 1024; }
   if (total + 64 * 1024 > FFat.totalBytes() - FFat.usedBytes()) err = "Speicher im Display voll";
   String tmp = path + ".tmp";
   File out = err.length() ? File() : FFat.open(tmp, FILE_WRITE);
@@ -412,6 +417,7 @@ void doSelf(const String& id) {
   File f = FFat.open(String(DIR) + "/" + bin, FILE_READ);
   if (!f) { setJob(id, "error", "Datei fehlt im Display"); return; }
   size_t total = f.size();
+  { Lock l; jobs[id].tkb = (uint32_t)total / 1024; }
   fwcheck::begin(total, false);
   uint8_t* buf = (uint8_t*)malloc(4096);
   size_t got = 0;
@@ -556,6 +562,14 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
   return true;
 }
 
+// A node fetches <file> from /fw/ (web.cpp): count the bytes for the progress bar of its job
+void served(const String& file, size_t bytes) {
+  Lock l;
+  for (auto& kv : jobs) {
+    if (kv.second.bin == file) { kv.second.skb = bytes / 1024; return; }
+  }
+}
+
 String check() {
   {
     Lock l;
@@ -657,6 +671,8 @@ void json(JsonObject o) {
     j["st"] = kv.second.st;
     j["ver"] = kv.second.ver;
     if (kv.second.kb) j["kb"] = kv.second.kb;
+    if (kv.second.tkb) j["tkb"] = kv.second.tkb;
+    if (kv.second.skb) j["skb"] = kv.second.skb;
     if (kv.second.err.length()) j["err"] = kv.second.err;
     if (kv.second.web.length()) j["web"] = true;
     if (kv.second.fromSd) j["sd"] = true;

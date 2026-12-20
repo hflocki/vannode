@@ -7,6 +7,7 @@
 #include "netdev.h"
 #include "fwhub.h"
 #include <FFat.h>
+#include <memory>
 #include "alerts.h"
 #include "depart.h"
 #include "weather.h"
@@ -1063,7 +1064,23 @@ void begin() {
     r->send(200, "application/json", netdev::json());
   });
   // Node updates through the display (fwhub.h). /fw/ is open without login: the nodes fetch from there
-  server.serveStatic("/fw/", FFat, "/fw/").setCacheControl("no-store");
+  // Streamed by hand instead of serveStatic, so the display can show how far the node has fetched the .bin.
+  server.on("/fw/*", HTTP_GET, [](AsyncWebServerRequest* r) {
+    String path = r->url();
+    if (path.indexOf("..") >= 0 || !FFat.exists(path)) { r->send(404); return; }
+    auto f = std::make_shared<File>(FFat.open(path, FILE_READ));
+    if (!*f) { r->send(404); return; }
+    String name = path.substring(4);   // without "/fw/"
+    size_t size = f->size();
+    AsyncWebServerResponse* res = r->beginResponse("application/octet-stream", size,
+        [f, name](uint8_t* buf, size_t maxLen, size_t index) -> size_t {
+          size_t n = f->read(buf, maxLen);
+          fwhub::served(name, index + n);
+          return n;
+        });
+    res->addHeader("Cache-Control", "no-store");
+    r->send(res);
+  });
   server.on("/api/fwhub", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
     JsonDocument d;

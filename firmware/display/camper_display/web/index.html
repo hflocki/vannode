@@ -110,6 +110,7 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:880px;
 .seg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .seg .btn{border-color:transparent;background:transparent}
 .seg .btn.on{background:var(--ac);color:var(--acx)}
+@media (max-width:560px){.row>.seg{display:flex;width:100%}.seg .btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;font-size:14px;white-space:nowrap}.row>.big{min-width:56px!important}}
 .offline{opacity:.45}
 input[type=range]{width:100%;accent-color:var(--ac)}
 .err{color:var(--warn)}

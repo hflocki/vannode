@@ -345,9 +345,9 @@ const svgc=(k,c,sz)=>`<span style="color:${c};display:inline-flex;vertical-align
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ws,cfg=null,V={},S={},WX={},page=localStorage.getItem('page')||'',finder={on:false,l:{}};
 let pendingSet=null,setTimer=null,setHold=0;
-const BUILTIN=[['overview','Home'],['heater','Truma'],['fan','MaxxFan'],['level','Level'],['temp','Temperatur'],['bat','Batterie'],['weather','Wetter'],['actors','Sensoren'],['warn','Warnungen'],['light','Licht'],['switch','Schalter'],['extra1','Energie'],['extra2','Extra'],['heki','Dachhaube'],['aircon','Klima']];
+const BUILTIN=[['overview','Home'],['heater','Truma'],['fan','MaxxFan'],['level','Level'],['temp','Temperatur'],['bat','Batterie'],['weather','Wetter'],['actors','Sensoren'],['warn','Warnungen'],['light','Licht'],['switch','Schalter'],['extra1','Energie'],['extra2','Extra'],['heki','Dachhaube'],['aircon','Klima'],['router','Router']];
 // default icons of the fixed pages (BUILTIN order, last = system page); own choice in cfg.pageIcons (keys of ICONS)
-const PICON_DEF=['home','fire','fan','level','therm','bat','cloud','door','warn','light','plug','bolt','box','hatch','snow','sys'];
+const PICON_DEF=['home','fire','fan','level','therm','bat','cloud','door','warn','light','plug','bolt','box','hatch','snow','link','sys'];
 const picon=i=>{const k=cfg&&cfg.pageIcons&&cfg.pageIcons[i];return svg(k&&SVGP[k]?k:PICON_DEF[i]||'box')};
 // device pages: page id -> Show bit of the sensors (sensors.h)
 const DEVPAGE={actors:4,light:16,switch:32,extra1:64,extra2:128};
@@ -441,7 +441,7 @@ function pages(){
 // web page: five fixed areas; an area with several pages shows them as tabs above the content.
 // (The icon bar of the panel is set separately under Einstellungen -> Anzeige -> Seiten & Menü.)
 const AREAS=[['home','Home','home',['overview','warn']],['ctl','Steuern','power',['heater','aircon','fan','heki','light','switch']],
-  ['view','Ansehen','chart',['temp','bat','level','weather','actors','extra1','extra2'],1],['devices','Geräte','radio',['devices']],['settings','Einstellungen','sliders',['settings']]];
+  ['view','Ansehen','chart',['temp','bat','level','weather','actors','extra1','extra2'],1],['devices','Geräte','radio',['devices','router']],['settings','Einstellungen','sliders',['settings']]];
 const PAGE_ALIAS={system:'devices',links:'devices',rules:'settings'};
 function areaPages(a){const P=pages();return [...a[3].map(id=>P.find(p=>p.id===id)).filter(x=>x),...(a[4]?P.filter(p=>p.custom!==undefined):[])]}
 function areaOf(id){return AREAS.find(a=>a[3].includes(id)||(a[4]&&/^p\d+$/.test(id)))||AREAS[0]}
@@ -475,6 +475,7 @@ function render(){
   else if(p.id in DEVPAGE)h=pgDev(p.id);
   else if(p.id==='warn')h=pgWarn();
   else if(p.id==='devices')h=pgDevices();
+  else if(p.id==='router')h=pgRouter();
   else if(p.id==='settings')h=pgSettings();
   else h=pgCustom(p.custom);
   m.innerHTML=tabs+h;
@@ -762,6 +763,60 @@ const WXI=(c,day)=>svg(c===0?(day?'sun':'moon'):c<=2?(day?'partly':'cloud'):c===
 const WDAYS=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const n0=v=>v==null||isNaN(v)?'--':Math.round(v);
 const n1=v=>v==null||isNaN(v)?'--':cnum(v,1);
+// WAN choice for the automation: the router's non-mobile WAN interfaces (needs a first successful poll)
+function fillRtWan(){const e=$('#rtWan');if(!e)return;const r=S.rt||{},cur=(ST&&ST.rtWan)||'';
+  const l=(r.ifs||[]).filter(i=>i.wan&&!i.sim);let h='<option value="">automatisch (erste WAN ohne SIM)</option>'+l.map(i=>`<option value="${esc(i.id)}">${esc(i.n)} (${esc(i.id)})</option>`).join('');
+  if(cur&&!l.some(i=>i.id===cur))h+=`<option value="${esc(cur)}">${esc(cur)}</option>`;e.innerHTML=h;e.value=cur;
+  const s=$('#rt_st');if(s)s.innerHTML=!ST.rtOn?'':r.ok?'Verbunden: '+esc(r.model||'Router')+(r.fw?' · '+esc(r.fw):''):'<span class="err">'+esc(r.err||'Noch keine Antwort')+'</span>'}
+// ---------- Router (Teltonika, RutOS API, rutos.* in the firmware) ----------
+const RT_ALLOW=['nie','EU / EWR','EU / EWR + Schweiz + UK','überall'];
+const rtBytes=b=>b>=1e9?cnum(b/1e9,2)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.round(b/1e3)+' kB';
+const rtFo={online:'online',offline:'offline',standby:'Bereitschaft',notracking:'ohne Prüfung',disabled:'aus'};
+function pgRouter(){
+  const seg=(id,l)=>`<span class="seg" id="${id}">${l.map(m=>`<button class="btn" data-rt="${m[0]}" data-rv="${m[1]}">${m[2]}</button>`).join('')}</span>`;
+  return `<div class="grid">
+  <div class="card wide"><div class="row"><div class="grow"><div class="big" id="rt_h">--</div><div class="mu" id="rt_s"></div></div><span style="color:var(--ac)">${svg('link')}</span></div></div>
+  <div class="card"><h3>${svg('radio')} Mobilfunk</h3><div id="rt_m" class="mu">--</div></div>
+  <div class="card"><h3>${svg('link')} Verbindungen</h3><div id="rt_w" class="mu">--</div></div>
+  <div class="card wide" id="rt_ac"><h3>${svg('power')} Automatik</h3>
+   <div class="row" id="rt_mode_r"><span class="grow mu">Mobile Daten</span>${seg('rt_mode',[['mode','auto','Auto'],['mode','off','Aus'],['mode','on','An']])}</div>
+   <div class="row" style="margin-top:8px" id="rt_boost_r"><span class="grow mu" id="rt_boost_t">Kurz freigeben</span>${seg('rt_boost',[['boost','15','15 min'],['boost','30','30 min'],['boost','60','1 h'],['boost','0','Ende']])}</div>
+   <div class="row" style="margin-top:8px" id="rt_man" hidden><span class="grow mu">Von Hand</span>${seg('rt_sims',[['sim1','on','SIM 1 an'],['sim1','off','SIM 1 aus'],['sim2','on','SIM 2 an'],['sim2','off','SIM 2 aus']])}</div>
+   <div class="mu" id="rt_note" style="margin-top:8px"></div></div>
+  <div class="card"><h3>${svg('chart')} Datenvolumen</h3><div id="rt_l" class="mu">--</div></div>
+  <div class="card"><h3>${svg('pin')} GPS &amp; Parkplatz</h3><div id="rt_g" class="mu">--</div></div>
+  <div class="card wide"><h3>${svg('sliders')} Aktionen</h3><div class="row" style="flex-wrap:wrap;gap:8px">
+   <button class="btn" data-rt="switch_sim" data-rv="1">SIM wechseln</button><button class="btn" data-rt="restart" data-rv="1">Mobilverbindung neu</button>
+   <button class="btn" data-rt="modem_reboot" data-rv="1" data-rq="Modem neu starten? Die mobile Verbindung ist dann etwa eine Minute weg.">Modem neu starten</button>
+   <button class="btn" data-rt="clear_data" data-rv="1" data-rq="Alle Datenzähler im Router löschen?">Datenzähler löschen</button>
+   <button class="btn" data-rt="refresh" data-rv="1">Aktualisieren</button></div></div>
+  </div>`;
+}
+function updRouter(){
+  if(!$('#rt_h'))return;
+  const r=S.rt;
+  if(!r){set('rt_h','Router');set('rt_s','Aus. Einschalten unter Einstellungen → Dienste → Router (Teltonika).');return}
+  if(!$('#rt_h').dataset.b){$('#rt_h').dataset.b=1;document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{if(b.dataset.rq&&!confirm(b.dataset.rq))return;send({c:'rt',k:b.dataset.rt,v:b.dataset.rv});toast('Gesendet')})}
+  const m=r.mob||{},a=r.auto||{},ifs=r.ifs||[];
+  set('rt_h',esc(r.model||'Router')+(r.fw?' <span class="mu" style="font-size:14px;font-weight:400">'+esc(r.fw)+'</span>':''));
+  set('rt_s',(r.ok?'<span class="okc">verbunden</span>':'<span class="err">'+esc(r.err||'nicht erreichbar')+'</span>')+(r.age!=null?' · Stand vor '+r.age+' s':'')+' · Internet '+(r.inet?'<span class="okc">ja</span>':'<span class="err">nein</span>'));
+  const row=(n,v)=>`<div class="sysrow"><span>${n}</span><b style="font-weight:600">${v}</b></div>`;
+  set('rt_m',m.id?row('Netz',esc(m.op||'--')+(m.cc?' · '+esc(m.cc):m.mcc?' · MCC '+esc(m.mcc):'')+(m.roam?' <span class="mu">(Roaming)</span>':''))+row('Aktive SIM',m.sim||'--')+row('Technik',esc((m.net||'--')+(m.band?' · '+m.band:'')))
+    +row('Signal',(m.rsrp!=null?'RSRP '+m.rsrp+' dBm':m.rssi!=null?'RSSI '+m.rssi+' dBm':'--')+(m.sinr!=null?' · SINR '+m.sinr+' dB':''))+row('Datenverbindung',esc(m.conn||'--')):'Kein Modem gemeldet.');
+  set('rt_w',ifs.length?ifs.map(i=>row(esc(i.n)+(i.sim?' <span class="mu">SIM '+i.sim+'</span>':'')+(a.save&&i.id===a.pref?' <span class="mu">bevorzugt</span>':''),
+    !i.en?'<span class="mu">aus</span>':i.fo==='online'?'<span class="okc">online</span>':esc(rtFo[i.fo]||i.fo||'an'))).join(''):'--');
+  const auto=!!a.on;$('#rt_mode_r').hidden=!auto;$('#rt_man').hidden=auto;
+  document.querySelectorAll('#rt_mode .btn').forEach(b=>b.classList.toggle('on',['auto','off','on'][a.mode||0]===b.dataset.rv));
+  set('rt_boost_t',a.boost?'Freigegeben, noch '+a.boost+' min':'Kurz freigeben');
+  const blk=[a.blk1&&'SIM 1',a.blk2&&'SIM 2'].filter(x=>x);
+  set('rt_note',(auto?(a.need?'Mobile Daten gebraucht':'Mobile Daten nicht gebraucht')+(a.save?(a.prefOk?' · WLAN-Uplink hat Internet':' · WLAN-Uplink ohne Internet'):''):'Automatik aus (Einstellungen → Router).')
+    +(blk.length?' · <span class="err">'+blk.join(', ')+' in diesem Land gesperrt</span>':'')+(a.note?'<br>Zuletzt: '+esc(a.note):''));
+  const l=r.lim||[];
+  set('rt_l',l.length?l.map(x=>{const p=x.lim?Math.min(100,Math.round(x.used*100/x.lim)):0;return `<div class="sysrow"><span>${esc(x.n)}</span><b style="font-weight:600" class="${p>=90?'err':''}">${rtBytes(x.used)} / ${rtBytes(x.lim)} · ${p} %</b></div><div class="bar"><i style="width:${p}%;background:${p>=90?'var(--warn)':'var(--ac)'}"></i></div>`}).join(''):'Kein Datenlimit im Router eingestellt (Netzwerk → Mobil → Datenlimit).');
+  const g=r.gps,pk=r.park,osm=(la,lo)=>`<a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=16/${la}/${lo}" target="_blank" rel="noopener">${(+la).toFixed(5)}, ${(+lo).toFixed(5)}</a>`;
+  set('rt_g',(g?row('Position',g.lat!=null?osm(g.lat,g.lon):'kein Fix')+row('Tempo',g.spd!=null?Math.round(g.spd)+' km/h':'--')+row('Satelliten',g.sats>=0?g.sats:'--'):'GPS vom Router aus oder nicht verfügbar.')
+    +(pk?row('Geparkt',new Date(pk.t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+row('Parkplatz',osm(pk.lat,pk.lon)):''));
+}
 function pgWeather(){
   const sm=(id,t)=>`<div class="card"><h3>${t}</h3><div class="row"><span class="big grow" style="white-space:nowrap" id="${id}_v">--</span><span class="mu" style="white-space:nowrap" id="${id}_s"></span></div></div>`;
   return `<div class="grid"><div class="card wide"><div class="row"><span style="font-size:56px;line-height:1" id="x_i"></span><span class="huge grow" id="x_t" style="margin-left:12px">--</span>
@@ -1096,6 +1151,7 @@ function hkCheck(){const p=$('#h_pow');if(p&&p.classList.contains('pend')){if((V
   else if(Date.now()-e._pt>45000){e.classList.remove('pend');toast('CP Plus hat den Wert nicht übernommen')}})}
 function update(){
   updWeather();
+  updRouter();
   updDevTiles();
   if(S.awake!==undefined)$('#wake').hidden=!!S.awake;
   updQuick();
@@ -1232,7 +1288,7 @@ function update(){
 let ST={},PG={pages:[],tiles:[]};
 const TYPES=['Wert','Schalter','Taster','Regler'];
 // Pushover priorities; with def also "like the default" (3) and "off" (-3), as in settings.h
-const PO_CATS=[['temp','Kühlschrank / Temperatur'],['heater','Heizung'],['bat','Batterie'],['water','Frischwasser'],['gas','Gas'],['frost','Frost'],['weather','Wetter / Markise'],['depart','Abfahrtscheck'],['tile','Eigene Kacheln'],['rule','Regeln'],['contact','Kontakte']];
+const PO_CATS=[['temp','Kühlschrank / Temperatur'],['heater','Heizung'],['bat','Batterie'],['water','Frischwasser'],['gas','Gas'],['frost','Frost'],['weather','Wetter / Markise'],['depart','Abfahrtscheck'],['tile','Eigene Kacheln'],['rule','Regeln'],['contact','Kontakte'],['router','Router / Mobilfunk']];
 function prioOpts(def){return (def?'<option value="3">wie Standard</option>':'')+'<option value="-1">Leise</option><option value="0">Normal</option><option value="1">Hoch</option><option value="2">Notfall</option>'+(def?'<option value="-3">Aus</option>':'')}
 // name fields of the known BLE devices (and of names kept for devices not seen right now)
 function renderDevNames(){const el=$('#dnlist');if(!el)return;const own=(ST&&ST.devNames)||{};
@@ -1362,6 +1418,20 @@ function pgSettings(){
    ${inp('rtTopic','Mobilfunk-Signal per MQTT (Balken in der Kopfzeile, leer = WLAN-Signal)','text','camper/router/mobile')}
    <p class="mu" style="margin-top:-4px">Mit Topic folgt das Wetter dem Fahrzeug. Inhalt: JSON mit <code>lat</code>/<code>lon</code> (auch <code>latitude</code>/<code>longitude</code>, auch verschachtelt wie beim RUT956) oder <code>52.52,13.40</code>. Ohne Position gilt der feste Ort oben.</p>
    <div class="f2">${inp('wxGust','Warnung ab Böen (km/h, 0 = aus)','number')}<div><label>Aktualisieren</label><select id="wxEvery"><option value="15">alle 15 min</option><option value="30">alle 30 min</option><option value="60">stündlich</option><option value="120">alle 2 h</option></select></div></div></details>
+  <details data-g="svc"><summary>Router (Teltonika)</summary>
+   <p class="mu">Liest einen Teltonika-Router mit RutOS 7 über seine Web-API aus (Mobilfunk, Verbindungen, Datenvolumen, GPS) und schaltet auf Wunsch die mobilen Daten je SIM: nur in freigegebenen Ländern und, wenn gewünscht, nur solange ein WLAN-Uplink (z. B. Alfa Camp Pro) kein Internet hat. Anleitung: <a href="https://github.com/hflocki/vannode/blob/main/firmware/display/doku/router.md" target="_blank" rel="noopener">Router</a></p>
+   <label class="chk"><input type="checkbox" id="rtOn"> Router abfragen</label>
+   <div class="f2">${inp('rtHost','Adresse des Routers','text','192.168.1.1')}${inp('rtPoll','Abfrage alle … s (10–300)','number','30')}</div>
+   <div class="f2">${inp('rtUser','Benutzer (eigener API-Benutzer)','text','vannode')}${inp('rtPass','Passwort','password')}</div>
+   <label class="chk"><input type="checkbox" id="rtGps"> GPS des Routers für Wetter und Fahrterkennung nutzen</label>
+   <p class="mu" id="rt_st" style="margin-top:4px"></p>
+   <label class="chk"><input type="checkbox" id="rtAuto"> Automatik: mobile Daten der SIMs schalten</label>
+   <label class="chk"><input type="checkbox" id="rtSave"> WLAN zuerst (nur mit WLAN-Uplink wie Alfa Camp Pro): mobile Daten nur, wenn der Uplink kein Internet hat</label>
+   <div class="f2"><div><label for="rtWan">WLAN-Uplink (bevorzugte Verbindung)</label><select id="rtWan"></select></div>${inp('rtWarnPct','Warnung ab Datenvolumen in % (0 = aus)','number','80')}</div>
+   <div class="f2"><div><label for="rtAllow1">SIM 1 erlaubt in</label><select id="rtAllow1">${RT_ALLOW.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select></div><div><label for="rtAllow2">SIM 2 erlaubt in</label><select id="rtAllow2">${RT_ALLOW.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select></div></div>
+   ${inp('rtMcc','Weitere erlaubte Länder (MCC, mit Komma)','text','z. B. 228,234')}
+   <label class="chk"><input type="checkbox" id="rtStop"> Mit „WLAN zuerst“: nach dem Anhalten erinnern, wenn der Uplink kein Internet hat</label>
+   <p class="mu">Das Land kommt aus dem Ländercode (MCC) der Funkzelle, in die das Modem eingebucht ist. Ist es noch unbekannt, schaltet die Automatik nichts ein. Als Grundschutz zusätzlich im Router ein Datenlimit je SIM setzen.</p></details>
   <details data-g="notify"><summary>Pushover</summary>
    <p class="mu">Schickt die Warnungen der Übersicht (Temperatur-Alarme, Heizungsfehler, Batterie, Tanks, Frost, Wetter) als Push-Nachricht aufs Handy. Token einer eigenen Pushover-Anwendung und User-Key von <a href="https://pushover.net" target="_blank" rel="noopener">pushover.net</a>. Eine Warnung wird gesendet, wenn sie 30 s besteht.</p>
    <label class="chk"><input type="checkbox" id="poOn"> Warnungen senden</label>
@@ -1493,7 +1563,7 @@ function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',
   if(!fromSec){const e=document.querySelector(`#sets>[data-g="${g}"]`);if(e){showSec(e.dataset.sec);return}}
   if(el&&el.tagName==='SECTION'&&g==='rules'){if(!rulesLoaded){rulesLoaded=true;loadRules()}else ruleState()}
   const sd=$('#snd');if(g==='dev'&&sd&&!sd.open){sd.open=true}}
-const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
+const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
 async function loadSettings(){
   rulesLoaded=false;
   try{
@@ -1502,6 +1572,7 @@ async function loadSettings(){
     $('#staticIp').checked=ST.staticIp;$('#fanPort').value=ST.fanPort;$('#brightness').value=ST.brightness;
     $('#heaterSrc').value=String(ST.heaterSrc||0);renderNavSel();
     $('#gpsSrc').value=String(ST.gpsSrc||0);gpsHint();renderDevNames();
+    $('#rtOn').checked=!!ST.rtOn;$('#rtGps').checked=ST.rtGps!==false;$('#rtAuto').checked=!!ST.rtAuto;$('#rtSave').checked=!!ST.rtSave;$('#rtStop').checked=ST.rtStop!==false;$('#rtAllow1').value=String(ST.rtAllow1??1);$('#rtAllow2').value=String(ST.rtAllow2??1);fillRtWan();
     BUILTIN.forEach((b,i)=>$('#bp'+i).checked=ST.builtin[i]);
     for(let i=0;i<=BUILTIN.length;i++){const e=$('#pn'+i);if(e)e.value=(ST.pageNames||[])[i]||'';const ic=$('#pi'+i);if(ic)ic.value=(ST.pageIcons||[])[i]||''}
     {const l=(ST.ovTiles||OV_DEFAULT).split(',');for(let i=0;i<OVN();i++){const e=$('#ov'+i);if(e)e.value=(l[i]||'none').trim()}ovSel=-1;renderOvEd()}
@@ -1817,7 +1888,8 @@ function authHint(){const m=+$('#webAuthMode').value,on=m!==2;$('#authRow').hidd
 function saveSettings(quiet){return post('/api/settings',settingsBody(),quiet)}
 function settingsBody(){
   const o={};FIELDS.forEach(f=>{const e=document.getElementById(f);if(e)o[f]=e.value});
-  ['mqttPort','dimBrightness','screenTimeout','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpSpeed','dpSecs','nightFrom','nightTo','nightBri'].forEach(f=>o[f]=parseInt(o[f])||0);
+  ['mqttPort','dimBrightness','screenTimeout','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpSpeed','dpSecs','nightFrom','nightTo','nightBri','rtPoll','rtWarnPct'].forEach(f=>o[f]=parseInt(o[f])||0);
+  o.rtOn=$('#rtOn').checked;o.rtGps=$('#rtGps').checked;o.rtAuto=$('#rtAuto').checked;o.rtSave=$('#rtSave').checked;o.rtStop=$('#rtStop').checked;o.rtAllow1=+$('#rtAllow1').value;o.rtAllow2=+$('#rtAllow2').value;o.rtWan=$('#rtWan').value;
   o.wnFrostOn=$('#wnFrostOn').checked;o.dpOn=$('#dpOn').checked;o.dpDoorInv=$('#dpDoorInv').checked;o.dpCont=$('#dpCont').checked;o.outName=$('#outName').value;o.fgName=$('#fgName').value;o.awnSrc=$('#awnSrc').value;o.wnHystT=parseFloat(String($('#wnHystT').value).replace(',','.'))||0;
   o.brkOn=$('#brkOn').checked;o.brkFb=$('#brkFb').checked;o.tsOn=$('#tsOn').checked;o.webAuthMode=+$('#webAuthMode').value;
   o.warnWake=$('#warnWake').checked;o.dimLogo=$('#dimLogo').checked;o.nightOn=$('#nightOn').checked;o.wxOn=$('#wxOn').checked;o.wxEvery=+$('#wxEvery').value;
@@ -2022,6 +2094,46 @@ vnI18nAdd('en', {
   "offline": "offline",
   "aktuell": "up to date",
   "Alle Geräte melden sich.": "All devices report.",
+  "Router (Teltonika)": "Router (Teltonika)",
+  "Router abfragen": "Query router",
+  "Adresse des Routers": "Router address",
+  "Abfrage alle … s (10–300)": "Poll every … s (10–300)",
+  "Benutzer (eigener API-Benutzer)": "User (own API user)",
+  "GPS des Routers für Wetter und Fahrterkennung nutzen": "Use the router GPS for weather and driving detection",
+  "Automatik: mobile Daten der SIMs schalten": "Automation: switch mobile data of the SIMs",
+  "WLAN zuerst (nur mit WLAN-Uplink wie Alfa Camp Pro): mobile Daten nur, wenn der Uplink kein Internet hat": "WiFi first (only with a WiFi uplink such as Alfa Camp Pro): mobile data only while the uplink has no internet",
+  "WLAN-Uplink (bevorzugte Verbindung)": "WiFi uplink (preferred connection)",
+  "Warnung ab Datenvolumen in % (0 = aus)": "Warning from data volume in % (0 = off)",
+  "SIM 1 erlaubt in": "SIM 1 allowed in",
+  "SIM 2 erlaubt in": "SIM 2 allowed in",
+  "Weitere erlaubte Länder (MCC, mit Komma)": "More allowed countries (MCC, comma separated)",
+  "Mit „WLAN zuerst“: nach dem Anhalten erinnern, wenn der Uplink kein Internet hat": "With „WiFi first“: remind after stopping while the uplink has no internet",
+  "Mobilfunk": "Mobile",
+  "Verbindungen": "Connections",
+  "Automatik": "Automation",
+  "Mobile Daten": "Mobile data",
+  "Kurz freigeben": "Release briefly",
+  "Von Hand": "Manual",
+  "Datenvolumen": "Data volume",
+  "GPS & Parkplatz": "GPS & parking place",
+  "Aktionen": "Actions",
+  "SIM wechseln": "Switch SIM",
+  "Mobilverbindung neu": "Reconnect mobile",
+  "Modem neu starten": "Restart modem",
+  "Datenzähler löschen": "Clear data counters",
+  "Aktualisieren": "Refresh",
+  "Aktive SIM": "Active SIM",
+  "Technik": "Technology",
+  "Datenverbindung": "Data connection",
+  "Geparkt": "Parked",
+  "Parkplatz": "Parking place",
+  "Router / Mobilfunk": "Router / mobile",
+  "nie": "never",
+  "überall": "everywhere",
+  "Netz": "Network",
+  "Signal": "Signal",
+  "Satelliten": "Satellites",
+  "Tempo": "Speed",
   "Alle Geräte sind aktuell.": "All devices are up to date.",
   "Geräte & Sensoren": "Devices & sensors",
   "Benachrichtigungen": "Notifications",

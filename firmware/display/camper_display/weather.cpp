@@ -5,6 +5,7 @@
 
 #include "weather.h"
 #include "cerbo.h"
+#include "rutos.h"
 #include "alerts.h"
 #include "config.h"
 #include "settings.h"
@@ -45,7 +46,7 @@ float placeLat = NAN, placeLon = NAN;   // position gpsPlace belongs to
 
 bool position(float& lat, float& lon, bool& gps) {
   gps = false;
-  if ((settings.wxTopic.length() || cerbo::active()) && !isnan(gpsLat)) { lat = gpsLat; lon = gpsLon; gps = true; return true; }
+  if ((settings.wxTopic.length() || cerbo::active() || rutos::gpsActive()) && !isnan(gpsLat)) { lat = gpsLat; lon = gpsLon; gps = true; return true; }
   if (settings.wxLat.length() && settings.wxLon.length()) {
     lat = settings.wxLat.toFloat();
     lon = settings.wxLon.toFloat();

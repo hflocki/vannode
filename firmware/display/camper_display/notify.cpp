@@ -190,6 +190,7 @@ const char* emojiOf(uint8_t cat, const String& key) {
     case WC_TILE:    return "\xF0\x9F\x94\x94";               // bell
     case WC_RULE:    return "\xE2\x9A\x99\xEF\xB8\x8F";       // gear
     case WC_CONTACT: return "\xF0\x9F\x9A\xAA";               // door
+    case WC_ROUTER:  return "\xF0\x9F\x93\xB6";               // antenna bars
     default:         return "\xE2\x9A\xA0\xEF\xB8\x8F";       // warning sign
   }
 }
@@ -214,6 +215,7 @@ String bodyOf(const String& line, uint8_t cat) {
     case WC_WEATHER: return "Laut Wettervorhersage";
     case WC_DEPART:  return "Der Camper f\xC3\xA4hrt gerade";
     case WC_RULE:    return "Regel ausgel\xC3\xB6st";
+    case WC_ROUTER:  return "Router / Mobilfunk";
     default:         return "Bitte pr\xC3\xBC" "fen";
   }
 }

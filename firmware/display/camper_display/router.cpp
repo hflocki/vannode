@@ -76,6 +76,16 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
   return true;
 }
 
+void feed(float rsrpIn, float rssiIn, const String& netIn) {
+  if (isnan(rsrpIn) && isnan(rssiIn)) return;
+  rsrp = rsrpIn;
+  rssi = rssiIn;
+  String l = netLabel(netIn);
+  if (l.length()) net = l;
+  lastAt = millis();
+  seen = true;
+}
+
 bool fresh() { return seen && millis() - lastAt < FRESH_MS; }
 
 int bars() {

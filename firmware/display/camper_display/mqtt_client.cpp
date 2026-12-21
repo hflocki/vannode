@@ -14,6 +14,7 @@
 #include "bledev.h"
 #include "weather.h"
 #include "router.h"
+#include "rutos.h"
 #include "rules.h"
 #include "sensors.h"
 #include "config.h"
@@ -82,6 +83,8 @@ void handleSelfCommand(const String& sub, const String& msg) {
     // switch mode only; with a contact sensor the sensor decides
     bool out = msg.equalsIgnoreCase("TOGGLE") ? alerts::awning() != 1 : msg.equalsIgnoreCase("ON");
     alerts::setAwning(out);
+  } else if (sub.startsWith("router/")) {
+    rutos::command(sub.substring(7), msg);   // router (RutOS API), see doku/router.md
   } else if (sub == "reboot") {
     delay(200);
     guard::plannedRestart();   // intended, not a crash (update probation)

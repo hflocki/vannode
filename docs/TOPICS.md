@@ -393,6 +393,11 @@ Jedes Plugin hat eine eigene ID: `rvtech` (Dachhaube), `pump` (CaraWater), `frid
 | `…/driving` | Abfahrtscheck: `ON` während der Fahrt, sonst `OFF` (retained) |
 | `…/depart` | Abfahrtscheck: `OK` oder die offenen Teile, z. B. `Tür offen, Markise ausgefahren` (retained) |
 | `…/cmd/reboot` | beliebig |
+| `…/router` | Router über die RutOS-API (nur wenn eingeschaltet, retained, bei jeder Abfrage, mindestens jede Minute): JSON mit `ok`, `err`, `model`, `fw`, `inet`, `mob` (`op`, `mcc`, `cc`, `roam`, `sim`, `net`, `band`, `rsrp`, `rssi`, `sinr`), `ifs` (je WAN `id`, `n`, `sim`, `en`, `fo` = Failover-Zustand), `lim` (je Datenlimit `n`, `used`, `lim` in Byte), `gps`, `auto` (`on`, `mode` 0 Auto / 1 Aus / 2 An, `boost` min, `need`, `blk1`/`blk2`, `note`), `park` (`lat`, `lon`, `t`) |
+| `…/cmd/router/mode` | `auto` / `off` / `on` (mobile Daten, nur mit Automatik) |
+| `…/cmd/router/boost` | Minuten mobile Daten freigeben, `0` = Ende |
+| `…/cmd/router/sim1`, `…/sim2` | `on` / `off` (nur ohne Automatik) |
+| `…/cmd/router/switch_sim`, `restart`, `modem_reboot`, `clear_data`, `refresh` | beliebig: SIM wechseln, Mobilverbindung neu, Modem neu starten, Datenzähler löschen, sofort abfragen |
 
 Das Display abonniert `<Basis-Topic>/#` jedes Geräts, die Router-Topics, die Gateways und die Topics der eigenen Kacheln und Automationen (frei eingestellt, z. B. `zigbee2mqtt/…`). Befehle sendet es nicht retained.
 
@@ -497,6 +502,8 @@ Kommt vom Router selbst („Data to Server“), nicht aus diesem Repo.
 | `camper/rut` | JSON, retained: `TIME` und `GPS` mit `latitude`, `longitude`, `altitude`, `speed` (km/h), `accuracy`, `satellites`, `fix_status`, `timestamp`; Werte teils als Text | Display: Abfahrtscheck; lässt sich auch als GPS-Topic fürs Wetter eintragen |
 | `camper/door` | `{"Door":{"name":"din2","type":"Digital In","state":"open"\|"close","custom_name":"Door"}}` | Display: Abfahrtscheck |
 | `camper/router/mobile` | Mobilfunk-Signal als JSON (`rsrp`, `rssi`, Netztyp) | Display (Balken in der Kopfzeile), Pocket-Node |
+
+Statt über „Data to Server“ kann das Display den Router auch direkt über seine Web-API lesen (RutOS 7, [Router](../firmware/display/doku/router.md)); dann braucht es diese Topics nicht und sendet selbst `camper/display/router`.
 
 `camper/router/mobile` ist die Vorgabe in Display und Pocket-Node. Ob und unter welchem Topic der Router die Mobilfunkdaten sendet, ist noch nicht bestätigt; bis dahin kommen sie nur vom Simulator.
 

@@ -97,6 +97,7 @@ void setup() {
   fwhub::begin();   // FAT partition for node updates, before the web server serves /fw/
   web::begin();
   notify::begin();
+  rutos::begin();   // Teltonika router API (off by default)
 }
 
 static bool otaStarted = false;
@@ -137,6 +138,7 @@ void loop() {
   history::loop();
   rules::loop();
   depart::loop();
+  rutos::loop();
   fwhub::loop();
   ts::loop();
   disp::loop();

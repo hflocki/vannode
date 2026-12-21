@@ -11,14 +11,14 @@
 // Built-in pages. Their order here is the order on the display and web page.
 // New pages are appended: the index is also the bit in the stored page mask.
 enum BuiltinPage : uint8_t { BP_OVERVIEW, BP_HEATER, BP_FAN, BP_LEVEL, BP_TEMP, BP_BATTERY, BP_WEATHER, BP_ACTORS, BP_WARN, BP_LIGHT,
-                            BP_SWITCH, BP_EXTRA1, BP_EXTRA2, BP_HEKI, BP_AIRCON, BP_COUNT };
+                            BP_SWITCH, BP_EXTRA1, BP_EXTRA2, BP_HEKI, BP_AIRCON, BP_ROUTER, BP_COUNT };
 // Short ids of the fixed pages (web page, nav selection), BP_* order
 extern const char* const PAGE_IDS[BP_COUNT];
 
 // Kinds of warnings, each with its own Pushover priority. New kinds are appended:
 // the index is the position in the stored priority list (NVS "ppcat").
 enum WarnCat : uint8_t { WC_TEMP, WC_HEATER, WC_BATTERY, WC_WATER, WC_GAS, WC_FROST, WC_WEATHER,
-                         WC_DEPART, WC_TILE, WC_RULE, WC_CONTACT, WC_COUNT };
+                         WC_DEPART, WC_TILE, WC_RULE, WC_CONTACT, WC_ROUTER, WC_COUNT };
 // Short ids of the warning kinds (web page, JSON), WC_* order
 extern const char* const WARN_CAT_IDS[WC_COUNT];
 // Special values of Settings::poCat besides the Pushover priorities -1 .. 2
@@ -109,6 +109,20 @@ struct Settings {
   String   wxName;              // shown on the weather page, e.g. the place
   String   wxTopic;             // MQTT topic with the position (GPS); empty = fixed position
   String   rtTopic;             // MQTT topic with the mobile signal of the router; empty = off
+  // Teltonika router over its RutOS web API (rutos.*), doku/router.md
+  bool     rtOn = false;
+  String   rtHost;              // address, "192.168.1.1" (https) or "http://192.168.1.1"
+  String   rtUser, rtPass;      // own router user with API access (stays on the device)
+  uint16_t rtPoll = 30;         // seconds between polls (10..300)
+  bool     rtGps = true;        // router GPS as position / speed source (not with a GX device)
+  bool     rtAuto = false;      // automation: switches mobile data of the SIMs
+  bool     rtSave = false;      // automation: mobile data only while the preferred WAN (WiFi uplink) has no internet
+  String   rtWan;               // preferred WAN interface id (WiFi uplink), "" = first non-mobile WAN
+  uint8_t  rtAllow1 = 1, rtAllow2 = 1;   // countries per SIM: rutos::Allow (0 never, 1 EU/EEA, 2 + CH/UK, 3 all)
+  String   rtMcc;               // further allowed countries as MCC list "228,234"
+  uint8_t  rtWarnPct = 80;      // warning from this share of a router data limit, 0 = off
+  bool     rtStop = true;       // reminder after stopping while the WiFi uplink has no internet
+  uint8_t  rtMode = 0;          // rutos::Mode: auto, mobile off, mobile on (quick switch, stored)
   // GPS source for weather position and driving detection (cerbo.*): GPS_SRC_ROUTER = wxTopic / dpTopic,
   // GPS_SRC_CERBO = Victron GX (Cerbo) topics N/<cerboId>/gps/0/..., no fallback to the other one
   uint8_t  gpsSrc = 0;

@@ -12,6 +12,7 @@
 namespace rt {
 
 bool onMessage(const char* topic, const char* payload, unsigned int len);   // true = handled
+void feed(float rsrp, float rssi, const String& net);   // from the router API (rutos.*)
 bool fresh();          // a value arrived within the last few minutes
 int bars();            // 0..5
 String type();         // "LTE", "5G", "3G", "2G" or ""

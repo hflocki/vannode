@@ -10,6 +10,7 @@
 #include <memory>
 #include "alerts.h"
 #include "depart.h"
+#include "rutos.h"
 #include "weather.h"
 #include "icons.h"
 #include "config.h"
@@ -178,6 +179,7 @@ void buildCfg(JsonDocument& d) {
   d["ovBatName"] = settings.ovBatName;
   d["navSel"] = settings.navSel;
   d["heaterSrc"] = settings.heaterSrc;
+  d["rtOn"] = settings.rtOn;   // router page (RutOS API)
   JsonArray pn = d["pageNames"].to<JsonArray>();      // titles incl. defaults, last = system page
   for (int i = 0; i <= BP_COUNT; i++) pn.add(pageTitle(i));
   JsonArray pi = d["pageIcons"].to<JsonArray>();      // chosen icon keys, "" = default, last = system page
@@ -215,6 +217,7 @@ void buildSys(JsonObject s) {
   s["open"] = sensors::openCount();                // open windows / doors on the actuator page
   s["awn"] = alerts::awning();                     // awning: -1 unknown, 0 in, 1 out
   s["awnSw"] = alerts::awningIsSwitch();           // switchable from the web page
+  if (settings.rtOn) rutos::fillJson(s["rt"].to<JsonObject>());   // router (RutOS API)
   if (settings.dpOn) {                             // departure check
     JsonObject dp = s["dp"].to<JsonObject>();
     dp["drv"] = depart::driving();
@@ -303,6 +306,7 @@ void handleCmd(const Cmd& c) {
   else if (!strcmp(c.c, "dev"))    ok = c.i >= 0 && c.i < (int)bledev::devices().size()
                                         && bledev::command(bledev::devices()[c.i].id, k, v);
   else if (!strcmp(c.c, "lvl"))    ok = cmd::level(k);
+  else if (!strcmp(c.c, "rt"))     ok = rutos::command(k, v);
   else if (!strcmp(c.c, "tile"))   ok = c.i >= 0 && cmd::tile((size_t)c.i, v);
   else if (!strcmp(c.c, "light"))  ok = c.i >= 0 && cmd::light((size_t)c.i, k, v);
   else if (!strcmp(c.c, "devdel")) ok = netdev::forget(v);
@@ -407,6 +411,20 @@ void getSettings(AsyncWebServerRequest* r) {
   d["wxName"] = settings.wxName;
   d["wxTopic"] = settings.wxTopic;
   d["rtTopic"] = settings.rtTopic;
+  d["rtOn"] = settings.rtOn;
+  d["rtHost"] = settings.rtHost;
+  d["rtUser"] = settings.rtUser;
+  d["rtPass"] = settings.rtPass.isEmpty() ? "" : MASK;
+  d["rtPoll"] = settings.rtPoll;
+  d["rtGps"] = settings.rtGps;
+  d["rtAuto"] = settings.rtAuto;
+  d["rtSave"] = settings.rtSave;
+  d["rtWan"] = settings.rtWan;
+  d["rtAllow1"] = settings.rtAllow1;
+  d["rtAllow2"] = settings.rtAllow2;
+  d["rtMcc"] = settings.rtMcc;
+  d["rtWarnPct"] = settings.rtWarnPct;
+  d["rtStop"] = settings.rtStop;
   d["gpsSrc"] = settings.gpsSrc;
   d["cerboId"] = settings.cerboId;
   {
@@ -607,6 +625,34 @@ bool applySettings(JsonObject o, bool apply) {
   settings.wxTopic.trim();
   str("rtTopic", settings.rtTopic, false);
   settings.rtTopic.trim();
+  // router (RutOS API)
+  if (o["rtOn"].is<bool>() && apply) {
+    // switching the router on also shows its page (it can be switched off again under Seiten)
+    if (o["rtOn"].as<bool>() && !settings.rtOn) settings.builtin[BP_ROUTER] = true;
+    settings.rtOn = o["rtOn"];
+  }
+  str("rtHost", settings.rtHost, false);
+  str("rtUser", settings.rtUser, false);
+  str("rtPass", settings.rtPass, false, true);
+  if (o["rtPoll"].is<int>() && apply) settings.rtPoll = constrain(o["rtPoll"].as<int>(), 10, 300);
+  if (o["rtGps"].is<bool>() && apply) settings.rtGps = o["rtGps"];
+  if (o["rtAuto"].is<bool>() && apply) settings.rtAuto = o["rtAuto"];
+  if (o["rtSave"].is<bool>() && apply) settings.rtSave = o["rtSave"];
+  str("rtWan", settings.rtWan, false);
+  if (o["rtAllow1"].is<int>() && apply) settings.rtAllow1 = constrain(o["rtAllow1"].as<int>(), 0, 3);
+  if (o["rtAllow2"].is<int>() && apply) settings.rtAllow2 = constrain(o["rtAllow2"].as<int>(), 0, 3);
+  if (o["rtMcc"].is<const char*>() && apply) {
+    // digits and commas only: "228, 234" -> "228,234"
+    String in = o["rtMcc"].as<const char*>(), out;
+    for (unsigned i = 0; i < in.length(); i++) {
+      char ch = in[i];
+      if (isdigit((unsigned char)ch) || (ch == ',' && out.length() && !out.endsWith(","))) out += ch;
+    }
+    while (out.endsWith(",")) out.remove(out.length() - 1);
+    settings.rtMcc = out;
+  }
+  if (o["rtWarnPct"].is<int>() && apply) settings.rtWarnPct = constrain(o["rtWarnPct"].as<int>(), 0, 100);
+  if (o["rtStop"].is<bool>() && apply) settings.rtStop = o["rtStop"];
   // GPS source: restart, so no position or speed of the old source is left over
   if (o["gpsSrc"].is<int>()) {
     uint8_t g = constrain(o["gpsSrc"].as<int>(), 0, (int)GPS_SRC_CERBO);
@@ -1178,6 +1224,7 @@ void loop() {
     mqttc::resubscribe();
     ui::requestRebuild();
     wx::requestUpdate();
+    rutos::settingsChanged();
     cfgDirty = true;
   }
   if (reloadPages) {

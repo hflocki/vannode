@@ -19,6 +19,7 @@
 #include "router.h"
 #include "alerts.h"
 #include "depart.h"
+#include "rutos.h"
 #include "netdev.h"
 #include "broker.h"
 #include "mqttfb.h"
@@ -146,6 +147,9 @@ const int LVL_RING = BADGE, LVL_DOT = 10;
 lv_obj_t *hRoom, *hWater, *hSet, *hPower, *hPowerLbl, *hFanBm, *hWaterBm, *hStatus, *hDecoke, *hDecokeLbl;
 // aircon (Truma Aventa via the heater-node): own page
 lv_obj_t *aTemp = nullptr, *aState = nullptr, *aModeBm = nullptr, *aSet = nullptr, *aFanBm = nullptr, *aLightBm = nullptr;
+// router page (RutOS API, rutos.*)
+lv_obj_t *rHead = nullptr, *rSub = nullptr, *rWans = nullptr, *rInfo = nullptr, *rModeBm = nullptr, *rBoostBm = nullptr, *rBoostLbl = nullptr, *rModeRow = nullptr;
+String rSig;
 lv_obj_t *ovAcVal = nullptr, *ovAcSub = nullptr, *ovAcIcon = nullptr;
 lv_obj_t *fStatus, *fSpeed, *fSpeedLbl;
 // roof hatch (ble-node, plugin rvtech): page and overview tile
@@ -530,6 +534,21 @@ void onAcFan(lv_event_t* e) {
   if (id < 5) cmd::heater("aircon_fan", AC_FANS[id]);
 }
 
+// router page: mobile data mode and short release
+void onRtMode(lv_event_t* e) {
+  static const char* M[] = {"auto", "off", "on"};
+  uint32_t id = lv_buttonmatrix_get_selected_button((lv_obj_t*)lv_event_get_target(e));
+  if (id < 3) rutos::command("mode", M[id]);
+  rSig = "";
+}
+void onRtBoost(lv_event_t* e) {
+  static const char* M[] = {"15", "30", "60", "0"};
+  uint32_t id = lv_buttonmatrix_get_selected_button((lv_obj_t*)lv_event_get_target(e));
+  if (id < 4) rutos::command("boost", M[id]);
+  rSig = "";
+}
+void onRtSwitch(lv_event_t*) { rutos::command("switch_sim", "1"); }
+
 void onAcLight(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
@@ -796,6 +815,8 @@ String warnings(std::vector<uint8_t>* cats = nullptr) {
   add(depart::warnings(), WC_DEPART);
   // automation rules marked as warning
   add(rules::warnings(), WC_RULE);
+  // router (RutOS API): data limit, SIM blocked in this country, stopped without WiFi uplink
+  add(rutos::warnings(), WC_ROUTER);
   // fridge / freezer too warm, open Zigbee contacts
   k.clear();
   String sw = sensors::warnings(cats ? &k : nullptr);
@@ -1678,6 +1699,55 @@ void buildAircon(lv_obj_t* tab) {
   aLightBm = modeMatrix(lr, lightMap, onAcLight);
   lv_obj_set_style_bg_color(aLightBm, C_PURPLE, LV_PART_ITEMS | LV_STATE_CHECKED);
   lv_obj_align(aLightBm, LV_ALIGN_RIGHT_MID, 0, 0);
+}
+
+// router page: left network and connections, right mobile data mode, release, data volume
+void buildRouter(lv_obj_t* tab) {
+  pageContainer(tab);
+  static const char* modeMap[] = {"Auto", "Aus", "An", ""};
+  static const char* boostMap[] = {"15'", "30'", "1 h", "Ende", ""};
+  const int CW = COL_W;
+  lv_obj_t* left = column(tab);
+  lv_obj_t* right = column(tab);
+  lv_obj_t* top = card(left, CW, 130);
+  rHead = label(top, &font_de_28, C_TEXT, "--");
+  lv_obj_set_width(rHead, CW - 24 - BADGE - 24);
+  lv_label_set_long_mode(rHead, LV_LABEL_LONG_DOT);
+  lv_obj_align(rHead, LV_ALIGN_TOP_LEFT, 0, 4);
+  rSub = label(top, &font_de_18, C_MUTED, "");
+  lv_obj_set_width(rSub, CW - 24 - BADGE - 24);
+  lv_label_set_long_mode(rSub, LV_LABEL_LONG_WRAP);
+  lv_obj_align(rSub, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+  DotW d = iconDot(top, LV_SYMBOL_WIFI, C_ACCENT, BADGE + 12, &font_de_28);
+  lv_obj_align(d.dot, LV_ALIGN_RIGHT_MID, 0, 0);
+
+  lv_obj_t* wc = card(left, CW, LV_SIZE_CONTENT);
+  lv_obj_t* wt = label(wc, &font_de_18, C_MUTED, "Verbindungen");
+  lv_obj_align(wt, LV_ALIGN_TOP_LEFT, 0, 0);
+  rWans = label(wc, &font_de_18, C_TEXT, "--");
+  lv_obj_set_width(rWans, CW - 24);
+  lv_label_set_long_mode(rWans, LV_LABEL_LONG_WRAP);
+  lv_obj_align(rWans, LV_ALIGN_TOP_LEFT, 0, 30);
+
+  rModeRow = rowCard(right, "Mobil");
+  rModeBm = modeMatrix(rModeRow, modeMap, onRtMode);
+  lv_obj_set_style_bg_color(rModeBm, C_ACCENT, LV_PART_ITEMS | LV_STATE_CHECKED);
+  lv_obj_align(rModeBm, LV_ALIGN_RIGHT_MID, 0, 0);
+
+  lv_obj_t* br = rowCard(right, "Freigabe");
+  rBoostLbl = lv_obj_get_child(br, 0);
+  rBoostBm = modeMatrix(br, boostMap, onRtBoost);
+  lv_obj_set_style_bg_color(rBoostBm, C_ACCENT, LV_PART_ITEMS | LV_STATE_CHECKED);
+  lv_obj_align(rBoostBm, LV_ALIGN_RIGHT_MID, 0, 0);
+
+  lv_obj_t* ic = card(right, gCW, LV_SIZE_CONTENT);
+  rInfo = label(ic, &font_de_18, C_TEXT, "");
+  lv_obj_set_width(rInfo, gCW - 24);
+  lv_label_set_long_mode(rInfo, LV_LABEL_LONG_WRAP);
+
+  lv_obj_t* sw = button(right, "SIM wechseln", gCW, 56, onRtSwitch, nullptr);
+  (void)sw;
+  rSig = "";
 }
 
 void buildFan(lv_obj_t* tab) {
@@ -2939,6 +3009,25 @@ void refreshValues() {
     lv_obj_set_style_bg_color(hDecoke, dec ? C_HEAT : C_CARD_HI, 0);
   }
 
+  // router page: texts change only with a new poll, so compare one signature first
+  if (rHead) {
+    rutos::Brief b = rutos::brief();
+    String sig = b.head + b.sub + b.wans + b.info + "|" + String(b.mode) + "|" + String(b.boost) + "|" + String(b.autoOn ? 1 : 0) + String(b.ok ? 1 : 0);
+    if (sig != rSig) {
+      rSig = sig;
+      lv_label_set_text(rHead, dispText(b.head).c_str());
+      lv_label_set_text(rSub, dispText(b.sub).c_str());
+      lv_obj_set_style_text_color(rSub, b.on && !b.ok ? C_WARN : C_MUTED, 0);
+      lv_label_set_text(rWans, b.wans.length() ? dispText(b.wans).c_str() : "--");
+      lv_label_set_text(rInfo, dispText(b.info.length() ? b.info : String("Keine Datenlimits im Router")).c_str());
+      if (b.autoOn) lv_obj_remove_flag(rModeRow, LV_OBJ_FLAG_HIDDEN);
+      else          lv_obj_add_flag(rModeRow, LV_OBJ_FLAG_HIDDEN);
+      setMatrix(rModeBm, b.autoOn ? b.mode : -1);
+      setMatrix(rBoostBm, -1);
+      if (rBoostLbl) lv_label_set_text(rBoostLbl, b.boost ? ("Frei " + String(b.boost) + "'").c_str() : "Freigabe");
+    }
+  }
+
   // aircon page
   if (aTemp) {
     String m = store::get(DP_AC_MODE);
@@ -3289,6 +3378,7 @@ void clearHandles() {
   ovHeatIcon = ovFanIcon = ovOkBadge = nullptr;
   hRoom = hWater = hSet = hPower = hPowerLbl = hFanBm = hWaterBm = hStatus = hDecoke = hDecokeLbl = nullptr;
   aTemp = aState = aModeBm = aSet = aFanBm = aLightBm = nullptr;
+  rHead = rSub = rWans = rInfo = rModeBm = rBoostBm = rBoostLbl = rModeRow = nullptr;
   ovAcVal = ovAcSub = ovAcIcon = nullptr;
   fStatus = fSpeed = fSpeedLbl = nullptr;
   kState = kSub = kPos = kPosLbl = nullptr;
@@ -3355,6 +3445,7 @@ const char* builtinIcon(int bp) {
     case BP_EXTRA2:   return icons::glyph("box");
     case BP_HEKI:     return LV_SYMBOL_EJECT;
     case BP_AIRCON:   return ICON_SNOW;
+    case BP_ROUTER:   return LV_SYMBOL_WIFI;
     case BP_COUNT:    return LV_SYMBOL_SETTINGS;
     default:          return LV_SYMBOL_LIST;
   }
@@ -3462,6 +3553,7 @@ void build() {
       case BP_FAN:      buildFan(tab); break;
       case BP_HEKI:     buildHeki(tab); break;
       case BP_AIRCON:   buildAircon(tab); break;
+      case BP_ROUTER:   buildRouter(tab); break;
       case BP_LEVEL:    buildLevel(tab); break;
       case BP_TEMP:     buildTemp(tab); break;
       case BP_BATTERY:  buildBattery(tab); break;

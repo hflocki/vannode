@@ -12,11 +12,11 @@
 #include <ArduinoJson.h>
 
 const char* const DEFAULT_PAGE_NAMES[BP_COUNT + 1] = {"Home", "Truma", "MaxxFan", "Level", "Temperatur", "Batterie", "Wetter",
-                                                       "Sensoren", "Warnungen", "Licht", "Schalter", "Energie", "Extra", "Dachhaube", "Klima", "System"};
+                                                       "Sensoren", "Warnungen", "Licht", "Schalter", "Energie", "Extra", "Dachhaube", "Klima", "Router", "System"};
 const char* const PAGE_IDS[BP_COUNT] = {"overview", "heater", "fan", "level", "temp", "bat", "weather", "actors", "warn", "light",
-                                        "switch", "extra1", "extra2", "heki", "aircon"};
+                                        "switch", "extra1", "extra2", "heki", "aircon", "router"};
 const char* const WARN_CAT_IDS[WC_COUNT] = {"temp", "heater", "bat", "water", "gas", "frost", "weather",
-                                            "depart", "tile", "rule", "contact"};
+                                            "depart", "tile", "rule", "contact", "router"};
 
 String pageTitle(int idx) {
   if (idx < 0 || idx > BP_COUNT) return "";
@@ -133,6 +133,8 @@ void load() {
   if (bknown <= BP_HEKI) settings.builtin[BP_HEKI] = false;
   // the aircon page (Truma Aventa via the heater-node) too: switched on in the page settings
   if (bknown <= BP_AIRCON) settings.builtin[BP_AIRCON] = false;
+  // the router page (RutOS API) too: switched on with the router (web.cpp)
+  if (bknown <= BP_ROUTER) settings.builtin[BP_ROUTER] = false;
   // page icons: fixed pages by index, the system page under its own key (does not move when pages are added)
   for (int i = 0; i < BP_COUNT; i++) settings.pageIcon[i] = prefs.getString((String("pgi") + i).c_str(), "");
   settings.pageIcon[BP_COUNT] = prefs.getString("pgisys", "");
@@ -149,6 +151,21 @@ void load() {
   settings.wxName       = prefs.getString("wxname", DEFAULT_WX_NAME);
   settings.wxTopic      = prefs.getString("wxtop",  DEFAULT_WX_TOPIC);
   settings.rtTopic      = prefs.getString("rttop",  DEFAULT_RT_TOPIC);
+  settings.rtOn         = prefs.getBool  ("rton",   false);
+  settings.rtHost       = prefs.getString("rthost", "");
+  settings.rtUser       = prefs.getString("rtuser", "");
+  settings.rtPass       = prefs.getString("rtpass", "");
+  settings.rtPoll       = prefs.getUShort("rtpoll", 30);
+  settings.rtGps        = prefs.getBool  ("rtgps",  true);
+  settings.rtAuto       = prefs.getBool  ("rtauto", false);
+  settings.rtSave       = prefs.getBool  ("rtsave", false);
+  settings.rtWan        = prefs.getString("rtwan",  "");
+  settings.rtAllow1     = prefs.getUChar ("rtal1",  1);
+  settings.rtAllow2     = prefs.getUChar ("rtal2",  1);
+  settings.rtMcc        = prefs.getString("rtmcc",  "");
+  settings.rtWarnPct    = prefs.getUChar ("rtwpct", 80);
+  settings.rtStop       = prefs.getBool  ("rtstop", true);
+  settings.rtMode       = prefs.getUChar ("rtmode", 0);
   settings.gpsSrc       = prefs.getUChar ("gpssrc", GPS_SRC_ROUTER);
   if (settings.gpsSrc > GPS_SRC_CERBO) settings.gpsSrc = GPS_SRC_ROUTER;
   settings.cerboId      = prefs.getString("cerbid", "");
@@ -305,6 +322,21 @@ void save() {
   prefs.putString("wxname", settings.wxName);
   prefs.putString("wxtop",  settings.wxTopic);
   prefs.putString("rttop",  settings.rtTopic);
+  prefs.putBool  ("rton",   settings.rtOn);
+  prefs.putString("rthost", settings.rtHost);
+  prefs.putString("rtuser", settings.rtUser);
+  prefs.putString("rtpass", settings.rtPass);
+  prefs.putUShort("rtpoll", settings.rtPoll);
+  prefs.putBool  ("rtgps",  settings.rtGps);
+  prefs.putBool  ("rtauto", settings.rtAuto);
+  prefs.putBool  ("rtsave", settings.rtSave);
+  prefs.putString("rtwan",  settings.rtWan);
+  prefs.putUChar ("rtal1",  settings.rtAllow1);
+  prefs.putUChar ("rtal2",  settings.rtAllow2);
+  prefs.putString("rtmcc",  settings.rtMcc);
+  prefs.putUChar ("rtwpct", settings.rtWarnPct);
+  prefs.putBool  ("rtstop", settings.rtStop);
+  prefs.putUChar ("rtmode", settings.rtMode);
   prefs.putUChar ("gpssrc", settings.gpsSrc);
   prefs.putString("cerbid", settings.cerboId);
   {

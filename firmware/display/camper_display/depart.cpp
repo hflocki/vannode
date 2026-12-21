@@ -175,7 +175,7 @@ void feedGps(float kmh, int fix) {
   spd = fix == 0 ? NAN : kmh;
   gpsAt = millis();
   if (gpsAt == 0) gpsAt = 1;
-  if (first) Serial.printf("[depart] GPS from the GX device: speed %.1f, fix %d\n", kmh, fix);
+  if (first) Serial.printf("[depart] GPS from another source (GX device / router API): speed %.1f, fix %d\n", kmh, fix);
 }
 
 bool driving() { Lock lock; return drv; }

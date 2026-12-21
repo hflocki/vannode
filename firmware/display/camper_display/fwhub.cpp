@@ -265,6 +265,31 @@ void doCheck() {
   checking = false;
 }
 
+// After a check: drop fetched updates that are not the newest version any more, or that the
+// device already runs (e.g. installed over its own web page). Running jobs stay.
+void pruneJobs() {
+  std::vector<netdev::Entry> nodes = netdev::list();
+  std::vector<String> drop;
+  {
+    Lock l;
+    for (auto& kv : jobs) {
+      const Job& j = kv.second;
+      if (j.st != "ready" && j.st != "error" && j.st != "ok") continue;
+      auto r = rel.find(fwhub::fwName(kv.first));
+      bool stale = r != rel.end() && j.ver.length() && vcmp(j.ver, r->second) < 0;
+      for (auto& e : nodes)
+        if (e.id == kv.first && e.hasInfo && e.version.length() && j.ver.length() && vcmp(e.version, j.ver) >= 0) stale = true;
+      if (stale || j.st == "ok") drop.push_back(kv.first);
+    }
+  }
+  for (auto& id : drop) {
+    removeFiles(id);
+    Lock l;
+    jobs.erase(id);
+    Serial.printf("[fwhub] dropped old update of %s\n", id.c_str());
+  }
+}
+
 // Downloads url into path (via a .tmp file). Returns "" or the reason; 404 -> "404".
 // GitHub answers release files with a redirect to another host: followed here by hand with a
 // fresh TLS connection (the built-in redirect of HTTPClient reuses the client and fails).
@@ -449,7 +474,7 @@ void run(void*) {
     Act a = act;
     String id = actId;
     act = A_NONE;
-    if (a == A_CHECK) doCheck();
+    if (a == A_CHECK) { doCheck(); pruneJobs(); }
     else if (a == A_FETCH) doFetch(id);
     else if (a == A_SELF) doSelf(id);
     else break;

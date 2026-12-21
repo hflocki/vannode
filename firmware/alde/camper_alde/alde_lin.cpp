@@ -54,6 +54,25 @@ AldeLin::AldeLin() : onSignalChange(nullptr), len_(0), changed_(false) {
     memset(&s_, 0, sizeof(s_));
     memset(last_, 0, sizeof(last_));
     memset(lastLen_, 0, sizeof(lastLen_));
+    memset(f_, 0, sizeof(f_));
+}
+
+void AldeLin::resetFrames() {
+    memset(f_, 0, sizeof(f_));
+}
+
+void AldeLin::recordFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms) {
+    AldeLinFrame& f = f_[pid & 0x3F];
+    if (f.count > 0) {
+        bool diff = f.len != n;
+        for (int k = 0; k < n; k++)
+            if (k >= f.len || f.data[k] != d[k]) { f.mask |= (uint8_t)(1 << k); diff = true; }
+        if (diff) f.changes++;
+    }
+    f.count++;
+    f.len = (uint8_t)n;
+    memcpy(f.data, d, n);
+    f.last_ms = now_ms ? now_ms : 1;
 }
 
 void AldeLin::set(float& field, float v) {
@@ -160,6 +179,7 @@ void AldeLin::parse(uint32_t now_ms) {
 
 void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms) {
     uint8_t fid = pid & 0x3F;
+    recordFrame(pid, d, n, now_ms);
     if (fid == 0x3C || fid == 0x3D) return;   // diagnostics: not needed for the readings
 
     // Change log for the serial monitor ("sig") - only on change, the bus repeats every 388 ms

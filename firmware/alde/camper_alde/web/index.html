@@ -500,6 +500,19 @@ nav button .ico{display:inline-flex}
             <div class="card-title accent">Busse</div>
             <div id="dbg-bus" class="form-hint">Lade …</div>
         </div>
+        <!-- Heater bus: raw frames per LIN id, to decode heater models other than the 3020 HE -->
+        <div class="card" id="lf-card" style="display:none">
+            <div class="card-title accent">Heizbus – Frames</div>
+            <div class="form-hint" id="lf-sum">--</div>
+            <div style="overflow-x:auto"><table id="lf-table" style="width:100%;border-collapse:collapse;font-size:0.8rem">
+                <thead><tr style="text-align:left;white-space:nowrap"><th style="padding:4px 6px">ID</th><th style="padding:4px 6px">PID</th><th style="padding:4px 6px">Frames</th><th style="padding:4px 6px">Änderungen</th><th style="padding:4px 6px">Daten (zuletzt)</th><th style="padding:4px 6px">vor</th></tr></thead>
+                <tbody></tbody></table></div>
+            <div class="form-hint">Gelb = Byte hat sich seit dem Zurücksetzen geändert. Zum Entschlüsseln: zurücksetzen, dann am Bedienteil genau eine Sache ändern (Pumpe, Warmwasser, Gas, Sollwert …) und schauen, welche Bytes gelb werden. Jede Änderung steht mit Uhrzeit auch im Log unten. Bitte Bildschirmfoto oder Log-Download an die Entwicklung schicken.</div>
+            <div class="card-title" style="margin-top:12px">Versuchswerte Compact 3030 (unbestätigt)</div>
+            <div class="form-hint" id="lf-exp">--</div>
+            <div class="form-hint">Nur Vermutungen aus Mitschnitten an einer 3030, nicht geprüft und nicht per MQTT gesendet. Passt ein Wert zum Bedienteil (z. B. Glykol- oder Warmwassertemperatur), bitte melden.</div>
+            <div class="btn-row"><button class="btn btn-secondary" onclick="lfReset()">↺ Zurücksetzen</button></div>
+        </div>
         <!-- Listen-only diagnosis on the external panel bus, only with ci_mode 3 -->
         <div class="card" id="sniff-card" style="display:none">
             <div class="card-title accent">Bedienteil-Bus mithören</div>
@@ -840,6 +853,7 @@ async function dbgBus() {
 }
 async function dbgLoad(scroll) {
     dbgBus();
+    lfLoad();
     try {
         const t = await (await fetch('/api/log', {cache: 'no-store'})).text();
         const pre = $('dbg-log');
@@ -865,6 +879,7 @@ async function dbgDownload() {
             '# Download ' + new Date().toLocaleString('de-DE') + '\n' +
             '# Einstellungen ' + JSON.stringify(cfg) + '\n' +
             '# Busse ' + (await get('/api/debug')) + '\n' +
+            '# Heizbus-Frames ' + (await get('/api/linframes')) + '\n' +
             (ciMode === 3 ? '# Mithören ' + (await get('/api/sniff')) + '\n' : '') +
             '\n' + (await get('/api/log'));
         const d = new Date(), two = (n) => String(n).padStart(2, '0');
@@ -912,6 +927,65 @@ async function sniffReset() {
     setTimeout(sniffLoad, 500);
 }
 setInterval(() => { if (ciMode === 3 && dbgActive()) sniffLoad(); }, 2000);
+
+// Heater bus: raw frames per LIN id (decoding help for heater models other than the 3020 HE)
+let lfData = null;
+async function lfLoad() {
+    try {
+        const d = await (await fetch('/api/linframes', {cache: 'no-store'})).json();
+        lfData = d;
+        $('lf-card').style.display = d.active ? '' : 'none';
+        if (!d.active) return;
+        const ids = d.ids || [];
+        $('lf-sum').textContent = (d.ok ? 'Bus läuft' : 'Kein Verkehr') + ' · ' + ids.length + ' IDs gesehen';
+        const tb = $('lf-table').querySelector('tbody');
+        tb.innerHTML = '';
+        for (const e of ids) {
+            const tr = document.createElement('tr');
+            const bytes = (e.data || '').split(' ').filter(Boolean);
+            const cells = ['0x' + hex2(e.id), '0x' + hex2(e.pid), e.n, e.ch, null, e.age + ' s'];
+            for (const c of cells) {
+                const td = document.createElement('td');
+                td.style.padding = '4px 6px';
+                td.style.whiteSpace = 'nowrap';
+                td.style.borderTop = '1px solid var(--border)';
+                if (c === null) {
+                    td.style.fontFamily = 'monospace';
+                    bytes.forEach((b, k) => {
+                        const sp = document.createElement('span');
+                        sp.textContent = b + ' ';
+                        if (e.mask & (1 << k)) sp.style.color = '#E5A23B';
+                        td.appendChild(sp);
+                    });
+                    if (!bytes.length) td.textContent = '–';
+                } else td.textContent = c;
+                tr.appendChild(td);
+            }
+            tb.appendChild(tr);
+        }
+        $('lf-exp').innerHTML = lfExperimental(ids);
+    } catch (e) {}
+}
+// Guesses for the Compact 3030 (raw LIN ids), shown only in the debug tab
+function lfExperimental(ids) {
+    const get = (id) => { const e = ids.find(x => x.id === id); return e ? (e.data || '').split(' ').filter(Boolean).map(b => parseInt(b, 16)) : null; };
+    const w = (b, o) => (b && b.length > o + 1) ? b[o] | (b[o + 1] << 8) : null;
+    const t = (v) => (v === null || v === 0xFFFF) ? '–' : (v / 10).toFixed(1) + ' °C';
+    const out = [];
+    const f15 = get(0x15);
+    if (f15) out.push('ID 0x15 (Glykol / Warmwasser?): Wert 1 ' + t(w(f15, 0)) + ' · Wert 2 ' + t(w(f15, 2)) + ' · Wert 3 ' + t(w(f15, 4)));
+    const f03 = get(0x03);
+    if (f03) out.push('ID 0x03 Byte 0 Bit 6 (Pumpe?): ' + ((f03[0] & 0x40) ? 'an' : 'aus') + ' · Byte 2: 0x' + hex2(f03[2] || 0));
+    const f13 = get(0x13);
+    if (f13 && f13.length > 2) out.push('ID 0x13 Byte 2 (Pumpe? 03 = läuft): 0x' + hex2(f13[2]));
+    const f16 = get(0x16);
+    if (f16 && f16.length > 6) out.push('ID 0x16 Byte 6 (Messwert?): 0x' + hex2(f16[6]) + ' = ' + f16[6] + ' (/10 = ' + (f16[6] / 10).toFixed(1) + ')');
+    return out.length ? out.map(esc).join('<br>') : 'Noch keine passenden Frames (0x03, 0x13, 0x15, 0x16) gesehen.';
+}
+async function lfReset() {
+    try { await fetch('/api/linframes_reset', {method: 'POST'}); showToast('Zurückgesetzt'); } catch (e) {}
+    setTimeout(lfLoad, 500);
+}
 
 // Command for the Alde panel (only with ci_mode 2); the device checks everything again
 const CTL_PEND = {};
@@ -1037,6 +1111,11 @@ setInterval(() => loadTimer(false), 30000);
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
+  'Heizbus – Frames': 'Heater bus – frames', 'Änderungen': 'Changes', 'Versuchswerte Compact 3030 (unbestätigt)': 'Trial values Compact 3030 (unconfirmed)',
+  'Gelb = Byte hat sich seit dem Zurücksetzen geändert. Zum Entschlüsseln: zurücksetzen, dann am Bedienteil genau eine Sache ändern (Pumpe, Warmwasser, Gas, Sollwert …) und schauen, welche Bytes gelb werden. Jede Änderung steht mit Uhrzeit auch im Log unten. Bitte Bildschirmfoto oder Log-Download an die Entwicklung schicken.':
+    'Yellow = byte has changed since the reset. To decode: reset, then change exactly one thing on the panel (pump, hot water, gas, setpoint …) and watch which bytes turn yellow. Every change is also in the log below with its time. Please send a screenshot or the log download to the developers.',
+  'Nur Vermutungen aus Mitschnitten an einer 3030, nicht geprüft und nicht per MQTT gesendet. Passt ein Wert zum Bedienteil (z. B. Glykol- oder Warmwassertemperatur), bitte melden.':
+    'Only guesses from captures on a 3030, not verified and not sent via MQTT. If a value matches the panel (e.g. glycol or hot water temperature), please report it.',
   'Zeitplan': 'Timer', 'Zeitplan aktiv': 'Timer active', 'Mo → Di–Fr': 'Mon → Tue–Fri', 'Mo → alle Tage': 'Mon → all days', '💾 Zeitplan speichern': '💾 Save timer',
   'Montag': 'Monday', 'Dienstag': 'Tuesday', 'Mittwoch': 'Wednesday', 'Donnerstag': 'Thursday', 'Freitag': 'Friday', 'Samstag': 'Saturday', 'Sonntag': 'Sunday',
   'keine Schaltzeit': 'no switching time', 'Soll °C': 'Set °C', 'Zeitplan gespeichert': 'Timer saved', 'Zeitplan an': 'Timer on', 'Zeitplan aus': 'Timer off',

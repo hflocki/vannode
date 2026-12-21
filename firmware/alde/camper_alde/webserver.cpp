@@ -36,6 +36,7 @@
 //   POST /api/control    command for the Alde panel (query: target, gas, el_level, water, power), only with ci_mode 2
 //   GET  /api/sniff      ci_mode 3: frames seen on the external panel bus, per LIN id
 //   POST /api/sniff_reset clear those statistics
+//   GET  /api/linframes  heater bus: last frame per LIN id with change mask, POST /api/linframes_reset
 //   GET  /api/log        debug log as text, POST /api/log_clear empties it
 //   GET  /api/debug      bus statistics for the debug tab, POST /api/debug_dump writes the
 //                        state of all values into the debug log
@@ -416,6 +417,21 @@ void webserverInit() {
     server.on("/api/sniff_reset", HTTP_POST, [](AsyncWebServerRequest* request) {
         if (!auth(request)) return;
         sensorSniffReset();
+        request->send(200, "application/json", "{\"status\":\"ok\"}");
+    });
+
+    // Heater bus: raw frames per LIN id (debug tab, decoding unknown heater models)
+    server.on("/api/linframes", HTTP_GET, [](AsyncWebServerRequest* request) {
+        if (!auth(request)) return;
+        JsonDocument d;
+        sensorLinFramesJson(d.to<JsonObject>());
+        String out;
+        serializeJson(d, out);
+        request->send(200, "application/json", out);
+    });
+    server.on("/api/linframes_reset", HTTP_POST, [](AsyncWebServerRequest* request) {
+        if (!auth(request)) return;
+        sensorLinFramesReset();
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
 

@@ -101,6 +101,23 @@ int main() {
         lin.feed(junk.data(), junk.size(), 10);
         CHECK(lin.stats().frames_ok == 0 && !lin.busOk(10), "junk produced frames");
     }
+    // 4. Raw frame table: counts, change mask per byte, reset
+    {
+        AldeLin lin;
+        std::vector<uint8_t> b;
+        frame(b, 0x55, {0x64, 0x00, 0x64, 0x00, 0x96, 0x00, 0x00, 0xFF});
+        frame(b, 0x55, {0x64, 0x00, 0x65, 0x00, 0x96, 0x00, 0x00, 0xFF});
+        frame(b, 0x55, {0x64, 0x00, 0x65, 0x00, 0x97, 0x00, 0x00, 0xFF});
+        header(b, 0x08);   // closes the last frame
+        lin.feed(b.data(), b.size(), 100);
+        const AldeLinFrame& f = lin.frame(0x15);
+        CHECK(f.count == 3, "frame count %u", (unsigned)f.count);
+        CHECK(f.changes == 2, "frame changes %u", (unsigned)f.changes);
+        CHECK(f.mask == 0x14, "change mask %02X", f.mask);
+        CHECK(f.len == 8 && f.data[4] == 0x97, "last data");
+        lin.resetFrames();
+        CHECK(lin.frame(0x15).count == 0, "reset");
+    }
     if (failures) { printf("%d FAILURE(S)\n", failures); return 1; }
     printf("ALL ALDE TESTS PASSED\n");
     return 0;

@@ -51,6 +51,17 @@ struct AldeBusStats {
     uint32_t last_ac_ms;   // time of the last 0x08 response (0 = never)
 };
 
+// Raw frame table per LIN id (debug tab "heater bus frames"): used to decode unknown
+// heater models (e.g. Compact 3030), independent of the decoded readings.
+struct AldeLinFrame {
+    uint32_t count;        // valid frames
+    uint32_t changes;      // frames whose payload differed from the previous one
+    uint8_t len;           // data length of the last frame
+    uint8_t mask;          // bit k set = byte k has changed at least once
+    uint8_t data[8];       // last payload
+    uint32_t last_ms;      // time of the last frame
+};
+
 class AldeLin {
 public:
     AldeLin();
@@ -63,6 +74,8 @@ public:
 
     const AldeReadings& readings() const { return r_; }
     const AldeBusStats& stats() const { return s_; }
+    const AldeLinFrame& frame(uint8_t fid) const { return f_[fid & 0x3F]; }
+    void resetFrames();
 
     // True if a published reading changed since the last call (clears the flag).
     bool takeChanged();
@@ -84,11 +97,13 @@ private:
 
     AldeReadings r_;
     AldeBusStats s_;
+    AldeLinFrame f_[64];
     bool changed_;
     uint8_t last_[256][8];
     uint8_t lastLen_[256];
 
     void parse(uint32_t now_ms);
+    void recordFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms);
     void handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms);
     void set(float& field, float v);
 };

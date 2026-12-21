@@ -843,6 +843,31 @@ void sensorDebugJson(JsonObject o) {
     o["detail"] = logDetail();
 }
 
+void sensorLinFramesJson(JsonObject o) {
+    unsigned long now = millis();
+    o["active"] = linActive;
+    o["ok"] = linActive && lin.busOk(now);
+    JsonArray a = o["ids"].to<JsonArray>();
+    for (uint8_t id = 0; id < 64; id++) {
+        const AldeLinFrame& f = lin.frame(id);
+        if (!f.count) continue;
+        JsonObject e = a.add<JsonObject>();
+        e["id"] = id;
+        e["pid"] = aldeLinPid(id);
+        e["n"] = f.count;
+        e["ch"] = f.changes;
+        e["mask"] = f.mask;
+        char hex[3 * 8 + 1];
+        hexLine(hex, sizeof(hex), f.data, f.len);
+        e["data"] = hex;
+        e["age"] = (long)((now - f.last_ms) / 1000);
+    }
+}
+
+void sensorLinFramesReset() {
+    lin.resetFrames();
+}
+
 void sensorToggleSigLog() {
     sigLog = !sigLog;
     dbglogf("[SIG] Change log %s\n", sigLog ? "on" : "off");

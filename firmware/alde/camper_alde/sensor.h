@@ -73,4 +73,8 @@ bool sensorSniffActive();
 const AldeSniffer& sensorSniffer();
 void sensorSniffReset();
 
+// Heater bus frame table for the debug tab (GET /api/linframes) and its reset
+void sensorLinFramesJson(JsonObject o);
+void sensorLinFramesReset();
+
 #endif // SENSOR_H

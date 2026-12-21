@@ -73,6 +73,45 @@ Teil des Verbunds [VanNode](../../README.md): eigene **Web-Oberfläche**, Home-A
 | ESP32-S3 | beide gleichzeitig | ✓ `alde-node-esp32s3` | GPIO 25 gibt es nicht, GPIO 26–37 je nach Modul für Flash/PSRAM belegt |
 | ESP32-C3 | nur **einer** von beiden (ein freier UART) | – selbst kompilieren | für die Steuerung den Heizbus ausschalten (Web-UI → Einstellungen → Heizbus) |
 
+### Anschlüsse am Alde-Bedienteil
+
+Das Bedienteil hat zwei RJ12-Buchsen (6-polig). Gezählt wird **mit Blick in die Buchse**, Rastnase unten:
+
+```
+ Gelbe Buchse – Bedienteil-Bus (Steuerung, 19200 Baud)
+ ┌───────────────────────┐
+ │  6   5   4   3   2   1 │
+ └───────────┬───────────┘
+             └── Pin 4: LIN (in Ruhe ca. 10,5 V)  → LIN-Modul „Bedienteil“
+ Alle anderen Pins unbelegt – nichts anschließen.
+
+ Rote Buchse – Heizbus (nur mithören, 9600 Baud)
+ ┌───────────────────────┐
+ │  6   5   4   3   2   1 │
+ └───────┬───┬───────┬───┘
+         │   │       └── Pin 2: Masse  → GND
+         │   └────────── Pin 4: LIN    → LIN-Modul „Heizbus“ (nur RX)
+         └────────────── Pin 5: 12 V   → 12 V LIN-Module / Step-down
+```
+
+Die rote Buchse ist belegt (Kabel zur Heizung) – dort mit einem RJ12-Splitter (1 auf 2) abgreifen.
+
+**Gesamtaufbau** (beide Busse, ESP32-S3):
+
+```
+ rote Buchse ──Splitter──┬── Heizung (bleibt dran)
+                         └── Pin 4 LIN ─► LIN-Modul A (Heizbus) ── RX ─► Pegelwandler ─► GPIO16
+                             Pin 5 12V ─► LIN-Module 12V + Step-down 12→5 V ─► ESP 5V
+                             Pin 2 GND ─► gemeinsame Masse (Module, Wandler, ESP)
+
+ gelbe Buchse ── Pin 4 LIN ─► LIN-Modul B (Bedienteil, Master-Widerstand an)
+                               RX ◄─► Pegelwandler ◄─► GPIO4
+                               TX ◄── Pegelwandler ◄── GPIO5
+                               SLP ◄─ Pegelwandler ◄── GPIO6
+```
+
+Nur steuern? Dann reicht Modul B; nur mitlesen (3020 HE)? Dann reicht Modul A.
+
 ### Verdrahtung
 
 **Pegelwandler ja oder nein?** Der TJA1020-Chip selbst kommt mit 3,3 V aus, aber die meisten fertigen LIN-Module haben einen eigenen 5-V-Regler und ziehen **RX auf 5 V** hoch – das verträgt der ESP32 nicht auf Dauer. Prüfen: Modul an 12 V, ESP nicht angeschlossen, RX gegen GND messen.
@@ -147,7 +186,9 @@ Allgemein:
 
 Bedienteil-Bus: An der 3030 Plus ist das die **gelbe RJ12-Buchse** (nur Pin 4 LIN, in Ruhe etwa 10,5 V; die übrigen Pins sind unbelegt), der Heizbus liegt dort an der roten Buchse (Pin 4 LIN, Pin 5 12 V, Pin 2 Masse). Im Service-Menü muss nichts freigeschaltet werden: Die Option „Remote Control“ unter *System Configuration* kann aus bleiben. Ist sie an, meldet das Bedienteil eventuell „Remote control missing“ – das ist nur kosmetisch.
 
-**3030:** Von einem Nutzer bestätigt: ESP mit **einem** LIN-Modul an der gelben Buchse, ESP als Master, läuft seit Tagen stabil. Das Alde-Bedienteil bleibt angeschlossen und lässt sich weiter ganz normal bedienen. Angemeldet wird dort mit Funktions-ID **3** (also Heizung „3030 Plus“) – ob ID 2 an der 3030 auch geht, ist nicht geprüft.
+**3030:** Von einem Nutzer bestätigt: ESP mit **einem** LIN-Modul an der gelben Buchse, ESP als Master, läuft seit Tagen stabil. Das Alde-Bedienteil bleibt angeschlossen und lässt sich weiter ganz normal bedienen. Angemeldet wird dort mit Funktions-ID **3** (also Heizung „3030 Plus“). Ein anderes Projekt hat an einer Compact 3030 ohne Plus auch ID **2** erfolgreich getestet (Lesen und alle Befehle).
+
+> ⚠️ **Pumpe:** Laut demselben Test stellt jeder Steuerbefehl über diesen Bus den Pumpenmodus am Bedienteil von „Dauer“ auf „Auto“ zurück. Wer die Pumpe für eine zweite Wärmequelle (z. B. Dieselheizung über den Alde-Kreislauf) auf „Dauer“ braucht, sollte in dieser Zeit nicht über den Node steuern (auch keinen Zeitplan laufen lassen), sondern nur lesen.
 
 **Compact 3020:** Ein anderes Projekt (ESPHome) meldet, dass das Steuern über denselben Bus an einer Compact 3020 mit einer Zone funktioniert – unabhängig bestätigt ist das nicht. Möglicherweise unterstützen ältere 3020-Bedienteile den Bus noch nicht. **Wer das an einer 3020 ausprobiert, bitte melden** – mit Baujahr und Software-Version des Bedienteils und ob die Steuerung angenommen wurde.
 
@@ -178,9 +219,11 @@ Ist nur der Bedienteil-Bus verdrahtet: **Einstellungen → Heizbus** ausschalten
 | Alde | Anschluss (LIN-Bus / BLE Truma iNet X, Koppeln), Heizbus und Bedienteil-Bus: Modus, Heizung, Heizstab-Höchststufe |
 | MQTT, WiFi | Verbindungen |
 | Einstellungen | Firmware-Update, Über VanNode, Ereignisse, Schalter **Debug**, Neustart |
-| Debug | nur mit Debug oder im Modus „Nur mithören“: Bus-Statistik, Mithör-Tabelle, Log-Fenster |
+| Debug | nur mit Debug oder im Modus „Nur mithören“: Bus-Statistik, Heizbus-Frames mit Versuchswerten für die 3030, Mithör-Tabelle, Log-Fenster |
 
 **Debug** (Reiter Einstellungen) schreibt zusätzlich jede Signaländerung am Heizbus und die Frames am Bedienteil-Bus ins Log (dasselbe wie der serielle Befehl `sig`). Das Log liegt im RAM (16 kB, älteste Zeilen fallen raus) und ist nach einem Neustart leer. **Herunterladen** speichert es als `.log`-Datei, vorne mit Firmware-Version, Einstellungen (ohne WLAN-, MQTT- und Zugangsdaten) und Bus-Statistik – so bitte an die Entwicklung schicken. **Zustand ins Log** schreibt alle aktuellen Werte dazu (wie der serielle Befehl `read`).
+
+**Heizbus – Frames** (Reiter Debug, `/api/linframes`) zeigt je LIN-ID den letzten Frame; Bytes, die sich seit dem Zurücksetzen geändert haben, sind gelb. So lassen sich Heizungen entschlüsseln, deren Heizbus noch nicht dekodiert ist (z. B. Compact 3030): zurücksetzen, am Bedienteil genau eine Sache ändern, schauen, was gelb wird. Darunter stehen **Versuchswerte für die 3030** (mögliche Glykol-/Warmwassertemperatur aus ID 0x15, Pumpe aus 0x03/0x13) – unbestätigt, nur dort angezeigt, nicht per MQTT.
 
 ### Anschluss BLE (Truma iNet X, experimentell)
 

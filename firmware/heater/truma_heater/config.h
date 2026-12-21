@@ -39,7 +39,7 @@
 #endif
 
 #define FW_NAME "heater-node"
-#define FW_VERSION "1.15.1"
+#define FW_VERSION "1.15.2"
 #define FW_DEVICE "heater"   // device id in the firmware marker (fwcheck.h)
 #ifndef WIFI_TRIAL_MS
 #define WIFI_TRIAL_MS 50000   // a changed WiFi must connect this fast, else the old one returns
@@ -221,6 +221,12 @@
 #else
 #define DEFAULT_HEATER_MODEL "combi_d"
 #endif
+#endif
+
+// Fan after-run: the CP Plus may keep reporting "start/cool down" (status 4) with room, water
+// and ventilation off. Status 4 only counts as running this long after the last demand.
+#ifndef AFTERRUN_MAX_MS
+#define AFTERRUN_MAX_MS (15UL * 60UL * 1000UL)
 #endif
 
 // Decoking ("Freibrennen", diesel only): target temperature used while active (fan HIGH)

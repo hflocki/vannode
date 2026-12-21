@@ -113,7 +113,7 @@ static void publish_state() {
       }
     }
     pub("operating_status", String((uint8_t) h.operating_status));
-    pub("operating_status_text", operating_status_to_str(h.operating_status));
+    pub("operating_status_text", operating_status_to_str(heater::operating_status()));
     pub("error_code", String(heater::error_code()));
     // Either byte marks an error or warning: E212 arrives as low 0xD4 / high 0x00, W255 as low 0xFF.
     pub("heater_error", heater::error_code() != 0 ? "ON" : "OFF");

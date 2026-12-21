@@ -27,6 +27,10 @@ static uint32_t g_decoke_start_ms = 0;
 static float g_decoke_prev_temp = 0;
 static HeatingMode g_decoke_prev_mode = HeatingMode::MODE_OFF;
 
+// Last time room, water, ventilation or decoking was requested (for the after-run window)
+static bool g_had_demand = false;
+static uint32_t g_last_demand_ms = 0;
+
 // Decoking is only offered for diesel heaters, which have no fan BOOST.
 static const HeatingMode DECOKE_MODE = HeatingMode::MODE_HIGH;
 
@@ -164,9 +168,26 @@ const char *fan_mode() {
   return heating_mode_to_str(remembered_fan_mode());
 }
 
+static bool vent_active() { return g_state.vent_valid && vent_level_from_raw(g_state.vent_raw) > 0; }
+
+bool running() {
+  if (!g_state.heater_valid) return false;
+  const uint8_t st = (uint8_t) g_state.heater.operating_status;
+  if (st > (uint8_t) OperatingStatus::START_OR_COOL_DOWN) return true;
+  if (st < (uint8_t) OperatingStatus::START_OR_COOL_DOWN) return false;
+  // Status 4: burner start or after-run. Some CP Plus units (seen with an Aventa on the bus) keep
+  // reporting it while everything is off, so it only counts shortly after the last demand.
+  if (vent_active()) return true;
+  return g_had_demand && (millis() - g_last_demand_ms) < AFTERRUN_MAX_MS;
+}
+
+OperatingStatus operating_status() {
+  const OperatingStatus st = g_state.heater.operating_status;
+  return (st == OperatingStatus::START_OR_COOL_DOWN && !running()) ? OperatingStatus::OFF : st;
+}
+
 const char *hvac_action() {
-  uint8_t st = (uint8_t) g_state.heater.operating_status;
-  bool running = g_state.heater_valid && st >= (uint8_t) OperatingStatus::START_OR_COOL_DOWN;
+  const bool running = heater::running();
   if (!room_on()) {
     // Ventilation selected on the CP Plus (or fan after-run): the status frame only shows the
     // heater running with room and water off; the vent level itself is not reported to the
@@ -619,6 +640,11 @@ void loop() {
   if (g_state.aircon_valid && g_state.aircon.target_temp != TargetTemp::OFF && !g_state.update_pending)
     g_ac_setpoint = temp_code_to_decimal(g_state.aircon.target_temp, g_ac_setpoint);
   if (!g_state.heater_valid) return;
+
+  if (room_on() || g_state.heater.target_temp_water != TargetTemp::OFF || vent_active() || g_decoke_active) {
+    g_had_demand = true;
+    g_last_demand_ms = millis();
+  }
 
   // Log error changes once (also reaches the MQTT log and the web UI log).
   static int last_error = 0;

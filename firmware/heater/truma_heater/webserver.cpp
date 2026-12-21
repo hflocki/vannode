@@ -105,7 +105,7 @@ static void render_state() {
                       ? String(energy_mix_to_str(mx)) + "_" + String((uint16_t) s.heater.el_power_level_a)
                       : String("gas");
     h["status"] = (uint8_t) s.heater.operating_status;
-    h["status_text"] = operating_status_to_str(s.heater.operating_status);
+    h["status_text"] = operating_status_to_str(heater::operating_status());
     h["error"] = heater::error_code();
     const truma_err::Info ei = truma_err::lookup(heater::error_code(), truma_err::family(heater::model().key));
     if (ei.text) h["error_text"] = ei.text;

@@ -57,6 +57,8 @@ void set_decoke_minutes(uint16_t minutes);
 
 // Derived values for publishing
 bool room_on();
+bool running();                                // burner/fan really active (status 4 only shortly after demand)
+truma::OperatingStatus operating_status();     // status 4 reported as OFF once the after-run is over
 const char *hvac_action();  // off / idle / heating
 float room_setpoint();      // remembered or current target
 const char *fan_mode();     // current fan mode, or the remembered one while off

@@ -102,9 +102,7 @@ static void wifiTrialCheck() {
 
 // No update while the heater runs (burner start, heating or cool-down)
 static const char* updateBlocker() {
-  const truma::TrumaState& s = heater::state();
-  bool running = s.heater_valid && (uint8_t) s.heater.operating_status >= (uint8_t) truma::OperatingStatus::START_OR_COOL_DOWN;
-  return running ? "Heizung läuft – Update erst, wenn sie aus ist" : nullptr;
+  return heater::running() ? "Heizung läuft – Update erst, wenn sie aus ist" : nullptr;
 }
 
 void setup() {

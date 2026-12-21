@@ -20,6 +20,7 @@ struct TankChannel {
 
 static TankChannel fresh = {"Fresh", ADC_PIN, &config.fresh, &config.fresh_type, &sensorData.water, {0}, 0, false};
 static TankChannel grey  = {"Grey",  GREY_ADC_PIN, &config.grey, &config.grey_type, &sensorData.grey, {0}, 0, false};
+static TankChannel black = {"Toilet", BLACK_ADC_PIN, &config.black, &config.black_type, &sensorData.black, {0}, 0, false};
 
 static unsigned long lastSensorRead = 0;
 
@@ -116,6 +117,7 @@ bool waterInit() {
     analogReadResolution(12);   // 12 bit (0-4095)
     if (config.water_enabled) initChannel(fresh);
     if (config.grey_enabled) initChannel(grey);
+    if (config.black_enabled) initChannel(black);
     return true;
 }
 
@@ -125,4 +127,5 @@ void waterLoop() {
 
     if (config.water_enabled) readChannel(fresh);
     if (config.grey_enabled) readChannel(grey);
+    if (config.black_enabled) readChannel(black);
 }

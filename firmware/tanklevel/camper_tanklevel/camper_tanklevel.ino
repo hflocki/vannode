@@ -75,6 +75,11 @@ static void printRead() {
         Serial.printf("[READ] Grey:  %.3f V | %.1f L | %.0f%% | Filter: %s\n",
             gr.avg_voltage, gr.liters, gr.percent, config.grey.filter_active ? "ON" : "OFF");
     }
+    if (config.black_enabled) {
+        const WaterData& bl = sensorData.black;
+        Serial.printf("[READ] Toilet: %.3f V | %.1f L | %.0f%% | Filter: %s\n",
+            bl.avg_voltage, bl.liters, bl.percent, config.black.filter_active ? "ON" : "OFF");
+    }
     Serial.printf("[READ] Gas:   %.1f%% (raw %.1f%%) | %.1f L | Battery: %.0f%% | BLE: %s\n",
         g.level, g.raw_level, g.content, g.battery, g.ble_state);
 }
@@ -116,12 +121,12 @@ void setup() {
     // Phase 1: load config & mount LittleFS
     webserverInit();
 
-    Serial.printf("[MAIN] Fresh water: %s | Grey water: %s | Gas: %s\n",
+    Serial.printf("[MAIN] Fresh water: %s | Grey water: %s | Toilet: %s | Gas: %s\n",
         config.water_enabled ? "on" : "off", config.grey_enabled ? "on" : "off",
-        config.gas_enabled ? "on" : "off");
+        config.black_enabled ? "on" : "off", config.gas_enabled ? "on" : "off");
 
     // Phase 2: water tank ADCs
-    if (config.water_enabled || config.grey_enabled) waterInit();
+    if (config.water_enabled || config.grey_enabled || config.black_enabled) waterInit();
 
     // Phase 3: WiFi (blocking connect or AP fallback)
     startWiFi();
@@ -154,7 +159,7 @@ void loop() {
     evlog::watch(isConnected(), mqttIsConnected());
     ArduinoOTA.handle();
 
-    if (config.water_enabled || config.grey_enabled) waterLoop();
+    if (config.water_enabled || config.grey_enabled || config.black_enabled) waterLoop();
     if (bleOn) {
         gasLoop();
         ssLoop();

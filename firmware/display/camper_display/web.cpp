@@ -54,7 +54,7 @@ static void tileAddsAircon(const String& before, const String& after) {
 
 // Home tiles shown on the panel and the web page (panel only in addition: status, clock, none)
 bool knownTile(const String& t) {
-  static const char* const known[] = {"water", "grey", "gas", "heater", "level", "fan", "heki", "heki2", "temp", "bat",
+  static const char* const known[] = {"water", "grey", "black", "gas", "heater", "level", "fan", "heki", "heki2", "temp", "bat",
                                       "bat1", "bat2", "bat3", "weather", "actors", "lights", "switches",
                                       "alarm", "fridge", "pump", "shelly", "tpms", "vehicle", "aircon"};
   for (const char* k : known) if (t == k) return true;

@@ -31,6 +31,7 @@
 #include "sensors.h"
 #include "weather.h"
 #include "depart.h"
+#include "rutos.h"
 #include "broker.h"
 #include "tailscale.h"
 #include "fwhub.h"

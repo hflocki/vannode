@@ -665,7 +665,7 @@ function renderLive(list) {
             <div class="temp-tile" id="tile-${s.addr}">
                 <div class="temp-name">${esc(s.name)}</div>
                 <div class="temp-value"><span class="tv">--</span><small>°C</small></div>
-                <div class="temp-minmax"><span>min <b class="tmin">--</b></span><span>max <b class="tmax">--</b></span></div>
+                <div class="temp-minmax" title="Min/Max der letzten 24 Stunden"><span>24 h min <b class="tmin">--</b></span><span>max <b class="tmax">--</b></span></div>
                 <div class="temp-state">--</div>
             </div>`).join('');
         box.classList.toggle('cols-1', list.length === 1);
@@ -683,7 +683,8 @@ function renderLive(list) {
         if (!s.present) state = 'Nicht am Bus gefunden';
         else if (!s.ok) state = 'Keine gültige Messung' + (s.age >= 0 ? ' · letzter Wert ' + formatAge(s.age) : '');
         else state = formatAge(s.age);
-        if (s.alarm === 2) state = '⚠ Zu warm · ' + state;
+        if (s.alarm === 3) state = '⚠ Fühler fehlt · ' + state;
+        else if (s.alarm === 2) state = '⚠ Zu warm · ' + state;
         else if (s.alarm === 1) state = '⚠ Zu kalt · ' + state;
         tile.querySelector('.temp-state').textContent = state;
     }
@@ -904,6 +905,7 @@ connectWS();
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
+  '⚠ Fühler fehlt · ': '⚠ Sensor missing · ', 'Min/Max der letzten 24 Stunden': 'Min/max of the last 24 hours', '24 h min': '24 h min',
   '1-Wire-Pin (GPIO)': '1-Wire pin (GPIO)', 'GPIO 0-48': 'GPIO 0-48',
   'Nur ändern, wenn der Datenpin der Sensoren anders verdrahtet ist. Nach dem Speichern startet das Gerät neu.': 'Only change if the data pin of the sensors is wired differently. The device restarts after saving.',
   'Standard: GPIO*. Nur ändern, wenn der Datenpin der Sensoren anders verdrahtet ist. Nach dem Speichern startet das Gerät neu.': 'Default: GPIO*. Only change if the data pin of the sensors is wired differently. The device restarts after saving.',

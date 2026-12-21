@@ -32,9 +32,10 @@ Alle Werte gehen per **MQTT** (mit Home-Assistant-Discovery) raus und sind in ei
 | --- | --- | --- | --- | --- |
 | Frischwasser (Votronic-Tankgeber) | **GPIO0** | **GPIO1** | GPIO34 | `ADC_PIN` |
 | Grauwasser (Votronic-Tankgeber, optional) | **GPIO1** | **GPIO2** | GPIO35 | `GREY_ADC_PIN` |
+| Toilette (dritter Tankgeber, optional, z. B. Radar) | **GPIO3** | **GPIO3** | GPIO32 | `BLACK_ADC_PIN` |
 | Gas (BLE) | keine Verkabelung, eingebautes Bluetooth | | | |
 
-Beide Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN aktiv ist). GPIO2 beim C3 nicht verwenden, das ist ein Boot-Pin. Beim S3 ist GPIO0 ein Boot-Pin ohne ADC, deshalb dort GPIO1/GPIO2. Verkabelung der Tankgeber wie im [camper-waterlevel](https://github.com/hflocki/camper-waterlevel#verkabelung) beschrieben, der Grauwasser-Geber bekommt eine eigene, gleich aufgebaute Messschaltung.
+Alle Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN aktiv ist). GPIO2 beim C3 nicht verwenden, das ist ein Boot-Pin. Beim S3 ist GPIO0 ein Boot-Pin ohne ADC, deshalb dort GPIO1/GPIO2. Verkabelung der Tankgeber wie im [camper-waterlevel](https://github.com/hflocki/camper-waterlevel#verkabelung) beschrieben, der Grauwasser-Geber bekommt eine eigene, gleich aufgebaute Messschaltung.
 
 **Grauwasser-Geber** – im Tab **Grau** unter „Gebertyp“ wählbar (Werkseinstellung in `config.h`: `GREY_SENSOR_TYPE`):
 
@@ -42,6 +43,10 @@ Beide Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLA
 | --- | --- |
 | Votronic Tankelektrode (wie Frischwasser) | Matrix mit mehreren Punkten, Startwerte wie beim Frischwasser |
 | Votronic Tank-Sensor FL (kapazitiv) | Lineares Signal: bei leerem Tank „Leer übernehmen“, bei vollem Tank „Voll übernehmen“ |
+
+| Radar 0–5 V (z. B. Simarine STR1, alle drei Tanks) | Lineares Signal wie beim FL: „Leer übernehmen“ / „Voll übernehmen“ |
+
+**Radar-Tankgeber (Simarine STR1, analoge Version):** wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (Tab **Toilette**) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
 
 Für Abwasser ist der kapazitive FL die robustere Wahl, weil sich Ablagerungen kaum auf den Messwert auswirken. Beim Wechsel des Gebertyps wird die Grauwasser-Matrix auf die Startwerte des Typs zurückgesetzt. Vor dem Anschluss mit dem Multimeter die Signalspannung bei leerem und vollem Tank prüfen: Liegt sie über ca. 2,5 V, ist ein Spannungsteiler nötig. Bei langer Leitung zum Tank hilft ein abgeschirmtes Kabel, der Glättungsfilter beruhigt den Wert zusätzlich.
 

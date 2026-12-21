@@ -376,7 +376,7 @@ function onBd(m){
   updDevTiles();renderDevM();if(m.m){updHeki(0);updHeki(1);if($('#dnlist')&&!$('#dnlist').contains(document.activeElement))renderDevNames()}
 }
 function ovChoices(){
-  const c=[['water','Frischwasser'],['grey','Grauwasser'],['gas','Gas'],['heater',ptitle(1)],['aircon','Klima (Truma Aventa)'],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
+  const c=[['water','Frischwasser'],['grey','Grauwasser'],['black','Toilette (Tank-Node)'],['gas','Gas'],['heater',ptitle(1)],['aircon','Klima (Truma Aventa)'],['level',ptitle(3)],['fan',ptitle(2)],['heki',ptitle(13)],['heki2',ptitle(13)+' 2'],
     ['temp',ptitle(4)],['bat',ptitle(5)+' (alle)'],['bat1','Batterie 1 (einzeln)'],['bat2','Batterie 2 (einzeln)'],['bat3','Batterie 3 (einzeln)'],
     ['status','Status / Warnungen'],['weather',ptitle(6)],['actors','Offene Fenster/Türen'],['lights',ptitle(9)+' (was an ist)'],['switches',ptitle(10)+' (was an ist)'],['clock','Uhr / Datum'],
     ['alarm','Alarm (WiPro)'],['fridge','Kühlschrank'],['pump','Wasserpumpe'],['shelly','Shelly (Bluetooth)'],['tpms','Reifendruck'],['vehicle','Fahrzeug (OBD2)'],['none','(leer)']];
@@ -491,6 +491,7 @@ function info(id,k,col,title,go){return `<div class="card tile click" data-go="$
 function ovTile(t){
   if(t==='water')return tank('w','water','var(--water)','Frischwasser');
   if(t==='grey')return tank('g','grey','var(--grey)','Grauwasser');
+  if(t==='black')return tank('bk','grey','var(--grey)','Toilette');
   if(t==='gas')return tank('gas','fire','#D9893A','Gas');
   if(t==='heater')return info('oh','fire','var(--heat)',esc(ptitle(1)),'heater');
   if(t==='aircon')return info('oac','snow','var(--klima)',esc(ptitle(14)),'aircon');
@@ -1155,7 +1156,7 @@ function update(){
   if(S.ip!==undefined){$('#dot').classList.toggle('ok',ws&&ws.readyState==1&&S.mqtt);$('#conn').title=S.mqtt?'MQTT verbunden':'MQTT getrennt';$('#conn_t').textContent=S.mqtt?'MQTT':'MQTT getrennt'}
   const d=new Date();$('#clock').textContent=d.toTimeString().slice(0,5);
   // overview
-  setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('gas','gas_pct','gas_l','gas');
+  setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('bk','black_pct','black_l','tank');setTank('gas','gas_pct','gas_l','gas');
   const heat=V.heat_hvac==='heat';
   set('oh_v',fmt(V.heat_room,1,'°C'));set('oh_s',!online('heat')?'offline':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
   set('oac_v',fmt(V.ac_temp,1,'°C'));set('oac_s',acText());
@@ -1667,7 +1668,7 @@ function readLinks(){
 // Hold and drag a place (mouse: drag) = swap two places. A tile can only be on one place (the panel
 // builds each one once): choosing one that is already placed swaps the two.
 const OVN=()=>(cfg&&cfg.ovSlots)||9,OVC=()=>(cfg&&cfg.ovCols)||3;
-const OVI={water:['water','var(--water)'],grey:['grey','var(--grey)'],gas:['fire','#D9893A'],heater:['fire','var(--heat)'],
+const OVI={water:['water','var(--water)'],grey:['grey','var(--grey)'],black:['grey','var(--grey)'],gas:['fire','#D9893A'],heater:['fire','var(--heat)'],
   level:['level','var(--grey)'],fan:['fan','var(--water)'],heki:['hatch','var(--grey)'],heki2:['hatch','var(--grey)'],aircon:['snow','var(--klima)'],temp:['therm','var(--klima)'],
   bat:['bat','var(--ok)'],bat1:['bat','var(--ok)'],bat2:['bat','var(--ok)'],bat3:['bat','var(--ok)'],status:['ok','var(--ok)'],
   weather:['cloud','#E5C24B'],actors:['door','var(--grey)'],lights:['light','#E5C24B'],switches:['plug','var(--grey)'],clock:['clock','var(--ac)'],

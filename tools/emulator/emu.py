@@ -135,6 +135,10 @@ FIELDS = [
     NUM("g_pct", D_TANK, "Grauwasser", 0, "Füllstand", "%", 0, 100, 1, 0, 0.6, "35"),
     NUM("g_cap", D_TANK, "Grauwasser", FL_SET, "Tankgröße", "l", 10, 300, 5, 0, 0, "80"),
     BOOL("g_filter", D_TANK, "Grauwasser", FL_ADV, "Glättung aktiv", "ON"),
+    BOOL("b_on", D_TANK, "Toilette", 0, "Toilettentank eingeschaltet", "OFF"),
+    NUM("b_pct", D_TANK, "Toilette", 0, "Füllstand", "%", 0, 100, 1, 0, 0.6, "40"),
+    NUM("b_cap", D_TANK, "Toilette", FL_SET, "Tankgröße", "l", 5, 200, 1, 0, 0, "10"),
+    BOOL("b_filter", D_TANK, "Toilette", FL_ADV, "Glättung aktiv", "ON"),
     NUM("gas_pct", D_TANK, "Gas", 0, "Füllstand", "%", 0, 100, 1, 0, 0.4, "71"),
     NUM("gas_kg", D_TANK, "Gas", FL_SET, "Flasche (Füllmenge)", "kg", 1, 33, 0.5, 1, 0, "11"),
     ENUM("gas_state", D_TANK, "Gas", 0, "Sensor", "OK", "OK,Kein Signal,Sensorfehler"),
@@ -951,8 +955,9 @@ class Emu:
             return out
 
     def _b_tank(self, p, emit):
-        for sub, pct, cap, filt in (("water", "w_pct", "w_cap", "w_filter"), ("grey", "g_pct", "g_cap", "g_filter")):
-            if sub == "grey" and not self.B("g_on"):
+        for sub, pct, cap, filt in (("water", "w_pct", "w_cap", "w_filter"), ("grey", "g_pct", "g_cap", "g_filter"),
+                                    ("black", "b_pct", "b_cap", "b_filter")):
+            if (sub == "grey" and not self.B("g_on")) or (sub == "black" and not self.B("b_on")):
                 continue
             v = self.NN(pct)
             b = f"{p}/{sub}/"
@@ -960,6 +965,8 @@ class Emu:
             emit(b + "liters", fmt(v * self.N(cap) / 100, 1))
             emit(b + "voltage", fmt(0.2 + v / 100 * 1.8, 2))   # sender voltage, rough
             emit(b + "filter_active", self.V(filt))
+            if sub == "black":
+                emit(b + "full", "ON" if v >= 80 else "OFF")
         if self.V("gas_state") == "OK":   # values only while the BLE sensor answers, like the firmware
             g = self.NN("gas_pct")
             emit(p + "/gas/level", fmt(g, 0))
@@ -1336,7 +1343,7 @@ class Emu:
             self.sender(topic, json.dumps({"cmd": what, "result": "applied", "msg": ""}))
 
     def _c_tank(self, sub, msg):
-        for t, k in (("cmd/water/filter/set", "w_filter"), ("cmd/grey/filter/set", "g_filter")):
+        for t, k in (("cmd/water/filter/set", "w_filter"), ("cmd/grey/filter/set", "g_filter"), ("cmd/black/filter/set", "b_filter")):
             if sub == t:
                 on = self._on_off(msg, self.B(k))
                 if on is not None:

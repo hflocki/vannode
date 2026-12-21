@@ -17,7 +17,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.15.2"
+#define FW_VERSION            "1.16.0"
 #define FW_DEVICE             "tanklevel"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -102,6 +102,9 @@
 #ifndef GREY_ENABLED
 #define GREY_ENABLED          0      // Grey water level (second Votronic tank sender) - optional
 #endif
+#ifndef BLACK_ENABLED
+#define BLACK_ENABLED         0      // Third tank (toilet / urine, e.g. radar sender) - optional
+#endif
 #ifndef GAS_ENABLED
 #define GAS_ENABLED           1      // Gas level (BLE sensor)
 #endif
@@ -121,6 +124,20 @@
 //   ESP32-S3: GPIO1 / GPIO2 (GPIO0 is a boot pin and has no ADC on the S3)
 //   ESP32   : GPIO34 / GPIO35 (input only, ADC1)
 // ============================================================
+// Third tank (toilet): ESP32-C3 GPIO3, ESP32-S3 GPIO3, ESP32 GPIO32 (all ADC1)
+#if CONFIG_IDF_TARGET_ESP32S3
+#ifndef BLACK_ADC_PIN
+#define BLACK_ADC_PIN         3      // Toilet: ADC1_CH2
+#endif
+#elif CONFIG_IDF_TARGET_ESP32C3
+#ifndef BLACK_ADC_PIN
+#define BLACK_ADC_PIN         3      // Toilet: ADC1_CH3
+#endif
+#else
+#ifndef BLACK_ADC_PIN
+#define BLACK_ADC_PIN         32     // Toilet: ADC1_CH4
+#endif
+#endif
 #if CONFIG_IDF_TARGET_ESP32S3
 #ifndef ADC_PIN
 #define ADC_PIN               1      // Fresh water: ADC1_CH0
@@ -158,6 +175,12 @@
 #ifndef DEFAULT_GREY_SIZE
 #define DEFAULT_GREY_SIZE     90.0f  // Grey water tank capacity in liters (web UI)
 #endif
+#ifndef DEFAULT_BLACK_SIZE
+#define DEFAULT_BLACK_SIZE    10.0f  // Toilet / urine tank capacity in liters (web UI)
+#endif
+#ifndef DEFAULT_BLACK_WARN
+#define DEFAULT_BLACK_WARN    80     // Toilet tank: "full" warning from this level in %, 0 = off
+#endif
 
 // Grey water sender type (factory default, selectable in the web UI, tab "Grau"):
 //   GREY_TYPE_ELECTRODE : Votronic tank electrode, multi-point table like the fresh water tank
@@ -173,6 +196,17 @@
 // (fresh water: type 0 = Votronic tank electrode, 2 = SuperSense)
 #ifndef TANK_TYPE_SUPERSENSE
 #define TANK_TYPE_SUPERSENSE  2
+#endif
+// All tanks: radar sender with 0-5 V output (e.g. Simarine STR1) through a 10k/10k divider,
+// so 0-2.5 V at the pin; linear, calibrated with "empty" / "full" like the FL
+#ifndef TANK_TYPE_RADAR
+#define TANK_TYPE_RADAR       3
+#endif
+#ifndef RADAR_DEFAULT_EMPTY_V
+#define RADAR_DEFAULT_EMPTY_V 0.00f
+#endif
+#ifndef RADAR_DEFAULT_FULL_V
+#define RADAR_DEFAULT_FULL_V  2.50f
 #endif
 #ifndef GREY_SENSOR_TYPE
 #define GREY_SENSOR_TYPE      GREY_TYPE_ELECTRODE
@@ -432,13 +466,17 @@ struct AppConfig {
     // Enabled sensors (applied at boot)
     bool water_enabled;
     bool grey_enabled;
+    bool black_enabled;
     bool gas_enabled;
 
     // Water tanks
     TankConfig fresh;
     TankConfig grey;
     uint8_t fresh_type;    // GREY_TYPE_ELECTRODE (Votronic) or TANK_TYPE_SUPERSENSE
-    uint8_t grey_type;     // GREY_TYPE_ELECTRODE, GREY_TYPE_FL or TANK_TYPE_SUPERSENSE
+    uint8_t grey_type;     // GREY_TYPE_ELECTRODE, GREY_TYPE_FL, TANK_TYPE_SUPERSENSE or TANK_TYPE_RADAR
+    TankConfig black;      // third tank (toilet / urine)
+    uint8_t black_type;    // GREY_TYPE_ELECTRODE, GREY_TYPE_FL or TANK_TYPE_RADAR (no SuperSense)
+    uint8_t black_warn;    // "full" warning from this level in %, 0 = off
 
     // Gas (data mapping is defined at compile time, see GAS SENSOR DEFINITION)
     char sensor_mac[18];   // "AA:BB:CC:DD:EE:FF" (upper case), empty = no sensor
@@ -492,6 +530,7 @@ struct GasData {
 struct SensorData {
     WaterData water;       // Fresh water
     WaterData grey;        // Grey water
+    WaterData black;       // Toilet / urine tank
     GasData gas;
     int rssi;              // WiFi signal strength (written by wifi_manager)
     uint32_t wifi_drops;   // WiFi disconnects since boot

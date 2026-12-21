@@ -310,6 +310,7 @@ nav button .ico{display:inline-flex}
         <div class="tab active" data-tab="live"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l3-4 3 3 5-6"/></svg></span><span>Live</span></div>
         <div class="tab" data-tab="water"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/></svg></span><span>Wasser</span></div>
         <div class="tab grey" data-tab="grey"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M12 6a5 5 0 0 1 6 6zM16 15v1M19 15v1M16 18v1M19 18v1"/></svg></span><span>Grau</span></div>
+        <div class="tab grey" data-tab="black"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h5v7H6zM4 11h14a1 1 0 0 1 1 1 7 7 0 0 1-7 7h-1l1 2H8l1-3a5 5 0 0 1-5-5v-1a1 1 0 0 1 0-1z"/></svg></span><span>Toilette</span></div>
         <div class="tab gas" data-tab="gas"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg></span><span>Gas</span></div>
         <div class="tab" data-tab="mqtt"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg></span><span>MQTT</span></div>
         <div class="tab" data-tab="wifi"><span class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></svg></span><span>WiFi</span></div>
@@ -336,6 +337,14 @@ nav button .ico{display:inline-flex}
                     </div>
                     <div class="gauge-sub"><span id="gr-liters">--</span> <small>Liter</small></div>
                 </div>
+                <div class="gauge" id="gauge-black">
+                    <div class="gauge-title grey">Toilette</div>
+                    <div class="tank">
+                        <div class="tank-fill grey" id="black-tank-fill"></div>
+                        <div class="overlay"><span id="bl-percent">--</span></div>
+                    </div>
+                    <div class="gauge-sub"><span id="bl-liters">--</span> <small>Liter</small></div>
+                </div>
                 <div class="gauge" id="gauge-gas">
                     <div class="gauge-title gas">Gas</div>
                     <div class="bottle">
@@ -352,7 +361,7 @@ nav button .ico{display:inline-flex}
         </div>
 
         <div class="card hidden" id="live-none">
-            <div class="empty">Kein Sensor aktiv. In den Tabs Wasser, Grau oder Gas einschalten.</div>
+            <div class="empty">Kein Sensor aktiv. In den Tabs Wasser, Grau, Toilette oder Gas einschalten.</div>
         </div>
 
         <div class="card" id="live-water">
@@ -365,6 +374,12 @@ nav button .ico{display:inline-flex}
             <div class="card-title grey">Grauwasser</div>
             <div class="info-row volt-only-grey"><span class="info-label">Spannung</span><span id="gr-voltage">--</span></div>
             <div class="info-row ss-only-grey"><span class="info-label">SuperSense</span><span id="ss-grey-state2">--</span></div>
+        </div>
+
+        <div class="card" id="live-black">
+            <div class="card-title grey">Toilette</div>
+            <div class="info-row"><span class="info-label">Spannung</span><span id="bl-voltage">--</span></div>
+            <div class="info-row"><span class="info-label">Voll-Warnung</span><span id="bl-full">--</span></div>
         </div>
 
         <div class="card" id="live-gas">
@@ -398,7 +413,9 @@ nav button .ico{display:inline-flex}
                 <select id="cfg-fresh-type" onchange="setTankType('water', this)">
                     <option value="0">Votronic Tankelektrode (analog)</option>
                     <option value="2">SuperSense (Bluetooth)</option>
+                    <option value="3">Radar 0–5 V (z. B. Simarine STR1)</option>
                 </select>
+                <div class="form-hint" id="water-type-hint"></div>
             </div>
         </div>
 
@@ -426,6 +443,19 @@ nav button .ico{display:inline-flex}
             <div class="dev-list" id="ss-water-list" style="margin-top:8px"></div>
         </div>
 
+        <div class="card" id="water-teach">
+            <div class="card-title water">Leer / Voll einlernen</div>
+            <div class="info-row"><span class="info-label">Aktuelle Spannung</span><span id="w-voltage3">--</span></div>
+            <div class="teach-grid">
+                <div class="value-item"><div class="value-label">Leer (0 %)</div><div class="value-num" id="water-teach-empty">--</div><div class="value-unit">Volt</div></div>
+                <div class="value-item"><div class="value-label">Voll (100 %)</div><div class="value-num" id="water-teach-full">--</div><div class="value-unit">Volt</div></div>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="teach('water', 'empty')">Leer übernehmen</button>
+                <button class="btn btn-secondary" onclick="teach('water', 'full')">Voll übernehmen</button>
+            </div>
+            <div class="form-hint">Tank leeren bzw. füllen, warten bis die Spannung ruhig ist (Filter: bis 75 s), dann übernehmen. Der Füllstand dazwischen wird linear berechnet.</div>
+        </div>
         <div class="card">
             <div class="card-title water">Tankgröße</div>
             <div class="form-group"><label>Fassungsvermögen (Liter)</label><input type="number" id="cfg-tank-size" min="1" max="5000" step="0.1"></div>
@@ -468,10 +498,11 @@ nav button .ico{display:inline-flex}
         <div class="card">
             <div class="card-title grey">Gebertyp</div>
             <div class="form-group">
-                <select id="cfg-grey-type" onchange="setGreyType(this)">
+                <select id="cfg-grey-type" onchange="setTankType('grey', this)">
                     <option value="0">Votronic Tankelektrode (wie Frischwasser)</option>
                     <option value="1">Votronic Tank-Sensor FL (kapazitiv)</option>
                     <option value="2">SuperSense (Bluetooth)</option>
+                    <option value="3">Radar 0–5 V (z. B. Simarine STR1)</option>
                 </select>
                 <div class="form-hint" id="grey-type-hint"></div>
             </div>
@@ -503,15 +534,15 @@ nav button .ico{display:inline-flex}
         </div>
 
         <div class="card" id="grey-teach">
-            <div class="card-title grey">Leer / Voll einlernen (FL)</div>
+            <div class="card-title grey">Leer / Voll einlernen</div>
             <div class="info-row"><span class="info-label">Aktuelle Spannung</span><span id="gr-voltage3">--</span></div>
             <div class="teach-grid">
-                <div class="value-item"><div class="value-label">Leer (0 %)</div><div class="value-num" id="teach-empty">--</div><div class="value-unit">Volt</div></div>
-                <div class="value-item"><div class="value-label">Voll (100 %)</div><div class="value-num" id="teach-full">--</div><div class="value-unit">Volt</div></div>
+                <div class="value-item"><div class="value-label">Leer (0 %)</div><div class="value-num" id="grey-teach-empty">--</div><div class="value-unit">Volt</div></div>
+                <div class="value-item"><div class="value-label">Voll (100 %)</div><div class="value-num" id="grey-teach-full">--</div><div class="value-unit">Volt</div></div>
             </div>
             <div class="btn-row">
-                <button class="btn btn-secondary" onclick="teachGrey('empty')">Leer übernehmen</button>
-                <button class="btn btn-secondary" onclick="teachGrey('full')">Voll übernehmen</button>
+                <button class="btn btn-secondary" onclick="teach('grey', 'empty')">Leer übernehmen</button>
+                <button class="btn btn-secondary" onclick="teach('grey', 'full')">Voll übernehmen</button>
             </div>
             <div class="form-hint">Tank leeren bzw. füllen, warten bis die Spannung ruhig ist (Filter: bis 75 s), dann übernehmen. Der Füllstand dazwischen wird linear berechnet.</div>
         </div>
@@ -538,6 +569,78 @@ nav button .ico{display:inline-flex}
             </table>
             <button class="btn btn-secondary" onclick="addMatrixRow('grey')">+ Punkt hinzufügen</button>
             <div class="btn-row"><button class="btn btn-grey" onclick="saveMatrix('grey')">💾 Matrix speichern</button></div>
+        </div>
+        </div>
+    </div>
+
+    <!-- TOILET TAB -->
+    <div class="tab-content" id="tab-black">
+        <div class="card">
+            <div class="enable-row">
+                <div>
+                    <div class="card-title grey" style="margin-bottom:4px">Toilettentank-Sensor</div>
+                    <div class="form-hint" style="margin-top:0" id="black-src-hint">Dritter Tankgeber (GPIO3, ESP32: GPIO32), z. B. Radar am Urinbehälter, optional</div>
+                </div>
+                <label class="toggle grey"><input type="checkbox" id="cfg-black-enabled" onchange="setEnabled('black', this)"><span></span></label>
+            </div>
+        </div>
+
+        <div id="black-settings">
+        <div class="card">
+            <div class="card-title grey">Gebertyp</div>
+            <div class="form-group">
+                <select id="cfg-black-type" onchange="setTankType('black', this)">
+                    <option value="3">Radar 0–5 V (z. B. Simarine STR1)</option>
+                    <option value="1">Votronic Tank-Sensor FL (kapazitiv)</option>
+                    <option value="0">Votronic Tankelektrode</option>
+                </select>
+                <div class="form-hint" id="black-type-hint"></div>
+            </div>
+        </div>
+
+        <div class="card" id="black-teach">
+            <div class="card-title grey">Leer / Voll einlernen</div>
+            <div class="info-row"><span class="info-label">Aktuelle Spannung</span><span id="bl-voltage3">--</span></div>
+            <div class="teach-grid">
+                <div class="value-item"><div class="value-label">Leer (0 %)</div><div class="value-num" id="black-teach-empty">--</div><div class="value-unit">Volt</div></div>
+                <div class="value-item"><div class="value-label">Voll (100 %)</div><div class="value-num" id="black-teach-full">--</div><div class="value-unit">Volt</div></div>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="teach('black', 'empty')">Leer übernehmen</button>
+                <button class="btn btn-secondary" onclick="teach('black', 'full')">Voll übernehmen</button>
+            </div>
+            <div class="form-hint">Tank leeren bzw. füllen, warten bis die Spannung ruhig ist (Filter: bis 75 s), dann übernehmen. Der Füllstand dazwischen wird linear berechnet.</div>
+        </div>
+        <div class="card">
+            <div class="card-title grey">Voll-Warnung</div>
+            <div class="form-group"><label>Warnen ab Füllstand (%, 0 = aus)</label><input type="number" id="cfg-black-warn" min="0" max="100" step="1"></div>
+            <div class="form-hint">Meldet <code>black/full</code> = ON (MQTT, Home Assistant „Toilette voll“), bis der Füllstand wieder 5 % darunter liegt.</div>
+            <div class="btn-row"><button class="btn btn-grey" onclick="saveBlackWarn()">💾 Warnung speichern</button></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title grey">Tankgröße</div>
+            <div class="form-group"><label>Fassungsvermögen (Liter)</label><input type="number" id="cfg-black-tank-size" min="1" max="5000" step="0.1"></div>
+            <div class="btn-row"><button class="btn btn-grey" onclick="saveTankSize('black')">💾 Tankgröße speichern</button></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title grey">Glättungsfilter</div>
+            <div class="info-row"><span class="info-label">Status</span><span id="bl-filter">--</span></div>
+            <div class="form-hint">Gleitender Mittelwert über 75 s, beruhigt die Anzeige beim Fahren.</div>
+            <div class="btn-row"><button class="btn btn-grey" onclick="toggleFilter('black')">🔀 Filter ein/aus</button></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title grey">Volt-zu-Füllstand Matrix</div>
+            <div class="form-hint" style="margin:-6px 0 8px">Wird beim Einlernen automatisch gesetzt (Radar, FL) oder hier von Hand angepasst.</div>
+            <div class="info-row"><span class="info-label">Aktuelle Spannung</span><span id="bl-voltage2">--</span></div>
+            <table class="calib-table">
+                <thead><tr><th>Spannung (V)</th><th>Füllstand (%)</th><th></th></tr></thead>
+                <tbody id="black-matrix-rows"></tbody>
+            </table>
+            <button class="btn btn-secondary" onclick="addMatrixRow('black')">+ Punkt hinzufügen</button>
+            <div class="btn-row"><button class="btn btn-grey" onclick="saveMatrix('black')">💾 Matrix speichern</button></div>
         </div>
         </div>
     </div>
@@ -742,13 +845,17 @@ let ws = null;
 const TANKS = {
     water: { key: '',      rows: 'matrix-rows',      size: 'cfg-tank-size',      filter: 'w-filter',  api: '/api/filter',           calib: [] },
     grey:  { key: 'grey_', rows: 'grey-matrix-rows', size: 'cfg-grey-tank-size', filter: 'gr-filter', api: '/api/filter?tank=grey', calib: [] },
+    black: { key: 'black_', rows: 'black-matrix-rows', size: 'cfg-black-tank-size', filter: 'bl-filter', api: '/api/filter?tank=black', calib: [] },
 };
 let currentMac = '';
 let def = null;          // Compile-time gas sensor definition from the device
 let scanTimer = null;
 let lastRawHex = null;
-const enabled = { water: true, grey: false, gas: true };
-const tankType = { water: 0, grey: 0 };   // 0 / 1 = analog sender, 2 = SuperSense (Bluetooth)
+const enabled = { water: true, grey: false, black: false, gas: true };
+const tankType = { water: 0, grey: 0, black: 3 };   // 0 / 1 = analog sender, 2 = SuperSense (Bluetooth), 3 = radar 0-5 V
+const RADAR = 3, FL = 1;
+const TYPE_KEY = { water: 'fresh_type', grey: 'grey_type', black: 'black_type' };
+const PFX = { water: 'w', grey: 'gr', black: 'bl' };
 const SS = 2;
 
 vnTabs((name) => {
@@ -774,7 +881,7 @@ function formatAge(s) {
     return 'vor ' + Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min';
 }
 
-let greyVoltage = null;   // Latest (filtered) grey water voltage, used for teaching empty/full
+const lastVolt = { water: null, grey: null, black: null };   // latest (filtered) voltage per tank, for teaching empty/full
 
 function updateTank(w, fillId, p) {
     const pct = Math.max(0, Math.min(100, w.percent || 0));
@@ -810,9 +917,15 @@ function updateLiveData(d) {
     updateTank(d.grey || {}, 'grey-tank-fill', 'gr');
     updateSs('water', (d.water || {}).ss);
     updateSs('grey', (d.grey || {}).ss);
-    if (d.grey) {
-        greyVoltage = d.grey.voltage;
-        $('gr-voltage3').textContent = (greyVoltage || 0).toFixed(3) + ' V';
+    if (d.black) updateTank(d.black, 'black-tank-fill', 'bl');
+    for (const kind of ['water', 'grey', 'black']) {
+        if (!d[kind]) continue;
+        lastVolt[kind] = d[kind].voltage;
+        $(PFX[kind] + '-voltage3').textContent = (lastVolt[kind] || 0).toFixed(3) + ' V';
+    }
+    if (d.black) {
+        const w = blackWarn, full = w > 0 && (d.black.percent || 0) >= w;
+        $('bl-full').textContent = w > 0 ? (full ? 'VOLL (ab ' + w + ' %)' : 'ab ' + w + ' %') : 'aus';
     }
 
     // Gas
@@ -864,20 +977,22 @@ async function loadSetup() {
         // Enabled sensors
         enabled.water = cfg.water_enabled !== false;
         enabled.grey = cfg.grey_enabled === true;
+        enabled.black = cfg.black_enabled === true;
         enabled.gas = cfg.gas_enabled !== false;
         applyEnabled();
 
         // Water tanks
-        for (const kind of ['water', 'grey']) {
+        for (const kind of ['water', 'grey', 'black']) {
             const t = TANKS[kind];
             $(t.size).value = cfg[t.key + 'tank_size'] || 100;
             t.calib = cfg[t.key + 'calib'] || [];
             renderMatrix(kind);
         }
-        greyType = [1, SS].includes(cfg.grey_type) ? cfg.grey_type : 0;
-        tankType.water = cfg.fresh_type === SS ? SS : 0;
-        tankType.grey = greyType;
-        $('cfg-fresh-type').value = String(tankType.water);
+        tankType.water = [SS, RADAR].includes(cfg.fresh_type) ? cfg.fresh_type : 0;
+        tankType.grey = [FL, SS, RADAR].includes(cfg.grey_type) ? cfg.grey_type : 0;
+        tankType.black = [0, FL, RADAR].includes(cfg.black_type) ? cfg.black_type : RADAR;
+        blackWarn = cfg.black_warn ?? 80;
+        $('cfg-black-warn').value = blackWarn;
         for (const kind of ['water', 'grey']) {
             const t = TANKS[kind];
             $('ss-' + kind + '-mac').value = cfg[t.key + 'ss_mac'] || '';
@@ -885,7 +1000,6 @@ async function loadSetup() {
             $('ss-' + kind + '-empty').value = cfg[t.key + 'ss_empty'] ?? 0;
             $('ss-' + kind + '-full').value = cfg[t.key + 'ss_full'] ?? 0;
         }
-        applyGreyType();
         applyTankTypes();
 
         // Gas
@@ -912,14 +1026,14 @@ async function loadSetup() {
 
 // Shows/hides everything that belongs to a disabled sensor
 function applyEnabled() {
-    for (const kind of ['water', 'grey', 'gas']) {
+    for (const kind of ['water', 'grey', 'black', 'gas']) {
         const on = enabled[kind];
         $('cfg-' + kind + '-enabled').checked = on;
         $(kind + '-settings').classList.toggle('hidden', !on);
         $('gauge-' + kind).classList.toggle('hidden', !on);
         $('live-' + kind).classList.toggle('hidden', !on);
     }
-    const count = ['water', 'grey', 'gas'].filter(k => enabled[k]).length;
+    const count = ['water', 'grey', 'black', 'gas'].filter(k => enabled[k]).length;
     const gauges = $('gauges');
     gauges.classList.toggle('cols-1', count === 1);
     gauges.classList.toggle('cols-3', count === 3);
@@ -928,7 +1042,7 @@ function applyEnabled() {
     $('ble-indicator').classList.toggle('hidden', !enabled.gas);
 }
 
-const SENSOR_LABELS = { water: 'Frischwasser-Sensor', grey: 'Grauwasser-Sensor', gas: 'Gassensor' };
+const SENSOR_LABELS = { water: 'Frischwasser-Sensor', grey: 'Grauwasser-Sensor', black: 'Toilettentank-Sensor', gas: 'Gassensor' };
 
 // Saves the switch and restarts the device (sensors are only started at boot)
 async function setEnabled(kind, el) {
@@ -991,7 +1105,7 @@ async function saveMatrix(kind) {
         await postConfig({ [t.key + 'calib']: clean });
         t.calib = clean;
         renderMatrix(kind);
-        if (kind === 'grey') applyGreyType();
+        applyTankTypes();
         showToast('✓ Matrix gespeichert');
     } catch (e) { showToast('Fehler: ' + e.message); }
 }
@@ -1006,40 +1120,46 @@ async function saveTankSize(kind) {
     } catch (e) { showToast('Fehler: ' + e.message); }
 }
 
-// ---------- Grey water sender type ----------
+// ---------- Sender types (all tanks) ----------
 
-let greyType = 0;   // 0 = tank electrode, 1 = Tank-Sensor FL
+let blackWarn = 80;   // toilet tank: "full" warning from this level in %, 0 = off
 
-const GREY_TYPE_HINTS = [
-    'Kennlinie über die Matrix mit mehreren Punkten, Startwerte wie beim Frischwasser.',
-    'Lineares Signal: unten Leer und Voll einlernen, die Matrix besteht dann aus zwei Punkten.',
-    'Füllstand per Bluetooth von der SuperSense-Empfängerbox (bis 4 Sensoren), kein Kabel am Tank. Die Box ist dann nur noch eingeschränkt mit der App nutzbar (siehe „Für App freigeben“).'
-];
+const TYPE_HINTS = {
+    0: 'Kennlinie über die Matrix mit mehreren Punkten (Votronic-Startwerte).',
+    1: 'Lineares Signal: unten Leer und Voll einlernen, die Matrix besteht dann aus zwei Punkten.',
+    2: 'Füllstand per Bluetooth von der SuperSense-Empfängerbox (bis 4 Sensoren), kein Kabel am Tank. Die Box ist dann nur noch eingeschränkt mit der App nutzbar (siehe „Für App freigeben“).',
+    3: 'Radar-Tankgeber mit 0–5-V-Ausgang (z. B. Simarine STR1), außen auf den Tank geklebt. Über einen Spannungsteiler 10 kΩ / 10 kΩ an den Pin (0–2,5 V), dazu 100 nF nach Masse. Unten Leer und Voll einlernen.'
+};
 
-function applyGreyType() {
-    $('cfg-grey-type').value = String(greyType);
-    $('grey-type-hint').textContent = GREY_TYPE_HINTS[greyType];
-    $('grey-teach').classList.toggle('hidden', greyType !== 1);
-    tankType.grey = greyType;
-    applyTankTypes();
-    // Taught values = the 0 % and 100 % points of the table
-    const pts = TANKS.grey.calib;
+// Shows teach card, hints and the 0 % / 100 % points of every tank
+function applyTeach(kind) {
+    const type = tankType[kind];
+    const sel = $(kind === 'water' ? 'cfg-fresh-type' : 'cfg-' + kind + '-type');
+    if (sel) sel.value = String(type);
+    const hint = $(kind + '-type-hint');
+    if (hint) hint.textContent = TYPE_HINTS[type] || '';
+    $(kind + '-teach').classList.toggle('hidden', type !== FL && type !== RADAR);
+    const pts = TANKS[kind].calib;
     const empty = pts.find(p => p.l === 0);
     const full = pts.find(p => p.l === 100);
-    $('teach-empty').textContent = empty ? Number(empty.v).toFixed(3) : '--';
-    $('teach-full').textContent = full ? Number(full.v).toFixed(3) : '--';
+    $(kind + '-teach-empty').textContent = empty ? Number(empty.v).toFixed(3) : '--';
+    $(kind + '-teach-full').textContent = full ? Number(full.v).toFixed(3) : '--';
 }
 
-async function setGreyType(sel) {
+// Another sender type: the device loads the start table of the type; SuperSense needs a restart
+async function setTankType(kind, sel) {
     const type = parseInt(sel.value);
-    if (type === greyType) return;
-    if (!confirm('Gebertyp wechseln? Die Grauwasser-Matrix wird auf die Startwerte dieses Typs zurückgesetzt.')) {
-        sel.value = String(greyType);
+    const old = tankType[kind];
+    if (type === old) return;
+    const restart = type === SS || old === SS;
+    if (!confirm('Gebertyp wechseln? Die Matrix wird auf die Startwerte dieses Typs zurückgesetzt.' + (restart ? ' Das Gerät startet neu.' : ''))) {
+        sel.value = String(old);
         return;
     }
     try {
-        await postConfig({ grey_type: type });
-        if (type === SS || greyType === SS) {
+        await postConfig({ [TYPE_KEY[kind]]: type });
+        tankType[kind] = type;
+        if (restart) {
             showToast('✓ Gespeichert - Neustart...');
             setTimeout(() => restartDevice(), 1000);
             return;
@@ -1047,28 +1167,39 @@ async function setGreyType(sel) {
         showToast('✓ Gebertyp gespeichert');
         loadSetup();
     } catch (e) {
-        sel.value = String(greyType);
+        sel.value = String(old);
         showToast('Fehler: ' + e.message);
     }
 }
 
-// Stores the current voltage as empty (0 %) or full (100 %) point of the FL sender
-async function teachGrey(which) {
-    if (!Number.isFinite(greyVoltage)) { showToast('Noch keine Spannung gemessen'); return; }
-    const pts = TANKS.grey.calib;
-    const empty = pts.find(p => p.l === 0);
-    const full = pts.find(p => p.l === 100);
+// Stores the current voltage as empty (0 %) or full (100 %) point of a linear sender (FL, radar)
+async function teach(kind, which) {
+    const v = lastVolt[kind];
+    if (!Number.isFinite(v)) { showToast('Noch keine Spannung gemessen'); return; }
+    const t = TANKS[kind];
+    const empty = t.calib.find(p => p.l === 0);
+    const full = t.calib.find(p => p.l === 100);
     let vEmpty = empty ? Number(empty.v) : 0.1;
     let vFull = full ? Number(full.v) : 2.4;
-    if (which === 'empty') vEmpty = greyVoltage; else vFull = greyVoltage;
+    if (which === 'empty') vEmpty = v; else vFull = v;
     if (Math.abs(vFull - vEmpty) < 0.05) { showToast('Leer und Voll liegen zu nah beieinander'); return; }
     const calib = [{ v: vEmpty, l: 0 }, { v: vFull, l: 100 }].sort((a, b) => a.v - b.v);
     try {
-        await postConfig({ grey_calib: calib });
-        TANKS.grey.calib = calib;
-        renderMatrix('grey');
-        applyGreyType();
+        await postConfig({ [t.key + 'calib']: calib });
+        t.calib = calib;
+        renderMatrix(kind);
+        applyTeach(kind);
         showToast(which === 'empty' ? '✓ Leer übernommen' : '✓ Voll übernommen');
+    } catch (e) { showToast('Fehler: ' + e.message); }
+}
+
+async function saveBlackWarn() {
+    const w = parseInt($('cfg-black-warn').value);
+    if (!Number.isInteger(w) || w < 0 || w > 100) { showToast('Warnung: 0 bis 100 %'); return; }
+    try {
+        await postConfig({ black_warn: w });
+        blackWarn = w;
+        showToast('✓ Warnung gespeichert');
     } catch (e) { showToast('Fehler: ' + e.message); }
 }
 
@@ -1091,25 +1222,9 @@ function applyTankTypes() {
         document.querySelectorAll('.ss-only-' + kind).forEach(e => e.classList.toggle('hidden', !ss));
         document.querySelectorAll('.volt-only-' + kind).forEach(e => e.classList.toggle('hidden', ss));
     }
-    $('water-src-hint').textContent = tankType.water === SS ? 'SuperSense-Box über Bluetooth' : 'Votronic-Tankgeber am analogen Eingang';
-    $('grey-src-hint').textContent = tankType.grey === SS ? 'SuperSense-Box über Bluetooth, optional' : 'Zweiter Votronic-Tankgeber (GPIO1), optional';
-}
-
-// Fresh water sender type; Bluetooth starts at boot, so the device restarts
-async function setTankType(kind, sel) {
-    const type = parseInt(sel.value);
-    if (type === tankType[kind]) return;
-    if (!confirm('Gebertyp wechseln? Das Gerät startet neu.')) { sel.value = String(tankType[kind]); return; }
-    try {
-        await postConfig({ fresh_type: type });
-        tankType[kind] = type;
-        applyTankTypes();
-        showToast('✓ Gespeichert - Neustart...');
-        setTimeout(() => restartDevice(), 1000);
-    } catch (e) {
-        sel.value = String(tankType[kind]);
-        showToast('Fehler: ' + e.message);
-    }
+    $('water-src-hint').textContent = tankType.water === SS ? 'SuperSense-Box über Bluetooth' : tankType.water === RADAR ? 'Radar-Tankgeber am analogen Eingang' : 'Votronic-Tankgeber am analogen Eingang';
+    $('grey-src-hint').textContent = tankType.grey === SS ? 'SuperSense-Box über Bluetooth, optional' : tankType.grey === RADAR ? 'Radar-Tankgeber am zweiten Eingang (GPIO1), optional' : 'Zweiter Votronic-Tankgeber (GPIO1), optional';
+    for (const kind of ['water', 'grey', 'black']) applyTeach(kind);
 }
 
 async function saveSs(kind) {
@@ -1372,8 +1487,25 @@ loadSetup();
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
+  "Toilette": "Toilet",
+  "Toilettentank-Sensor": "Toilet tank sensor",
+  "Voll-Warnung": "Full warning",
+  "Leer / Voll einlernen": "Teach empty / full",
+  "Radar 0–5 V (z. B. Simarine STR1)": "Radar 0–5 V (e.g. Simarine STR1)",
+  "Warnen ab Füllstand (%, 0 = aus)": "Warn from level (%, 0 = off)",
+  "💾 Warnung speichern": "💾 Save warning",
+  "✓ Warnung gespeichert": "✓ Warning saved",
+  "Warnung: 0 bis 100 %": "Warning: 0 to 100 %",
+  "Dritter Tankgeber (GPIO3, ESP32: GPIO32), z. B. Radar am Urinbehälter, optional": "Third tank sender (GPIO3, ESP32: GPIO32), e.g. radar on the urine container, optional",
+  "Wird beim Einlernen automatisch gesetzt (Radar, FL) oder hier von Hand angepasst.": "Set automatically when teaching (radar, FL) or adjusted here by hand.",
+  "Radar-Tankgeber am analogen Eingang": "Radar tank sender on the analog input",
+  "Radar-Tankgeber am zweiten Eingang (GPIO1), optional": "Radar tank sender on the second input (GPIO1), optional",
+  "Gebertyp wechseln? Die Matrix wird auf die Startwerte dieses Typs zurückgesetzt.": "Change sender type? The matrix is reset to the start values of this type.",
+  " Das Gerät startet neu.": " The device restarts.",
+  "Kennlinie über die Matrix mit mehreren Punkten (Votronic-Startwerte).": "Curve over the matrix with several points (Votronic start values).",
+  "Radar-Tankgeber mit 0–5-V-Ausgang (z. B. Simarine STR1), außen auf den Tank geklebt. Über einen Spannungsteiler 10 kΩ / 10 kΩ an den Pin (0–2,5 V), dazu 100 nF nach Masse. Unten Leer und Voll einlernen.": "Radar tank sender with 0–5 V output (e.g. Simarine STR1), glued to the outside of the tank. Through a 10 kΩ / 10 kΩ divider to the pin (0–2.5 V), plus 100 nF to ground. Teach empty and full below.",
   'Tanklevel': 'Tank level', 'Wasser': 'Water', 'Grau': 'Grey', 'Gas': 'Gas', 'Frischwasser': 'Fresh water', 'Liter': 'Litres', 'Grauwasser': 'Grey water',
-  'Warte auf Daten': 'Waiting for data', 'Kein Sensor aktiv. In den Tabs Wasser, Grau oder Gas einschalten.': 'No sensor active. Switch one on in the Water, Grey or Gas tab.',
+  'Warte auf Daten': 'Waiting for data', 'Kein Sensor aktiv. In den Tabs Wasser, Grau, Toilette oder Gas einschalten.': 'No sensor active. Switch one on in the Water, Grey, Toilet or Gas tab.',
   'Rohwert Sensor': 'Sensor raw value', 'Füllhöhe': 'Fill height', 'Messqualität': 'Measurement quality', 'Temperatur Sensor': 'Sensor temperature', 'Batterie Sensor': 'Sensor battery',
   'Bluetooth Signal': 'Bluetooth signal', 'Letzter Wert': 'Last value', 'Frischwasser-Sensor': 'Fresh water sensor', 'Votronic-Tankgeber am analogen Eingang': 'Votronic tank sender on the analog input',
   'Gebertyp': 'Sender type', 'Votronic Tankelektrode (analog)': 'Votronic tank electrode (analog)', 'SuperSense (Bluetooth)': 'SuperSense (Bluetooth)', 'SuperSense-Box': 'SuperSense box',

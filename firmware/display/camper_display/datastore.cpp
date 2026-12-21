@@ -23,6 +23,9 @@ const DpDef DEFS[DP_COUNT] = {
   {"water_l",     DEV_TANK, "water/liters"},
   {"grey_pct",    DEV_TANK, "grey/percent"},
   {"grey_l",      DEV_TANK, "grey/liters"},
+  {"black_pct",   DEV_TANK, "black/percent"},   // toilet tank (tanklevel 1.16.0+)
+  {"black_l",     DEV_TANK, "black/liters"},
+  {"black_full",  DEV_TANK, "black/full"},
   {"gas_pct",     DEV_TANK, "gas/level"},
   {"gas_l",       DEV_TANK, "gas/content"},
   {"gas_bat",     DEV_TANK, "gas/battery"},

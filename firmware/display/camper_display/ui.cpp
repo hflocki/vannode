@@ -132,10 +132,10 @@ uint32_t lastHeader = 0;
 uint32_t lastValues = 0;
 
 // ---- widget handles ------------------------------------------------------
-enum TankKind : uint8_t { TK_WATER, TK_GREY, TK_GAS };
+enum TankKind : uint8_t { TK_WATER, TK_GREY, TK_GAS, TK_BLACK };
 struct TankW { lv_obj_t* pct = nullptr; lv_obj_t* sub = nullptr; lv_obj_t* fill = nullptr; int fillH = 0;
                uint8_t kind = TK_WATER; lv_color_t base = lv_color_hex(0x3E9BE0); };
-TankW ovWater, ovGrey, ovGas;
+TankW ovWater, ovGrey, ovGas, ovBlack;
 lv_obj_t *ovHeatVal, *ovHeatSub, *ovLvlVal, *ovLvlSub, *ovFanVal, *ovFanSub;
 lv_obj_t *ovLvlRing = nullptr, *ovLvlDot = nullptr;   // small spirit level on the overview tile
 lv_obj_t *ovHeatIcon = nullptr, *ovFanIcon = nullptr, *ovOkBadge = nullptr;   // icons in the right badge
@@ -1194,6 +1194,7 @@ void buildOverview(lv_obj_t* tab) {
     count++;
     if (t == "water")       tankCard(tab, ICON_TINT, "Frischwasser", C_WATER, TK_WATER, ovWater);
     else if (t == "grey")   tankCard(tab, ICON_DRIP, "Grauwasser", C_GREY, TK_GREY, ovGrey);
+    else if (t == "black")  tankCard(tab, ICON_DRIP, "Toilette", C_GREY, TK_BLACK, ovBlack);
     else if (t == "gas")    tankCard(tab, ICON_GAS, "Gas", C_GAS, TK_GAS, ovGas);
     else if (t == "heater") {
       lv_obj_t* c = infoCard(tab, ICON_FIRE, pageTitle(BP_HEATER).c_str(), ovHeatVal, ovHeatSub, BP_HEATER, C_HEAT);
@@ -2192,7 +2193,9 @@ void setTank(TankW& w, DpId pct, DpId liters, bool online) {
   bool crit = false;
   if (p.length()) {
     float v = p.toFloat();
-    if (w.kind == TK_GREY)     { if (v >= 85) { col = C_WARN; crit = true; } else if (v >= 70) col = C_YELLOW; }
+    if (w.kind == TK_BLACK)    { bool full = store::get(DP_BLACK_FULL) == "ON";
+                                 if (full || v >= 90) { col = C_WARN; crit = true; } else if (v >= 70) col = C_YELLOW; }
+    else if (w.kind == TK_GREY) { if (v >= 85) { col = C_WARN; crit = true; } else if (v >= 70) col = C_YELLOW; }
     else if (w.kind == TK_GAS) { if (v < 15) { col = C_WARN; crit = true; } }
     else                       { if (v < 10) { col = C_WARN; crit = true; } else if (v < 25) col = C_YELLOW; }
   }
@@ -2581,6 +2584,7 @@ void refreshValues() {
   // overview
   setTank(ovWater, DP_WATER_PCT, DP_WATER_L, tankOn);   // each returns if its tile is not shown
   setTank(ovGrey, DP_GREY_PCT, DP_GREY_L, tankOn);
+  setTank(ovBlack, DP_BLACK_PCT, DP_BLACK_L, tankOn);
   setTank(ovGas, DP_GAS_PCT, DP_GAS_L, store::gasOnline());
   if (ovHeatVal) {
     String rt = store::get(DP_HEAT_ROOM);
@@ -3372,7 +3376,7 @@ void refreshHeader() {
 }
 
 void clearHandles() {
-  ovWater = ovGrey = ovGas = TankW();
+  ovWater = ovGrey = ovGas = ovBlack = TankW();
   ovHeatVal = ovHeatSub = ovLvlVal = ovLvlSub = ovFanVal = ovFanSub = nullptr;
   ovLvlRing = ovLvlDot = nullptr;
   ovHeatIcon = ovFanIcon = ovOkBadge = nullptr;

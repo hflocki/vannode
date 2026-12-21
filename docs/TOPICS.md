@@ -50,10 +50,12 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste (W
 | `…/grey/percent`, `liters`, `voltage` | Grauwasser (nur wenn eingeschaltet; `voltage` nur mit Votronic-Geber) |
 | `…/grey/ss_raw`, `temperature`, `ble_rssi`, `ble_state` | Grauwasser mit Gebertyp SuperSense, wie bei `water` |
 | `…/grey/filter_active` | `ON` / `OFF` |
+| `…/black/percent`, `liters`, `voltage`, `filter_active` | Toilettentank (dritter analoger Eingang, nur wenn eingeschaltet), z. B. Radar-Geber am Urinbehälter |
+| `…/black/full` | `ON` ab dem eingestellten Füllstand (Werk 80 %), `OFF` erst 5 % darunter; Home Assistant „Toilette voll“ |
 | `…/gas/level`, `raw_level`, `content` | Gasflasche in %, Rohwert, Restmenge in kg (erst nach dem ersten gültigen Wert) |
 | `…/gas/battery`, `ble_rssi`, `ble_state` | Gassensor: Akku, Bluetooth-Signal, `OK` oder Fehler |
 | `…/gas/distance`, `temperature`, `quality` | nur Mopeka: Füllhöhe in mm, Sensortemperatur, Messqualität 0–3 |
-| `…/cmd/water/filter/set`, `…/cmd/grey/filter/set` | `ON` / `OFF` / `TOGGLE` |
+| `…/cmd/water/filter/set`, `…/cmd/grey/filter/set`, `…/cmd/black/filter/set` | `ON` / `OFF` / `TOGGLE` |
 
 ## Levelsensor `camper/level`
 
@@ -405,7 +407,7 @@ Das Display abonniert `<Basis-Topic>/#` jedes Geräts, die Router-Topics, die Ga
 
 | Seite | Topics |
 | --- | --- |
-| Tanks | `water/percent`, `water/liters`, `grey/percent`, `grey/liters`, `gas/level`, `gas/content`, `status`; sendet der Tank-Node kein `gas/level` / `gas/content`: `<ble>/dimes\|mopeka\|mopeka_std\|senso4s\|trumalc/level`, `content` (Liter, nicht bei `trumalc`), `battery` und `<ble>/status` (erste Instanz des Plugins) |
+| Tanks | `water/percent`, `water/liters`, `grey/percent`, `grey/liters`, `black/percent`, `black/liters`, `black/full` (Toilette, Home-Kachel `black` und Warnung „Toilette voll“), `gas/level`, `gas/content`, `status`; sendet der Tank-Node kein `gas/level` / `gas/content`: `<ble>/dimes\|mopeka\|mopeka_std\|senso4s\|trumalc/level`, `content` (Liter, nicht bei `trumalc`), `battery` und `<ble>/status` (erste Instanz des Plugins) |
 | Ausrichtung | `pitch`, `roll`, `is_level`, `tolerance`, `wedge_fl/fr/rl/rr`, `status` |
 | Heizung | `control_status/current_temp_room`, `room_setpoint`, `hvac_mode`, `fan_mode`, `water_mode`, `current_temp_water`, `operating_status_text`, `error_code`, `heater_error`, `decoke`, `decoke_remaining`, `alive`; `status` |
 | MaxxFan | `p<n>/auto_hold`, `p<n>/led`, `status` |

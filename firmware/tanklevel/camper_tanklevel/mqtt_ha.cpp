@@ -19,9 +19,11 @@
 //   <prefix>/rssi                   WiFi signal
 //   <prefix>/water/<value>          fresh water values
 //   <prefix>/grey/<value>           grey water values (optional)
+//   <prefix>/black/<value>          toilet / urine tank values (optional), black/full = ON from the warning level
 //   <prefix>/gas/<value>            gas values (Mopeka additionally: distance mm, temperature, quality)
 //   <prefix>/cmd/water/filter/set   ON / OFF / TOGGLE (fresh water filter)
 //   <prefix>/cmd/grey/filter/set    ON / OFF / TOGGLE (grey water filter)
+//   <prefix>/cmd/black/filter/set   ON / OFF / TOGGLE (toilet tank filter)
 //
 // Home Assistant: one device "Tanklevel Node" with all entities.
 
@@ -42,6 +44,8 @@ static void tankDiscovery(const char* sub, const char* label, bool on, bool ss, 
 static void publishGasState();
 static void publishSensor(const char* name, const char* id, const char* topic, const char* unit,
                           const char* devClass, const char* icon, bool measurement, bool keepLastValue);
+static void publishBinary(const char* name, const char* id, const char* stateTopic, const char* devClass, const char* icon);
+static bool blackFull = false;   // "full" warning of the toilet tank (with 5 % hysteresis)
 static void publishSwitch(const char* name, const char* id, const char* topic,
                           const char* icon, const char* cmdTopic);
 static void addDeviceBlock(JsonDocument& doc, bool withAvailability);
@@ -126,6 +130,14 @@ void mqttLoop() {
                                                    config.fresh_type == TANK_TYPE_SUPERSENSE);
         if (config.grey_enabled)  publishTankState("grey", sensorData.grey, config.grey,
                                                    config.grey_type == TANK_TYPE_SUPERSENSE);
+        if (config.black_enabled) {
+            publishTankState("black", sensorData.black, config.black, false);
+            float p = sensorData.black.percent;
+            if (!config.black_warn) blackFull = false;
+            else if (p >= config.black_warn) blackFull = true;
+            else if (p < config.black_warn - 5) blackFull = false;
+            mqtt.publish(topic("black/full").c_str(), blackFull ? "ON" : "OFF", true);
+        }
 
         char buf[8];
         itoa(sensorData.rssi, buf, 10);
@@ -166,6 +178,7 @@ static void mqttCallback(char* topicName, byte* payload, unsigned int length) {
     struct { bool enabled; const char* cmd; const char* state; TankConfig* t; } tanks[] = {
         {config.water_enabled, "cmd/water/filter/set", "water/filter_active", &config.fresh},
         {config.grey_enabled,  "cmd/grey/filter/set",  "grey/filter_active",  &config.grey},
+        {config.black_enabled, "cmd/black/filter/set", "black/filter_active", &config.black},
     };
     for (auto& tk : tanks) {
         if (!tk.enabled || topicStr != topic(tk.cmd)) continue;
@@ -289,6 +302,9 @@ void mqttPublishDiscovery() {
     // Fresh and grey water. Disabled tanks are removed from Home Assistant.
     tankDiscovery("water", "Frischwasser", config.water_enabled, config.fresh_type == TANK_TYPE_SUPERSENSE, "mdi:water");
     tankDiscovery("grey", "Grauwasser", config.grey_enabled, config.grey_type == TANK_TYPE_SUPERSENSE, "mdi:water-opacity");
+    tankDiscovery("black", "Toilette", config.black_enabled, false, "mdi:toilet");
+    if (config.black_enabled && config.black_warn) publishBinary("Toilette voll", "black_full", "black/full", "problem", "mdi:toilet");
+    else removeEntity("binary_sensor", "black_full");
 
     // Gas
     if (config.gas_enabled) {
@@ -382,6 +398,19 @@ static void publishSwitch(const char* name, const char* id, const char* stateTop
 
     addDeviceBlock(doc, true);
     publishJson(String("homeassistant/switch/" HA_NODE_ID "/") + id + "/config", doc, id);
+}
+
+static void publishBinary(const char* name, const char* id, const char* stateTopic, const char* devClass, const char* icon) {
+    JsonDocument doc;
+    doc["name"] = name;
+    doc["unique_id"] = String(HA_NODE_ID "_") + id;
+    doc["state_topic"] = topic(stateTopic);
+    doc["payload_on"] = "ON";
+    doc["payload_off"] = "OFF";
+    doc["device_class"] = devClass;
+    doc["icon"] = icon;
+    addDeviceBlock(doc, true);
+    publishJson(String("homeassistant/binary_sensor/" HA_NODE_ID "/") + id + "/config", doc, id);
 }
 
 // An empty retained discovery message removes the entity from Home Assistant

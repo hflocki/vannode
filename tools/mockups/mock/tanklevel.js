@@ -1,23 +1,24 @@
-// tanklevel-node: fresh/grey water (ADC) and gas bottle (BLE)
+// tanklevel-node: fresh/grey water and toilet tank (ADC) and gas bottle (BLE)
 const M = {
   id: 'tanklevel',
   config: {
     version: '1.6.0', reset_reason: 'Einschalten', wifi_ssid: 'Camper-WLAN', ap_ssid: 'Tank-Node-A1B2C3',
     wifi_tx_power: 70, ap_always: false, mqtt_server: '192.168.1.1', mqtt_port: 1883, mqtt_user: '',
     mqtt_prefix: 'camper/tanklevel', web_user: 'admin',
-    water_enabled: true, grey_enabled: true, gas_enabled: true,
+    water_enabled: true, grey_enabled: true, black_enabled: true, gas_enabled: true,
     tank_size: 100, calib: [{v: 0.12, l: 0}, {v: 0.9, l: 30}, {v: 1.7, l: 65}, {v: 2.45, l: 100}],
     grey_tank_size: 80, grey_calib: [{v: 0.1, l: 0}, {v: 2.4, l: 100}], grey_type: 1, fresh_type: 0,
+    black_tank_size: 10, black_calib: [{v: 0.05, l: 0}, {v: 2.3, l: 100}], black_type: 3, black_warn: 80,
     ss_mac: '', ss_channel: 1, ss_empty: 0, ss_full: 0, grey_ss_mac: '60:8A:10:00:2C:D6', grey_ss_channel: 2, grey_ss_empty: 0, grey_ss_full: 0,
     sensor_mac: 'AA:BB:CC:11:22:33', capacity: 11, fill_stop_on: true, fill_stop: 80,
     gas_type: 0, lpg_propane: 100, mopeka_empty_mm: 38, mopeka_full_mm: 366,
     sensor_def: {model: 'Beispiel-Gassensor', source: 0, company: 'FFFF', uuid: '', level_offset: 2, level_len: 1,
                  battery: true, battery_offset: 1, battery_len: 1}
   },
-  filter: {water: true, grey: false},
+  filter: {water: true, grey: false, black: true},
   route(path, method, body, q) {
     if (path === '/api/filter') {
-      const k = q.get('tank') === 'grey' ? 'grey' : 'water';
+      const k = ['grey', 'black'].includes(q.get('tank')) ? q.get('tank') : 'water';
       M.filter[k] = !M.filter[k];
       return {filter: M.filter[k] ? 'ON' : 'OFF'};
     }
@@ -47,6 +48,8 @@ const M = {
     const gp = Math.min(95, 31 + t / 120);          // grey water slowly fills
     const w = Object.assign(M.tank(wp, c.tank_size, c.calib), {filter: M.filter.water});
     const g = Object.assign(M.tank(gp, c.grey_tank_size, c.grey_calib), {filter: M.filter.grey});
+    const bp = Math.min(98, 42 + t / 90);          // toilet tank slowly fills
+    const b = Object.assign(M.tank(bp, c.black_tank_size, c.black_calib), {filter: M.filter.black});
     // SuperSense as sender: raw value instead of the voltage (liters = raw * factor)
     // SuperSense box: raw value of the tank's sensor (2475 = 100 %) instead of the voltage
     const ss = (o, ch) => {
@@ -61,7 +64,7 @@ const M = {
     if (c.grey_type === 2) ss(g, c.grey_ss_channel);
     const level = 57;
     return {
-      water: w, grey: g,
+      water: w, grey: g, black: b,
       gas: {ble_state: 'OK', has_data: true, level, content: level / 100 * c.capacity, raw: level, ble_rssi: -71,
             battery: 88, mm: null, quality: null, temp: null, age: Math.floor(t % 30), scanning: true,
             adv_count: 1200 + Math.floor(t * 2), raw_hex: '0158390000'},

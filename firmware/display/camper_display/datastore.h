@@ -16,7 +16,7 @@ enum Dev : uint8_t { DEV_TANK, DEV_LEVEL, DEV_HEATER, DEV_FAN, DEV_TEMP, DEV_BAT
 // Fixed datapoint ids (index into the table in datastore.cpp)
 enum DpId : uint8_t {
   // tank firmware
-  DP_TANK_STATUS, DP_WATER_PCT, DP_WATER_L, DP_GREY_PCT, DP_GREY_L, DP_GAS_PCT, DP_GAS_L, DP_GAS_BAT,
+  DP_TANK_STATUS, DP_WATER_PCT, DP_WATER_L, DP_GREY_PCT, DP_GREY_L, DP_BLACK_PCT, DP_BLACK_L, DP_BLACK_FULL, DP_GAS_PCT, DP_GAS_L, DP_GAS_BAT,
   DP_GAS_STATUS,   // online state of the gas source: tank node, or the BLE node with a gas plugin
   // level sensor
   DP_LVL_STATUS, DP_LVL_PITCH, DP_LVL_ROLL, DP_LVL_OK, DP_LVL_TOL, DP_LVL_FL, DP_LVL_FR, DP_LVL_RL, DP_LVL_RR,

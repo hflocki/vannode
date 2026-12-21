@@ -9,7 +9,8 @@
 #include <Arduino.h>
 #include "config.h"
 
-// Fresh and grey water level: Votronic analog tank senders on ADC_PIN / GREY_ADC_PIN.
+// Fresh, grey and toilet tank: analog senders (Votronic, radar 0-5 V) on ADC_PIN / GREY_ADC_PIN /
+// BLACK_ADC_PIN, or SuperSense (fresh / grey).
 // Only the tanks enabled in the config are read.
 bool waterInit();
 void waterLoop();

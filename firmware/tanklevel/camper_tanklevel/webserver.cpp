@@ -88,9 +88,26 @@ static void setFlCalib(TankConfig& t) {
     t.calibCount = 2;
 }
 
+// Linear two-point table of a radar sender (0-5 V through a 10k/10k divider = 0-2.5 V)
+static void setRadarCalib(TankConfig& t) {
+    t.calibCount = 0;
+    t.calibTable[0] = {RADAR_DEFAULT_EMPTY_V, 0.0f};
+    t.calibTable[1] = {RADAR_DEFAULT_FULL_V, 100.0f};
+    t.calibCount = 2;
+}
+
 static void setTypeCalib(TankConfig& t, uint8_t type) {
     if (type == GREY_TYPE_FL) setFlCalib(t);
+    else if (type == TANK_TYPE_RADAR) setRadarCalib(t);
     else setElectrodeCalib(t);
+}
+
+// Sender types allowed per tank: 0 fresh, 1 grey, 2 toilet
+static bool typeAllowed(uint8_t tank, int type) {
+    if (type == GREY_TYPE_ELECTRODE || type == TANK_TYPE_RADAR) return true;
+    if (type == GREY_TYPE_FL) return tank != 0;
+    if (type == TANK_TYPE_SUPERSENSE) return tank != 2;
+    return false;
 }
 
 static void setDefaultTank(TankConfig& t, float size) {
@@ -121,6 +138,7 @@ static void setDefaults() {
 
     config.water_enabled = (WATER_ENABLED != 0);
     config.grey_enabled = (GREY_ENABLED != 0);
+    config.black_enabled = (BLACK_ENABLED != 0);
     config.gas_enabled = (GAS_ENABLED != 0);
 
     // Water tanks
@@ -129,6 +147,10 @@ static void setDefaults() {
     config.fresh_type = GREY_TYPE_ELECTRODE;
     config.grey_type = GREY_SENSOR_TYPE;
     setTypeCalib(config.grey, config.grey_type);
+    setDefaultTank(config.black, DEFAULT_BLACK_SIZE);
+    config.black_type = TANK_TYPE_RADAR;
+    setTypeCalib(config.black, config.black_type);
+    config.black_warn = DEFAULT_BLACK_WARN;
 
     // Gas
     memset(config.sensor_mac, 0, sizeof(config.sensor_mac));
@@ -445,8 +467,8 @@ void webserverInit() {
     // /api/filter = fresh water, /api/filter?tank=grey = grey water
     server.on("/api/filter", HTTP_POST, [](AsyncWebServerRequest* request) {
         if (!auth(request)) return;
-        bool isGrey = request->hasParam("tank") && request->getParam("tank")->value() == "grey";
-        TankConfig& t = isGrey ? config.grey : config.fresh;
+        String tk = request->hasParam("tank") ? request->getParam("tank")->value() : String("");
+        TankConfig& t = tk == "grey" ? config.grey : tk == "black" ? config.black : config.fresh;
         t.filter_active = !t.filter_active;
         configDirty = true;
         request->send(200, "application/json",
@@ -547,6 +569,13 @@ void wsSendSensorData() {
     gro["filter"] = config.grey.filter_active;
     if (config.grey_type == TANK_TYPE_SUPERSENSE) addSuperSense(gro, gr, 1);
 
+    const WaterData& bl = sensorData.black;
+    JsonObject blo = doc["black"].to<JsonObject>();
+    blo["voltage"] = round(bl.avg_voltage * 1000.0f) / 1000.0f;
+    blo["liters"] = round(bl.liters * 10.0f) / 10.0f;
+    blo["percent"] = round(bl.percent);
+    blo["filter"] = config.black.filter_active;
+
     JsonObject go = doc["gas"].to<JsonObject>();
     go["has_data"] = g.has_data;
     go["level"] = round(g.level * 10.0f) / 10.0f;
@@ -612,13 +641,17 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
     doc["version"] = FW_VERSION;
     doc["water_enabled"] = config.water_enabled;
     doc["grey_enabled"] = config.grey_enabled;
+    doc["black_enabled"] = config.black_enabled;
     doc["gas_enabled"] = config.gas_enabled;
 
     // Water tanks
     tankToJson(doc, "", config.fresh);
     tankToJson(doc, "grey_", config.grey);
+    tankToJson(doc, "black_", config.black);
     doc["fresh_type"] = config.fresh_type;
     doc["grey_type"] = config.grey_type;
+    doc["black_type"] = config.black_type;
+    doc["black_warn"] = config.black_warn;
 
     // Gas
     doc["sensor_mac"] = (const char*)config.sensor_mac;
@@ -692,24 +725,27 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     // The login stays on: an empty user or password keeps the stored one (see apply below)
 
     // Water tanks (static: two tables are too big for the async web task stack)
-    static TankUpdate freshUpd, greyUpd;
+    static TankUpdate freshUpd, greyUpd, blackUpd;
     freshUpd = TankUpdate();
     greyUpd = TankUpdate();
+    blackUpd = TankUpdate();
     const char* tankErr = validateTank(doc, "", freshUpd);
     if (!tankErr) tankErr = validateTank(doc, "grey_", greyUpd);
+    if (!tankErr) tankErr = validateTank(doc, "black_", blackUpd);
     if (tankErr) { sendError(request, tankErr); return; }
 
     bool hasGreyType = doc["grey_type"].is<int>();
     int newGreyType = hasGreyType ? doc["grey_type"].as<int>() : 0;
-    if (hasGreyType && newGreyType != GREY_TYPE_ELECTRODE && newGreyType != GREY_TYPE_FL &&
-        newGreyType != TANK_TYPE_SUPERSENSE) {
-        sendError(request, "Unknown grey water sender type"); return;
-    }
+    if (hasGreyType && !typeAllowed(1, newGreyType)) { sendError(request, "Unknown grey water sender type"); return; }
     bool hasFreshType = doc["fresh_type"].is<int>();
     int newFreshType = hasFreshType ? doc["fresh_type"].as<int>() : 0;
-    if (hasFreshType && newFreshType != GREY_TYPE_ELECTRODE && newFreshType != TANK_TYPE_SUPERSENSE) {
-        sendError(request, "Unknown fresh water sender type"); return;
-    }
+    if (hasFreshType && !typeAllowed(0, newFreshType)) { sendError(request, "Unknown fresh water sender type"); return; }
+    bool hasBlackType = doc["black_type"].is<int>();
+    int newBlackType = hasBlackType ? doc["black_type"].as<int>() : 0;
+    if (hasBlackType && !typeAllowed(2, newBlackType)) { sendError(request, "Unknown toilet tank sender type"); return; }
+    bool hasBlackWarn = doc["black_warn"].is<int>();
+    int newBlackWarn = hasBlackWarn ? doc["black_warn"].as<int>() : 0;
+    if (hasBlackWarn && (newBlackWarn < 0 || newBlackWarn > 100)) { sendError(request, "Warning level must be 0-100 %"); return; }
 
     // Gas
     bool hasMac = doc["sensor_mac"].is<const char*>();
@@ -781,17 +817,30 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     // Enabling/disabling a sensor takes effect after a restart (the web UI restarts the device)
     if (doc["water_enabled"].is<bool>()) config.water_enabled = doc["water_enabled"].as<bool>();
     if (doc["grey_enabled"].is<bool>())  config.grey_enabled = doc["grey_enabled"].as<bool>();
+    if (doc["black_enabled"].is<bool>()) config.black_enabled = doc["black_enabled"].as<bool>();
     if (doc["gas_enabled"].is<bool>())   config.gas_enabled = doc["gas_enabled"].as<bool>();
 
+    // Another sender type: load its default table (unless a table was sent along).
+    // SuperSense takes effect after the restart triggered by the web UI (Bluetooth starts at boot).
+    if (hasFreshType && newFreshType != config.fresh_type) {
+        // SuperSense keeps the analog table, so switching back restores the old calibration
+        bool ss = newFreshType == TANK_TYPE_SUPERSENSE || config.fresh_type == TANK_TYPE_SUPERSENSE;
+        config.fresh_type = (uint8_t)newFreshType;
+        if (!freshUpd.hasCalib && !ss) setTypeCalib(config.fresh, config.fresh_type);
+    }
     applyTank(config.fresh, freshUpd);
-    // Takes effect after the restart triggered by the web UI (Bluetooth starts at boot)
-    if (hasFreshType) config.fresh_type = (uint8_t)newFreshType;
     // Another sender type: load its default table (unless a table was sent along)
     if (hasGreyType && newGreyType != config.grey_type) {
         config.grey_type = (uint8_t)newGreyType;
         if (!greyUpd.hasCalib) setTypeCalib(config.grey, config.grey_type);
     }
     applyTank(config.grey, greyUpd);
+    if (hasBlackType && newBlackType != config.black_type) {
+        config.black_type = (uint8_t)newBlackType;
+        if (!blackUpd.hasCalib) setTypeCalib(config.black, config.black_type);
+    }
+    applyTank(config.black, blackUpd);
+    if (hasBlackWarn) config.black_warn = (uint8_t)newBlackWarn;
 
     if (hasMac && strcmp(newMac, config.sensor_mac) != 0) {
         strlcpy(config.sensor_mac, newMac, sizeof(config.sensor_mac));
@@ -877,16 +926,23 @@ void loadConfig() {
 
     config.water_enabled = doc["water_enabled"] | (WATER_ENABLED != 0);
     config.grey_enabled = doc["grey_enabled"] | (GREY_ENABLED != 0);
+    config.black_enabled = doc["black_enabled"] | (BLACK_ENABLED != 0);
     config.gas_enabled = doc["gas_enabled"] | (GAS_ENABLED != 0);
 
     // Water tanks (factory values are kept for anything missing or invalid)
     tankFromJson(doc, "", config.fresh);
     int freshType = doc["fresh_type"] | (int)GREY_TYPE_ELECTRODE;
-    config.fresh_type = (freshType == TANK_TYPE_SUPERSENSE) ? TANK_TYPE_SUPERSENSE : GREY_TYPE_ELECTRODE;
+    config.fresh_type = typeAllowed(0, freshType) ? (uint8_t)freshType : GREY_TYPE_ELECTRODE;
     int greyType = doc["grey_type"] | GREY_SENSOR_TYPE;
-    config.grey_type = (greyType == GREY_TYPE_FL || greyType == TANK_TYPE_SUPERSENSE) ? (uint8_t)greyType : GREY_TYPE_ELECTRODE;
+    config.grey_type = typeAllowed(1, greyType) ? (uint8_t)greyType : GREY_TYPE_ELECTRODE;
     setTypeCalib(config.grey, config.grey_type);   // Default table of this type, replaced by a stored one
     tankFromJson(doc, "grey_", config.grey);
+    int blackType = doc["black_type"] | (int)TANK_TYPE_RADAR;
+    config.black_type = typeAllowed(2, blackType) ? (uint8_t)blackType : (uint8_t)TANK_TYPE_RADAR;
+    setTypeCalib(config.black, config.black_type);
+    tankFromJson(doc, "black_", config.black);
+    int bw = doc["black_warn"] | (int)DEFAULT_BLACK_WARN;
+    config.black_warn = (bw >= 0 && bw <= 100) ? (uint8_t)bw : DEFAULT_BLACK_WARN;
 
     // Gas
     char mac[18];
@@ -931,13 +987,17 @@ void saveConfig() {
 
     doc["water_enabled"] = config.water_enabled;
     doc["grey_enabled"] = config.grey_enabled;
+    doc["black_enabled"] = config.black_enabled;
     doc["gas_enabled"] = config.gas_enabled;
 
     // Water tanks
     tankToJson(doc, "", config.fresh);
     tankToJson(doc, "grey_", config.grey);
+    tankToJson(doc, "black_", config.black);
     doc["fresh_type"] = config.fresh_type;
     doc["grey_type"] = config.grey_type;
+    doc["black_type"] = config.black_type;
+    doc["black_warn"] = config.black_warn;
 
     // Gas
     doc["sensor_mac"] = (const char*)config.sensor_mac;

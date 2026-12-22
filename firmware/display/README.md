@@ -75,7 +75,7 @@ Passt zu den anderen Projekten:
 - **Verlauf der letzten 24 h** als Kurven auf der Webseite: Temperaturen, Ladestand bzw. Spannung der Batterien
 - **Warnungen für eigene Kacheln**, z. B. Landstrom über eine Zigbee-Messzange: Wert unter/über einer Grenze oder keine Daten mehr
 - Eigene MQTT-Topics für Helligkeit, Bildschirm an/aus und Seitenwechsel (z. B. aus Home Assistant)
-- **📶 Router (Teltonika, RutOS 7):** Mobilfunk, Verbindungen, Datenvolumen und GPS direkt über die Web-API des Routers; auf Wunsch schaltet eine Automatik die SIMs nur ein, wenn der WLAN-Uplink kein Internet hat, und nur in freigegebenen Ländern. Merkt sich den Parkplatz. Siehe [Router](doku/router.md)
+- **📶 Router (Teltonika, RutOS ab 7.20):** Mobilfunk, Verbindungen, Datenvolumen und GPS direkt über die Web-API des Routers; auf Wunsch schaltet eine Automatik die SIMs nur ein, wenn der WLAN-Uplink kein Internet hat, und nur in freigegebenen Ländern. Merkt sich den Parkplatz. Siehe [Router](doku/router.md)
 - **Tailscale:** Das Display kann selbst ins Tailnet, Webseite und eigener Broker sind dann von unterwegs erreichbar, siehe [Fernzugriff mit Tailscale](doku/fernzugriff.md#fernzugriff-mit-tailscale)
 
 ## Hardware

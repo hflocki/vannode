@@ -1193,7 +1193,7 @@ function updRouter(){
   if(!$('#rt_h').dataset.b){$('#rt_h').dataset.b=1;document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{if(b.dataset.rq&&!confirm(b.dataset.rq))return;send({c:'rt',k:b.dataset.rt,v:b.dataset.rv});toast('Gesendet')})}
   const m=r.mob||{},a=r.auto||{},ifs=r.ifs||[];
   set('rt_h',esc(r.model||'Router')+(r.fw?' <span class="mu" style="font-size:14px;font-weight:400">'+esc(r.fw)+'</span>':''));
-  set('rt_s',(r.ok?'<span class="okc">verbunden</span>':'<span class="err">'+esc(r.err||'nicht erreichbar')+'</span>')+(r.age!=null?' · Stand vor '+r.age+' s':'')+' · Internet '+(r.inet?'<span class="okc">ja</span>':'<span class="err">nein</span>'));
+  set('rt_s',(r.ok?'<span class="okc">verbunden</span>':'<span class="err">'+esc(r.err||'nicht erreichbar')+'</span>')+(r.age!=null?' · Stand vor '+r.age+' s':'')+' · Internet '+(r.inet?'<span class="okc">ja</span>':r.inetKnown===false?'unbekannt':'<span class="err">nein</span>'));
   const row=(n,v)=>`<div class="sysrow"><span>${n}</span><b style="font-weight:600">${v}</b></div>`;
   set('rt_m',m.id?row('Netz',esc(m.op||'--')+(m.cc?' · '+esc(m.cc):m.mcc?' · MCC '+esc(m.mcc):'')+(m.roam?' <span class="mu">(Roaming)</span>':''))+row('Aktive SIM',m.sim||'--')+row('Technik',esc((m.net||'--')+(m.band?' · '+m.band:'')))
     +row('Signal',(m.rsrp!=null?'RSRP '+m.rsrp+' dBm':m.rssi!=null?'RSSI '+m.rssi+' dBm':'--')+(m.sinr!=null?' · SINR '+m.sinr+' dB':''))+row('Datenverbindung',esc(m.conn||'--')):'Kein Modem gemeldet.');

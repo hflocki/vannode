@@ -1,6 +1,6 @@
 # Display-Node: Router (Teltonika)
 
-← [Display-Node](../README.md) · Teltonika-Router mit RutOS 7 direkt über seine Web-API: Mobilfunk, Verbindungen, Datenvolumen, GPS – und auf Wunsch eine Automatik, die das Datenvolumen der SIM-Karten schont.
+← [Display-Node](../README.md) · Teltonika-Router mit RutOS 7.20 oder neuer direkt über seine Web-API: Mobilfunk, Verbindungen, Datenvolumen, GPS – und auf Wunsch eine Automatik, die das Datenvolumen der SIM-Karten schont.
 
 > **Status: neu und noch wenig getestet.** Geschrieben nach der API-Beschreibung von Teltonika für RutOS 7.24 (API 1.16) und 7.26 (API 1.18). Rückmeldungen mit anderen Routern sind willkommen.
 
@@ -14,20 +14,30 @@
 - **Automatik** (optional):
   - **WLAN zuerst** (optional, nur mit WLAN-Uplink): Mobile Daten sind nur an, solange der WLAN-Uplink (z. B. Alfa Camp Pro) kein Internet hat. Hat er wieder Internet, gehen die SIMs aus und verbrauchen nichts.
   - **Länder je SIM:** Jede SIM darf *nie*, *in der EU/EWR*, *in der EU/EWR + Schweiz + UK* oder *überall*. Dazu eine Liste weiterer Länder als MCC. So darf z. B. SIM 1 (Prepaid) nur in der EU und SIM 2 (Weltweit-Tarif) überall.
-  - **SIM-Wechsel:** Ist die aktive SIM im Land nicht erlaubt, die andere schon, wechselt der Router auf die andere. Kommt über die SIM 4 Minuten kein Internet, wird die andere probiert (wenn sie erlaubt ist).
+  - **SIM-Wechsel:** Ist die aktive SIM im Land nicht erlaubt, die andere schon, wechselt der Router auf die andere. Meldet der Router über die SIM 4 Minuten lang kein Internet, wird die andere probiert (wenn sie erlaubt ist).
   - **Schnellschalter:** *Auto* / *Aus* / *An* für die mobilen Daten und *Kurz freigeben* (15 min, 30 min, 1 h), z. B. für einen Wetterbericht.
 - **Warnungen** (Art *Router / Mobilfunk*, auch als Push): Datenvolumen ab einstellbarem Anteil, SIM in diesem Land gesperrt, nach dem Anhalten ohne WLAN-Uplink („WLAN suchen?“, 20 Minuten lang), Router 5 Minuten nicht erreichbar.
 
 ## Welche Router
 
-Teltonika-Router mit **RutOS 7.x** und Web-API, z. B. RUT956 (RUT9M), RUT241, RUTX11, RUTX50, RUTM50. Getestet werden soll mit:
+Teltonika-Router mit Web-API und **RutOS 7.20 oder neuer**, empfohlen 7.24 oder neuer, z. B. RUT956 (RUT9M), RUT241, RUTX11, RUTX50, RUTM50. Die Version steht im Router unter *System → Firmware*, z. B. `RUT9M_R_00.07.24.12` = 7.24.12.
+
+| RutOS | Was geht |
+| --- | --- |
+| ab 7.20 | alles |
+| 7.7 bis 7.19 | alles außer *SIM wechseln* (auch kein automatischer SIM-Wechsel) |
+| 7.6 | zusätzlich fehlt die Internet-Prüfung des Routers |
+
+Die Angaben stammen aus der API-Beschreibung von Teltonika für RUT956 und RUTX50. Getestet werden soll mit:
 
 | Router | Firmware |
 | --- | --- |
 | RUT956 | RUT9M_R_00.07.24.x |
 | RUTX50 | RUTX_R_00.07.26.x |
 
-Ältere Router mit RutOS 6 oder älter haben diese API nicht.
+Router mit RutOS 6 oder älter haben diese API nicht.
+
+Eine **eSIM** (SIM 3, z. B. beim RUT956 möglich) wird angezeigt, aber von der Automatik und der Länder-Regel nicht geschaltet.
 
 ## Am Router einrichten
 
@@ -85,7 +95,9 @@ Das Display sendet den Zustand als JSON unter `<Display>/router` und nimmt Befeh
 | Router nicht erreichbar | Adresse falsch, Display in einem anderen Netz, Router bootet |
 | Anmeldung abgelehnt | Benutzer oder Passwort falsch, Benutzer ohne Rechte |
 | Nicht vorhanden: /… | Diese Firmware kennt den Teil der API nicht (ältere RutOS-Version). Bitte mit Router-Modell und Firmware melden |
-| SIM in der Liste fehlt | Die Mobil-Schnittstellen des Routers haben keinen Bezug zur SIM. Bitte die Antwort von *Aktualisieren* melden |
+| SIM in der Liste fehlt | Im Router gibt es für diese SIM keine Mobil-Schnittstelle (*Network → Interfaces*, Protokoll *Mobile*) |
+| Internet „unbekannt“ | Die Internet-Prüfung des Routers ist aus und der Failover überwacht keine Verbindung. Eines von beiden im Router einschalten |
+| kein Datenlimit im Router eingerichtet | *Datenzähler löschen* geht nur mit einem Datenlimit je SIM (*Network → Mobile → Data limit*) |
 | Land bleibt leer | Modem nicht eingebucht (keine SIM, kein Netz) |
 | WLAN-Uplink nie „online“ | Im Failover des Routers die Verbindungsprüfung für den Uplink einschalten |
 

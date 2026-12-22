@@ -78,6 +78,7 @@ struct State {
   uint32_t seq = 0;                 // counts good polls
   String   model, fw;
   bool     inet = false;            // router has internet (IPv4)
+  bool     inetKnown = false;       // the router gave a clear answer (its internet check can be off)
   // modem
   String   modem;                   // id like "1-1"
   int      sim = 0, simCount = 0;
@@ -247,7 +248,7 @@ String str(JsonVariantConst v) {
 bool readModem(State& s) {
   JsonDocument f;
   JsonObject m = f["data"].add<JsonObject>();
-  for (const char* k : {"id", "active_sim", "sim_count", "operator", "operator_state", "conntype", "ntype", "band",
+  for (const char* k : {"id", "active_sim", "sim_count", "operator", "operator_state", "operator_state_id", "conntype", "ntype", "band",
                         "rssi", "rsrp", "sinr", "signal_quality", "data_conn_state", "primary", "builtin"})
     m[k] = true;
   m["cell_info"].add<JsonObject>()["mcc"] = true;
@@ -266,8 +267,9 @@ bool readModem(State& s) {
   s.operState = str(mo["operator_state"]);
   String os = s.operState;
   os.toLowerCase();
-  s.roam = os.indexOf("roaming") >= 0;
-  s.reg = s.roam || os.indexOf("registered") >= 0;
+  int osId = inum(mo["operator_state_id"], -1);   // 1 = registered (home), 5 = roaming
+  s.roam = osId >= 0 ? osId == 5 : os.indexOf("roaming") >= 0;
+  s.reg = s.roam || (osId >= 0 ? osId == 1 : os.startsWith("registered"));   // not "Not registered"
   s.net = str(mo["conntype"]);
   if (s.net.isEmpty()) s.net = str(mo["ntype"]);
   s.band = str(mo["band"]);
@@ -278,6 +280,18 @@ bool readModem(State& s) {
   s.sq = num(mo["signal_quality"]);
   s.mcc = s.reg ? str(mo["cell_info"][0]["mcc"]) : String("");
   return true;
+}
+
+// SIM slot of a mobile interface. "modem" only exists on routers with two modems, so the protocol
+// decides (wwan, connm on some models). Without "sim": from the name (mob1s2a1), else slot 1.
+int simOf(JsonVariantConst x) {
+  String proto = str(x["proto"]);
+  if (proto != "wwan" && proto != "connm" && str(x["modem"]).isEmpty()) return 0;
+  int sim = inum(x["sim"], 0);
+  if (sim > 0) return sim;
+  int m, n;
+  if (sscanf(str(x["id"]).c_str(), "mob%ds%d", &m, &n) == 2 && n > 0) return n;
+  return 1;
 }
 
 bool readIfaces(State& s) {
@@ -297,7 +311,7 @@ bool readIfaces(State& s) {
     it.wan = str(x["area_type"]) == "wan";
     it.enabled = str(x["enabled"]) != "0";   // missing = enabled (UCI default)
     it.metric = inum(x["metric"], 0);
-    if (str(x["modem"]).length()) it.sim = inum(x["sim"], 0);
+    it.sim = simOf(x);
     if (it.id.length() && (it.wan || it.sim)) s.ifs.push_back(it);
   }
   // failover (mwan3) state of each interface: online = passes traffic; optional
@@ -308,13 +322,18 @@ bool readIfaces(State& s) {
   return true;
 }
 
+// Internet state: the router's own check plus the failover (call after readIfaces). The check can be
+// switched off in the router, then only an interface that failover reports as online counts.
 void readInternet(State& s) {
+  s.inet = s.inetKnown = false;
   JsonDocument d;
   if (api.call("GET", "/internet_connection/status", "", d)) {
     String v = str(d["data"]["ipv4_status"]);
     v.toLowerCase();
     s.inet = v == "connected" || v == "online" || v == "up";
+    s.inetKnown = s.inet || v == "disconnected" || v == "offline" || v == "down";
   }
+  for (auto& i : s.ifs) if (i.enabled && i.fo == "online") s.inet = s.inetKnown = true;
 }
 
 void readLimits(State& s) {
@@ -454,7 +473,8 @@ void automate(State& s) {
   }
   // mobile in use but no internet for a while: try the other SIM (if it is allowed)
   const Iface* ai = (a == 1 || a == 2) ? simIf(s, a) : nullptr;
-  if (s.need && !prefStable && ai && ai->enabled && !s.inet) {
+  bool noInet = !s.inet && (s.inetKnown || (ai && ai->fo == "offline"));   // unknown is not "no internet"
+  if (s.need && !prefStable && ai && ai->enabled && noInet) {
     if (!noInetAt) noInetAt = now;
     if (now - noInetAt > NOINET_SWITCH_MS && simIf(s, o) && (known ? allowed[o - 1] : false) &&
         (!lastSwitch || now - lastSwitch > NOINET_GAP_MS)) {
@@ -465,7 +485,24 @@ void automate(State& s) {
   } else noInetAt = 0;
 }
 
-void runAction(const Action& a, const State& s) {
+// The router clears one counter per call, the interface goes into the body.
+bool clearData(State& s) {
+  if (s.lims.empty()) readLimits(s);
+  int n = 0;
+  for (auto& l : s.lims) {
+    if (l.iface.isEmpty()) continue;
+    JsonDocument b, d;
+    b["data"]["interface"] = l.iface;
+    String body;
+    serializeJson(b, body);
+    if (!api.call("POST", "/data_limit/actions/clear", body, d)) return false;
+    n++;
+  }
+  if (!n) api.err = "kein Datenlimit im Router eingerichtet";
+  return n > 0;
+}
+
+void runAction(const Action& a, State& s) {
   String k = a.k, v = a.v;
   bool ok = true;
   if (k == "sim1" || k == "sim2") {
@@ -474,7 +511,7 @@ void runAction(const Action& a, const State& s) {
   } else if (k == "switch_sim")   ok = modemAction(s.modem, "switch_sim");
   else if (k == "restart")        ok = modemAction(s.modem, "restart_connection");
   else if (k == "modem_reboot")   ok = modemAction(s.modem, "reboot");
-  else if (k == "clear_data")     { JsonDocument d; ok = api.call("POST", "/data_limit/actions/clear", "", d); }
+  else if (k == "clear_data")     ok = clearData(s);
   String what;
   if (k == "sim1" || k == "sim2") what = "SIM " + String(k == "sim1" ? 1 : 2) + " " + v;
   else if (k == "switch_sim")     what = "SIM gewechselt";
@@ -511,7 +548,7 @@ void taskFn(void*) {
     bool ok = readModem(s) && readIfaces(s);
     if (ok) {
       readInternet(s);
-      if (polls % LIMIT_EVERY == 0) readLimits(s);
+      if (got || polls % LIMIT_EVERY == 0) readLimits(s);   // after a button: show the new counters at once
       if (settings.rtGps) readGps(s);
       if (s.model.isEmpty()) readDevice(s);
       polls++;
@@ -710,6 +747,7 @@ void fillJson(JsonObject o) {
   if (s.model.length()) o["model"] = s.model;
   if (s.fw.length()) o["fw"] = s.fw;
   o["inet"] = s.inet;
+  o["inetKnown"] = s.inetKnown;
   if (s.modem.length()) {
     JsonObject m = o["mob"].to<JsonObject>();
     m["id"] = s.modem;
@@ -794,7 +832,7 @@ Brief brief() {
   addSub(s.net + (s.band.length() ? " " + s.band : String("")));
   if (!isnan(s.rsrp)) addSub("RSRP " + String((int)lroundf(s.rsrp)) + " dBm");
   if (s.sim) addSub("SIM " + String(s.sim));
-  addSub(s.inet ? "Internet" : "kein Internet");
+  if (s.inetKnown) addSub(s.inet ? "Internet" : "kein Internet");
   if (!s.ok) sub = s.err;
   b.sub = sub;
   for (auto& i : s.ifs) {

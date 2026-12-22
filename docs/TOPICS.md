@@ -395,7 +395,7 @@ Jedes Plugin hat eine eigene ID: `rvtech` (Dachhaube), `pump` (CaraWater), `frid
 | `…/driving` | Abfahrtscheck: `ON` während der Fahrt, sonst `OFF` (retained) |
 | `…/depart` | Abfahrtscheck: `OK` oder die offenen Teile, z. B. `Tür offen, Markise ausgefahren` (retained) |
 | `…/cmd/reboot` | beliebig |
-| `…/router` | Router über die RutOS-API (nur wenn eingeschaltet, retained, bei jeder Abfrage, mindestens jede Minute): JSON mit `ok`, `err`, `model`, `fw`, `inet`, `mob` (`op`, `mcc`, `cc`, `roam`, `sim`, `net`, `band`, `rsrp`, `rssi`, `sinr`), `ifs` (je WAN `id`, `n`, `sim`, `en`, `fo` = Failover-Zustand), `lim` (je Datenlimit `n`, `used`, `lim` in Byte), `gps`, `auto` (`on`, `mode` 0 Auto / 1 Aus / 2 An, `boost` min, `need`, `blk1`/`blk2`, `note`), `park` (`lat`, `lon`, `t`) |
+| `…/router` | Router über die RutOS-API (nur wenn eingeschaltet, retained, bei jeder Abfrage, mindestens jede Minute): JSON mit `ok`, `err`, `model`, `fw`, `inet`, `inetKnown` (`false` = Internet-Zustand unbekannt), `mob` (`op`, `mcc`, `cc`, `roam`, `sim`, `net`, `band`, `rsrp`, `rssi`, `sinr`), `ifs` (je WAN `id`, `n`, `sim`, `en`, `fo` = Failover-Zustand), `lim` (je Datenlimit `n`, `used`, `lim` in Byte), `gps`, `auto` (`on`, `mode` 0 Auto / 1 Aus / 2 An, `boost` min, `need`, `blk1`/`blk2`, `note`), `park` (`lat`, `lon`, `t`) |
 | `…/cmd/router/mode` | `auto` / `off` / `on` (mobile Daten, nur mit Automatik) |
 | `…/cmd/router/boost` | Minuten mobile Daten freigeben, `0` = Ende |
 | `…/cmd/router/sim1`, `…/sim2` | `on` / `off` (nur ohne Automatik) |

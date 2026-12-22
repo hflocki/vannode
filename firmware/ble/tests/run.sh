@@ -25,3 +25,5 @@ ${CXX:-g++} -std=gnu++17 -Wall -Wextra -o build/senso4s_test senso4s_test.cpp
 ./build/senso4s_test
 ${CXX:-g++} -std=gnu++17 -Wall -Wextra -o build/mijia_test mijia_test.cpp
 ./build/mijia_test
+${CXX:-g++} -std=gnu++17 -Wall -Wextra -o build/ruuvi_test ruuvi_test.cpp
+./build/ruuvi_test

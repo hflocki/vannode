@@ -32,6 +32,9 @@ Plugin* createBleSensor(uint8_t index);
 #if PLUGIN_GOVEE
 Plugin* createGovee(uint8_t index);
 #endif
+#if PLUGIN_RUUVI
+Plugin* createRuuvi(uint8_t index);
+#endif
 #if PLUGIN_MIJIA
 Plugin* createMijia(uint8_t index);
 #endif
@@ -163,6 +166,9 @@ static const PluginType TYPES[] = {
 #endif
 #if PLUGIN_GOVEE
     {"govee", "Thermometer Govee", BLE_PASSIVE, createGovee},
+#endif
+#if PLUGIN_RUUVI
+    {"ruuvi", "Thermometer Ruuvi", BLE_PASSIVE, createRuuvi},
 #endif
 #if PLUGIN_MIJIA
     {"mijia", "Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)", BLE_PASSIVE, createMijia},

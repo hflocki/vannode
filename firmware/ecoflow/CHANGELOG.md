@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ecoflow-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 0.5.1 | Gemeinsamer BLE-Kern aktualisiert (neues ble-Plugin Ruuvi), ohne Änderung für diesen Node. |
 | 0.5.0 | **Warnung „meldet sich nicht“:** Jedes Gerät hat die neue Einstellung *Warnung, wenn es sich nicht meldet, nach … min* (Standard 15 min, 0 = aus). Ist es so lange nicht erreichbar, steht es im Ereignis-Log, `…/<id>/missing` wird `ON` und `…/alarm_text` nennt es („Gas: meldet sich nicht“). Das Display zeigt das ab 2.38.1 als Warnung. Ausnahmen: nicht, solange das Gerät für die App freigegeben ist. |
 | 0.4.0 | **Update über das Display:** Das Gerät nimmt jetzt `…/cmd/update` an (Seite *Geräte* im Display: *Update holen* → *Update starten*), lädt Firmware und Webseite vom Display, prüft sie wie beim Hochladen im Browser und startet neu; Stand auf `…/update`. Einmal von Hand auf diese Version bringen, danach geht es über das Display. Eine hochgeladene Sprachdatei wird mit aktualisiert (gleiche Sprache). Das manuelle Hochladen bleibt wie bisher. |
 | 0.3.2 | **Schnellerer Upload:** Während eine Datei über die Web-Oberfläche hochgeladen wird (Firmware, Seite oder Sprachdatei), pausiert der Bluetooth-Scan – WLAN und Bluetooth teilen sich das Funkteil, der Upload war dadurch deutlich langsamer. Danach läuft der Scan sofort weiter, bei einem abgebrochenen Upload spätestens nach 30 s (`BLE_UPLOAD_HOLD_MS`). Bestehende Verbindungen zu gekoppelten Geräten bleiben. |

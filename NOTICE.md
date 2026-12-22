@@ -59,7 +59,7 @@ installation can damage devices, the vehicle or other property and can put peopl
 ## Trademarks
 
 Product and company names used in this project – for example Truma, Combi, CP Plus, CaraWater,
-Shelly, Daly, Ective, JBD, JK-BMS, LiTime, Redodo, PowerQueen, Victron, Senso4s, Govee, Mopeka, SuperSense, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
+Shelly, Daly, Ective, JBD, JK-BMS, LiTime, Redodo, PowerQueen, Victron, Senso4s, Govee, Ruuvi, Mopeka, SuperSense, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
 Teltonika, EcoFlow, Tailscale, WireGuard and Home Assistant – are trademarks or registered trademarks of their respective owners.
 They are used only to name compatible devices. VanNode is not affiliated with, endorsed, supported
 or certified by any of these owners. Protocols are taken from public open-source projects or were
@@ -120,6 +120,7 @@ added here, under its node, and nowhere else.
 | `firmware/ble` – CaraWater pump: telemetry `AA 93`, status bits, checksum, conversion | protocol knowledge, own C++ implementation (no code copied) | [geierwally1978/carawater-isp15-ble](https://github.com/geierwally1978/carawater-isp15-ble) | – (no license stated) |
 | `firmware/ble` – CaraWater pump, first version | protocol knowledge, own C++ implementation | Home Assistant integration "carawater_isp15" by a community member, shared in a user group; he did not answer whether and how he wants to be named and will be credited on request | – (no license stated) |
 | `firmware/ble` – Govee and Mopeka formats | decoding as in these libraries, own implementation | [Bluetooth-Devices/govee-ble](https://github.com/Bluetooth-Devices/govee-ble), [Bluetooth-Devices/mopeka-iot-ble](https://github.com/Bluetooth-Devices/mopeka-iot-ble) | MIT |
+| `firmware/ble` – `ruuvi_decode.h` – RuuviTag data formats 5 and 3 | own implementation after the manufacturer's public format documentation; test packets taken from it | [Ruuvi sensor protocols](https://docs.ruuvi.com/communication/bluetooth-advertisements) | – (public specification) |
 | `firmware/ble` – `mijia_decode.h` – Xiaomi MiBeacon (incl. v4/v5 encryption) and pvvx/ATC formats | decoding as in this library, own implementation; test packets taken from its test suite | [Bluetooth-Devices/xiaomi-ble](https://github.com/Bluetooth-Devices/xiaomi-ble), [pvvx/ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) | MIT (xiaomi-ble) |
 | `firmware/ble` – SuperSense tank sensors (service UUID, BCD payload) | protocol knowledge, own C++ implementation (no code copied) | [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) | MIT |
 | `firmware/_common/truma_lc_decode.h`, plugin `trumalc` – Truma LevelControl (GATT layout, key derivation, value layout) | ported | [cyclemat/HAOS-Truma-Levelcontrol-Integration](https://github.com/cyclemat/HAOS-Truma-Levelcontrol-Integration) | GPL-3.0 |

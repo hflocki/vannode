@@ -44,6 +44,9 @@
 #ifndef PLUGIN_GOVEE
 #define PLUGIN_GOVEE          1      // Thermometer: Govee H5072/H5074/H5075/H5101/H5102/H5104/H5174/H5177/H5179 (passive BLE)
 #endif
+#ifndef PLUGIN_RUUVI
+#define PLUGIN_RUUVI          1      // Thermometer: RuuviTag, data formats 5 and 3 (passive BLE)
+#endif
 #ifndef PLUGIN_MIJIA
 #define PLUGIN_MIJIA          1      // Thermometer: Xiaomi LYWSD03MMC/MHO-C401/... original firmware (bindkey) or pvvx/ATC (passive BLE)
 #endif
@@ -91,7 +94,7 @@
 #endif
 
 // Derived switches (do not edit): which code parts are compiled
-#define CT_BLE_PASSIVE  (PLUGIN_DIMES + PLUGIN_MOPEKA_PRO + PLUGIN_MOPEKA_STD + PLUGIN_BLESENSOR + PLUGIN_GOVEE + PLUGIN_MIJIA + PLUGIN_BTHOME + PLUGIN_TPMS + PLUGIN_SENSO4S)
+#define CT_BLE_PASSIVE  (PLUGIN_DIMES + PLUGIN_MOPEKA_PRO + PLUGIN_MOPEKA_STD + PLUGIN_BLESENSOR + PLUGIN_GOVEE + PLUGIN_RUUVI + PLUGIN_MIJIA + PLUGIN_BTHOME + PLUGIN_TPMS + PLUGIN_SENSO4S)
 #define CT_GAS          (PLUGIN_DIMES + PLUGIN_MOPEKA_PRO + PLUGIN_MOPEKA_STD + PLUGIN_SENSO4S)
 #define CT_BMS          0      // batteries: own node (firmware/battery)
 #define CT_BLE_LINKS    (PLUGIN_SHELLY + PLUGIN_CARAWATER + PLUGIN_RVTECH + PLUGIN_WCS_FRIDGE + PLUGIN_WIPRO + PLUGIN_OBD + PLUGIN_SUPERSENSE + PLUGIN_TRUMALC + CT_BMS)
@@ -110,7 +113,7 @@
 #ifndef UI_LANG
 #define UI_LANG               "de"
 #endif
-#define FW_VERSION            "2.13.0"
+#define FW_VERSION            "2.14.0"
 #define FW_DEVICE             "ble"       // device id in the firmware marker (fwcheck.h); up to 2.5.0 "toolbox",
                                           // so devices with 2.5.0 or older need one Arduino IDE upload
 #define NODE_TITLE            "BLE Node"  // web page without index.html.gz, Home Assistant model, serial
@@ -289,6 +292,16 @@
 #endif
 #ifndef MQTT_GOVEE_MS
 #define MQTT_GOVEE_MS         60000  // Periodic publish (also published immediately on changes)
+#endif
+
+// ============================================================
+// PLUGIN: RUUVI THERMOMETER
+// ============================================================
+#ifndef RUUVI_TIMEOUT_MS
+#define RUUVI_TIMEOUT_MS      (10UL * 60UL * 1000UL) // No advertisement for this long: "offline"
+#endif
+#ifndef MQTT_RUUVI_MS
+#define MQTT_RUUVI_MS         60000  // Periodic publish (also published immediately on changes)
 #endif
 
 // ============================================================

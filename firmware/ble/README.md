@@ -38,6 +38,7 @@ Alle Plugin-Typen sind in der Release-`.bin` enthalten. Ab Werk ist kein Gerät 
 | Gas: Senso4s Waage (Basic / Plus) – *ungetestet* | Mithören | MAC, Flaschengröße |
 | Reifendruck Comworks TireCheck (bis 8 Räder in einem Gerät) | Mithören | je Rad Sensor-MAC und Position, Warnung unter / über (bar) je Achse mit Standardwert |
 | Thermometer Govee (H5072, H5074, H5075, H5101, H5102, H5104, H5174, H5177, H5179; Modell wird erkannt; der Scan läuft dafür aktiv, weil z. B. der H5179 seine Werte nur in der Scan-Antwort sendet) | Mithören | MAC, Korrektur Temperatur/Feuchte |
+| Thermometer Ruuvi (RuuviTag, Datenformat 5 und 3; Temperatur, Luftfeuchte, Luftdruck, Batteriespannung, Bewegungszähler) – *ungetestet* | Mithören | MAC, Korrektur Temperatur/Feuchte |
 | **Schalter Shelly** (Gen2+: Plus, Pro, Gen3, Gen4, z. B. Plus 1PM, Mini 1PM Gen3; an/aus, Leistung, Spannung, Strom, Energie) über Bluetooth, ohne WLAN am Shelly – *ungetestet* | Verbinden | MAC, Kanal (0–3), Abfrage alle … s (siehe unten) |
 | **Thermometer Xiaomi** (LYWSD03MMC, MHO-C401, XMWSDJ04MMC u. a.; Original-Firmware verschlüsselt mit Bindkey, pvvx/ATC-Firmware im eigenen Format `181A` ohne Schlüssel) | Mithören | MAC, Bindkey nur bei Original-Firmware, Korrektur Temperatur/Feuchte (siehe unten) |
 | **BTHome-Sensor** (ATC/pvvx-Firmware, Shelly BLU H&T / Door / Button / Motion …, BTHome v2, auch verschlüsselt) | Mithören | MAC, Schlüssel nur bei Verschlüsselung, die Werte werden erkannt (siehe unten) |

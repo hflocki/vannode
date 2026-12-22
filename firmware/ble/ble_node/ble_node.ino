@@ -12,7 +12,7 @@
  *   - Roof hatch: RV Tech skylight motor, BLE connection (position, presets)
  *   - Fridge: WCS compressor fridge, BLE connection (temperatures, voltage)
  *   - Alarm WiPro III, OBD2 adapter, SuperSense tanks, tire pressure (TireCheck)
- *   - Thermometers: Govee, BTHome (ATC/pvvx, Shelly BLU), own BLE sensor (passive BLE)
+ *   - Thermometers: Govee, Ruuvi, BTHome (ATC/pvvx, Shelly BLU), own BLE sensor (passive BLE)
  * Batteries (Daly, Ective, BM2) have their own node: firmware/battery.
  *
  * Values are published via MQTT (Home Assistant discovery) and shown in the web UI.

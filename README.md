@@ -163,7 +163,7 @@ Fahrzeug oder andere Sachen beschädigen und Menschen gefährden.
 ## Marken
 
 Produkt- und Firmennamen in diesem Projekt – zum Beispiel Truma, Combi, CP Plus, CaraWater, Daly,
-Ective, JBD, JK-BMS, LiTime, Redodo, Victron, EcoFlow, Senso4s, Govee, Mopeka, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
+Ective, JBD, JK-BMS, LiTime, Redodo, Victron, EcoFlow, Senso4s, Govee, Ruuvi, Mopeka, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
 Teltonika und Home Assistant – sind Marken oder eingetragene Marken ihrer Inhaber. Sie stehen hier
 nur, um passende Geräte zu benennen. VanNode hat keine Verbindung zu diesen Inhabern und wird von
 ihnen weder unterstützt noch geprüft oder empfohlen. Die Protokolle stammen aus öffentlichen

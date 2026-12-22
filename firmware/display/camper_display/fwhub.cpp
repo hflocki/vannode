@@ -5,6 +5,7 @@
 
 #include "fwhub.h"
 #include "netdev.h"
+#include "rutos.h"
 #include "settings.h"
 #include "mqtt_client.h"
 #include "wifi_manager.h"
@@ -15,6 +16,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <FFat.h>
+#include <WiFi.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include <freertos/FreeRTOS.h>
@@ -165,15 +167,35 @@ void removeFiles(const String& id) {
 
 // ---------- work of the task (network) ----------
 
+// Why a TLS request failed (HTTPClient only says -1): name lookup, TLS error or too little RAM.
+// Contains "Fehler -" so that doCheck() stops asking.
+String tlsReason(NetworkClientSecure& client, int code, size_t freeRam, size_t block) {
+  char err[80] = "";
+  int e = client.lastError(err, sizeof(err));
+  String s = "GitHub: Fehler " + String(code) + " (";
+  if (e != 0) s += "TLS " + String(e) + ": " + err;
+  else        s += HTTPClient::errorToString(code);
+  return s + ", RAM frei " + String((unsigned)(freeRam / 1024)) + " kB, am St\xC3\xBC" "ck " + String((unsigned)(block / 1024)) + " kB)";
+}
+
 // One small request per device: the tags <fw>-v* (the list of all tags is too big for the display)
-String fetchTags(const String& fw, String& ver) {
+String fetchTagsOnce(const String& fw, String& ver, int& code) {
+  code = 0;
+  size_t freeRam = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
   NetworkClientSecure client;
   client.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
   HTTPClient http;
   http.setTimeout(15000);
   http.setUserAgent("VanNode-Display");
   if (!http.begin(client, String(REPO_TAGS) + fw + "-v")) return "GitHub nicht erreichbar";
-  int code = http.GET();
+  code = http.GET();
+  if (code < 0) {
+    String e = tlsReason(client, code, freeRam, block);
+    http.end();
+    Serial.println("[fwhub] " + e);
+    return e;
+  }
   if (code != 200) {
     http.end();
     return code == 403 || code == 429 ? "GitHub: zu viele Abfragen, später erneut" : "GitHub: Fehler " + String(code);
@@ -194,6 +216,20 @@ String fetchTags(const String& fw, String& ver) {
     if (ver.isEmpty() || vcmp(v, ver) > 0) ver = v;
   }
   return "";
+}
+
+// A failed connection (code < 0) is often only a moment without enough RAM: try again
+String fetchTags(const String& fw, String& ver) {
+  IPAddress ip;
+  if (!WiFi.hostByName("api.github.com", ip)) return "GitHub nicht erreichbar (kein Internet oder DNS)";
+  String e;
+  int code = 0;
+  for (int i = 0; i < 3; i++) {
+    if (i) delay(3000);
+    e = fetchTagsOnce(fw, ver, code);
+    if (code >= 0) break;
+  }
+  return e;
 }
 
 // Result of the last check, kept across restarts in the FAT partition (/rel.json). Written only
@@ -470,6 +506,7 @@ void doSelf(const String& id) {
 }
 
 void run(void*) {
+  rutos::hold(true, 20000);   // the router polling and GitHub do not fit into the RAM together
   for (;;) {
     Act a = act;
     String id = actId;
@@ -479,6 +516,7 @@ void run(void*) {
     else if (a == A_SELF) doSelf(id);
     else break;
   }
+  rutos::hold(false);
   task = nullptr;
   vTaskDelete(nullptr);
 }

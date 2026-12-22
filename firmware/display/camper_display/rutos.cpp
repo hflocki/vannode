@@ -108,6 +108,8 @@ volatile bool relogin = false;
 volatile bool pollNow = false;
 volatile uint32_t boostUntil = 0;   // millis, 0 = no boost
 TaskHandle_t task = nullptr;
+volatile bool held = false;          // no requests while somebody else needs the RAM (hold())
+volatile bool working = false;       // requests running right now
 
 struct Action { char k[16]; char v[16]; };
 QueueHandle_t actions = nullptr;
@@ -125,7 +127,11 @@ class Api {
  public:
   String err;
 
-  void reset() { token = ""; http.end(); }
+  void reset() { token = ""; release(); }
+
+  // Close the connection but keep the login. An open TLS session holds about 40 kB of internal
+  // RAM; kept between two polls it leaves too little for weather, Pushover and GitHub (error -1).
+  void release() { http.end(); tls.stop(); plain.stop(); }
 
   // GET / PUT / POST <base>/api<path>; data = the "data" member of the answer (filtered)
   bool call(const char* method, const String& path, const String& body, JsonDocument& out,
@@ -490,14 +496,18 @@ void taskFn(void*) {
       continue;
     }
     wasOn = true;
+    if (held && !got) continue;
+    working = true;
     State s;
     { Lock l; s = st; }
-    if (got) runAction(a, s);
+    if (got) { runAction(a, s); api.release(); }
+    working = false;
     uint32_t every = constrain(settings.rtPoll, 10, 300) * 1000UL;
     if (!got && !pollNow && lastPoll && millis() - lastPoll < every) continue;
     pollNow = false;
     lastPoll = millis();
 
+    working = true;
     bool ok = readModem(s) && readIfaces(s);
     if (ok) {
       readInternet(s);
@@ -507,6 +517,8 @@ void taskFn(void*) {
       polls++;
       automate(s);
     }
+    api.release();
+    working = false;
     Lock l;
     // keep what the automation noted in between (setNote writes st directly)
     String note = st.note;
@@ -568,8 +580,13 @@ void begin() {
   parkLat = prefs.getFloat("plat", NAN);
   parkLon = prefs.getFloat("plon", NAN);
   parkAt = (time_t)prefs.getULong64("pat", 0);
-  // TLS needs stack; the task waits on its queue most of the time
-  xTaskCreatePinnedToCore(taskFn, "rutos", 12288, nullptr, 1, &task, 0);
+}
+
+bool hold(bool on, uint32_t waitMs) {
+  held = on;
+  uint32_t t0 = millis();
+  while (on && working && millis() - t0 < waitMs) delay(50);
+  return !working;
 }
 
 bool command(const String& key, const String& value) {
@@ -604,6 +621,12 @@ bool command(const String& key, const String& value) {
 
 void loop() {
   if (!enabled()) return;
+  // Started on first use only: its stack (TLS) takes 12 kB of internal RAM
+  static uint32_t lastStart = 0;
+  if (!task && (!lastStart || millis() - lastStart > 10000)) {
+    lastStart = millis() | 1;
+    if (xTaskCreatePinnedToCore(taskFn, "rutos", 12288, nullptr, 1, &task, 0) != pdPASS) task = nullptr;
+  }
   State s;
   { Lock l; s = st; }
   uint32_t now = millis();

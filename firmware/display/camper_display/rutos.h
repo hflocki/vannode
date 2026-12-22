@@ -51,6 +51,9 @@ struct Brief {
 };
 Brief brief();
 String mqttJson();           // state for MQTT (<prefixSelf>/router)
+// Pause the polling (true) while another task needs the internal RAM for TLS, waits up to waitMs
+// for a running poll. Returns true if no request is running any more.
+bool hold(bool on, uint32_t waitMs = 0);
 void settingsChanged();      // new address / user / password: log in again
 
 // helpers (also used by the web page through fillJson)

@@ -26,6 +26,7 @@ CHECKS = [
     ["tools/web/pack_web.py", "--check"],
     ["tools/docs/check_arduino.py"],
     ["firmware/heater/tools/embed_web.py", "--check"],
+    ["firmware/display/tools/embed_web.py", "--check"],
     ["tools/release/check.py"],
 ]
 

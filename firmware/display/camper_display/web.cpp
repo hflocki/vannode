@@ -1017,7 +1017,9 @@ void begin() {
 
   server.on("/", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
-    AsyncWebServerResponse* res = r->beginResponse(200, "text/html", (const uint8_t*)WEB_UI, strlen_P(WEB_UI));
+    // stored gzip-compressed (tools/embed_web.py); every browser unpacks it
+    AsyncWebServerResponse* res = r->beginResponse(200, "text/html", WEB_UI_GZ, WEB_UI_GZ_LEN);
+    res->addHeader("Content-Encoding", "gzip");
     res->addHeader("Cache-Control", "no-cache");
     r->send(res);
   });

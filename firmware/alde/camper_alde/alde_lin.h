@@ -21,6 +21,13 @@
 #include <stdint.h>
 #include <stddef.h>
 
+// Receive baud rate. The bus runs at nominally 9600 baud and the panel keeps to it, but the
+// heater answers with its own clock: measured on a Compact 3020 about 10100 baud with one stop
+// bit and no gap between the bytes. A receiver at 9600 then reads the next start bit as stop
+// bit and loses bytes, so every frame of the heater (D3, 55, D6, 5B, 7D) fails its checksum.
+// 9920 reads senders from about 9340 to 10350 baud, i.e. the panel and both kinds of heater.
+#define ALDE_LIN_RX_BAUD 9920
+
 struct AldeReadings {
     // NAN = not seen yet. Values keep their last valid reading (sentinels are dropped).
     float setpoint;        // 0x03 @0-1  heat command - only the setpoint while the AC unit is dormant

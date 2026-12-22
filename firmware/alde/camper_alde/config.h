@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.15.3"
+#define FW_VERSION            "0.15.4"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -137,7 +137,7 @@
 #define DEFAULT_LIN_ENABLED   true   // false = only the panel bus transceiver is fitted
 #endif
 #ifndef LIN_BAUD
-#define LIN_BAUD              9600   // 8N2
+#define LIN_BAUD              ALDE_LIN_RX_BAUD   // alde_lin.h: slightly above the nominal 9600 on purpose
 #endif
 #ifndef DEFAULT_INTERVAL_S
 #define DEFAULT_INTERVAL_S    5      // Minimum gap between two MQTT updates in seconds (web UI, 1-600)
@@ -167,6 +167,12 @@
 #endif
 #ifndef CI_POLL_MS
 #define CI_POLL_MS            1000   // Info poll interval
+#endif
+#ifndef CI_POLL_RETRIES
+#define CI_POLL_RETRIES       2      // Quick repeats of an unanswered poll
+#endif
+#ifndef CI_RETRY_MS
+#define CI_RETRY_MS           170    // Wait before such a repeat
 #endif
 // ============================================================
 // CONNECTION (setting "Anschluss", change restarts the device)

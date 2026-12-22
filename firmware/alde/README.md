@@ -13,7 +13,7 @@
 | **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/alde.html) |
 | **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
-> ⚠️ **IN ENTWICKLUNG** – noch nicht an einer echten Alde-Heizung getestet. Das Mitlesen ist aus [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin) übernommen und dort am Bedienteil geprüft, die Steuerung aus [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus) (dort an einer 3030 Plus geprüft). Diese Arduino-Umsetzung ist bisher nur mit künstlichen Bus-Daten getestet (`tests/run.sh`), die Steuerung an einer **Compact 3020 oder 3030 noch von niemandem**.
+> ⚠️ **IN ENTWICKLUNG** – an einer **Compact 3020** bestätigt: Lesen und Steuern über den Bedienteil-Bus (Sollwert, Gas, Warmwasser aus/an/Boost). Die Werte, die die Heizung selbst auf dem Heizbus sendet (Glykol, Warmwasser, Gebläse, Batterie), sind dort ab 0.15.4 lesbar, eine Bestätigung am Gerät steht noch aus. Grundlage: Mitlesen aus [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin), Steuerung aus [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus).
 
 Liest die Werte einer **Alde Compact 3020 HE, 3030 oder 3030 Plus** (Warmwasser-Heizung) und stellt sie per **MQTT** bereit – für das Display, die Pocket-Node und optional Home Assistant. Optional steuert er die Heizung auch.
 
@@ -190,7 +190,7 @@ Bedienteil-Bus: An der 3030 Plus ist das die **gelbe RJ12-Buchse** (nur Pin 4 LI
 
 > ⚠️ **Pumpe:** Laut demselben Test stellt jeder Steuerbefehl über diesen Bus den Pumpenmodus am Bedienteil von „Dauer“ auf „Auto“ zurück. Wer die Pumpe für eine zweite Wärmequelle (z. B. Dieselheizung über den Alde-Kreislauf) auf „Dauer“ braucht, sollte in dieser Zeit nicht über den Node steuern (auch keinen Zeitplan laufen lassen), sondern nur lesen.
 
-**Compact 3020:** Ein anderes Projekt (ESPHome) meldet, dass das Steuern über denselben Bus an einer Compact 3020 mit einer Zone funktioniert – unabhängig bestätigt ist das nicht. Möglicherweise unterstützen ältere 3020-Bedienteile den Bus noch nicht. **Wer das an einer 3020 ausprobiert, bitte melden** – mit Baujahr und Software-Version des Bedienteils und ob die Steuerung angenommen wurde.
+**Compact 3020:** Bei einem Tester bestätigt (Funktions-ID 1): Sollwert, Gas aus/an und Warmwasser aus/an/Boost werden vom Bedienteil übernommen. Das Bedienteil antwortet dort etwa auf jede vierte Abfrage nicht; der Node fragt dann nach und wiederholt Befehle, bis sie bestätigt sind. Möglicherweise unterstützen ältere 3020-Bedienteile den Bus noch nicht. **Wer es an einer anderen 3020 ausprobiert, bitte melden** – mit Baujahr und Software-Version des Bedienteils.
 
 ## Einrichten
 

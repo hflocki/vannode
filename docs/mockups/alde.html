@@ -19,7 +19,7 @@ const M = {
   reads: 0,
   stamp() { const ms = Date.now() - M.t0 + 5000; const p = (n, w) => String(n).padStart(w, '0');
             return Math.floor(ms / 3600000) + ':' + p(Math.floor(ms / 60000) % 60, 2) + ':' + p(Math.floor(ms / 1000) % 60, 2) + '.' + p(ms % 1000, 3); },
-  log: ['0:00:00.412 [LIN] Alde reader on GPIO16 (RX only, 9600 baud 8N2)',
+  log: ['0:00:00.412 [LIN] Alde reader on GPIO16 (RX only, 9920 baud 8N1)',
         '0:00:00.415 [CI] External panel bus on RX GPIO26 / TX GPIO25, mode 2',
         '0:00:00.640 [CI] TX 55 3C 10 06 B2 00 DE 41 01 00 2E',
         '0:00:00.641 [CI] Registration sent (function id 0x0001)',

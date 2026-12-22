@@ -5,7 +5,7 @@
 
 // Sensor part of the Alde node, two independent buses (each one optional):
 //
-// 1. Heater bus (panel <-> heater, 9600 8N2, config.lin_enabled): listened to passively. That UART is opened
+// 1. Heater bus (panel <-> heater, nominal 9600 baud, config.lin_enabled): listened to passively. That UART is opened
 //    WITHOUT a TX pin, so the firmware cannot write there even by mistake. The Alde panel
 //    is the master of that bus. Decoding: alde_lin.cpp (based on alde-3020he-lin, MIT).
 // 2. External panel bus ("CI-bus", 19200 8N1, optional, ci_mode > 0): the ESP is the LIN
@@ -87,7 +87,8 @@ static AldeCiState ciState = {};
 static unsigned long ciLastOk = 0;
 static unsigned long ciNextPoll = 0;
 static unsigned long ciLastRegister = 0;
-static uint8_t ciFails = 0;
+static uint8_t ciFails = 0;               // unanswered polls in a row (quick repeats not counted)
+static uint8_t ciRetries = 0;             // quick repeats of the current poll
 static uint8_t ciFastPolls = 0;
 static uint8_t ciActiveMode = 0;          // mode the UART was set up for
 static bool ciChanged = false;
@@ -154,7 +155,7 @@ static bool logDetail() {
 static void hexLine(char* out, size_t size, const uint8_t* d, int n) {
     int p = 0;
     out[0] = 0;
-    for (int k = 0; k < n && p + 4 < (int)size; k++) p += snprintf(out + p, size - p, "%02X ", d[k]);
+    for (int k = 0; k < n && p + 4 <= (int)size; k++) p += snprintf(out + p, size - p, "%02X ", d[k]);
     if (p > 0) out[p - 1] = 0;
 }
 
@@ -236,14 +237,16 @@ static void ciBreak() {
     ciSerial.updateBaudRate(CI_BAUD);
 }
 
-// Read until max bytes or no byte for 20 ms (first byte within timeoutMs)
-static int ciRead(uint8_t* buf, int max, unsigned long timeoutMs) {
+// Read until max bytes or no byte for 20 ms. The first minBytes bytes may take timeoutMs in
+// total: a poll hears its own header first, so the wait for the answer must not end 20 ms
+// after that echo.
+static int ciRead(uint8_t* buf, int max, unsigned long timeoutMs, int minBytes = 1) {
     int n = 0;
     unsigned long deadline = millis() + timeoutMs;
     while (n < max && (long)(deadline - millis()) > 0) {
         if (ciSerial.available()) {
             buf[n++] = (uint8_t)ciSerial.read();
-            deadline = millis() + 20;
+            if (n >= minBytes) deadline = millis() + 20;
         } else {
             delay(1);
         }
@@ -286,11 +289,13 @@ static bool ciPoll() {
     ciSerial.flush();
     uint8_t buf[24];
     // 150 ms for the first byte: some panels (3030 Plus) answer later than 60 ms
-    int n = ciRead(buf, sizeof(buf), 150);
+    // (4 bytes = our own header 00 55 5B plus the first byte of the answer)
+    int n = ciRead(buf, sizeof(buf), 150, 4);
     AldeCiState s;
     if (!aldeCiParseInfo(buf, n, &s)) {
         ciPollsBad++;
-        if (logDetail()) {
+        // Single misses are normal on some panels and repeated at once: only log the last one
+        if (logDetail() && ciRetries >= CI_POLL_RETRIES) {
             char hex[3 * 24 + 1];
             hexLine(hex, sizeof(hex), buf, n);
             dbglogf("[CI] Poll 0x1B: no valid answer (%d bytes) %s", n, hex);
@@ -363,6 +368,7 @@ static void ciStart() {
     ciActiveMode = config.ci_mode;
     ciLastOk = 0;
     ciFails = 0;
+    ciRetries = 0;
     if (ciActiveMode == 3) {
         // Listen only: TX pin not attached to the UART at all, held high (= recessive) so the
         // transceiver can never pull the bus dominant
@@ -540,6 +546,7 @@ static void ciLoop(unsigned long now) {
     if (ok) {
         ciLastOk = now;
         ciFails = 0;
+        ciRetries = 0;
         // Did the panel take the last control frame?
         if (!aldeCiCommandEmpty(verifyCmd)) {
             AldeCiCommand rest = verifyCmd;
@@ -564,11 +571,20 @@ static void ciLoop(unsigned long now) {
                 aldeCiCommandClear(verifyCmd);
             }
         }
-    } else if (++ciFails >= 5 && now - ciLastRegister > 10000) {
-        // Panel restarted or lost us: listen first, then register again
-        ciFails = 0;
-        ciGuardStart(CI_GUARD_MS);
-        return;
+    } else {
+        if (ciRetries < CI_POLL_RETRIES) {
+            // Some panels skip about every fourth header: ask again soon instead of a second later
+            ciRetries++;
+            ciNextPoll = now + CI_RETRY_MS;
+            return;
+        }
+        ciRetries = 0;
+        if (++ciFails >= 5 && now - ciLastRegister > 10000) {
+            // Panel restarted or lost us: listen first, then register again
+            ciFails = 0;
+            ciGuardStart(CI_GUARD_MS);
+            return;
+        }
     }
     if (ciFastPolls > 0) {
         ciFastPolls--;
@@ -639,10 +655,10 @@ void sensorInit() {
             digitalWrite(config.lin_slp, HIGH);
         }
         linSerial.setRxBufferSize(1024);
-        // 9600 baud 8N2, RX only (TX pin -1): receive-only by construction
-        linSerial.begin(LIN_BAUD, SERIAL_8N2, config.lin_rx, -1);
+        // 8N1, RX only (TX pin -1): receive-only by construction
+        linSerial.begin(LIN_BAUD, SERIAL_8N1, config.lin_rx, -1);
         lin.onSignalChange = logSignal;
-        dbglogf("[LIN] Alde reader on GPIO%d (RX only, %d baud 8N2)\n", config.lin_rx, LIN_BAUD);
+        dbglogf("[LIN] Alde reader on GPIO%d (RX only, %d baud 8N1)\n", config.lin_rx, LIN_BAUD);
     }
     if (sensorCiPossible()) {
         dbglogf("[CI] External panel bus on RX GPIO%d / TX GPIO%d, mode %u\n", config.ci_rx, config.ci_tx, config.ci_mode);

@@ -120,7 +120,7 @@ void AldeLin::feed(const uint8_t* data, size_t n, uint32_t now_ms) {
     }
 }
 
-// A LIN break plus sync byte arrives at a plain 8N2 UART as 0x00 0x55, followed by
+// A LIN break plus sync byte arrives at a plain UART as 0x00 0x55, followed by
 // the protected ID. A frame is delimited by the FOLLOWING header, so the last frame
 // stays in the buffer until the next header arrives.
 void AldeLin::parse(uint32_t now_ms) {
@@ -192,6 +192,10 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
             memcpy(last_[pid], d, n);
         }
     }
+
+    // All decoded signal frames have 8 data bytes. A shorter one is a damaged frame whose
+    // checksum fits by chance (1 in 256) and must not reach the readings.
+    if (n != 8) return;
 
     float t;
     switch (pid) {

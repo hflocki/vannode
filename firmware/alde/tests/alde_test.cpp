@@ -8,6 +8,7 @@
 #include "alde_lin.h"
 #include <cmath>
 #include <cstdio>
+#include <utility>
 #include <vector>
 
 static int failures = 0;
@@ -15,7 +16,7 @@ static int failures = 0;
 
 static bool near(float a, float b) { return !std::isnan(a) && std::fabs(a - b) < 0.011f; }
 
-// One frame as a plain 8N2 UART sees it: 00 55 PID data... checksum
+// One frame as a plain UART sees it: 00 55 PID data... checksum
 static void frame(std::vector<uint8_t>& out, uint8_t pid, std::vector<uint8_t> d, bool badCs = false) {
     out.push_back(0x00); out.push_back(0x55); out.push_back(pid);
     bool classic = ((pid & 0x3F) == 0x3C || (pid & 0x3F) == 0x3D);
@@ -24,6 +25,57 @@ static void frame(std::vector<uint8_t>& out, uint8_t pid, std::vector<uint8_t> d
     out.push_back(badCs ? (uint8_t)(cs ^ 0x01) : cs);
 }
 static void header(std::vector<uint8_t>& out, uint8_t pid) { out.push_back(0x00); out.push_back(0x55); out.push_back(pid); }
+
+// ---- Line level simulation: senders with their own clock, one receiver ----
+// Appends bytes to the line as (level, duration in seconds) steps.
+struct Line {
+    std::vector<std::pair<int, double>> seg;
+    void bit(int level, double s) { seg.push_back({level, s}); }
+    void byte(uint8_t b, double baud, int stop) {
+        bit(0, 1 / baud);
+        for (int i = 0; i < 8; i++) bit((b >> i) & 1, 1 / baud);
+        bit(1, stop / baud);
+    }
+};
+// UART receiver 8N1: start on a falling edge, samples in the middle of each bit, bytes with a
+// framing error are delivered as well (as the ESP32 driver does)
+static std::vector<uint8_t> uartReceive(const Line& l, double baud) {
+    std::vector<uint8_t> out;
+    std::vector<double> end;
+    double total = 0;
+    for (auto& s : l.seg) { total += s.second; end.push_back(total); }
+    size_t cur = 0;
+    auto level = [&](double t) {              // t only moves forward, except for less than a byte
+        while (cur > 0 && end[cur - 1] > t) cur--;
+        while (cur < end.size() && end[cur] <= t) cur++;
+        return cur < end.size() ? l.seg[cur].first : 1;
+    };
+    const double bt = 1 / baud, step = bt / 16;
+    int prev = 1;
+    for (double t = 0; t < total;) {
+        int v = level(t);
+        bool edge = prev == 1 && v == 0;
+        prev = v;
+        if (!edge || level(t + 0.5 * bt)) { t += step; continue; }
+        uint8_t b = 0;
+        for (int i = 0; i < 8; i++) b |= (uint8_t)(level(t + (1.5 + i) * bt) << i);
+        out.push_back(b);
+        prev = level(t + 9.5 * bt);
+        t += 9.5 * bt + step;
+    }
+    return out;
+}
+// Header from the panel (two stop bits), answer from the panel or from the heater
+static void lineFrame(Line& l, uint8_t pid, std::vector<uint8_t> d, double headBaud, double ansBaud, int ansStop) {
+    l.bit(1, 0.003);
+    l.bit(0, 14 / headBaud);                  // break
+    l.bit(1, 2 / headBaud);
+    l.byte(0x55, headBaud, 2);
+    l.byte(pid, headBaud, 2);
+    l.bit(1, 0.001);
+    d.push_back(aldeLinChecksum(pid, d.data(), (int)d.size(), false));
+    for (uint8_t b : d) l.byte(b, ansBaud, ansStop);
+}
 
 // The 11-slot schedule 03 C4 85 06 47 08 D3 55 D6 97 5B with values from the docs
 static void cycle(std::vector<uint8_t>& out, bool acAwake) {
@@ -117,6 +169,49 @@ int main() {
         CHECK(f.len == 8 && f.data[4] == 0x97, "last data");
         lin.resetFrames();
         CHECK(lin.frame(0x15).count == 0, "reset");
+    }
+    // 5. Compact 3020 whose heater answers faster than the panel (about 10100 baud, one stop bit)
+    for (double heater : {9600.0, 10106.0, 10250.0}) {
+        for (double panel : {9450.0, 9600.0, 9750.0}) {
+            Line l;
+            for (int i = 0; i < 2; i++) {
+                lineFrame(l, 0x47, {0x8F, 0x0B, 0xFF, 0xFF, 0x2A, 0x00, 0x20, 0x44}, panel, panel, 2);
+                lineFrame(l, 0xD3, {0xBC, 0x0C, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, panel, heater, 1);
+                lineFrame(l, 0x55, {0x00, 0x00, 0x2F, 0xF5, 0xFC, 0x08, 0xFF, 0xFF}, panel, heater, 1);
+                lineFrame(l, 0xD6, {0xFF, 0x0D, 0xFF, 0xFF, 0xC6, 0x0C, 0xFF, 0x84}, panel, heater, 1);
+                lineFrame(l, 0x5B, {0x2A, 0x0D, 0xFF, 0x7F, 0xFF, 0x7F, 0x6D, 0x00}, panel, heater, 1);
+            }
+            lineFrame(l, 0x47, {0x8F, 0x0B, 0xFF, 0xFF, 0x2A, 0x00, 0x20, 0x44}, panel, panel, 2);
+            l.bit(1, 0.01);
+            std::vector<uint8_t> rx = uartReceive(l, ALDE_LIN_RX_BAUD);
+            AldeLin lin;
+            lin.feed(rx.data(), rx.size(), 100);
+            const AldeReadings& r = lin.readings();
+            CHECK(lin.stats().frames_bad == 0 && lin.stats().frames_ok == 10, "heater %.0f panel %.0f: ok %u bad %u",
+                  heater, panel, (unsigned)lin.stats().frames_ok, (unsigned)lin.stats().frames_bad);
+            CHECK(near(r.room, 22.9f) && near(r.pcb, 53.0f) && near(r.water, 54.0f) && near(r.battery, 12.79f), "values");
+            CHECK(near(r.glycol, 64.0f) && near(r.burner_fan, 3488.0f) && near(r.el_power, 0.0f), "values 5B/55");
+            CHECK(std::isnan(r.mains_current), "mains current without a sensor must stay unknown");
+        }
+    }
+    // 6. The same heater received at exactly 9600 baud gives the damaged bytes seen in the field
+    {
+        Line l;
+        std::vector<uint8_t> d = {0x00, 0x00, 0x2F, 0xF5, 0xFC, 0x08, 0xFF, 0xFF};
+        l.bit(1, 0.001);
+        d.push_back(aldeLinChecksum(0x55, d.data(), 8, false));
+        for (uint8_t b : d) l.byte(b, 9600 * 1.055, 1);
+        l.bit(1, 0.01);
+        CHECK(uartReceive(l, 9600) == (std::vector<uint8_t>{0x00, 0x2F, 0x7D, 0x08, 0xFF}), "field pattern");
+    }
+    // 7. A shortened frame with a checksum that fits by chance is no reading
+    {
+        AldeLin lin;
+        std::vector<uint8_t> b;
+        frame(b, 0x5B, {0xC6, 0x0C, 0x7F, 0x09, 0x2C});
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 100);
+        CHECK(std::isnan(lin.readings().glycol) && std::isnan(lin.readings().mains_current), "short frame decoded");
     }
     if (failures) { printf("%d FAILURE(S)\n", failures); return 1; }
     printf("ALL ALDE TESTS PASSED\n");

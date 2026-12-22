@@ -17,6 +17,7 @@
 //  Board settings (Arduino IDE): see README.md
 // =====================================================================
 
+#include "tls_psram.h"   // HTTPS buffers in PSRAM
 #include "config.h"
 #include "settings.h"
 #include "datastore.h"
@@ -77,6 +78,7 @@ void setup() {
   delay(200);
   Serial.printf("\n[boot] %s %s\n", FW_NAME, FW_VERSION);
   Serial.printf("[boot] PSRAM %u kB free\n", (unsigned)(ESP.getFreePsram() / 1024));
+  tlsUsePsram();   // before WiFi and the first HTTPS connection
 
   cfg::load();
   store::begin();

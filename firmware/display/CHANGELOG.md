@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.45.2 | **HTTPS-Verbindungen (Updates prüfen und holen, Wetter, Pushover, Router):** Der Speicher für die Verschlüsselung liegt jetzt im großen PSRAM statt im knappen internen RAM. Behebt „GitHub: Fehler -1 (TLS -32512: Memory allocation failed)“: Es war zwar noch RAM frei, aber kein Stück groß genug. |
 | 2.45.1 | **Updates prüfen – „GitHub: Fehler -1“:** Für die verschlüsselte Verbindung zu GitHub fehlte vermutlich interner Speicher. Die Router-Anbindung (seit 2.43.0) schließt ihre Verbindung jetzt nach jeder Abfrage, statt sie offen zu halten, pausiert während der Update-Suche und belegt gar keinen Speicher mehr, wenn sie aus ist. Das hilft auch Wetter und Pushover. Die Update-Suche versucht es bis zu dreimal und nennt bei einem Fehler den Grund (kein Internet, TLS-Fehler) und den freien Speicher. |
 | 2.45.0 | **Mehr Platz in der Firmware:** Die Webseite steckt jetzt gzip-gepackt in der Firmware (rund 105 kB statt 330 kB) und geht gepackt an den Browser (`Content-Encoding: gzip`, lädt auch schneller). Gibt etwa 220 kB Programmspeicher frei. Sonst keine Änderung. |
 | 2.44.1 | **Updates über das Display:** *Updates prüfen* räumt geholte, aber nicht installierte Updates auf, die nicht mehr die neueste Version sind oder die das Gerät schon hat (z. B. über die eigene Webseite installiert); erledigte Updates verschwinden dabei auch. Laufende Updates bleiben. |

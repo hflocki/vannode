@@ -21,6 +21,7 @@
 #include "config.h"
 #include "settings.h"
 #include "datastore.h"
+#include "gas.h"
 #include "wifi_manager.h"
 #include "mqtt_client.h"
 #include "display_hw.h"
@@ -135,6 +136,7 @@ void loop() {
   guard::loop(wifimgr::staConnected() || settings.wifiSsid.isEmpty());
   evlog::watch(wifimgr::staConnected(), mqttc::connected());
   mqttc::loop();
+  gas::loop();
   web::loop();
   ui::loop();
   notify::loop();

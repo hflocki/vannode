@@ -361,7 +361,6 @@ body {
 code { font-family: ui-monospace, Menlo, monospace; }
 .hidden { display: none !important; }
 .gauges.cols-1 { grid-template-columns: 1fr; }
-.gauges.cols-3 { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .tank-fill.grey { background: linear-gradient(180deg, #a3adb8 0%, #5a6672 100%); }
 .gauge-title.grey, .card-title.grey { color: var(--grey); }
 .tab.grey.active { color: var(--grey); border-bottom-color: var(--grey); background: rgba(163,173,184,0.06); }
@@ -530,8 +529,10 @@ nav button .ico{display:inline-flex}
 
     <!-- LIVE TAB -->
     <div class="tab-content active" id="tab-live">
+        <!-- supplies and waste water in cards of their own; a card without a sensor is hidden -->
         <div class="card">
-            <div class="gauges" id="gauges">
+            <div class="card-title">Vorräte</div>
+            <div class="gauges" id="gauges-in">
                 <div class="gauge" id="gauge-water">
                     <div class="gauge-title water">Frischwasser</div>
                     <div class="tank">
@@ -540,6 +541,23 @@ nav button .ico{display:inline-flex}
                     </div>
                     <div class="gauge-sub"><span id="w-liters">--</span> <small>Liter</small></div>
                 </div>
+                <div class="gauge" id="gauge-gas">
+                    <div class="gauge-title gas">Gas</div>
+                    <div class="bottle">
+                        <div class="bottle-valve"></div>
+                        <div class="bottle-collar"></div>
+                        <div class="bottle-body">
+                            <div class="bottle-fill" id="bottle-fill"></div>
+                            <div class="overlay"><span id="g-level">--</span><small id="g-state">Warte auf Daten</small></div>
+                        </div>
+                    </div>
+                    <div class="gauge-sub"><span id="g-content">--</span> <small>Liter</small></div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">Abwasser</div>
+            <div class="gauges" id="gauges-out">
                 <div class="gauge" id="gauge-grey">
                     <div class="gauge-title grey">Grauwasser</div>
                     <div class="tank">
@@ -556,18 +574,6 @@ nav button .ico{display:inline-flex}
                     </div>
                     <div class="gauge-sub"><span id="bl-liters">--</span> <small>Liter</small></div>
                 </div>
-                <div class="gauge" id="gauge-gas">
-                    <div class="gauge-title gas">Gas</div>
-                    <div class="bottle">
-                        <div class="bottle-valve"></div>
-                        <div class="bottle-collar"></div>
-                        <div class="bottle-body">
-                            <div class="bottle-fill" id="bottle-fill"></div>
-                            <div class="overlay"><span id="g-level">--</span><small id="g-state">Warte auf Daten</small></div>
-                        </div>
-                    </div>
-                    <div class="gauge-sub"><span id="g-content">--</span> <small>Liter</small></div>
-                </div>
             </div>
         </div>
 
@@ -579,6 +585,17 @@ nav button .ico{display:inline-flex}
             <div class="card-title water">Frischwasser</div>
             <div class="info-row volt-only-water"><span class="info-label">Spannung</span><span id="w-voltage">--</span></div>
             <div class="info-row ss-only-water"><span class="info-label">SuperSense</span><span id="ss-water-state2">--</span></div>
+        </div>
+
+        <div class="card" id="live-gas">
+            <div class="card-title gas">Gas</div>
+            <div class="info-row"><span class="info-label">Rohwert Sensor</span><span id="g-raw">--</span></div>
+            <div class="info-row mopeka-only"><span class="info-label">Füllhöhe</span><span id="g-mm">--</span></div>
+            <div class="info-row mopeka-only"><span class="info-label">Messqualität</span><span id="g-quality">--</span></div>
+            <div class="info-row mopeka-only"><span class="info-label">Temperatur Sensor</span><span id="g-temp">--</span></div>
+            <div class="info-row"><span class="info-label">Batterie Sensor</span><span id="g-battery">--</span></div>
+            <div class="info-row"><span class="info-label">Bluetooth Signal</span><span id="g-blerssi">--</span></div>
+            <div class="info-row"><span class="info-label">Letzter Wert</span><span id="g-age">--</span></div>
         </div>
 
         <div class="card" id="live-grey">
@@ -593,16 +610,6 @@ nav button .ico{display:inline-flex}
             <div class="info-row"><span class="info-label">Voll-Warnung</span><span id="bl-full">--</span></div>
         </div>
 
-        <div class="card" id="live-gas">
-            <div class="card-title gas">Gas</div>
-            <div class="info-row"><span class="info-label">Rohwert Sensor</span><span id="g-raw">--</span></div>
-            <div class="info-row mopeka-only"><span class="info-label">Füllhöhe</span><span id="g-mm">--</span></div>
-            <div class="info-row mopeka-only"><span class="info-label">Messqualität</span><span id="g-quality">--</span></div>
-            <div class="info-row mopeka-only"><span class="info-label">Temperatur Sensor</span><span id="g-temp">--</span></div>
-            <div class="info-row"><span class="info-label">Batterie Sensor</span><span id="g-battery">--</span></div>
-            <div class="info-row"><span class="info-label">Bluetooth Signal</span><span id="g-blerssi">--</span></div>
-            <div class="info-row"><span class="info-label">Letzter Wert</span><span id="g-age">--</span></div>
-        </div>
     </div>
 
     <!-- WATER TAB -->
@@ -1245,10 +1252,11 @@ function applyEnabled() {
         $('live-' + kind).classList.toggle('hidden', !on);
     }
     const count = ['water', 'grey', 'black', 'gas'].filter(k => enabled[k]).length;
-    const gauges = $('gauges');
-    gauges.classList.toggle('cols-1', count === 1);
-    gauges.classList.toggle('cols-3', count === 3);
-    gauges.parentElement.classList.toggle('hidden', count === 0);
+    for (const [id, kinds] of [['gauges-in', ['water', 'gas']], ['gauges-out', ['grey', 'black']]]) {
+        const n = kinds.filter(k => enabled[k]).length;
+        $(id).classList.toggle('cols-1', n === 1);
+        $(id).parentElement.classList.toggle('hidden', n === 0);
+    }
     $('live-none').classList.toggle('hidden', count > 0);
     $('ble-indicator').classList.toggle('hidden', !enabled.gas);
 }
@@ -1699,6 +1707,8 @@ loadSetup();
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
   "Toilette": "Toilet",
+  "Vorräte": "Supplies",
+  "Abwasser": "Waste water",
   "Toilettentank-Sensor": "Toilet tank sensor",
   "Voll-Warnung": "Full warning",
   "Leer / Voll einlernen": "Teach empty / full",

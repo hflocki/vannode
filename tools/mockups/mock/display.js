@@ -91,7 +91,7 @@ const M = {
     const charging = Math.floor(t / 120) % 2 === 0;
     const d = {
       tank_status: 'online', water_pct: (68 - t / 60).toFixed(0), water_l: (68 - t / 60).toFixed(1), grey_pct: '', grey_l: '',
-      gas_pct: '57', gas_l: '6.3', gas_bat: '88',
+      gas_status: 'online', gas_pct: '57', gas_l: '6.3', gas_bat: '88',
       lvl_status: 'online', lvl_pitch: pitch.toFixed(2), lvl_roll: roll.toFixed(2),
       lvl_ok: Math.abs(pitch) <= 0.5 && Math.abs(roll) <= 0.5 ? 'ON' : 'OFF', lvl_tol: '0.5',
       lvl_fl: Math.max(0, -pitch * 3 - roll * 1.4).toFixed(1), lvl_fr: Math.max(0, -pitch * 3 + roll * 1.4).toFixed(1),

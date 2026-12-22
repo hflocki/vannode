@@ -6,6 +6,7 @@ Die laufende Version steht in der Web-UI im Tab **WiFi** und in Home Assistant i
 
 | Version | Änderungen |
 | --- | --- |
+| 1.17.0 | **Webseite, Live:** Zwei Karten statt einer: *Vorräte* mit Frischwasser und Gas, *Abwasser* mit Grauwasser und Toilette. Ist nur einer der beiden Sensoren einer Karte eingeschaltet, steht er allein darin, ohne Sensor verschwindet die Karte. Nur die Webseite ist neu, sonst keine Änderung. |
 | 1.16.0 | **Radar-Tankgeber und dritter Tank:** neuer Gebertyp **Radar 0–5 V** (z. B. Simarine STR1, über Spannungsteiler 10k/10k) für Frischwasser, Grauwasser und den neuen dritten Eingang; Kalibrierung per *Leer / Voll einlernen* wie beim FL, jetzt bei jedem Tank. Neuer Tab **Toilette** (GPIO3, beim klassischen ESP32 GPIO32) für Toiletten- oder Urinbehälter mit Votronic-Elektrode, FL oder Radar, eigener Tankgröße, Filter und Matrix; Voll-Warnung ab einstellbarem Füllstand (`black/full`, Home Assistant „Toilette voll“). MQTT unter `…/black/…`. Ab Werk aus. Noch nicht mit einem echten Radar-Geber getestet. |
 | 1.15.2 | Update über das Display: Eine hochgeladene Sprachdatei wird jetzt mit aktualisiert (gleiche Sprache; die Sprache merkt sich das Gerät beim Hochladen, ältere Dateien gelten als Englisch). |
 | 1.15.1 | Update vom Display (fwpull): Namenskonflikt mit dem ESP8266-SDK behoben |

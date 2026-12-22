@@ -95,6 +95,14 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:880px;
 .click{cursor:pointer}
 .devm{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;overflow:auto;padding:16px}
 .devc{max-width:620px;margin:0 auto}
+/* gas page: bottles like on the tanklevel page */
+.gbs{display:flex;gap:12px;text-align:center;justify-content:center;margin:14px 0}.gbs>div{flex:1;min-width:0;max-width:220px}
+.gbt{width:100%;max-width:112px;margin:8px auto 0}.gbv{width:28px;height:10px;margin:0 auto;background:var(--line2);border-radius:4px 4px 0 0}
+.gbc{width:56px;height:16px;margin:0 auto;border:3px solid var(--line2);border-bottom:0;border-radius:12px 12px 0 0}
+.gbb{position:relative;height:160px;border:3px solid var(--line2);border-radius:34px 34px 16px 16px;background:#0D1115;overflow:hidden}
+.gbf{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#D9893A,#c0392b);transition:height .6s}
+.gbf.low{background:linear-gradient(180deg,#E5534B,#8e1b26)}.gbf.off{filter:grayscale(.8);opacity:.6}
+.gbo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.8)}
 .devr{padding:8px 0;border-top:1px solid var(--line);gap:10px}
 .devr select{max-width:55%}
 .click:hover{border-color:var(--line2)}
@@ -359,12 +367,13 @@ const WEB_GROUPS=[['Tanks',4],['Klima',4],['Temperatur',2],['Energie',2],['Fahrz
 const webList=()=>{const l=((cfg&&cfg.webTiles)||WEB_DEFAULT).split(',').map(x=>x.trim());return Array.from({length:16},(x,i)=>l[i]||'none')};
 const webChoices=()=>ovChoices().filter(c=>c[0]!=='status'&&c[0]!=='clock');
 // devices of all nodes (bledev.* on the display): [{id,p,n,m,on,e:[[key,value,kind,name,unit,options,flags]]}]
-let BD=[],bdOpen='';
+let BD=[],bdOpen='',GAS=[];   // GAS: Truma LevelControl bottles (gas.cpp), else one bottle from the values
 const bdById=id=>BD.find(d=>d.id===id);
 const bdFirst=p=>BD.find(d=>d.p===p);
 const bdSafe=id=>id.replace(/[^A-Za-z0-9]/g,'_');
 let bdAsk=0;
 function onBd(m){
+  GAS=m.g||[];
   if(m.m)BD=m.l||[];
   else{
     // values only: a device the page does not know (list message lost, e.g. while the display
@@ -491,7 +500,7 @@ function ovTile(t){
   if(t==='water')return tank('w','water','var(--water)','Frischwasser');
   if(t==='grey')return tank('g','grey','var(--grey)','Grauwasser');
   if(t==='black')return tank('bk','grey','var(--grey)','Toilette');
-  if(t==='gas')return tank('gas','fire','#D9893A','Gas');
+  if(t==='gas')return tank('gas','fire','#D9893A','Gas').replace('class="card tile"','class="card tile click" data-gas="1"');
   if(t==='heater')return info('oh','fire','var(--heat)',esc(ptitle(1)),'heater');
   if(t==='aircon')return info('oac','snow','var(--klima)',esc(ptitle(14)),'aircon');
   if(t==='weather')return info('owx','cloud','var(--grey)',esc(ptitle(6)),'weather');
@@ -556,9 +565,35 @@ function updDevTiles(){
 function openDevW(id){const d=bdById(id);if(!d){toast('Noch keine Daten von diesem Gerät');return}
   if(d.p.startsWith('rvtech')&&pages().some(p=>p.id==='heki')){hekiInst=d.p==='rvtech2'?1:0;go('heki');return}
   bdOpen=id;renderDevM()}
+// gas page: the same rules as on the panel (gas.cpp / gas_calc.h)
+function openGas(){bdOpen='#gas';renderDevM()}
+function gasPage(){
+  const f=(v,d)=>cnum(v,d),cp=c=>f(c,Number.isInteger(c)?0:1),low=(ST&&+ST.wnGas)||15,Q=['keine','schlecht','mittel','gut'];
+  const l=GAS.length?GAS:num(V.gas_pct)===null?[]:[{n:'Gasflasche',pct:num(V.gas_pct),l:num(V.gas_l),bat:num(V.gas_bat),on:online('gas'),st:online('gas')?'':'offline'}];
+  const nn=v=>v!==undefined&&v!==null;
+  let h='';
+  if(l.length>1&&nn(V.gas_pct)&&V.gas_pct!==''){const live=l.filter(b=>b.on),u=live.length?live:l,cap=u.reduce((a,b)=>a+(b.cap||0),0),p=Math.round(num(V.gas_pct)||0);
+    h+=`<div class="card" style="background:var(--hi)"><div class="row"><span class="grow"><span class="mu">Gas gesamt</span><br><span class="big${p<low?' err':''}">${p} %</span></span><b>${V.gas_kg?`${f(num(V.gas_kg),1)} von ${cp(Math.round(cap*10)/10)} kg`:''}</b></div>
+      <div class="bar"><i style="width:${Math.min(100,p)}%;background:#D9893A"></i></div>${live.length&&live.length<l.length?`<div style="color:var(--gas);margin-top:8px">${live.length} von ${l.length} Flaschen melden sich</div>`:''}</div>`}
+  if(!l.length)return '<p class="mu">Noch keine Gaswerte.</p>';
+  h+=`<div class="gbs">${l.map(b=>{const p=nn(b.pct)?Math.max(0,Math.min(100,Math.round(b.pct))):null;
+    return `<div><b>${esc(b.n)}</b><div class="gbt"><div class="gbv"></div><div class="gbc"></div><div class="gbb"><div class="gbf${!b.on?' off':p!==null&&p<low?' low':''}" style="height:${p||0}%"></div><div class="gbo">${p===null?'--':p+' %'}</div></div></div>
+      <div style="font-size:18px;font-weight:600;margin-top:8px">${nn(b.kg)?f(b.kg,1)+' kg'+(nn(b.cap)?` <span class="mu" style="font-weight:400">von ${cp(b.cap)}</span>`:''):nn(b.l)?f(b.l,1)+' Liter':''}</div>
+      ${b.st?`<div style="color:var(--gas)">${esc(b.st)}</div>`:''}</div>`}).join('')}</div>`;
+  const row=(t,k,fn)=>l.some(b=>nn(b[k]))?`<div class="row devr"><span class="grow">${t}</span><b>${l.map(b=>nn(b[k])?fn(b[k]):'--').join(' / ')}</b></div>`:'';
+  return h+row('Sensorbatterie','bat',v=>Math.round(v)+' %')+row('Messqualität','q',v=>Q[v]||v)+row('Temperatur','t',v=>f(v,0)+' °C');
+}
 function renderDevM(){
   let m=$('#devm');
   if(!bdOpen){if(m)m.hidden=true;return}
+  if(bdOpen==='#gas'){
+    if(!m){m=document.createElement('div');m.id='devm';m.className='devm';document.body.appendChild(m)}
+    const h=`<div class="card devc"><div class="row" style="margin-bottom:10px"><button class="btn" id="devx">‹ Zurück</button><h3 class="grow" style="margin:0 0 0 10px">Gas</h3><span class="mu">${online('gas')?'online':'offline'}</span></div>${gasPage()}</div>`;
+    m.hidden=false;if(m._gas!==h){m._gas=h;m.innerHTML=h}
+    $('#devx').onclick=()=>{bdOpen='';m._gas='';renderDevM()};
+    m.onclick=ev=>{if(ev.target===m){bdOpen='';m._gas='';renderDevM()}};
+    return}
+  if(m)m._gas='';
   const d=bdById(bdOpen);if(!d)return;
   if(!m){m=document.createElement('div');m.id='devm';m.className='devm';document.body.appendChild(m)}
   m.hidden=false;
@@ -1112,6 +1147,7 @@ function pgCustom(pi){
 }
 
 function bind(){
+  document.querySelectorAll('[data-gas]').forEach(e=>e.onclick=openGas);
   document.querySelectorAll('[data-dev]').forEach(e=>e.onclick=()=>openDevW(e.dataset.dev));
   document.querySelectorAll('[data-devp]').forEach(e=>e.onclick=()=>{const d=bdFirst(e.dataset.devp);if(d)openDevW(d.id);else toast('Noch keine Daten von diesem Gerät')});
   document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{if(e.dataset.hk0!==undefined)hekiInst=+e.dataset.hk0;if(pages().some(p=>p.id===e.dataset.go))go(e.dataset.go)});
@@ -1168,6 +1204,8 @@ function update(){
   const d=new Date();$('#clock').textContent=d.toTimeString().slice(0,5);
   // overview
   setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('bk','black_pct','black_l','tank');setTank('gas','gas_pct','gas_l','gas');
+  if(V.gas_n)set('gas_l',esc(V.gas_n.replace('/',' von ')+' Flaschen'));else if(V.gas_kg)set('gas_l',cnum(num(V.gas_kg),1)+' kg');
+  if(bdOpen==='#gas')renderDevM();
   const heat=V.heat_hvac==='heat';
   set('oh_v',fmt(V.heat_room,1,'°C'));set('oh_s',!online('heat')?'offline':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
   set('oac_v',fmt(V.ac_temp,1,'°C'));set('oac_s',acText());
@@ -2147,6 +2185,8 @@ vnI18nAdd('en', {
   "Tempo": "Speed",
   "Alle Geräte sind aktuell.": "All devices are up to date.",
   "Sensoren & Topics": "Sensors & topics",
+  "Gas gesamt": "Gas total", "Gasflasche": "Gas bottle", "Noch keine Gaswerte.": "No gas values yet.",
+  "* von * Flaschen melden sich": "* of * bottles report", "* von * Flaschen": "* of * bottles", "Sensorbatterie": "Sensor battery", "Messqualität": "Measurement quality",
   "Arbeitsspeicher des Displays": "Memory of the display",
   "Interner RAM frei": "Internal RAM free",
   "Größter Block": "Largest block",

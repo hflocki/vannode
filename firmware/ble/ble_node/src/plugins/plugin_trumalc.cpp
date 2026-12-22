@@ -34,6 +34,7 @@ static const Field TLC_FIELDS[] = {
 static const Entity TLC_ENTITIES[] = {
     {E_SENSOR, "level",       "Füllstand",        "%",   nullptr,           "measurement", "mdi:gas-cylinder", 0, nullptr},
     {E_SENSOR, "kg",          "Gasmenge",         "kg",  "weight",          "measurement", "mdi:gas-cylinder", 0, nullptr},
+    {E_SENSOR, "size",        "Flaschengröße",    "kg",  nullptr,           nullptr,       "mdi:gas-cylinder", EF_DIAG, nullptr},
     {E_SENSOR, "battery",     "Batterie",         "%",   "battery",         "measurement", nullptr, EF_DIAG, nullptr},
     {E_SENSOR, "temperature", "Temperatur",       "°C",  "temperature",     "measurement", nullptr, EF_DIAG, nullptr},
     {E_SENSOR, "quality",     "Messqualität",     nullptr, nullptr,         "measurement", "mdi:signal", EF_DIAG, nullptr},
@@ -65,6 +66,7 @@ public:
         if (strcmp(c.mac, lastMac) != 0) {
             strlcpy(lastMac, c.mac, sizeof(lastMac));
             hasData = false;
+            sizeSeen = 0;
             nextAt = 0;
             finish(false);
         }
@@ -189,6 +191,8 @@ public:
         if (!hasData) return;
         out.integer("level", r.level);
         out.num("kg", tlcKg(r, c.bottle), 1);
+        float size = bottleSize();
+        if (size > 0) out.num("size", size, 1);
         out.integer("battery", r.battery);
         out.integer("temperature", r.temperature);
         if (r.quality >= 0) out.integer("quality", r.quality);
@@ -219,12 +223,25 @@ private:
     uint8_t key[5] = {0};
 
     TlcReading r = {};
+    float sizeSeen = 0;    // capacity derived from the last measurement with enough gas (0 = unknown)
     bool hasData = false;
     bool lastAvail = false;
     bool lastFailed = false;
     unsigned long lastOk = 0;
     int rssi = 0;
     char rawHex[3 * 12 + 1] = "";
+
+    // Capacity in kg: the chosen bottle, else from mass and level (moved to a common size when close)
+    float bottleSize() {
+        if (c.bottle == 1) return 5;
+        if (c.bottle == 2) return 11;
+        if (r.level >= 5 && r.kg > 0) {
+            sizeSeen = roundf(r.kg * 1000.0f / r.level) / 10.0f;
+            for (float s : {5.0f, 6.0f, 11.0f, 14.0f})
+                if (fabsf(sizeSeen - s) <= s * 0.07f) sizeSeen = s;
+        }
+        return sizeSeen;
+    }
 
     void readMeasurement() {
         uint8_t d[16];

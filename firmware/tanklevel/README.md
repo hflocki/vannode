@@ -60,7 +60,7 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 
 ## Bedienung
 
-**Live**
+**Live** – oben die Karte *Vorräte* (Frischwasser, Gas), darunter *Abwasser* (Grauwasser, Toilette). Gezeigt wird nur, was eingeschaltet ist. Die Bilder zeigen noch die Ansicht vor 1.17.0 mit einer gemeinsamen Karte.
 
 | Wasser + Gas (Standard) | Wasser + Grau + Gas |
 | --- | --- |

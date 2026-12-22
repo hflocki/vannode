@@ -29,6 +29,8 @@ const DpDef DEFS[DP_COUNT] = {
   {"gas_pct",     DEV_TANK, "gas/level"},
   {"gas_l",       DEV_TANK, "gas/content"},
   {"gas_bat",     DEV_TANK, "gas/battery"},
+  {"gas_kg",      DEV_TANK, ""},   // set by setTrumaGas
+  {"gas_n",       DEV_TANK, ""},
   {"gas_status",  DEV_TANK, ""},   // set in onMessage: tank status, or that of the BLE gas node
 
   {"lvl_status",  DEV_LEVEL, "status"},
@@ -178,6 +180,7 @@ String bleStatus[3];
 const char* const BLE_GAS_TYPES[] = {"dimes/", "mopeka/", "mopeka_std/", "senso4s/", "trumalc/"};
 bool tankGas = false;
 int gasNode = -1;   // 0..2 = ble, ble2, ble3
+int trumaN = 0, trumaLive = 0;   // LevelControl bottles known / with current values (gas.cpp)
 const String& blePrefixNow() {
   const String* all[] = {&settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3};
   for (auto p : all) if (p->length() && *p == bleActive) return *p;
@@ -239,6 +242,13 @@ String formatRaw(const char* payload, unsigned int len, int8_t decimals) {
 
 } // namespace
 
+// online state of the gas source
+static void setGasStatus() {
+  setDp(DP_GAS_STATUS, tankGas ? values[DP_TANK_STATUS]
+                     : trumaN ? String(trumaLive ? "online" : "offline")
+                     : gasNode < 0 ? values[DP_TANK_STATUS] : bleStatus[gasNode]);
+}
+
 namespace store {
 
 void begin() {
@@ -266,6 +276,9 @@ void rebuildTopics() {
   for (auto& b : bleStatus) b = "";
   tankGas = false;
   gasNode = -1;
+  trumaN = trumaLive = 0;
+  setDp(DP_GAS_KG, "");
+  setDp(DP_GAS_N, "");
   size_t n = settings.tiles.size();
   tileVals.assign(n, String());
   tileSeen.assign(n, false);
@@ -326,13 +339,18 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
       if (v.equalsIgnoreCase("nan") || v.equalsIgnoreCase("inf") || v.equalsIgnoreCase("-inf")) v = "";
       setDp(i, v);
       if (i == DP_HEAT_SETPOINT && v.length() && v.toFloat() >= 5) lastHeatSet = v.toFloat();
-      if ((i == DP_GAS_PCT || i == DP_GAS_L) && v.length()) tankGas = true;
+      if ((i == DP_GAS_PCT || i == DP_GAS_L) && v.length() && !tankGas) {
+        tankGas = true;
+        setDp(DP_GAS_KG, "");
+        setDp(DP_GAS_N, "");
+      }
       used = true;
     }
   }
   // Gas from a BLE gas plugin (first instance, any BLE node), only while the tank node sends none.
   // level -> gas_pct, content (litres) -> gas_l, battery -> gas_bat; trumalc has no litres.
-  if (bleRest && !tankGas) {
+  // LevelControl bottles known from their discovery are summed in gas.cpp instead.
+  if (bleRest && !tankGas && !trumaN) {
     for (auto g : BLE_GAS_TYPES) {
       size_t n = strlen(g);
       if (strncmp(bleRest, g, n) != 0) continue;
@@ -353,8 +371,7 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
       break;
     }
   }
-  // online state of the gas source
-  setDp(DP_GAS_STATUS, (tankGas || gasNode < 0) ? values[DP_TANK_STATUS] : bleStatus[gasNode]);
+  setGasStatus();
   // CampMatic hot water: mode heat/off plus setpoint 40 / 60 -> water_mode off / eco / high
   bool wm = cmWaterModeTopic.length() && cmWaterModeTopic == topic;
   bool ws = cmWaterSetTopic.length() && cmWaterSetTopic == topic;
@@ -405,6 +422,20 @@ bool devOnline(Dev d) {
   return values[st[d]] == "online";
 }
 
+bool tankGasActive()            { return tankGas; }
+void setTrumaGas(int n, int live, const String& pct, const String& kg) {
+  bool had = trumaN > 0;
+  trumaN = n;
+  trumaLive = live;
+  if (!tankGas && (n || had)) {
+    setDp(DP_GAS_PCT, pct);
+    setDp(DP_GAS_L, "");
+    setDp(DP_GAS_BAT, "");
+    setDp(DP_GAS_KG, kg);
+    setDp(DP_GAS_N, live && live < n ? String(live) + "/" + String(n) : String(""));
+  }
+  setGasStatus();
+}
 bool gasOnline()                { return values[DP_GAS_STATUS] == "online"; }
 
 size_t tileCount()              { return tileVals.size(); }

@@ -17,6 +17,7 @@ enum Dev : uint8_t { DEV_TANK, DEV_LEVEL, DEV_HEATER, DEV_FAN, DEV_TEMP, DEV_BAT
 enum DpId : uint8_t {
   // tank firmware
   DP_TANK_STATUS, DP_WATER_PCT, DP_WATER_L, DP_GREY_PCT, DP_GREY_L, DP_BLACK_PCT, DP_BLACK_L, DP_BLACK_FULL, DP_GAS_PCT, DP_GAS_L, DP_GAS_BAT,
+  DP_GAS_KG, DP_GAS_N,   // Truma LevelControl: gas left (kg), "1/2" if not all bottles answer
   DP_GAS_STATUS,   // online state of the gas source: tank node, or the BLE node with a gas plugin
   // level sensor
   DP_LVL_STATUS, DP_LVL_PITCH, DP_LVL_ROLL, DP_LVL_OK, DP_LVL_TOL, DP_LVL_FL, DP_LVL_FR, DP_LVL_RL, DP_LVL_RR,
@@ -58,6 +59,8 @@ namespace store {
   bool          has(DpId id);
   bool          devOnline(Dev d);          // device status topic says "online"
   bool          gasOnline();               // gas values come from an online node (tank or BLE)
+  bool          tankGasActive();           // the tank node sends gas values
+  void          setTrumaGas(int n, int live, const String& pct, const String& kg);   // sum of the bottles (gas.cpp)
   const String& blePrefix();               // BLE node with the roof hatch (ble, ble2 or ble3)
   const String& heki2Prefix();             // BLE node with the second roof hatch (rvtech2), "" = none seen
   float         lastHeaterSetpoint();      // last setpoint >= 5 °C seen (NAN = none), kept while the heater is off

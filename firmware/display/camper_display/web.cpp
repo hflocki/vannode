@@ -17,6 +17,7 @@
 #include "settings.h"
 #include "datastore.h"
 #include "bledev.h"
+#include "gas.h"
 #include "mqtt_client.h"
 #include "wifi_manager.h"
 #include "display_hw.h"
@@ -268,6 +269,7 @@ void sendBleDev(uint32_t client, bool meta) {
   d["t"] = "bd";
   d["m"] = meta ? 1 : 0;
   bledev::fillJson(d["l"].to<JsonArray>(), meta);
+  gas::fillJson(d["g"].to<JsonArray>());
   sendTo(client, d);
 }
 

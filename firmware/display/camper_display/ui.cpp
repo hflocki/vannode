@@ -30,6 +30,7 @@
 #include <ArduinoJson.h>
 #include "safeguard.h"
 #include "bledev.h"
+#include "gas.h"
 #include "tileview.h"
 
 LV_FONT_DECLARE(font_de_14);
@@ -172,7 +173,8 @@ std::vector<DevTileW> ovDev;
 // device page (overlay on the top layer): all entities of one BLE plugin device
 struct DevRow { String key; bledev::Kind kind; lv_obj_t* w = nullptr; };
 lv_obj_t *devScr = nullptr, *devTitle = nullptr, *devState = nullptr;
-String devOpenId;
+String devOpenId;                       // GAS_PAGE = page with the gas bottles
+const char* const GAS_PAGE = "#gas";
 std::vector<DevRow> devRows;
 uint32_t devVer = 0, devMeta = 0;
 uint32_t kPosHold = 0;   // millis() of the last slider command: do not jump back while the hatch moves
@@ -591,6 +593,8 @@ void onDevTile(lv_event_t* e) {
   const bledev::Dev* d = tileview::deviceOf(ovDev[i].tileId);
   if (d) openDev(String(d->id));
 }
+void openGas();
+void onGasTile(lv_event_t*) { openGas(); }
 void onHekiBtn(lv_event_t* e) { cmd::heki((const char*)lv_event_get_user_data(e), "", kInst); }
 void onHekiSel(lv_event_t* e) {
   kInst = (uint8_t)(intptr_t)lv_event_get_user_data(e);
@@ -1195,7 +1199,11 @@ void buildOverview(lv_obj_t* tab) {
     if (t == "water")       tankCard(tab, ICON_TINT, "Frischwasser", C_WATER, TK_WATER, ovWater);
     else if (t == "grey")   tankCard(tab, ICON_DRIP, "Grauwasser", C_GREY, TK_GREY, ovGrey);
     else if (t == "black")  tankCard(tab, ICON_DRIP, "Toilette", C_GREY, TK_BLACK, ovBlack);
-    else if (t == "gas")    tankCard(tab, ICON_GAS, "Gas", C_GAS, TK_GAS, ovGas);
+    else if (t == "gas") {
+      lv_obj_t* c = tankCard(tab, ICON_GAS, "Gas", C_GAS, TK_GAS, ovGas);
+      lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);   // tap: page with the bottles
+      lv_obj_add_event_cb(c, onGasTile, LV_EVENT_CLICKED, nullptr);
+    }
     else if (t == "heater") {
       lv_obj_t* c = infoCard(tab, ICON_FIRE, pageTitle(BP_HEATER).c_str(), ovHeatVal, ovHeatSub, BP_HEATER, C_HEAT);
       ovHeatIcon = badge(c, ICON_FIRE, C_HEAT);
@@ -2187,7 +2195,12 @@ void setTank(TankW& w, DpId pct, DpId liters, bool online) {
   if (!w.pct) return;
   String p = store::get(pct);
   lv_label_set_text(w.pct, fmt(p, 0, "%").c_str());
-  lv_label_set_text(w.sub, store::has(liters) ? fmt(store::get(liters), 0, "L").c_str() : "");
+  String sub = store::has(liters) ? fmt(store::get(liters), 0, "L") : String("");
+  if (w.kind == TK_GAS && store::has(DP_GAS_N)) {        // not every LevelControl answers: "1 von 2"
+    sub = store::get(DP_GAS_N);
+    sub.replace("/", " von ");
+  } else if (w.kind == TK_GAS && store::has(DP_GAS_KG)) sub = commaNum(store::getf(DP_GAS_KG), 1) + " kg";
+  lv_label_set_text(w.sub, sub.c_str());
   // state colours: fresh water and gas get critical when low, grey water when full
   lv_color_t col = w.base;
   bool crit = false;
@@ -2324,8 +2337,14 @@ void refreshDevTiles() {
 
 // ---- device page of a BLE plugin device (bledev.*) ----------------------------------------------
 
+// gas page: one drawing per bottle, the sum above when there are several
+const size_t GAS_MAX = 3;
+struct GasBotW { lv_obj_t *name = nullptr, *fill = nullptr, *pct = nullptr, *big = nullptr, *amount = nullptr, *info = nullptr; int fillH = 0; };
+struct GasPageW { GasBotW b[GAS_MAX]; size_t n = 0; lv_obj_t *pct = nullptr, *kg = nullptr, *bar = nullptr; } gasW;
+
 void closeDev() {
   if (devScr) lv_obj_delete(devScr);
+  gasW = GasPageW();
   devScr = devTitle = devState = nullptr;
   devRows.clear();
   devOpenId = "";
@@ -2407,8 +2426,8 @@ void devRow(lv_obj_t* list, const bledev::Ent& e, bool diag) {
   devRows.push_back(row);
 }
 
-void buildDev() {
-  const bledev::Dev* d = bledev::find(devOpenId);
+// overlay with back button, title and state
+void devShell() {
   if (devScr) lv_obj_clean(devScr);
   else {
     devScr = lv_obj_create(lv_layer_top());
@@ -2430,6 +2449,11 @@ void buildDev() {
   lv_obj_align(devTitle, LV_ALIGN_TOP_LEFT, 175, 18);
   devState = label(devScr, &font_de_14, C_MUTED, "");
   lv_obj_align(devState, LV_ALIGN_TOP_RIGHT, -12, 22);
+}
+
+void buildDev() {
+  const bledev::Dev* d = bledev::find(devOpenId);
+  devShell();
   // entities: controls first, then values, diagnostics last
   lv_obj_t* list = lv_obj_create(devScr);
   lv_obj_remove_style_all(list);
@@ -2455,8 +2479,156 @@ void buildDev() {
     }
 }
 
+// ---- gas page -----------------------------------------------------------------------------------
+// Bottle like on the page of the tanklevel-node: valve, collar, body with the fill level
+void gasBottle(lv_obj_t* parent, GasBotW& w, int bw, int bh, lv_align_t al, int x, int y) {
+  lv_obj_t* box = shape(parent, bw, bh + 24, 0);
+  lv_obj_set_style_bg_opa(box, LV_OPA_TRANSP, 0);
+  lv_obj_align(box, al, x, y);
+  lv_obj_t* valve = shape(box, 28, 10, 3);
+  lv_obj_align(valve, LV_ALIGN_TOP_MID, 0, 0);
+  lv_obj_t* collar = shape(box, 56, 24, 10);
+  lv_obj_set_style_bg_opa(collar, LV_OPA_TRANSP, 0);
+  lv_obj_set_style_border_width(collar, 3, 0);
+  lv_obj_set_style_border_color(collar, C_OUTLINE, 0);
+  lv_obj_align(collar, LV_ALIGN_TOP_MID, 0, 9);
+  lv_obj_t* body = shape(box, bw, bh, 28);
+  lv_obj_set_style_bg_color(body, C_BG, 0);
+  lv_obj_set_style_border_width(body, 3, 0);
+  lv_obj_set_style_border_color(body, C_OUTLINE, 0);
+  lv_obj_set_style_clip_corner(body, true, 0);
+  lv_obj_align(body, LV_ALIGN_BOTTOM_MID, 0, 0);
+  w.fillH = bh - 6;
+  w.fill = shape(body, LV_PCT(100), 0, 0);
+  lv_obj_set_style_bg_grad_dir(w.fill, LV_GRAD_DIR_VER, 0);
+  lv_obj_align(w.fill, LV_ALIGN_BOTTOM_MID, 0, 0);
+  w.pct = label(body, &font_de_28, C_TEXT, "--");
+  lv_obj_center(w.pct);
+}
+
+void buildGas(size_t n) {
+  gasW = GasPageW();
+  gasW.n = n;
+  devRows.clear();
+  devShell();
+  const int W = LCD_WIDTH - 20, TOP = 64;
+  if (!n) {
+    lv_obj_t* l = label(devScr, &font_de_18, C_MUTED, "Noch keine Gaswerte");
+    lv_obj_align(l, LV_ALIGN_TOP_LEFT, 14, TOP + 10);
+    return;
+  }
+  if (n == 1) {
+    GasBotW& w = gasW.b[0];
+    lv_obj_t* c = card(devScr, W, LCD_HEIGHT - TOP - 10);
+    lv_obj_align(c, LV_ALIGN_TOP_LEFT, 10, TOP);
+    gasBottle(c, w, 150, 240, LV_ALIGN_LEFT_MID, WIDE ? 110 : 20, 0);
+    const int X = WIDE ? 380 : 210, TW = W - 24 - X;
+    w.name = label(c, &font_de_22, C_GAS, "");
+    w.big = label(c, &font_de_56, C_TEXT, "--");
+    w.amount = label(c, &font_de_22, C_TEXT, "");
+    w.info = label(c, &font_de_18, C_MUTED, "");
+    lv_obj_t* l[] = {w.name, w.big, w.amount, w.info};
+    const int y[] = {70, 106, 180, 224};
+    for (int i = 0; i < 4; i++) {
+      lv_obj_set_width(l[i], TW);
+      lv_obj_align(l[i], LV_ALIGN_TOP_LEFT, X, y[i]);
+    }
+    lv_label_set_long_mode(w.name, LV_LABEL_LONG_DOT);
+    return;
+  }
+  // sum
+  lv_obj_t* c = card(devScr, W, 88);
+  lv_obj_align(c, LV_ALIGN_TOP_LEFT, 10, TOP);
+  label(c, &font_de_14, C_MUTED, "Gas gesamt");
+  gasW.pct = label(c, &font_de_28, C_TEXT, "--");
+  lv_obj_align(gasW.pct, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+  gasW.kg = label(c, &font_de_22, C_TEXT, "");
+  lv_obj_align(gasW.kg, LV_ALIGN_TOP_RIGHT, 0, 2);
+  gasW.bar = lv_bar_create(c);
+  lv_obj_set_size(gasW.bar, W - 24 - 120, 9);
+  lv_obj_align(gasW.bar, LV_ALIGN_BOTTOM_RIGHT, 0, -8);
+  lv_obj_set_style_bg_color(gasW.bar, C_TRACK, LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(gasW.bar, LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_style_bg_color(gasW.bar, C_GAS, LV_PART_INDICATOR);
+  // one card per bottle
+  const int GAP = 10, CW = (W - GAP * ((int)n - 1)) / (int)n, Y = TOP + 98;
+  for (size_t i = 0; i < n; i++) {
+    GasBotW& w = gasW.b[i];
+    lv_obj_t* b = card(devScr, CW, LCD_HEIGHT - Y - 10);
+    lv_obj_align(b, LV_ALIGN_TOP_LEFT, 10 + (int)i * (CW + GAP), Y);
+    w.name = label(b, &font_de_18, C_GAS, "");
+    lv_obj_set_size(w.name, CW - 26, lv_font_get_line_height(&font_de_18));
+    lv_label_set_long_mode(w.name, LV_LABEL_LONG_DOT);
+    lv_obj_align(w.name, LV_ALIGN_TOP_MID, 0, 0);
+    gasBottle(b, w, std::min(110, CW - 30), 146, LV_ALIGN_TOP_MID, 0, 28);
+    w.amount = label(b, &font_de_18, C_TEXT, "");
+    w.info = label(b, &font_de_14, C_MUTED, "");
+    lv_obj_t* l[] = {w.name, w.amount, w.info};
+    for (auto o : l) lv_obj_set_style_text_align(o, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_width(w.amount, CW - 26);
+    lv_obj_set_width(w.info, CW - 26);
+    lv_obj_align(w.amount, LV_ALIGN_TOP_MID, 0, 206);
+    lv_obj_align(w.info, LV_ALIGN_TOP_MID, 0, 236);
+  }
+}
+
+void refreshGas() {
+  if (!devScr || devOpenId != GAS_PAGE) return;
+  std::vector<gas::Bottle> bs = gas::bottles();
+  size_t n = std::min(bs.size(), GAS_MAX);
+  if (n != gasW.n || !devTitle) buildGas(n);
+  setLbl(devTitle, "Gas");
+  setLbl(devState, !n ? "" : store::gasOnline() ? "online" : "offline");
+  const float low = settings.wnGas ? settings.wnGas : 15;
+  for (size_t i = 0; i < n; i++) {
+    const gas::Bottle& b = bs[i];
+    GasBotW& w = gasW.b[i];
+    bool has = !isnan(b.pct), crit = has && b.pct < low;
+    int pv = has ? constrain((int)lroundf(b.pct), 0, 100) : 0;
+    String p = has ? String(pv) + " %" : String("--");
+    lv_obj_set_height(w.fill, w.fillH * pv / 100);
+    setBgCol(w.fill, !b.live ? C_MUTED : crit ? C_WARN : C_GAS);
+    lv_color_t g = !b.live ? C_TRACK : lv_color_hex(0xC0392B);
+    if (!lv_color_eq(lv_obj_get_style_bg_grad_color(w.fill, LV_PART_MAIN), g)) lv_obj_set_style_bg_grad_color(w.fill, g, 0);
+    setLbl(w.pct, p);
+    setLbl(w.name, b.name);
+    if (w.big) {
+      setLbl(w.big, p);
+      setTextCol(w.big, !b.live ? C_MUTED : crit ? C_WARN : C_TEXT);
+    }
+    String a;
+    if (!isnan(b.kg)) a = commaNum(b.kg, 1) + " kg" + (isnan(b.cap) ? String("") : " von " + commaNum(b.cap, b.cap == roundf(b.cap) ? 0 : 1));
+    else if (!isnan(b.litres)) a = commaNum(b.litres, 1) + " Liter";
+    setLbl(w.amount, a);
+    String t = b.state;
+    auto add = [&](const String& x) { if (t.length()) t += "\n"; t += x; };
+    if (!isnan(b.bat)) add(String(n > 1 ? "Batterie " : "Sensorbatterie ") + String((int)lroundf(b.bat)) + " %");
+    if (b.quality >= 0 && b.live) add(String("Messung ") + gas::qualityText(b.quality));
+    if (!isnan(b.temp) && n == 1) add(String((int)lroundf(b.temp)) + " \xC2\xB0" "C");
+    setLbl(w.info, t);
+    setTextCol(w.info, b.live ? C_MUTED : C_YELLOW);
+  }
+  if (gasW.pct) {
+    gascalc::Total t = gas::total(bs);
+    setLbl(gasW.pct, isnan(t.pct) ? String("--") : String((int)lroundf(t.pct)) + " %");
+    setTextCol(gasW.pct, !isnan(t.pct) && t.pct < low ? C_WARN : C_TEXT);
+    String k = isnan(t.kg) ? String("") : commaNum(t.kg, 1) + " von " + commaNum(t.cap, t.cap == roundf(t.cap) ? 0 : 1) + " kg";
+    if (t.live && t.live < t.n) k = String(t.live) + " von " + String(t.n) + " Flaschen: " + k;
+    setLbl(gasW.kg, k);
+    lv_bar_set_value(gasW.bar, isnan(t.pct) ? 0 : (int)lroundf(t.pct), LV_ANIM_OFF);
+  }
+}
+
+void openGas() {
+  closeDev();
+  devOpenId = GAS_PAGE;
+  buildGas(std::min(gas::bottles().size(), GAS_MAX));
+  refreshGas();
+}
+
 void refreshDev() {
   if (!devScr) return;
+  if (devOpenId == GAS_PAGE) { refreshGas(); return; }
   if (devMeta != bledev::metaVersion()) {
     devMeta = bledev::metaVersion();
     buildDev();
@@ -2586,6 +2758,7 @@ void refreshValues() {
   setTank(ovGrey, DP_GREY_PCT, DP_GREY_L, tankOn);
   setTank(ovBlack, DP_BLACK_PCT, DP_BLACK_L, tankOn);
   setTank(ovGas, DP_GAS_PCT, DP_GAS_L, store::gasOnline());
+  refreshGas();   // returns if its page is not open
   if (ovHeatVal) {
     String rt = store::get(DP_HEAT_ROOM);
     lv_label_set_text(ovHeatVal, rt.length() ? (commaNum(rt.toFloat(), 1) + "\xC2\xB0").c_str() : "--");

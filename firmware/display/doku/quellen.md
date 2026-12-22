@@ -4,7 +4,7 @@
 
 ## Sensoren (Zigbee & Bluetooth)
 
-*Einstellungen → Geräte & Sensoren → Sensoren*. Jeder Sensor hat Name, Funk und Typ (Zigbee-Kontakt, Zigbee-Klima, Bluetooth-Klima) und die Adresse.
+*Einstellungen → Sensoren & Topics → Sensoren*. Jeder Sensor hat Name, Funk und Typ (Zigbee-Kontakt, Zigbee-Klima, Bluetooth-Klima) und die Adresse.
 
 **Zigbee** (Gateway, das ZCL-Attribute einzeln sendet, Topic `<Basis>/<Adresse>/1/<Cluster>/<Attribut>`, Basis Standard `camper/zigbee/data`). Der SMLIGHT-Hub sendet `{"data":{"val":…,"type_sm":"report","status":"SUCCESS"}}`; Werte mit `"type_sm":"report"` hat der Hub schon umgerechnet (°C, %, kPa) und werden so übernommen. Nur Rohwerte (`report_raw` oder eine nackte Zahl) laufen über die Teiler:
 

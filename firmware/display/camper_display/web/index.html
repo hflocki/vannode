@@ -209,7 +209,7 @@ code{font-size:12px;color:var(--mu);font-family:ui-monospace,SFMono-Regular,Menl
 .fwu-ev{padding:4px 0;border-bottom:1px solid var(--fwu-line)}.fwu-ev:last-child{border-bottom:0}
 .fwu-ev span{color:var(--fwu-mute);margin-right:8px;white-space:nowrap}.fwu-ev.bad{color:var(--fwu-bad)}
 button:disabled{opacity:.45;cursor:not-allowed}
-/* sub pages of a navigation area (Steuern, Ansehen, Home, Geräte) */
+/* sub pages of a navigation area (Steuern, Ansehen, Home) */
 .subtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding-bottom:2px}
 .subtabs button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--tx2);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .subtabs button svg.i{width:16px;height:16px}
@@ -415,7 +415,7 @@ function connect(){
   ws.onmessage=e=>{
     wsLast=Date.now();
     const m=JSON.parse(e.data);
-    if(m.t==='cfg'){cfg=m;buildNav();if(page==='rules'){page='settings';setGroup='rules';setSec=''}page=PAGE_ALIAS[page]||page;if(!pages().some(p=>p.id===page))page=cfg.setup?'settings':pages()[0].id;render()}
+    if(m.t==='cfg'){cfg=m;buildNav();page=aliasPage(page);if(!pages().some(p=>p.id===page))page=cfg.setup?'settings':pages()[0].id;render()}
     else if(m.t==='v'){Object.assign(V,m.d||{});if(m.s)Object.assign(S,m.s);update()}
     else if(m.t==='f'){if(!m.add)finder.l={};if('on' in m)finder.on=!!m.on;else finder.on=true;finder.filter=m.filter;(m.l||[]).forEach(x=>finder.l[x[0]]=x[1]);renderFinder()}
     else if(m.t==='err')toast(m.msg);
@@ -430,20 +430,21 @@ function pages(){
   const p=[];if(!cfg)return p;
   BUILTIN.forEach((b,i)=>{if(cfg.builtin[i])p.push({id:b[0],title:ptitle(i),icon:picon(i)})});
   cfg.pages.forEach((n,i)=>p.push({id:'p'+i,title:n,custom:i,icon:svg('box')}));
-  p.push({id:'devices',title:'Geräte',icon:svg('radio')});
   p.push({id:'settings',title:'Einstellungen',icon:svg('sliders')});
   return p;
 }
-// web page: five fixed areas; an area with several pages shows them as tabs above the content.
+// web page: four fixed areas; an area with several pages shows them as tabs above the content.
 // (The icon bar of the panel is set separately under Einstellungen -> Anzeige -> Seiten & Menü.)
 const AREAS=[['home','Home','home',['overview','warn']],['ctl','Steuern','power',['heater','aircon','fan','heki','light','switch']],
-  ['view','Ansehen','chart',['temp','bat','level','weather','actors','extra1','extra2'],1],['devices','Geräte','radio',['devices','router']],['settings','Einstellungen','sliders',['settings']]];
-const PAGE_ALIAS={system:'devices',links:'devices',rules:'settings'};
+  ['view','Ansehen','chart',['temp','bat','level','weather','actors','extra1','extra2','router'],1],['settings','Einstellungen','sliders',['settings']]];
+// former pages that are sections of the settings now: page -> settings group
+const PAGE_ALIAS={devices:'devs',system:'devs',links:'devs',rules:'rules'};
+function aliasPage(id){const g=PAGE_ALIAS[id];if(!g)return id;setGroup=g;setSec=g==='devs'?'devsec':'';return 'settings'}
 function areaPages(a){const P=pages();return [...a[3].map(id=>P.find(p=>p.id===id)).filter(x=>x),...(a[4]?P.filter(p=>p.custom!==undefined):[])]}
 function areaOf(id){return AREAS.find(a=>a[3].includes(id)||(a[4]&&/^p\d+$/.test(id)))||AREAS[0]}
 function areaGo(k){const a=AREAS.find(x=>x[0]===k),l=areaPages(a);let last='';try{last=localStorage.getItem('ap_'+k)||''}catch(e){}
   go((l.find(p=>p.id===last)||l[0]||{}).id||'overview')}
-function go(id){if(page==='settings'&&id!=='settings'&&DIRTY.size&&!confirm('Es gibt ungespeicherte Änderungen. Trotzdem verlassen?'))return;DIRTY.clear();page=PAGE_ALIAS[id]||id;try{localStorage.setItem('page',page);localStorage.setItem('ap_'+areaOf(page)[0],page)}catch(e){}window.scrollTo(0,0);render()}
+function go(id){if(page==='settings'&&id!=='settings'&&DIRTY.size&&!confirm('Es gibt ungespeicherte Änderungen. Trotzdem verlassen?'))return;DIRTY.clear();page=aliasPage(id);try{localStorage.setItem('page',page);localStorage.setItem('ap_'+areaOf(page)[0],page)}catch(e){}window.scrollTo(0,0);render()}
 function buildNav(){
   const btn=a=>`<button type="button" data-a="${a[0]}" title="${esc(a[1])}"><span class="ic">${svg(a[2])}</span><span class="lb">${esc(a[1])}</span></button>`;
   const l=AREAS.filter(a=>areaPages(a).length);
@@ -451,7 +452,7 @@ function buildNav(){
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>areaGo(b.dataset.a));
 }
 function render(){
-  page=PAGE_ALIAS[page]||page;
+  page=aliasPage(page);
   const ar=areaOf(page);
   $('#nav').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a===ar[0]));
   const p=pages().find(x=>x.id===page);if(!p)return;
@@ -470,14 +471,12 @@ function render(){
   else if(p.id==='weather')h=pgWeather();
   else if(p.id in DEVPAGE)h=pgDev(p.id);
   else if(p.id==='warn')h=pgWarn();
-  else if(p.id==='devices')h=pgDevices();
   else if(p.id==='router')h=pgRouter();
   else if(p.id==='settings')h=pgSettings();
   else h=pgCustom(p.custom);
   m.innerHTML=tabs+h;
   m.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>go(b.dataset.sub));
   if(p.id==='temp'||p.id==='bat')loadHist();
-  else if(p.id==='devices')bindDevices();
   else if(p.id==='settings')loadSettings();
   const hs=$('#hsearch');hs.innerHTML='';
   if(p.id==='settings'&&window.innerWidth>=1000){const l=m.querySelector('.setsrow .search');if(l)hs.appendChild(l)}
@@ -647,7 +646,7 @@ function updDepart(){
   $('#dp_l').className='';
   set('dp_l',it.length?it.map(x=>`<div class="sysrow"><span>${x.ok===1?svgc('ok','var(--ok)'):x.ok===0?svgc('x','var(--warn)'):svgc('q','var(--mu)')} ${esc(x.n)}</span><b class="${x.ok===0?'err':x.ok===1?'okc':'mu'}" style="font-weight:600">${esc(x.s)}</b></div>`).join(''):'<span class="mu">Nichts zu prüfen</span>');
 }
-// ---------- Geräte: all nodes in one list (status, version, web page, update), events ----------
+// ---------- Einstellungen -> Geräte: all nodes in one list (status, version, web page, update), events, memory ----------
 // <root>/+/status and <root>/+/info are collected by the display (/api/devices). Newer firmware:
 // the browser asks GitHub for the releases (tag <device>-v<version>), cached for 6 hours.
 let devTimer=0,devTab='all',devOpen='',DEVL=null,REL=null,FH=null;
@@ -679,16 +678,28 @@ function pgDevices(){
    <div class="mu" style="font-size:12px;margin-top:6px">Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.</div></div>
   <div id="dv_box"><div class="card mu">Lade …</div></div>
   <div class="card" id="dv_log" hidden style="margin-top:0"><div class="fwu-log">Lade …</div><div class="mu" style="font-size:12px;margin-top:8px">Bleibt bei Neustart, Absturz und Update erhalten, nicht bei Stromausfall.</div></div>
+  <div class="card" id="dv_mem" hidden style="margin-top:12px"><h3>${svg('sys')} Arbeitsspeicher des Displays</h3><div id="mem_l" class="mu">Lade …</div>
+   <div class="mu" style="font-size:12px;margin-top:8px">Der interne RAM ist knapp: WLAN, Webseite und MQTT brauchen ihn. Bild und verschlüsselte Verbindungen liegen im PSRAM. Gelb und rot heißt, dass Verbindungen ausfallen können.</div></div>
   <div id="dv_links"></div>`;
 }
 function bindDevices(){
-  document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{devTab=b.dataset.dt;document.querySelectorAll('[data-dt]').forEach(x=>x.classList.toggle('on',x===b));renderDevices();if(devTab==='log'&&window.vnSystemRefresh)vnSystemRefresh()});
+  document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{devTab=b.dataset.dt;document.querySelectorAll('[data-dt]').forEach(x=>x.classList.toggle('on',x===b));renderDevices();if(devTab==='log'){if(window.vnSystemRefresh)vnSystemRefresh();loadMem()}});
   $('#fh_chk').onclick=async()=>{if(await post('/api/fwhub?c=check',null,true)){toast('Prüfe …');setTimeout(loadDevices,4000)}};
   $('#fh_auto').onchange=e=>post('/api/settings',{fwAuto:e.target.checked},true);
-  loadDevices();loadReleases().then(renderDevices);if(window.vnSystemRefresh)vnSystemRefresh();
+  loadDevices();loadReleases().then(renderDevices);if(window.vnSystemRefresh)vnSystemRefresh();if(devTab==='log')loadMem();
   clearInterval(devTimer);let tick=0;
   // every 10 s, every 2 s while an update runs
-  devTimer=setInterval(()=>{if(!$('#dv_box')){clearInterval(devTimer);return}tick++;if(fhActive()||tick%5===0)loadDevices()},2000);
+  devTimer=setInterval(()=>{if(!$('#dv_box')){clearInterval(devTimer);return}if($('#devsec').hidden)return;tick++;if(fhActive()||tick%5===0)loadDevices();if(devTab==='log'&&tick%3===0)loadMem()},2000);
+}
+// free memory of the display (/api/mem, bytes): i* internal RAM, p* PSRAM; f free, b largest block, m lowest since start, t total
+async function loadMem(){
+  let m=null;try{const r=await fetch('/api/mem',{cache:'no-store'});if(r.ok)m=await r.json()}catch(e){}
+  const b=$('#mem_l');if(!b)return;if(!m){b.textContent='Nicht verfügbar';return}
+  const kb=v=>v>=1048576?cnum(v/1048576,1)+' MB':Math.round(v/1024)+' kB',lv=(v,y,r)=>v<r*1024?'err':v<y*1024?'yel':'';
+  const row=(n,v,c)=>`<div class="sysrow"><span>${n}</span><b class="${c||''}" style="font-weight:600${c==='yel'?';color:var(--gas)':''}">${v}</b></div>`;
+  b.className='';
+  b.innerHTML=row('Interner RAM frei',`${kb(m.if)} / ${kb(m.it)}`,lv(m.if,40,20))+row('Größter Block',kb(m.ib),lv(m.ib,12,6))+
+    row('Niedrigster Stand seit dem Start',kb(m.im),lv(m.im,25,10))+(m.pt?row('PSRAM frei',`${kb(m.pf)} / ${kb(m.pt)}`,lv(m.pf,1024,300)):'');
 }
 const fhActive=()=>!!(FH&&(FH.busy||FH.chk||Object.values(FH.jobs||{}).some(j=>['loading','sent','flashing','self'].includes(j.st))));
 function renderFh(){
@@ -732,7 +743,7 @@ function renderDevices(){
   const b=$('#dv_box');if(!b||!DEVL)return;
   const l=DEVL,prob=l.filter(d=>devState(d)!=='ok'),upd=l.filter(d=>devUpd(d));
   const cnt={all:l.length,prob:prob.length,upd:upd.length};Object.keys(cnt).forEach(k=>{const e=$('#dn_'+k);if(e)e.textContent=' '+cnt[k]});
-  $('#dv_log').hidden=devTab!=='log';b.hidden=devTab==='log';
+  $('#dv_log').hidden=$('#dv_mem').hidden=devTab!=='log';b.hidden=devTab==='log';
   const lk=$('#dv_links'),LK=(cfg&&cfg.links)||[];
   if(lk)lk.innerHTML=devTab!=='log'&&LK.length?`<div class="card" style="margin-top:12px"><h3>${svg('link')} Weitere Links</h3><div class="syslist">${LK.map(x=>`<a class="btn" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)} ↗</a>`).join('')}</div></div>`:'';
   if(devTab==='log')return;
@@ -1375,7 +1386,7 @@ function pgSettings(){
    <p class="mu">Eigener Name je Gerät der BLE-Nodes, z. B. „Heki vorne“. Gilt für Kacheln, Seiten und Knöpfe am Display und hier. Leer = Name vom BLE-Node.</p>
    <div id="dnlist"></div></details>
   <details data-g="dev"><summary>Weitere Links</summary>
-   <p class="mu" style="margin:4px 0 8px">Buttons auf der Seite „Geräte“, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B. <code>192.168.8.13</code> oder <code>tanklevel-node.local</code>.</p>
+   <p class="mu" style="margin:4px 0 8px">Buttons unter Einstellungen → Geräte, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B. <code>192.168.8.13</code> oder <code>tanklevel-node.local</code>.</p>
    <div id="lnk"></div>
    <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" id="lnkadd">+ Link</button><button class="btn" type="button" id="lnksug">VanNode-Geräte vorschlagen</button></div></details>
   <details data-g="dev" id="fd"><summary>Topic-Finder</summary>
@@ -1476,6 +1487,7 @@ function pgSettings(){
    </details>
   <div data-g="sys" data-title="Update, Sicherung &amp; Uhrzeit" id="vn-system" data-log="0"></div>
   ${pgAbout()}
+  <section data-g="devs" data-title="Geräte" id="devsec">${pgDevices()}</section>
   </div>
   <div class="savebar" id="savebar" hidden><span class="grow" id="dirty_t"></span><button class="btn ghost" type="button" id="discard">Verwerfen</button><button class="btn pri" type="button" id="save">Alle speichern</button></div></div></div>`;
 }
@@ -1519,7 +1531,9 @@ function showSec(id,keepNav){
   const els=[...document.querySelectorAll('#sets>[data-g]')];
   const el=els.find(e=>e.dataset.sec===id)||els.find(e=>e.dataset.g===setGroup)||els[0];if(!el)return;
   setSec=el.dataset.sec;try{localStorage.setItem('setSec',setSec)}catch(e){}
-  els.forEach(e=>e.hidden=e!==el);if(el.tagName==='DETAILS'&&!el.open)el.open=true;
+  els.forEach(e=>e.hidden=e!==el);
+  const dv=$('#devsec');if(dv){if(dv.hidden)dv.dataset.on='';else if(!dv.dataset.on){dv.dataset.on='1';bindDevices()}}
+  if(el.tagName==='DETAILS'&&!el.open)el.open=true;
   showGroup(el.dataset.g,true,el);
   let h=$('#sectitle');if(!h){h=document.createElement('h2');h.id='sectitle';h.className='sectitle';$('#sets').prepend(h)}
   const gt=(SET_GROUPS.find(x=>x[0]===el.dataset.g)||['',''])[1];
@@ -1553,7 +1567,7 @@ async function saveAll(){
 // settings groups: [id, label]; the chosen one is remembered in the browser
 // operating_status_text of the heater-node (English, as in truma_protocol.h)
 const HEAT_OP={'off':'Aus','on':'In Betrieb','start/cool down':'Start / Nachlauf','warning':'Warnung'};
-const SET_GROUPS=[['view','Anzeige'],['dev','Geräte & Sensoren'],['rules','Automationen'],['notify','Benachrichtigungen'],['net','Verbindung'],['svc','Dienste'],['sys','System']];
+const SET_GROUPS=[['view','Anzeige'],['devs','Geräte'],['dev','Sensoren & Topics'],['rules','Automationen'],['notify','Benachrichtigungen'],['net','Verbindung'],['svc','Dienste'],['sys','System']];
 let rulesLoaded=false;   // the automations tab loads its rules on first show (own save button)
 let setGroup=(()=>{try{return localStorage.getItem('setGroup')||'view'}catch(e){return'view'}})();
 function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',g)}catch(e){}
@@ -1594,7 +1608,7 @@ async function loadSettings(){
   showSec(setSec);
   // every change marks its section; the bar below saves all of them together
   const NOMARK=['setq','ffilter','wxq','mqtest','potest','scan','tsout','wxsearch','fstart','fdisc'];
-  const mark=e=>{const t=e.target,sec=t.closest('#sets>[data-g]');if(!sec||NOMARK.includes(t.id)||t.closest('#vn-system,.about'))return;
+  const mark=e=>{const t=e.target,sec=t.closest('#sets>[data-g]');if(!sec||NOMARK.includes(t.id)||t.closest('#vn-system,.about,#devsec'))return;
     if(e.type==='click'){const b=t.closest('button');if(!b||NOMARK.includes(b.id)||b.closest('summary'))return}
     else if(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&t.type!=='checkbox'&&t.type!=='range')t.classList.add('chg');
     if(!DIRTY.has(sec.dataset.sec)){DIRTY.add(sec.dataset.sec);buildSetNav()}updSaveBar()};
@@ -2132,7 +2146,14 @@ vnI18nAdd('en', {
   "Satelliten": "Satellites",
   "Tempo": "Speed",
   "Alle Geräte sind aktuell.": "All devices are up to date.",
-  "Geräte & Sensoren": "Devices & sensors",
+  "Sensoren & Topics": "Sensors & topics",
+  "Arbeitsspeicher des Displays": "Memory of the display",
+  "Interner RAM frei": "Internal RAM free",
+  "Größter Block": "Largest block",
+  "Niedrigster Stand seit dem Start": "Lowest since start",
+  "PSRAM frei": "PSRAM free",
+  "Nicht verfügbar": "Not available",
+  "Der interne RAM ist knapp: WLAN, Webseite und MQTT brauchen ihn. Bild und verschlüsselte Verbindungen liegen im PSRAM. Gelb und rot heißt, dass Verbindungen ausfallen können.": "Internal RAM is scarce: WiFi, web page and MQTT need it. The picture and encrypted connections use the PSRAM. Yellow and red mean that connections may fail.",
   "Benachrichtigungen": "Notifications",
   "Warnungen & Abfahrtscheck": "Warnings & departure check",
   "Nichts gefunden.": "Nothing found.",
@@ -2546,7 +2567,7 @@ vnI18nAdd('en', {
   "Alde-Heizung (alde-node)": "Alde heater (alde-node)",
   "IO-Node (Relais, Eingänge)": "IO node (relays, inputs)",
   "EcoFlow-Node (Powerstation)": "EcoFlow node (power station)",
-  "Buttons auf der Seite „Geräte“, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B.": "Buttons on the „Devices“ page that open the web interface of each device. Address e.g.",
+  "Buttons unter Einstellungen → Geräte, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B.": "Buttons under Settings → Devices that open the web interface of each device. Address e.g.",
   "oder": "or",
   "und": "and",
   "+ Link": "+ Link",

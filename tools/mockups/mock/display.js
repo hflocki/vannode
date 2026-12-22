@@ -172,6 +172,7 @@ const M = {
     if (path === '/api/pages' && method === 'GET') return M.pages;
     if (path === '/api/sensors' && method === 'GET') return M.sensors;
     if (path === '/api/sensors') { M.sensors = body; return {ok: true, msg: 'Sensoren gespeichert'}; }
+    if (path === '/api/mem') return {if: 121 * 1024, ib: 55 * 1024, im: 88 * 1024, it: 318 * 1024, pf: 5.1 * 1048576, pt: 8 * 1048576};
     if (path === '/api/devices') {
       const up = Math.floor((Date.now() - M.t0) / 1000);
       const D = (id, n, v, rssi, base, hw) => ({id, n, on: 1, v, hw, ip: '192.168.8.' + (20 + id.length), rssi, up: base + up, rst: 'power on', age: 20});

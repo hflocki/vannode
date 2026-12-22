@@ -42,6 +42,7 @@
 #include <ArduinoJson.h>
 #include <Update.h>
 #include <vector>
+#include <esp_heap_caps.h>
 
 namespace {
 
@@ -1128,6 +1129,19 @@ void begin() {
         });
     res->addHeader("Cache-Control", "no-store");
     r->send(res);
+  });
+  // free memory in bytes: internal RAM (i*) and PSRAM (p*); f free, b largest block, m lowest since start, t total
+  server.on("/api/mem", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!auth(r)) return;
+    const uint32_t I = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, P = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+    JsonDocument d;
+    d["if"] = (unsigned)heap_caps_get_free_size(I);
+    d["ib"] = (unsigned)heap_caps_get_largest_free_block(I);
+    d["im"] = (unsigned)heap_caps_get_minimum_free_size(I);
+    d["it"] = (unsigned)heap_caps_get_total_size(I);
+    d["pf"] = (unsigned)heap_caps_get_free_size(P);
+    d["pt"] = (unsigned)heap_caps_get_total_size(P);
+    sendJson(r, d);
   });
   server.on("/api/fwhub", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;

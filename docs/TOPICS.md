@@ -11,11 +11,11 @@ Alle Topics der VanNode-Geräte auf einen Blick. Die Tabellen nennen die Vorgabe
 | `camper/<gerät>/rssi` | WLAN-Signal in dBm, retained |
 | `camper/<gerät>/…` | Messwerte und Zustände, retained |
 | `camper/<gerät>/cmd/…` bzw. `…/set/…` | Befehle, **nicht** retained |
-| `camper/<gerät>/cmd/update` | Update vom Display: `{"bin":"http://<ip>/….bin","web":"http://<ip>/….html.gz"}` (`web` und `lang` optional, nur `http://` an eine private IP-Adresse). Das Gerät prüft die Datei wie beim Hochladen im Browser und startet danach neu (`fwpull.*` aus `firmware/_common`, alle Geräte außer Display und omg). Optional `"lang":{"en":"http://…/…-lang-en-v….json.gz"}`: ersetzt eine vorhandene Sprachdatei derselben Sprache. alde und heater lehnen ab, solange die Heizung läuft. Gesendet vom Display (Seite *Geräte*, `fwhub.*`) |
+| `camper/<gerät>/cmd/update` | Update vom Display: `{"bin":"http://<ip>/….bin","web":"http://<ip>/….html.gz"}` (`web` und `lang` optional, nur `http://` an eine private IP-Adresse). Das Gerät prüft die Datei wie beim Hochladen im Browser und startet danach neu (`fwpull.*` aus `firmware/_common`, alle Geräte außer Display und omg). Optional `"lang":{"en":"http://…/…-lang-en-v….json.gz"}`: ersetzt eine vorhandene Sprachdatei derselben Sprache. alde und heater lehnen ab, solange die Heizung läuft. Gesendet vom Display (*Einstellungen → Geräte*, `fwhub.*`) |
 | `camper/<gerät>/update` | Stand dieses Updates, **nicht** retained: `{"state":"loading\|done\|error","error":"…","bin":"<datei>","kb":…}` |
 | `homeassistant/<komponente>/<node>/<id>/config` | Home-Assistant-Discovery, retained (wer HA nicht nutzt, kann sie ignorieren) |
 
-Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste (Webseite: *Geräte*, Display: System-Seite).
+Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste (Webseite: *Einstellungen → Geräte*, Display: System-Seite).
 
 ## Übersicht
 

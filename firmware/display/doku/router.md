@@ -6,7 +6,7 @@
 
 ## Was es kann
 
-- **Anzeigen** (Seite *Router* am Display, auf der Webseite unter *Geräte* → *Router*): Modell und Firmware, Internet ja/nein, Netz und Land, Roaming, aktive SIM, Technik und Band, Signal (RSRP, SINR), alle WAN-Verbindungen mit ihrem Zustand (online, Bereitschaft …), Datenlimits des Routers mit Balken, GPS-Position und Tempo.
+- **Anzeigen** (Seite *Router* am Display, auf der Webseite unter *Ansehen* → *Router*): Modell und Firmware, Internet ja/nein, Netz und Land, Roaming, aktive SIM, Technik und Band, Signal (RSRP, SINR), alle WAN-Verbindungen mit ihrem Zustand (online, Bereitschaft …), Datenlimits des Routers mit Balken, GPS-Position und Tempo.
 - **Signalbalken** in der Kopfzeile direkt vom Router (ohne MQTT-Topic).
 - **GPS** des Routers für Wetter und Fahrterkennung (Abfahrtscheck), ohne „Data to Server“ einrichten zu müssen.
 - **Parkplatz:** Endet eine Fahrt, merkt sich das Display Position und Uhrzeit (bleibt über Neustarts erhalten) und zeigt sie mit Link zur Karte.
@@ -43,7 +43,7 @@ Webseite → *Einstellungen → Dienste → Router (Teltonika)*:
 
 | Einstellung | Wirkung |
 | --- | --- |
-| Router abfragen | schaltet die Anbindung ein und blendet die Seite *Router* ein (am Display und auf der Webseite unter *Geräte*; ausblenden unter *Anzeige → Seiten*) |
+| Router abfragen | schaltet die Anbindung ein und blendet die Seite *Router* ein (am Display und auf der Webseite unter *Ansehen*; ausblenden unter *Anzeige → Seiten*) |
 | Adresse des Routers | z. B. `192.168.1.1` (HTTPS). Nur wenn der Router kein HTTPS spricht: `http://192.168.1.1` |
 | Abfrage alle … s | 10–300, Standard 30. Kürzer belastet den Router mehr |
 | Benutzer / Passwort | der Benutzer von oben. Das Passwort bleibt im Display, es steht in keiner Sicherung |
@@ -68,7 +68,7 @@ Bei jeder Abfrage:
 4. **Je SIM:** an, wenn gebraucht **und** im Land erlaubt, sonst aus. Ist das Land noch unbekannt (Modem sucht noch), schaltet die Automatik keine SIM **ein** (außer *überall*) und lässt eine laufende an.
 5. Ist die aktive SIM gesperrt und die andere erlaubt: SIM wechseln (höchstens alle 5 Minuten).
 
-Jede Verbindung wird höchstens alle 30 s geschaltet. Was die Automatik zuletzt getan hat, steht auf dem Reiter *Router* und im Ereignis-Log (*Geräte → Ereignisse*).
+Jede Verbindung wird höchstens alle 30 s geschaltet. Was die Automatik zuletzt getan hat, steht auf dem Reiter *Router* und im Ereignis-Log (*Einstellungen → Geräte → Ereignisse*).
 
 **Wenn das Display aus ist:** Die SIMs bleiben, wie sie gerade sind. Deshalb im Router das Datenlimit als Grundschutz setzen. Im Ausland ohne Display: vorher am Display *Aus* wählen.
 

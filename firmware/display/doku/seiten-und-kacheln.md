@@ -86,14 +86,13 @@ Gas wird als Gasflasche, Frisch- und Grauwasser als Tank mit Skala (25/50/75 %) 
 
 ## Einstellungen (Webseite)
 
-**Aufbau der Webseite:** dunkel und ruhig, Farbe nur für Zustände (grün OK, gelb Hinweis, rot Fehler) und Blau für Bedienung, Symbole als SVG statt Emojis. Fünf feste Bereiche, am Handy als Leiste unten, ab 1000 px Breite links:
+**Aufbau der Webseite:** dunkel und ruhig, Farbe nur für Zustände (grün OK, gelb Hinweis, rot Fehler) und Blau für Bedienung, Symbole als SVG statt Emojis. Vier feste Bereiche, am Handy als Leiste unten, ab 1000 px Breite links:
 
 | Bereich | Inhalt |
 | --- | --- |
 | Home | Übersicht (Kacheln nach Tanks, Klima, Energie, Fahrzeug und eigene Kacheln, Warnungen als gelbes Band oben) · Warnungen |
 | Steuern | Truma · Klima · MaxxFan · Dachhaube · Licht · Schalter |
-| Ansehen | Temperatur · Batterie · Level · Wetter · Sensoren · Energie · Extra · eigene Seiten |
-| Geräte | alle Geräte im Netz mit Status, Version, Signal, Laufzeit, Link zur Webseite und Hinweis auf neue Firmware · Ereignisse · weitere Links |
+| Ansehen | Temperatur · Batterie · Level · Wetter · Sensoren · Energie · Extra · Router · eigene Seiten |
 | Einstellungen | alles, was sich einstellen lässt (siehe unten) |
 
 Hat ein Bereich mehrere Seiten, stehen sie als Reiter über dem Inhalt; abgeschaltete Seiten fehlen. Die Symbolleiste des Panels stellst du davon unabhängig unter *Anzeige → Seiten & Symbolleiste* ein.
@@ -107,7 +106,8 @@ Hat ein Bereich mehrere Seiten, stehen sie als Reiter über dem Inhalt; abgescha
 | Gruppe | Inhalt |
 | --- | --- |
 | Anzeige | Display (Helligkeit, Dimmen, Nachtmodus, Anzeigename) · Seiten & Symbolleiste · Home am Display · Home auf der Webseite · eigene Seiten & MQTT-Kacheln |
-| Geräte & Sensoren | Sensoren (Zigbee/Bluetooth) · Topics der Geräte (inkl. Heizung/CampMatic) · Gerätenamen · weitere Links · Topic-Finder |
+| Geräte | alle Geräte im Netz mit Status, Version, Signal, Laufzeit, Link zur Webseite und Updates · Ereignisse · freier Arbeitsspeicher des Displays · weitere Links |
+| Sensoren & Topics | Sensoren (Zigbee/Bluetooth) · Topics der Geräte (inkl. Heizung/CampMatic) · Gerätenamen · weitere Links · Topic-Finder |
 | Automationen | Regeln, siehe [Automationen](warnungen.md#automationen) · Warnungen & Abfahrtscheck |
 | Benachrichtigungen | Pushover |
 | Verbindung | WLAN · MQTT-Broker (mit *Verbindung testen*) · Tailscale |

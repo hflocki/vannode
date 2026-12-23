@@ -15,6 +15,7 @@ const M = {
     grey_tank_size: 80, grey_calib: [{v: 0.1, l: 0}, {v: 2.4, l: 100}], grey_type: 1, fresh_type: 0,
     black_tank_size: 10, black_calib: [{v: 0.05, l: 0}, {v: 2.3, l: 100}], black_type: 3, black_warn: 80,
     ss_mac: '', ss_channel: 1, ss_empty: 0, ss_full: 0, grey_ss_mac: '60:8A:10:00:2C:D6', grey_ss_channel: 2, grey_ss_empty: 0, grey_ss_full: 0,
+    sim_mac: '7C:DF:A1:00:12:34', sim_key_set: false, grey_sim_mac: '', grey_sim_key_set: false, black_sim_mac: '', black_sim_key_set: false,
     sensor_mac: 'AA:BB:CC:11:22:33', capacity: 11, fill_stop_on: true, fill_stop: 80,
     gas_type: 0, lpg_propane: 100, mopeka_empty_mm: 38, mopeka_full_mm: 366,
     sensor_def: {model: 'Beispiel-Gassensor', source: 0, company: 'FFFF', uuid: '', level_offset: 2, level_len: 1,
@@ -31,6 +32,7 @@ const M = {
       {mac: 'AA:BB:CC:11:22:33', name: 'Gassensor', mfg: 'FFFF', rssi: -71},
       {mac: 'C4:7C:8D:6A:12:34', name: '', mfg: '0059', rssi: -80},
       {mac: '60:8A:10:00:2C:D6', name: 'SSBT2CD6', mfg: '', rssi: -74, ss: true},
+      {mac: '7C:DF:A1:00:12:34', name: 'STR1-1234', mfg: '', rssi: -66, sim: true},
       {mac: '5A:01:23:45:67:89', name: 'Kühlbox', svc: '0000fe95', rssi: -88}]};
     if (path === '/api/ss_release') return {released: false};
   },
@@ -67,6 +69,10 @@ const M = {
     };
     if (c.fresh_type === 2) ss(w, c.ss_channel);
     if (c.grey_type === 2) ss(g, c.grey_ss_channel);
+    // Simarine radar sensor over Bluetooth: sends the finished level
+    [[w, c.fresh_type, c.tank_size, 1], [g, c.grey_type, c.grey_tank_size, 2], [b, c.black_type, c.black_tank_size, 3]].forEach(([o, type, size, kind]) => {
+      if (type === 4) o.sim = {state: 'OK', name: 'STR1-1234', mode: 4, raw: Math.round(o.percent * 10) / 10, volume: size, type: kind, rssi: -66, age: Math.floor(t % 3)};
+    });
     const level = 57;
     return {
       water: w, grey: g, black: b,
@@ -585,6 +591,7 @@ nav button .ico{display:inline-flex}
             <div class="card-title water">Frischwasser</div>
             <div class="info-row volt-only-water"><span class="info-label">Spannung</span><span id="w-voltage">--</span></div>
             <div class="info-row ss-only-water"><span class="info-label">SuperSense</span><span id="ss-water-state2">--</span></div>
+            <div class="info-row sim-only-water hidden"><span class="info-label">Simarine</span><span id="sim-water-state2">--</span></div>
         </div>
 
         <div class="card" id="live-gas">
@@ -602,11 +609,13 @@ nav button .ico{display:inline-flex}
             <div class="card-title grey">Grauwasser</div>
             <div class="info-row volt-only-grey"><span class="info-label">Spannung</span><span id="gr-voltage">--</span></div>
             <div class="info-row ss-only-grey"><span class="info-label">SuperSense</span><span id="ss-grey-state2">--</span></div>
+            <div class="info-row sim-only-grey hidden"><span class="info-label">Simarine</span><span id="sim-grey-state2">--</span></div>
         </div>
 
         <div class="card" id="live-black">
             <div class="card-title grey">Toilette</div>
-            <div class="info-row"><span class="info-label">Spannung</span><span id="bl-voltage">--</span></div>
+            <div class="info-row volt-only-black"><span class="info-label">Spannung</span><span id="bl-voltage">--</span></div>
+            <div class="info-row sim-only-black hidden"><span class="info-label">Simarine</span><span id="sim-black-state2">--</span></div>
             <div class="info-row"><span class="info-label">Voll-Warnung</span><span id="bl-full">--</span></div>
         </div>
 
@@ -631,11 +640,14 @@ nav button .ico{display:inline-flex}
                 <select id="cfg-fresh-type" onchange="setTankType('water', this)">
                     <option value="0">Votronic Tankelektrode (analog)</option>
                     <option value="2">SuperSense (Bluetooth)</option>
+                    <option value="4">Simarine STR1/2/3 (Bluetooth)</option>
                     <option value="3">Radar 0–5 V (z. B. Simarine STR1)</option>
                 </select>
                 <div class="form-hint" id="water-type-hint"></div>
             </div>
         </div>
+
+        <div class="card sim-only-water hidden" id="sim-water"></div>
 
         <div class="card ss-only-water">
             <div class="card-title water">SuperSense-Box</div>
@@ -720,11 +732,14 @@ nav button .ico{display:inline-flex}
                     <option value="0">Votronic Tankelektrode (wie Frischwasser)</option>
                     <option value="1">Votronic Tank-Sensor FL (kapazitiv)</option>
                     <option value="2">SuperSense (Bluetooth)</option>
+                    <option value="4">Simarine STR1/2/3 (Bluetooth)</option>
                     <option value="3">Radar 0–5 V (z. B. Simarine STR1)</option>
                 </select>
                 <div class="form-hint" id="grey-type-hint"></div>
             </div>
         </div>
+
+        <div class="card sim-only-grey hidden" id="sim-grey"></div>
 
 
         <div class="card ss-only-grey">
@@ -808,6 +823,7 @@ nav button .ico{display:inline-flex}
             <div class="card-title grey">Gebertyp</div>
             <div class="form-group">
                 <select id="cfg-black-type" onchange="setTankType('black', this)">
+                    <option value="4">Simarine STR1/2/3 (Bluetooth)</option>
                     <option value="3">Radar 0–5 V (z. B. Simarine STR1)</option>
                     <option value="1">Votronic Tank-Sensor FL (kapazitiv)</option>
                     <option value="0">Votronic Tankelektrode</option>
@@ -815,6 +831,8 @@ nav button .ico{display:inline-flex}
                 <div class="form-hint" id="black-type-hint"></div>
             </div>
         </div>
+
+        <div class="card sim-only-black hidden" id="sim-black"></div>
 
         <div class="card" id="black-teach">
             <div class="card-title grey">Leer / Voll einlernen</div>
@@ -849,7 +867,7 @@ nav button .ico{display:inline-flex}
             <div class="btn-row"><button class="btn btn-grey" onclick="toggleFilter('black')">🔀 Filter ein/aus</button></div>
         </div>
 
-        <div class="card">
+        <div class="card volt-only-black">
             <div class="card-title grey">Volt-zu-Füllstand Matrix</div>
             <div class="form-hint" style="margin:-6px 0 8px">Wird beim Einlernen automatisch gesetzt (Radar, FL) oder hier von Hand angepasst.</div>
             <div class="info-row"><span class="info-label">Aktuelle Spannung</span><span id="bl-voltage2">--</span></div>
@@ -1070,11 +1088,12 @@ let def = null;          // Compile-time gas sensor definition from the device
 let scanTimer = null;
 let lastRawHex = null;
 const enabled = { water: true, grey: false, black: false, gas: true };
-const tankType = { water: 0, grey: 0, black: 3 };   // 0 / 1 = analog sender, 2 = SuperSense (Bluetooth), 3 = radar 0-5 V
+const tankType = { water: 0, grey: 0, black: 3 };   // 0 / 1 = analog sender, 2 = SuperSense (Bluetooth), 3 = radar 0-5 V, 4 = Simarine (Bluetooth)
 const RADAR = 3, FL = 1;
 const TYPE_KEY = { water: 'fresh_type', grey: 'grey_type', black: 'black_type' };
 const PFX = { water: 'w', grey: 'gr', black: 'bl' };
-const SS = 2;
+const SS = 2, SIM = 4;
+const isBle = t => t === SS || t === SIM;
 
 vnTabs((name) => {
     // Poll the nearby BLE device list only while the gas tab is open
@@ -1135,6 +1154,7 @@ function updateLiveData(d) {
     updateTank(d.grey || {}, 'grey-tank-fill', 'gr');
     updateSs('water', (d.water || {}).ss);
     updateSs('grey', (d.grey || {}).ss);
+    for (const kind of ['water', 'grey', 'black']) updateSim(kind, (d[kind] || {}).sim);
     if (d.black) updateTank(d.black, 'black-tank-fill', 'bl');
     for (const kind of ['water', 'grey', 'black']) {
         if (!d[kind]) continue;
@@ -1206,9 +1226,9 @@ async function loadSetup() {
             t.calib = cfg[t.key + 'calib'] || [];
             renderMatrix(kind);
         }
-        tankType.water = [SS, RADAR].includes(cfg.fresh_type) ? cfg.fresh_type : 0;
-        tankType.grey = [FL, SS, RADAR].includes(cfg.grey_type) ? cfg.grey_type : 0;
-        tankType.black = [0, FL, RADAR].includes(cfg.black_type) ? cfg.black_type : RADAR;
+        tankType.water = [SS, RADAR, SIM].includes(cfg.fresh_type) ? cfg.fresh_type : 0;
+        tankType.grey = [FL, SS, RADAR, SIM].includes(cfg.grey_type) ? cfg.grey_type : 0;
+        tankType.black = [0, FL, RADAR, SIM].includes(cfg.black_type) ? cfg.black_type : RADAR;
         blackWarn = cfg.black_warn ?? 80;
         $('cfg-black-warn').value = blackWarn;
         for (const kind of ['water', 'grey']) {
@@ -1217,6 +1237,11 @@ async function loadSetup() {
             $('ss-' + kind + '-ch').value = String(cfg[t.key + 'ss_channel'] || 1);
             $('ss-' + kind + '-empty').value = cfg[t.key + 'ss_empty'] ?? 0;
             $('ss-' + kind + '-full').value = cfg[t.key + 'ss_full'] ?? 0;
+        }
+        for (const kind of ['water', 'grey', 'black']) {
+            const t = TANKS[kind];
+            $('sim-' + kind + '-mac').value = cfg[t.key + 'sim_mac'] || '';
+            simKeyState(kind, cfg[t.key + 'sim_key_set'] === true);
         }
         applyTankTypes();
 
@@ -1347,7 +1372,8 @@ const TYPE_HINTS = {
     0: 'Kennlinie über die Matrix mit mehreren Punkten (Votronic-Startwerte).',
     1: 'Lineares Signal: unten Leer und Voll einlernen, die Matrix besteht dann aus zwei Punkten.',
     2: 'Füllstand per Bluetooth von der SuperSense-Empfängerbox (bis 4 Sensoren), kein Kabel am Tank. Die Box ist dann nur noch eingeschränkt mit der App nutzbar (siehe „Für App freigeben“).',
-    3: 'Radar-Tankgeber mit 0–5-V-Ausgang (z. B. Simarine STR1), außen auf den Tank geklebt. Über einen Spannungsteiler 10 kΩ / 10 kΩ an den Pin (0–2,5 V), dazu 100 nF nach Masse. Unten Leer und Voll einlernen.'
+    3: 'Radar-Tankgeber mit 0–5-V-Ausgang (z. B. Simarine STR1), außen auf den Tank geklebt. Über einen Spannungsteiler 10 kΩ / 10 kΩ an den Pin (0–2,5 V), dazu 100 nF nach Masse. Unten Leer und Voll einlernen.',
+    4: 'Radar-Sensor Simarine STR1, STR2 oder STR3 über Bluetooth, ohne Kabel zum Node. Der Sensor sendet den fertigen Füllstand, kalibriert wird in der Simarine-App. Dort Broadcast Mode einschalten.'
 };
 
 // Shows teach card, hints and the 0 % / 100 % points of every tank
@@ -1365,12 +1391,12 @@ function applyTeach(kind) {
     $(kind + '-teach-full').textContent = full ? Number(full.v).toFixed(3) : '--';
 }
 
-// Another sender type: the device loads the start table of the type; SuperSense needs a restart
+// Another sender type: the device loads the start table of the type; Bluetooth senders need a restart
 async function setTankType(kind, sel) {
     const type = parseInt(sel.value);
     const old = tankType[kind];
     if (type === old) return;
-    const restart = type === SS || old === SS;
+    const restart = isBle(type) || isBle(old);
     if (!confirm('Gebertyp wechseln? Die Matrix wird auf die Startwerte dieses Typs zurückgesetzt.' + (restart ? ' Das Gerät startet neu.' : ''))) {
         sel.value = String(old);
         return;
@@ -1434,15 +1460,17 @@ async function toggleFilter(kind) {
 
 // ---------- SuperSense (Bluetooth tank sensor) ----------
 
-// Shows the SuperSense or the analog settings of both tanks
+// Shows the Bluetooth or the analog settings of every tank
 function applyTankTypes() {
-    for (const kind of ['water', 'grey']) {
+    for (const kind of ['water', 'grey', 'black']) {
         const ss = tankType[kind] === SS;
         document.querySelectorAll('.ss-only-' + kind).forEach(e => e.classList.toggle('hidden', !ss));
-        document.querySelectorAll('.volt-only-' + kind).forEach(e => e.classList.toggle('hidden', ss));
+        document.querySelectorAll('.volt-only-' + kind).forEach(e => e.classList.toggle('hidden', isBle(tankType[kind])));
+        document.querySelectorAll('.sim-only-' + kind).forEach(e => e.classList.toggle('hidden', tankType[kind] !== SIM));
     }
-    $('water-src-hint').textContent = tankType.water === SS ? 'SuperSense-Box über Bluetooth' : tankType.water === RADAR ? 'Radar-Tankgeber am analogen Eingang' : 'Votronic-Tankgeber am analogen Eingang';
-    $('grey-src-hint').textContent = tankType.grey === SS ? 'SuperSense-Box über Bluetooth, optional' : tankType.grey === RADAR ? 'Radar-Tankgeber am zweiten Eingang (GPIO1), optional' : 'Zweiter Votronic-Tankgeber (GPIO1), optional';
+    $('water-src-hint').textContent = tankType.water === SIM ? 'Simarine-Sensor über Bluetooth' : tankType.water === SS ? 'SuperSense-Box über Bluetooth' : tankType.water === RADAR ? 'Radar-Tankgeber am analogen Eingang' : 'Votronic-Tankgeber am analogen Eingang';
+    $('grey-src-hint').textContent = tankType.grey === SIM ? 'Simarine-Sensor über Bluetooth, optional' : tankType.grey === SS ? 'SuperSense-Box über Bluetooth, optional' : tankType.grey === RADAR ? 'Radar-Tankgeber am zweiten Eingang (GPIO1), optional' : 'Zweiter Votronic-Tankgeber (GPIO1), optional';
+    $('black-src-hint').textContent = tankType.black === SIM ? 'Simarine-Sensor über Bluetooth, optional' : 'Dritter Tankgeber (GPIO3, ESP32: GPIO32), z. B. Radar am Urinbehälter, optional';
     for (const kind of ['water', 'grey', 'black']) applyTeach(kind);
 }
 
@@ -1470,31 +1498,33 @@ async function ssRelease(kind) {
     } catch (e) { showToast('Fehler'); }
 }
 
-// Nearby devices with the SuperSense service first; built with DOM nodes (foreign names)
-async function ssScan(kind) {
-    const list = $('ss-' + kind + '-list');
+const ssScan = kind => tankScan('ss', kind, 'SuperSense');
+
+// Nearby devices, matching ones (flag ss / sim) first; built with DOM nodes (foreign names)
+async function tankScan(flag, kind, badge) {
+    const list = $(flag + '-' + kind + '-list');
     list.replaceChildren();
     let devs = [];
     try {
         const resp = await fetch('/api/scan');
         if (resp.ok) devs = (await resp.json()).devices || [];
     } catch (e) {}
-    devs.sort((a, b) => (b.ss ? 1 : 0) - (a.ss ? 1 : 0));
+    devs.sort((a, b) => (b[flag] ? 1 : 0) - (a[flag] ? 1 : 0));
     if (!devs.length) {
         const e = document.createElement('div');
         e.className = 'empty';
-        e.textContent = 'Keine Geräte gefunden (Bluetooth läuft erst nach dem Neustart mit Gebertyp SuperSense)';
+        e.textContent = 'Keine Geräte gefunden (Bluetooth läuft erst nach dem Neustart mit diesem Gebertyp)';
         list.appendChild(e);
         return;
     }
     devs.slice(0, 10).forEach(d => {
         const row = document.createElement('div');
-        row.className = 'dev' + (d.ss ? ' match' : '');
+        row.className = 'dev' + (d[flag] ? ' match' : '');
         const main = document.createElement('div'); main.className = 'dev-main';
         const mac = document.createElement('div'); mac.className = 'dev-mac'; mac.textContent = d.mac;
-        if (d.ss) {
+        if (d[flag]) {
             const b = document.createElement('span');
-            b.className = 'badge'; b.textContent = 'SuperSense';
+            b.className = 'badge'; b.textContent = badge;
             mac.appendChild(b);
         }
         const name = document.createElement('div'); name.className = 'dev-name'; name.textContent = d.name || '(ohne Namen)';
@@ -1502,10 +1532,99 @@ async function ssScan(kind) {
         const rssi = document.createElement('div'); rssi.className = 'dev-rssi'; rssi.textContent = d.rssi + ' dBm';
         const btn = document.createElement('button');
         btn.className = 'btn btn-secondary btn-small'; btn.textContent = 'Übernehmen';
-        btn.onclick = () => { $('ss-' + kind + '-mac').value = d.mac; showToast('MAC übernommen - bitte speichern'); };
+        btn.onclick = () => { $(flag + '-' + kind + '-mac').value = d.mac; showToast('MAC übernommen - bitte speichern'); };
         row.append(main, rssi, btn);
         list.appendChild(row);
     });
+}
+
+// ---------- Simarine STR1 / STR2 / STR3 (Bluetooth broadcast) ----------
+
+const SIM_MODES = ['Aus', 'High Security', 'Medium Security', 'Low Security', 'Open'];
+const SIM_TANKS = ['Andere', 'Frischwasser', 'Grauwasser', 'Schwarzwasser', 'Kraftstoff'];
+const SIM_HELP = {
+    'Senden ist aus': 'In der Simarine-App unter Device Management → Broadcast Settings den Broadcast Mode einschalten.',
+    'Schlüssel fehlt': 'Der Sensor sendet verschlüsselt: Schlüssel aus der App eintragen oder dort Encryption auf Open stellen.',
+    'Schlüssel falsch': 'Den Schlüssel in der App neu ablesen (Show Encryption Key). Nach einem Zurücksetzen des Sensors ist er neu.',
+    'Offen trotz Schlüssel': 'Hier ist ein Schlüssel gespeichert, der Sensor sendet aber unverschlüsselt. Schlüssel löschen, wenn das so gewollt ist.',
+    'Keine Messung': 'Der Sensor hat noch keinen gültigen Messwert: Sitz und Einrichtung in der App prüfen.',
+    'Keine Daten': 'Nichts mehr empfangen. Solange die App verbunden ist, sendet der Sensor nicht: App ganz schließen.',
+    'Protokoll unbekannt': 'Der Sensor sendet ein neueres Format: Firmware des Nodes aktualisieren.'
+};
+
+// The card is the same for all three tanks
+for (const kind of ['water', 'grey', 'black']) {
+    const row = (label, id) => '<div class="info-row"><span class="info-label">' + label + '</span><span id="sim-' + kind + '-' + id + '">--</span></div>';
+    $('sim-' + kind).innerHTML =
+        '<div class="card-title ' + (kind === 'water' ? 'water' : 'grey') + '">Simarine-Sensor</div>' +
+        row('Status', 'state') +
+        '<div class="form-hint hidden" id="sim-' + kind + '-help" style="margin:4px 0 8px"></div>' +
+        row('Gerät', 'name') + row('Füllstand', 'raw') + row('Verschlüsselung', 'mode') + row('Tankart im Sensor', 'type') +
+        row('Tankgröße im Sensor', 'volume') + row('Bluetooth Signal', 'rssi') + row('Letzter Wert', 'age') +
+        '<div class="form-group"><label>MAC-Adresse</label><input type="text" id="sim-' + kind + '-mac" placeholder="AA:BB:CC:DD:EE:FF"></div>' +
+        '<div class="form-group"><label>Schlüssel (nicht bei Open)</label><input type="text" id="sim-' + kind + '-key" autocomplete="off" spellcheck="false">' +
+        '<div class="form-hint">32 Zeichen aus der App: Device Management → Broadcast Settings → Show Encryption Key. Leer lassen, um den gespeicherten zu behalten.</div></div>' +
+        '<div class="btn-row"><button class="btn ' + (kind === 'water' ? 'btn-primary' : 'btn-grey') + '" onclick="saveSim(\'' + kind + '\')">💾 Sensor speichern</button>' +
+        '<button class="btn btn-secondary" onclick="tankScan(\'sim\', \'' + kind + '\', \'Simarine\')">Suchen</button></div>' +
+        '<div class="btn-row"><button class="btn btn-secondary hidden" id="sim-' + kind + '-size" onclick="takeSimSize(\'' + kind + '\')">Tankgröße übernehmen</button>' +
+        '<button class="btn btn-secondary hidden" id="sim-' + kind + '-nokey" onclick="clearSimKey(\'' + kind + '\')">Schlüssel löschen</button></div>' +
+        '<div class="dev-list" id="sim-' + kind + '-list" style="margin-top:8px"></div>';
+}
+const simSize = { water: 0, grey: 0, black: 0 };   // tank size sent by the sensor, 0 = none
+
+function simKeyState(kind, set) {
+    $('sim-' + kind + '-key').value = '';
+    $('sim-' + kind + '-key').placeholder = set ? 'gespeichert' : 'kein Schlüssel';
+    $('sim-' + kind + '-nokey').classList.toggle('hidden', !set);
+}
+
+// Values of a tank with a Simarine sensor (only sent for tanks of that type)
+function updateSim(kind, s) {
+    if (!s) return;
+    const id = 'sim-' + kind + '-', st = s.state || '--';
+    const put = (k, v) => { if ($(id + k).textContent !== v) $(id + k).textContent = v; };
+    put('state', st);
+    put('state2', st);
+    put('help', SIM_HELP[st] || '');
+    $(id + 'help').classList.toggle('hidden', !SIM_HELP[st]);
+    put('name', s.name || '--');
+    put('raw', s.raw !== undefined ? s.raw.toFixed(1) + ' %' : '--');
+    put('mode', s.mode !== undefined ? SIM_MODES[s.mode] || '--' : '--');
+    put('type', s.type !== undefined ? SIM_TANKS[s.type] || '--' : '--');
+    put('volume', s.volume ? s.volume + ' l' : '--');
+    put('rssi', s.rssi ? s.rssi + ' dBm' : '--');
+    put('age', formatAge(s.age));
+    simSize[kind] = s.volume || 0;
+    $(id + 'size').classList.toggle('hidden', !(simSize[kind] >= 1 && simSize[kind] <= 5000 && simSize[kind] !== Number($(TANKS[kind].size).value)));
+}
+
+async function saveSim(kind) {
+    const t = TANKS[kind];
+    const mac = $('sim-' + kind + '-mac').value.trim();
+    const key = $('sim-' + kind + '-key').value.replace(/[\s:-]/g, '');
+    if (!isValidMac(mac)) { showToast('Ungültige MAC-Adresse'); return; }
+    if (key && !/^[0-9a-f]{32}$/i.test(key)) { showToast('Schlüssel: 32 Zeichen 0–9 und A–F'); return; }
+    const body = { [t.key + 'sim_mac']: mac };
+    if (key) body[t.key + 'sim_key'] = key;
+    try {
+        await postConfig(body);
+        if (key) simKeyState(kind, true);
+        showToast('✓ Sensor gespeichert');
+    } catch (e) { showToast('Fehler: ' + e.message); }
+}
+
+async function clearSimKey(kind) {
+    if (!confirm('Gespeicherten Schlüssel löschen?')) return;
+    try {
+        await postConfig({ [TANKS[kind].key + 'sim_key']: '' });
+        simKeyState(kind, false);
+        showToast('✓ Schlüssel gelöscht');
+    } catch (e) { showToast('Fehler: ' + e.message); }
+}
+
+function takeSimSize(kind) {
+    $(TANKS[kind].size).value = simSize[kind];
+    saveTankSize(kind);
 }
 
 // ---------- Gas ----------
@@ -1712,6 +1831,39 @@ vnI18nAdd('en', {
   "Abwasser": "Waste water",
   "Toilettentank-Sensor": "Toilet tank sensor",
   "Voll-Warnung": "Full warning",
+  "Simarine STR1/2/3 (Bluetooth)": "Simarine STR1/2/3 (Bluetooth)",
+  "Radar-Sensor Simarine STR1, STR2 oder STR3 über Bluetooth, ohne Kabel zum Node. Der Sensor sendet den fertigen Füllstand, kalibriert wird in der Simarine-App. Dort Broadcast Mode einschalten.": "Radar sensor Simarine STR1, STR2 or STR3 over Bluetooth, no cable to the node. The sensor sends the finished level, calibration is done in the Simarine app. Switch on Broadcast Mode there.",
+  "Simarine-Sensor über Bluetooth": "Simarine sensor over Bluetooth",
+  "Simarine-Sensor über Bluetooth, optional": "Simarine sensor over Bluetooth, optional",
+  "Simarine-Sensor": "Simarine sensor",
+  "Verschlüsselung": "Encryption",
+  "Tankart im Sensor": "Tank type in the sensor",
+  "Tankgröße im Sensor": "Tank size in the sensor",
+  "Schlüssel (nicht bei Open)": "Key (not with Open)",
+  "32 Zeichen aus der App: Device Management → Broadcast Settings → Show Encryption Key. Leer lassen, um den gespeicherten zu behalten.": "32 characters from the app: Device Management → Broadcast Settings → Show Encryption Key. Leave empty to keep the stored one.",
+  "Tankgröße übernehmen": "Take tank size",
+  "Schlüssel löschen": "Delete key",
+  "gespeichert": "stored",
+  "kein Schlüssel": "no key",
+  "Andere": "Other",
+  "Schwarzwasser": "Black water",
+  "Kraftstoff": "Fuel",
+  "In der Simarine-App unter Device Management → Broadcast Settings den Broadcast Mode einschalten.": "Switch on Broadcast Mode in the Simarine app under Device Management → Broadcast Settings.",
+  "Der Sensor sendet verschlüsselt: Schlüssel aus der App eintragen oder dort Encryption auf Open stellen.": "The sensor sends encrypted: enter the key from the app or set Encryption to Open there.",
+  "Den Schlüssel in der App neu ablesen (Show Encryption Key). Nach einem Zurücksetzen des Sensors ist er neu.": "Read the key in the app again (Show Encryption Key). It changes when the sensor is reset.",
+  "Hier ist ein Schlüssel gespeichert, der Sensor sendet aber unverschlüsselt. Schlüssel löschen, wenn das so gewollt ist.": "A key is stored here, but the sensor sends unencrypted. Delete the key if this is intended.",
+  "Der Sensor hat noch keinen gültigen Messwert: Sitz und Einrichtung in der App prüfen.": "The sensor has no valid reading yet: check its position and setup in the app.",
+  "Nichts mehr empfangen. Solange die App verbunden ist, sendet der Sensor nicht: App ganz schließen.": "Nothing received any more. The sensor does not send while the app is connected: close the app completely.",
+  "Der Sensor sendet ein neueres Format: Firmware des Nodes aktualisieren.": "The sensor sends a newer format: update the firmware of the node.",
+  "Schlüssel: 32 Zeichen 0–9 und A–F": "Key: 32 characters 0–9 and A–F",
+  "Gespeicherten Schlüssel löschen?": "Delete the stored key?",
+  "✓ Schlüssel gelöscht": "✓ Key deleted",
+  "Senden ist aus": "Broadcast is off",
+  "Keine Messung": "No measurement",
+  "Schlüssel fehlt": "Key missing",
+  "Schlüssel falsch": "Wrong key",
+  "Offen trotz Schlüssel": "Open despite key",
+  "Protokoll unbekannt": "Unknown protocol",
   "Leer / Voll einlernen": "Teach empty / full",
   "Radar 0–5 V (z. B. Simarine STR1)": "Radar 0–5 V (e.g. Simarine STR1)",
   "Warnen ab Füllstand (%, 0 = aus)": "Warn from level (%, 0 = off)",
@@ -1783,7 +1935,7 @@ vnI18nAdd('en', {
   '* einschalten? Das Gerät startet neu.': 'Switch on *? The device restarts.', '* ausschalten? Das Gerät startet neu.': 'Switch off *? The device restarts.',
   'Ungültige MAC-Adresse': 'Invalid MAC address', 'Rohwerte: 0 bis 9998': 'Raw values: 0 to 9998', 'Rohwert voll muss größer als leer sein': 'Raw value full must be greater than empty',
   'Freigegeben für 30 min': 'Released for 30 min', 'Freigabe beendet': 'Release ended',
-  'Keine Geräte gefunden (Bluetooth läuft erst nach dem Neustart mit Gebertyp SuperSense)': 'No devices found (Bluetooth only runs after the restart with sender type SuperSense)',
+  'Keine Geräte gefunden (Bluetooth läuft erst nach dem Neustart mit diesem Gebertyp)': 'No devices found (Bluetooth only runs after the restart with this sender type)',
   'MAC übernommen - bitte speichern': 'MAC applied - please save', 'Voll muss über Leer liegen (0–2000 mm)': 'Full must be above empty (0–2000 mm)', 'Propan-Anteil 0–100 %': 'Propane share 0–100 %',
   'Flaschengröße: 0,5 bis 1000 Liter': 'Bottle size: 0.5 to 1000 litres', 'Füllstopp: 1 bis 100 %': 'Fill stop: 1 to 100 %', 'Noch keine Geräte gefunden': 'No devices found yet',
   '✓ Flasche gespeichert': '✓ Bottle saved', '✓ Gebertyp gespeichert': '✓ Sender type saved', '✓ Gespeichert - Neustart...': '✓ Saved - restarting...', '✓ MQTT gespeichert - Neustart...': '✓ MQTT saved - restarting...',

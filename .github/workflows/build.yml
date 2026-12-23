@@ -66,6 +66,7 @@ jobs:
       - run: bash firmware/ecoflow/tests/run.sh
       - run: bash firmware/heater/tests/run.sh
       - run: bash firmware/alde/tests/run.sh
+      - run: bash firmware/tanklevel/tests/run.sh
 
   build:
     needs: common

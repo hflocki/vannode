@@ -22,6 +22,7 @@ Alle Werte gehen per **MQTT** (mit Home-Assistant-Discovery) raus und sind in ei
 - **Frischwasser** aus [camper-waterlevel](https://github.com/hflocki/camper-waterlevel): Votronic-Tankgeber am analogen Eingang, Volt-zu-Füllstand-Matrix, Glättungsfilter
 - **Grauwasser** (optional): zweiter Votronic-Geber, wahlweise Tankelektrode (wie Frischwasser) oder kapazitiver Tank-Sensor FL, mit eigener Tankgröße, Matrix und Filter
 - **SuperSense** statt Votronic (optional, je Tank): SuperSense-Tanksensoren über ihre Empfängerbox (Bluetooth, bis 4 Sensoren), ohne Kabel am Tank (siehe [unten](#supersense-statt-votronic))
+- **Simarine STR1/STR2/STR3** (optional, alle drei Tanks): Radar-Tanksensor über Bluetooth, ohne Kabel zum Node und ohne Einlernen am Node (siehe [unten](#simarine-str-über-bluetooth))
 - **Gas** aus [camper-gaslevel](https://github.com/hflocki/camper-gaslevel): BLE-Gassensor (Standard: Rotarex DIMES / SRG WAVE), passiv über Bluetooth-Advertising, Füllstopp-Berechnung. Alternativ **Mopeka Pro** (Pro Check, Pro Check Universal, Pro Plus …) oder **Mopeka Standard** (Std Check), umschaltbar im Tab Gas
 
 ## Hardware
@@ -46,7 +47,7 @@ Alle Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN
 
 | Radar 0–5 V (z. B. Simarine STR1, alle drei Tanks) | Lineares Signal wie beim FL: „Leer übernehmen“ / „Voll übernehmen“ |
 
-**Radar-Tankgeber (Simarine STR1, analoge Version):** wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (Tab **Toilette**) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
+**Radar-Tankgeber (Simarine STR1, analoge Version):** geht ohne Kabel zum Node auch [über Bluetooth](#simarine-str-über-bluetooth). Er wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (Tab **Toilette**) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
 
 Für Abwasser ist der kapazitive FL die robustere Wahl, weil sich Ablagerungen kaum auf den Messwert auswirken. Beim Wechsel des Gebertyps wird die Grauwasser-Matrix auf die Startwerte des Typs zurückgesetzt. Vor dem Anschluss mit dem Multimeter die Signalspannung bei leerem und vollem Tank prüfen: Liegt sie über ca. 2,5 V, ist ein Spannungsteiler nötig. Bei langer Leitung zum Tank hilft ein abgeschirmtes Kabel, der Glättungsfilter beruhigt den Wert zusätzlich.
 
@@ -98,7 +99,7 @@ Frischwasser und Gas sind standardmäßig an, Grauwasser ist aus. Jede Kombinati
   ```
 - **In der Web-UI:** oben im Tab **Wasser**, **Grau** bzw. **Gas** gibt es einen Schalter. Danach startet das Gerät neu.
 
-Ein ausgeschalteter Sensor verschwindet von der Live-Seite und aus Home Assistant (die Entitäten werden per MQTT entfernt). Ist Gas aus und kein Tank auf SuperSense gestellt, wird Bluetooth gar nicht gestartet.
+Ein ausgeschalteter Sensor verschwindet von der Live-Seite und aus Home Assistant (die Entitäten werden per MQTT entfernt). Ist Gas aus und kein Tank auf SuperSense oder Simarine (Bluetooth) gestellt, wird Bluetooth gar nicht gestartet.
 
 ### SuperSense statt Votronic
 
@@ -111,6 +112,36 @@ Frisch- und Grauwasser können statt des analogen Votronic-Gebers einen **SuperS
 - Solange der ESP verbunden ist, kommt die Hersteller-App meist nicht an den Sensor: **Für App freigeben** trennt die Verbindung für 30 Minuten.
 - MQTT: statt `…/voltage` kommen `…/ss_raw`, `…/temperature`, `…/ble_rssi` und `…/ble_state` ([TOPICS.md](../../docs/TOPICS.md#tanks-campertanklevel)).
 - Dieselbe Dekodierung nutzt das Plugin `supersense` im [ble-Node](../ble), für Tanks, die nicht am Tanklevel-Node hängen.
+
+### Simarine STR über Bluetooth
+
+Die Radar-Sensoren **STR1**, **STR2** und **STR3** senden ihren Füllstand auf Wunsch laufend per Bluetooth. Der Node hört nur mit, es gibt keine Verbindung und keine Kopplung. Der Sensor braucht dafür nur seine Stromversorgung (8–35 V). Kalibriert wird im Sensor über die App **Simarine Connect**, am Node gibt es nichts einzulernen.
+
+1. In der App den Sensor einrichten: Tankgröße, Tankart, Leer und Voll.
+2. In der App über das Zahnrad **Device Management → Broadcast Settings** öffnen und **Broadcast Mode** einschalten (ab Werk aus). Bei **Encryption** eine Stufe wählen, siehe Tabelle. Bietet die App den Punkt nicht an, zuerst die Firmware des Sensors aktualisieren.
+3. Die App ganz schließen. Solange sie mit dem Sensor verbunden ist, sendet er nichts.
+4. Auf der Webseite des Nodes im Tab des Tanks (**Wasser**, **Grau** oder **Toilette**) den **Gebertyp** „Simarine STR1/2/3 (Bluetooth)“ wählen, das Gerät startet neu.
+5. In der Karte **Simarine-Sensor** auf **Suchen** tippen, den Sensor übernehmen (Name wie auf dem Aufkleber, z. B. `STR1-1234`), bei Bedarf den Schlüssel eintragen und speichern.
+6. **Tankgröße übernehmen** holt die Literzahl aus dem Sensor. Liter = Prozent × Tankgröße am Node.
+
+| Encryption in der App | Schlüssel am Node | Was der Node bekommt |
+| --- | --- | --- |
+| Open | nein | Füllstand, Tankgröße, Tankart. Jeder in der Nähe kann mitlesen |
+| Low Security | ja | dasselbe, der Füllstand ist verschlüsselt |
+| Medium Security | ja | Füllstand, Tankgröße und Tankart nur kurz nach einer Änderung |
+| High Security | ja | nur den Füllstand |
+
+Den Schlüssel zeigt die App unter **Show Encryption Key** (32 Zeichen). Er wird nur im Node gespeichert und auf der Webseite nicht wieder angezeigt. Nach *Regenerate Encryption Key* oder einem Zurücksetzen des Sensors den neuen eintragen. Wer am Sensor später auf Open umstellt, löscht den Schlüssel am Node, sonst nimmt der Node die offenen Werte nicht an.
+
+| Status | Bedeutung |
+| --- | --- |
+| `Senden ist aus` | Broadcast Mode in der App einschalten |
+| `Schlüssel fehlt`, `Schlüssel falsch` | Schlüssel aus der App eintragen |
+| `Offen trotz Schlüssel` | Sensor sendet unverschlüsselt, am Node ist noch ein Schlüssel gespeichert |
+| `Keine Messung` | Sensor hat noch keinen gültigen Messwert |
+| `Keine Daten` | seit über 70 s nichts empfangen: außer Reichweite, ohne Strom oder noch mit der App verbunden |
+
+Bei jeder Störung bleibt der letzte Füllstand stehen. MQTT: statt `…/voltage` kommen `…/ble_rssi` und `…/ble_state` ([TOPICS.md](../../docs/TOPICS.md#tanks-campertanklevel)). Umgesetzt nach der offenen Beschreibung des Herstellers. Mit einem echten Sensor ist der Gebertyp noch nicht getestet, Rückmeldungen sind willkommen.
 
 ### Mopeka-Sensoren
 
@@ -142,7 +173,7 @@ Block **GAS SENSOR DEFINITION** in `config.h` anpassen (Datenquelle, Hersteller-
 
 ### Batterie des Gassensors
 
-Der ESP scannt **passiv**: Er hört nur die Advertising-Pakete mit, die der Sensor ohnehin regelmäßig sendet. Es gibt keine Scan-Anfragen, keine Verbindung und kein Pairing. Die Batterielaufzeit des Sensors ändert sich dadurch nicht.
+Der ESP scannt **passiv**: Er hört nur die Advertising-Pakete mit, die der Sensor ohnehin regelmäßig sendet. Es gibt keine Scan-Anfragen, keine Verbindung und kein Pairing. Die Batterielaufzeit des Sensors ändert sich dadurch nicht. Ausnahme: Ist ein Tank auf Simarine (Bluetooth) gestellt, fragt der Node die Geräte in der Nähe kurz aktiv ab, bis er Name, Modus und Tankgröße des Sensors kennt, und danach nur bei einer Änderung.
 
 ## MQTT
 
@@ -206,6 +237,7 @@ camper_tanklevel/data/   LittleFS-Inhalt: index.html.gz (komprimiert, wird hochg
 | `water_sensor.cpp` | ADC für Frisch- und Grauwasser, gleitender Mittelwert, Interpolation über die Matrix |
 | `gas_sensor.cpp` | NimBLE-Scan, Dekodierung, Geräteliste, Füllstopp |
 | `supersense_link.cpp` | Bluetooth-Verbindung zur SuperSense-Empfängerbox (eine je Box, beide Tanks teilen sie bei gleicher MAC), Dekodierung in `supersense_decode.h` (Kopie aus `firmware/_common`) |
+| `simarine_link.cpp` | Simarine-Sensoren über Bluetooth (nur mithören), Dekodierung und Entschlüsselung in `simarine_decode.h`, Test auf dem PC: `tests/run.sh` |
 | `mqtt_ha.cpp` | MQTT, HA-Discovery, Filter-Schalter |
 | `webserver.cpp` | Web-UI (gzip), REST-API, Konfiguration in LittleFS |
 | `wifi_manager.cpp` | WLAN mit AP-Fallback (Modem-Sleep für WiFi/BLE-Koexistenz) |
@@ -214,6 +246,6 @@ camper_tanklevel/data/   LittleFS-Inhalt: index.html.gz (komprimiert, wird hochg
 
 ## Lizenz
 
-GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). SuperSense-Protokoll (eigene Umsetzung, kein Code übernommen) nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (MIT).
+GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). SuperSense-Protokoll (eigene Umsetzung, kein Code übernommen) nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (MIT). Simarine-Protokoll (eigene Umsetzung) nach [Simarine/strx-ble-broadcast-protocol](https://github.com/Simarine/strx-ble-broadcast-protocol) (MIT).
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.

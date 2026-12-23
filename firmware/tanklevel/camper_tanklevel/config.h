@@ -17,7 +17,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.17.1"
+#define FW_VERSION            "1.18.0"
 #define FW_DEVICE             "tanklevel"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -201,6 +201,11 @@
 // so 0-2.5 V at the pin; linear, calibrated with "empty" / "full" like the FL
 #ifndef TANK_TYPE_RADAR
 #define TANK_TYPE_RADAR       3
+#endif
+// All tanks: Simarine STR1 / STR2 / STR3 radar sensor over its Bluetooth broadcast. The sensor
+// sends the finished level, so there is nothing to calibrate here.
+#ifndef TANK_TYPE_SIMARINE
+#define TANK_TYPE_SIMARINE    4
 #endif
 #ifndef RADAR_DEFAULT_EMPTY_V
 #define RADAR_DEFAULT_EMPTY_V 0.00f
@@ -440,7 +445,14 @@ struct TankConfig {
     uint8_t ss_channel;    // Sensor at the box, 1..4
     int32_t ss_empty;      // Taught raw value at empty (empty = full = 0: default scale)
     int32_t ss_full;       // Taught raw value at full
+    char sim_mac[18];      // Simarine sensor (type TANK_TYPE_SIMARINE), "" = none
+    char sim_key[33];      // Its encryption key, 32 hex digits, "" = none (mode Open)
 };
+
+// Sender types read over Bluetooth instead of an analog input
+static inline bool tankIsBle(uint8_t type) {
+    return type == TANK_TYPE_SUPERSENSE || type == TANK_TYPE_SIMARINE;
+}
 
 // ============================================================
 // CONFIGURATION STRUCT (stored in /config.json)
@@ -472,10 +484,10 @@ struct AppConfig {
     // Water tanks
     TankConfig fresh;
     TankConfig grey;
-    uint8_t fresh_type;    // GREY_TYPE_ELECTRODE (Votronic) or TANK_TYPE_SUPERSENSE
-    uint8_t grey_type;     // GREY_TYPE_ELECTRODE, GREY_TYPE_FL, TANK_TYPE_SUPERSENSE or TANK_TYPE_RADAR
+    uint8_t fresh_type;    // GREY_TYPE_ELECTRODE (Votronic) or any TANK_TYPE_*
+    uint8_t grey_type;     // GREY_TYPE_ELECTRODE, GREY_TYPE_FL or any TANK_TYPE_*
     TankConfig black;      // third tank (toilet / urine)
-    uint8_t black_type;    // GREY_TYPE_ELECTRODE, GREY_TYPE_FL or TANK_TYPE_RADAR (no SuperSense)
+    uint8_t black_type;    // like grey_type, but no SuperSense
     uint8_t black_warn;    // "full" warning from this level in %, 0 = off
 
     // Gas (data mapping is defined at compile time, see GAS SENSOR DEFINITION)
@@ -493,11 +505,11 @@ struct AppConfig {
 // SENSOR DATA STRUCTS
 // ============================================================
 struct WaterData {
-    float raw_voltage;     // Raw voltage from the ADC (SuperSense: raw level value)
-    float avg_voltage;     // Filtered voltage (SuperSense: filtered raw level value)
+    float raw_voltage;     // Raw voltage from the ADC (Bluetooth sender: raw level value)
+    float avg_voltage;     // Filtered voltage (Bluetooth sender: filtered raw level value)
     float liters;          // Calculated content in liters
     float percent;         // Calculated content in % (0-100)
-    // SuperSense only (written by supersense_link.cpp)
+    // Bluetooth sender only (supersense_link.cpp, simarine_link.cpp: raw = permille)
     bool ss_has_data;      // At least one valid reading since boot
     int32_t ss_raw;        // Raw level value of the tank's channel (SS_NONE: no sensor there)
     int32_t ss_box[4];     // Raw levels of all 4 channels of the box (web UI, SS_NONE = none)

@@ -10,6 +10,7 @@ const M = {
     grey_tank_size: 80, grey_calib: [{v: 0.1, l: 0}, {v: 2.4, l: 100}], grey_type: 1, fresh_type: 0,
     black_tank_size: 10, black_calib: [{v: 0.05, l: 0}, {v: 2.3, l: 100}], black_type: 3, black_warn: 80,
     ss_mac: '', ss_channel: 1, ss_empty: 0, ss_full: 0, grey_ss_mac: '60:8A:10:00:2C:D6', grey_ss_channel: 2, grey_ss_empty: 0, grey_ss_full: 0,
+    sim_mac: '7C:DF:A1:00:12:34', sim_key_set: false, grey_sim_mac: '', grey_sim_key_set: false, black_sim_mac: '', black_sim_key_set: false,
     sensor_mac: 'AA:BB:CC:11:22:33', capacity: 11, fill_stop_on: true, fill_stop: 80,
     gas_type: 0, lpg_propane: 100, mopeka_empty_mm: 38, mopeka_full_mm: 366,
     sensor_def: {model: 'Beispiel-Gassensor', source: 0, company: 'FFFF', uuid: '', level_offset: 2, level_len: 1,
@@ -26,6 +27,7 @@ const M = {
       {mac: 'AA:BB:CC:11:22:33', name: 'Gassensor', mfg: 'FFFF', rssi: -71},
       {mac: 'C4:7C:8D:6A:12:34', name: '', mfg: '0059', rssi: -80},
       {mac: '60:8A:10:00:2C:D6', name: 'SSBT2CD6', mfg: '', rssi: -74, ss: true},
+      {mac: '7C:DF:A1:00:12:34', name: 'STR1-1234', mfg: '', rssi: -66, sim: true},
       {mac: '5A:01:23:45:67:89', name: 'Kühlbox', svc: '0000fe95', rssi: -88}]};
     if (path === '/api/ss_release') return {released: false};
   },
@@ -62,6 +64,10 @@ const M = {
     };
     if (c.fresh_type === 2) ss(w, c.ss_channel);
     if (c.grey_type === 2) ss(g, c.grey_ss_channel);
+    // Simarine radar sensor over Bluetooth: sends the finished level
+    [[w, c.fresh_type, c.tank_size, 1], [g, c.grey_type, c.grey_tank_size, 2], [b, c.black_type, c.black_tank_size, 3]].forEach(([o, type, size, kind]) => {
+      if (type === 4) o.sim = {state: 'OK', name: 'STR1-1234', mode: 4, raw: Math.round(o.percent * 10) / 10, volume: size, type: kind, rssi: -66, age: Math.floor(t % 3)};
+    });
     const level = 57;
     return {
       water: w, grey: g, black: b,

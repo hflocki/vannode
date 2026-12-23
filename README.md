@@ -90,7 +90,7 @@ Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie 
 | --- | --- |
 | tanklevel-node | Gasflaschen mit **Senso4s** und **Truma LevelControl** als Gasquelle, damit Display und Pocket-Node sie wie DIMES und SuperSense zeigen (im ble-node lassen sie sich schon lesen) |
 | ble-node | Dieselheizungen **Vevor / Hcalory** und Kompressor-Kühlbox **Alpicool** (anzeigen und steuern) |
-| ble-node | Thermometer **Ruuvi** und **SwitchBot**, Tanksensoren **Simarine STRx** |
+| ble-node | Thermometer **SwitchBot** |
 | battery-node | Batterien **Eco-Worthy**, **ANT-BMS**, **Vatrer**, **Super B**, **Renogy**; Ladebooster/Batteriecomputer **Votronic** per Bluetooth; **Victron Smart Lithium** und **Smart BatteryProtect** |
 | ecoflow-node | weitere Powerstations: **Bluetti**, **Anker SOLIX**, **Allpowers** – der Node würde dann allgemein *powerstation-node* heißen |
 
@@ -194,7 +194,7 @@ Fremde Teile behalten ihre Lizenz. Die vollständige Liste, nach Node sortiert, 
 | `firmware/battery` | Batterie-Protokolle (Daly, Ective, BM2, JBD, JK-BMS, LiTime) und Test-Mitschnitte aus [aiobmsble](https://github.com/patman15/aiobmsble) (Apache-2.0), Victron Instant Readout nach [victron-ble](https://github.com/keshavdv/victron-ble) (Unlicense) |
 | `firmware/ecoflow` | Protokoll, Wertestrukturen, Befehle und Schlüsseltabelle nach [ha-ef-ble](https://github.com/rabits/ha-ef-ble) (Apache-2.0), Schlüsseltausch nach [ESP32-Ecoflow-BLE](https://github.com/lollokara/ESP32-Ecoflow-BLE) (GPL-3.0), lokales Binden nach [ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) (MIT) |
 | `firmware/ble` | Dachhauben-Protokoll aus [rvtech-hacs](https://github.com/C64Axel/rvtech-hacs) (MIT), Pumpen-Protokoll nach [toms2k84/Blackforest-Vanlife-SmartCamper](https://github.com/toms2k84/Blackforest-Vanlife-SmartCamper) (MIT) und [geierwally1978/carawater-isp15-ble](https://github.com/geierwally1978/carawater-isp15-ble) (eigene Umsetzung, kein Code übernommen), SuperSense-Tanksensor nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (MIT, eigene Umsetzung), Truma LevelControl nach [HAOS-Truma-Levelcontrol-Integration](https://github.com/cyclemat/HAOS-Truma-Levelcontrol-Integration) (GPL-3.0), Senso4s nach [senso4s_ble](https://github.com/ksanislo/senso4s_ble) (Apache-2.0) |
-| `firmware/tanklevel` | Mopeka-Dekodierung nach [mopeka-iot-ble](https://github.com/Bluetooth-Devices/mopeka-iot-ble), SuperSense-Tanksensor nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (beide MIT, eigene Umsetzung) |
+| `firmware/tanklevel` | Mopeka-Dekodierung nach [mopeka-iot-ble](https://github.com/Bluetooth-Devices/mopeka-iot-ble), SuperSense-Tanksensor nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (beide MIT, eigene Umsetzung), Tanksensoren Simarine STR1/2/3 nach der [Beschreibung des Herstellers](https://github.com/Simarine/strx-ble-broadcast-protocol) (MIT, eigene Umsetzung) |
 | `firmware/level` | basiert auf dem Levelsensor von [klehnst](https://github.com/klehnst/ESP32-Adrafruit-BNO085-HomeAssistant-Caravan-Levelsensor-MQTT) (MIT) |
 | `firmware/display` | Schriften Montserrat und Font Awesome Free (OFL), Truma-Fehlertexte (eigene Formulierung), microlink (MIT) mit wireguard-lwip (BSD-3-Clause) für Tailscale |
 | `firmware/omg` | OpenMQTTGateway (GPL-3.0), wird beim Bauen heruntergeladen |

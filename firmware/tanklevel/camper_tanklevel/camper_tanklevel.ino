@@ -10,7 +10,8 @@
  *   - Fresh water: Votronic analog tank sender on ADC_PIN (ESP32-C3: GPIO0)
  *   - Grey water (optional): second Votronic tank sender on GREY_ADC_PIN (ESP32-C3: GPIO1)
  *   - Instead of a Votronic sender, each water tank can use a SuperSense level sensor
- *     over a Bluetooth connection (supersense_link.cpp)
+ *     over a Bluetooth connection (supersense_link.cpp), and every tank a Simarine STRx
+ *     radar sensor over its Bluetooth broadcast (simarine_link.cpp)
  *   - Gas: BLE gas level sensor, received passively via the built-in Bluetooth LE
  *          (default: Rotarex DIMES / SRG WAVE, see GAS SENSOR DEFINITION in config.h)
  *
@@ -29,6 +30,7 @@
 #include "water_sensor.h"
 #include "gas_sensor.h"
 #include "supersense_link.h"
+#include "simarine_link.h"
 #include "mqtt_ha.h"
 #include "webserver.h"
 #include "fwpull.h"
@@ -37,7 +39,7 @@ AppConfig config;
 SensorData sensorData;
 
 static unsigned long lastStatusPrint = 0;
-static bool bleOn = false;   // Bluetooth started (gas sensor and / or SuperSense tank)
+static bool bleOn = false;   // Bluetooth started (gas sensor and / or a tank with a Bluetooth sensor)
 
 void setupOTA() {
     ArduinoOTA.setHostname(OTA_HOSTNAME);
@@ -132,11 +134,12 @@ void setup() {
     startWiFi();
 
     // Phase 4: Bluetooth LE scanner (after WiFi, both share the radio). Also needed without
-    // gas sensor when a water tank uses a SuperSense sensor.
-    bleOn = config.gas_enabled || ssUsed();
+    // gas sensor when a tank uses a Bluetooth sensor.
+    bleOn = config.gas_enabled || ssUsed() || simUsed();
     if (bleOn) {
         gasInit();
         ssInit();
+        simInit();
     }
     if (!config.gas_enabled) {
         sensorData.gas.battery = NAN;
@@ -163,6 +166,7 @@ void loop() {
     if (bleOn) {
         gasLoop();
         ssLoop();
+        simLoop();
     }
     mqttLoop();
     webserverLoop();
@@ -175,7 +179,7 @@ void loop() {
             printRead();
         } else if (cmd == "scan") {
             if (bleOn) gasPrintSeenList();
-            else Serial.println("[CMD] Bluetooth is off (no gas sensor, no SuperSense tank)");
+            else Serial.println("[CMD] Bluetooth is off (no gas sensor, no tank with a Bluetooth sensor)");
         } else if (cmd == "filter") {
             config.fresh.filter_active = !config.fresh.filter_active;
             saveConfig();

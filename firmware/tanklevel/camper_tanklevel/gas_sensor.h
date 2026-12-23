@@ -11,8 +11,8 @@
 #include "config.h"
 
 // Gas level: passive BLE advertising sensor (default: Rotarex DIMES / SRG WAVE).
-// The scanner also runs without gas sensor when a water tank uses a SuperSense sensor
-// (device list for picking its MAC, address type for the connection).
+// The scanner also runs without gas sensor when a tank uses a Bluetooth sensor (SuperSense,
+// Simarine: device list for picking its MAC, address type for the connection, packets).
 
 bool gasInit();
 void gasLoop();
@@ -31,6 +31,9 @@ void gasPrintSeenList();
 bool gasBleStarted();
 // Pause / resume the scan while a connection is set up (calls nest)
 void gasScanPause(bool pause);
+// Ask the devices for their scan response as well (Simarine tank sensors, only while needed).
+// Otherwise the scan only listens. Call from loop(); the change may take a few seconds.
+void gasScanActive(bool active);
 // Address type (public / random) of a device seen by the scan; false = not seen
 bool gasFindAddrType(const char* mac, uint8_t* type);
 

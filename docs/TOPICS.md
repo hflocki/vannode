@@ -44,13 +44,14 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste (W
 
 | Topic | Inhalt |
 | --- | --- |
-| `…/water/percent`, `liters`, `voltage` | Frischwasser (`voltage` nur mit Votronic-Geber) |
+| `…/water/percent`, `liters`, `voltage` | Frischwasser (`voltage` nur mit analogem Geber) |
 | `…/water/ss_raw`, `temperature`, `ble_rssi`, `ble_state` | nur Gebertyp SuperSense: Rohwert des gewählten Sensors der Box, Sensortemperatur °C, Bluetooth-Signal, Verbindungsstatus (`OK`, `Verbinde...`, `Nicht erreichbar` …); `ss_raw` und `temperature` erst nach dem ersten gültigen Wert |
+| `…/water/ble_rssi`, `ble_state`<br>`…/grey/…`, `…/black/…` | Gebertyp Simarine (Bluetooth), jeder Tank: Bluetooth-Signal und Status (`OK`, `Warte auf Daten`, `Keine Daten`, `Senden ist aus`, `Schlüssel fehlt`, `Schlüssel falsch` …); `percent` und `liters` erst nach dem ersten gültigen Wert |
 | `…/water/filter_active` | `ON` / `OFF` |
-| `…/grey/percent`, `liters`, `voltage` | Grauwasser (nur wenn eingeschaltet; `voltage` nur mit Votronic-Geber) |
+| `…/grey/percent`, `liters`, `voltage` | Grauwasser (nur wenn eingeschaltet; `voltage` nur mit analogem Geber) |
 | `…/grey/ss_raw`, `temperature`, `ble_rssi`, `ble_state` | Grauwasser mit Gebertyp SuperSense, wie bei `water` |
 | `…/grey/filter_active` | `ON` / `OFF` |
-| `…/black/percent`, `liters`, `voltage`, `filter_active` | Toilettentank (dritter analoger Eingang, nur wenn eingeschaltet), z. B. Radar-Geber am Urinbehälter |
+| `…/black/percent`, `liters`, `voltage`, `filter_active` | Toilettentank (dritter Tank, nur wenn eingeschaltet; `voltage` nur mit analogem Geber), z. B. Radar-Geber am Urinbehälter |
 | `…/black/full` | `ON` ab dem eingestellten Füllstand (Werk 80 %), `OFF` erst 5 % darunter; Home Assistant „Toilette voll“ |
 | `…/gas/level`, `raw_level`, `content` | Gasflasche in %, Rohwert, Restmenge in kg (erst nach dem ersten gültigen Wert) |
 | `…/gas/battery`, `ble_rssi`, `ble_state` | Gassensor: Akku, Bluetooth-Signal, `OK` oder Fehler |

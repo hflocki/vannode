@@ -9,6 +9,8 @@
 #include "gas_sensor.h"
 #include "supersense_link.h"
 #include "supersense_decode.h"
+#include "simarine_link.h"
+#include "simarine_decode.h"
 #include "mqtt_ha.h"
 #include "safeguard.h"
 #include "fwcheck.h"
@@ -104,7 +106,7 @@ static void setTypeCalib(TankConfig& t, uint8_t type) {
 
 // Sender types allowed per tank: 0 fresh, 1 grey, 2 toilet
 static bool typeAllowed(uint8_t tank, int type) {
-    if (type == GREY_TYPE_ELECTRODE || type == TANK_TYPE_RADAR) return true;
+    if (type == GREY_TYPE_ELECTRODE || type == TANK_TYPE_RADAR || type == TANK_TYPE_SIMARINE) return true;
     if (type == GREY_TYPE_FL) return tank != 0;
     if (type == TANK_TYPE_SUPERSENSE) return tank != 2;
     return false;
@@ -117,6 +119,8 @@ static void setDefaultTank(TankConfig& t, float size) {
     t.ss_channel = 1;
     t.ss_empty = 0;
     t.ss_full = 0;
+    t.sim_mac[0] = '\0';
+    t.sim_key[0] = '\0';
     setElectrodeCalib(t);
 }
 
@@ -204,14 +208,18 @@ static String tankKey(const char* prefix, const char* key) {
     return String(prefix) + key;
 }
 
-// Writes tank size, filter and table. "l" holds the fill level in % (key kept for compatibility)
-static void tankToJson(JsonDocument& doc, const char* prefix, const TankConfig& t) {
+// Writes tank size, filter, sensors and table. "l" holds the fill level in % (key kept for
+// compatibility). secrets = false (web UI): only tells whether an encryption key is stored.
+static void tankToJson(JsonDocument& doc, const char* prefix, const TankConfig& t, bool secrets) {
     doc[tankKey(prefix, "tank_size")] = t.tank_size;
     doc[tankKey(prefix, "filter_active")] = t.filter_active;
     doc[tankKey(prefix, "ss_mac")] = (const char*)t.ss_mac;
     doc[tankKey(prefix, "ss_channel")] = t.ss_channel;
     doc[tankKey(prefix, "ss_empty")] = t.ss_empty;
     doc[tankKey(prefix, "ss_full")] = t.ss_full;
+    doc[tankKey(prefix, "sim_mac")] = (const char*)t.sim_mac;
+    if (secrets) doc[tankKey(prefix, "sim_key")] = (const char*)t.sim_key;
+    else doc[tankKey(prefix, "sim_key_set")] = t.sim_key[0] != '\0';
     JsonArray arr = doc[tankKey(prefix, "calib")].to<JsonArray>();
     for (int i = 0; i < t.calibCount; i++) {
         JsonObject item = arr.add<JsonObject>();
@@ -222,6 +230,17 @@ static void tankToJson(JsonDocument& doc, const char* prefix, const TankConfig& 
 
 static bool normalizeMac(const char* in, char* out, size_t size);
 
+// Encryption key: 32 hex digits, spaces / colons removed, upper case. Empty = no key.
+static bool normalizeKey(const char* in, char* out, size_t size) {
+    uint8_t k[16];
+    if (size < 33) return false;
+    out[0] = '\0';
+    if (!in[strspn(in, " ")]) return true;
+    if (!simKeyBytes(in, k)) return false;
+    for (int i = 0; i < 16; i++) snprintf(out + i * 2, size - i * 2, "%02X", k[i]);
+    return true;
+}
+
 static bool validRaw(long v) {
     return v >= 0 && v <= 9998;
 }
@@ -230,6 +249,9 @@ static bool validRaw(long v) {
 static void tankFromJson(JsonDocument& doc, const char* prefix, TankConfig& t) {
     char mac[18];
     if (normalizeMac(doc[tankKey(prefix, "ss_mac")] | "", mac, sizeof(mac))) strlcpy(t.ss_mac, mac, sizeof(t.ss_mac));
+    if (normalizeMac(doc[tankKey(prefix, "sim_mac")] | "", mac, sizeof(mac))) strlcpy(t.sim_mac, mac, sizeof(t.sim_mac));
+    char key[33];
+    if (normalizeKey(doc[tankKey(prefix, "sim_key")] | "", key, sizeof(key))) strlcpy(t.sim_key, key, sizeof(t.sim_key));
     int ch = doc[tankKey(prefix, "ss_channel")] | 0;
     if (ch >= 1 && ch <= SS_CHANNELS) t.ss_channel = (uint8_t)ch;
     long rawEmpty = doc[tankKey(prefix, "ss_empty")] | -1L, rawFull = doc[tankKey(prefix, "ss_full")] | -1L;
@@ -264,6 +286,8 @@ struct TankUpdate {
     int channel = 1;
     bool hasEmpty = false, hasFull = false;
     long empty = 0, full = 0;
+    bool hasSimMac = false, hasSimKey = false;
+    char simMac[18] = "", simKey[33] = "";
 };
 
 // Returns an error message or nullptr if the values are valid
@@ -293,6 +317,11 @@ static const char* validateTank(JsonDocument& doc, const char* prefix, TankUpdat
     u.empty = u.hasEmpty ? ke.as<long>() : 0;
     u.full = u.hasFull ? kf.as<long>() : 0;
     if ((u.hasEmpty && !validRaw(u.empty)) || (u.hasFull && !validRaw(u.full))) return "SuperSense raw values must be 0-9998";
+    JsonVariant sm = doc[tankKey(prefix, "sim_mac")], sk = doc[tankKey(prefix, "sim_key")];
+    u.hasSimMac = sm.is<const char*>();
+    if (u.hasSimMac && !normalizeMac(sm.as<const char*>(), u.simMac, sizeof(u.simMac))) return "Invalid Simarine MAC address";
+    u.hasSimKey = sk.is<const char*>();
+    if (u.hasSimKey && !normalizeKey(sk.as<const char*>(), u.simKey, sizeof(u.simKey))) return "Encryption key needs 32 hex digits";
     return nullptr;
 }
 
@@ -303,6 +332,8 @@ static void applyTank(TankConfig& t, const TankUpdate& u) {
     if (u.hasChannel) t.ss_channel = (uint8_t)u.channel;
     if (u.hasEmpty) t.ss_empty = u.empty;
     if (u.hasFull) t.ss_full = u.full;
+    if (u.hasSimMac) strlcpy(t.sim_mac, u.simMac, sizeof(t.sim_mac));
+    if (u.hasSimKey) strlcpy(t.sim_key, u.simKey, sizeof(t.sim_key));
     if (u.hasCalib) applyCalib(t, u.calib, u.calibCount);
 }
 
@@ -560,6 +591,7 @@ void wsSendSensorData() {
     wo["percent"] = round(w.percent);
     wo["filter"] = config.fresh.filter_active;
     if (config.fresh_type == TANK_TYPE_SUPERSENSE) addSuperSense(wo, w, 0);
+    if (config.fresh_type == TANK_TYPE_SIMARINE) simJson(0, wo["sim"].to<JsonObject>());
 
     const WaterData& gr = sensorData.grey;
     JsonObject gro = doc["grey"].to<JsonObject>();
@@ -568,6 +600,7 @@ void wsSendSensorData() {
     gro["percent"] = round(gr.percent);
     gro["filter"] = config.grey.filter_active;
     if (config.grey_type == TANK_TYPE_SUPERSENSE) addSuperSense(gro, gr, 1);
+    if (config.grey_type == TANK_TYPE_SIMARINE) simJson(1, gro["sim"].to<JsonObject>());
 
     const WaterData& bl = sensorData.black;
     JsonObject blo = doc["black"].to<JsonObject>();
@@ -575,6 +608,7 @@ void wsSendSensorData() {
     blo["liters"] = round(bl.liters * 10.0f) / 10.0f;
     blo["percent"] = round(bl.percent);
     blo["filter"] = config.black.filter_active;
+    if (config.black_type == TANK_TYPE_SIMARINE) simJson(2, blo["sim"].to<JsonObject>());
 
     JsonObject go = doc["gas"].to<JsonObject>();
     go["has_data"] = g.has_data;
@@ -645,9 +679,9 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
     doc["gas_enabled"] = config.gas_enabled;
 
     // Water tanks
-    tankToJson(doc, "", config.fresh);
-    tankToJson(doc, "grey_", config.grey);
-    tankToJson(doc, "black_", config.black);
+    tankToJson(doc, "", config.fresh, false);
+    tankToJson(doc, "grey_", config.grey, false);
+    tankToJson(doc, "black_", config.black, false);
     doc["fresh_type"] = config.fresh_type;
     doc["grey_type"] = config.grey_type;
     doc["black_type"] = config.black_type;
@@ -821,12 +855,12 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     if (doc["gas_enabled"].is<bool>())   config.gas_enabled = doc["gas_enabled"].as<bool>();
 
     // Another sender type: load its default table (unless a table was sent along).
-    // SuperSense takes effect after the restart triggered by the web UI (Bluetooth starts at boot).
+    // Bluetooth senders take effect after the restart triggered by the web UI (Bluetooth starts at boot).
     if (hasFreshType && newFreshType != config.fresh_type) {
-        // SuperSense keeps the analog table, so switching back restores the old calibration
-        bool ss = newFreshType == TANK_TYPE_SUPERSENSE || config.fresh_type == TANK_TYPE_SUPERSENSE;
+        // A Bluetooth sender keeps the analog table, so switching back restores the old calibration
+        bool ble = tankIsBle((uint8_t)newFreshType) || tankIsBle(config.fresh_type);
         config.fresh_type = (uint8_t)newFreshType;
-        if (!freshUpd.hasCalib && !ss) setTypeCalib(config.fresh, config.fresh_type);
+        if (!freshUpd.hasCalib && !ble) setTypeCalib(config.fresh, config.fresh_type);
     }
     applyTank(config.fresh, freshUpd);
     // Another sender type: load its default table (unless a table was sent along)
@@ -991,9 +1025,9 @@ void saveConfig() {
     doc["gas_enabled"] = config.gas_enabled;
 
     // Water tanks
-    tankToJson(doc, "", config.fresh);
-    tankToJson(doc, "grey_", config.grey);
-    tankToJson(doc, "black_", config.black);
+    tankToJson(doc, "", config.fresh, true);
+    tankToJson(doc, "grey_", config.grey, true);
+    tankToJson(doc, "black_", config.black, true);
     doc["fresh_type"] = config.fresh_type;
     doc["grey_type"] = config.grey_type;
     doc["black_type"] = config.black_type;

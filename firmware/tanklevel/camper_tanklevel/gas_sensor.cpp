@@ -5,6 +5,8 @@
 
 #include "gas_sensor.h"
 #include "supersense_decode.h"
+#include "simarine_link.h"
+#include "simarine_decode.h"
 #include <NimBLEDevice.h>
 
 // ============================================================
@@ -21,6 +23,7 @@ struct SeenDevice {
     uint8_t prio;          // List priority (see devicePriority)
     uint8_t type;          // Address type (public / random)
     bool ss;               // Advertises the SuperSense service
+    bool sim;              // Simarine tank sensor
     int rssi;
     unsigned long last;
 };
@@ -43,6 +46,8 @@ static bool rawPending = false;
 
 static NimBLEScan* scan = nullptr;
 static uint8_t scanPaused = 0;          // > 0: a connection is being set up (supersense_link.cpp)
+static bool scanActive = false;         // Active scan running (asks for scan responses)
+static bool scanWantActive = false;     // Requested by simarine_link.cpp
 static volatile uint32_t advCount = 0;  // Advertisements received (diagnosis)
 
 // Compile-time sensor definition (see config.h)
@@ -210,11 +215,13 @@ static bool decodeMopeka(const uint8_t* d, size_t n, float& battery, float& temp
 // Higher = more important. Keeps the gas sensor in the list even when many phones are around.
 //   3 = configured sensor, 2 = company ID matches the sensor definition,
 //   1 = other device with data, 0 = Apple devices (rotating addresses) / no data
-static uint8_t devicePriority(const char* addr, const char* svc, int32_t company, bool ss) {
+static uint8_t devicePriority(const char* addr, const char* svc, int32_t company, bool tank) {
     if (config.sensor_mac[0] && strcmp(addr, config.sensor_mac) == 0) return 3;
     if (config.fresh.ss_mac[0] && strcmp(addr, config.fresh.ss_mac) == 0) return 3;
     if (config.grey.ss_mac[0] && strcmp(addr, config.grey.ss_mac) == 0) return 3;
-    if (ss) return 2;
+    for (const TankConfig* t : {&config.fresh, &config.grey, &config.black})
+        if (t->sim_mac[0] && strcmp(addr, t->sim_mac) == 0) return 3;
+    if (tank) return 2;
     if (config.gas_type == GAS_TYPE_MOPEKA) {
         if (company == MOPEKA_COMPANY_ID) return 2;
     } else if (config.gas_type == GAS_TYPE_MOPEKA_STD) {
@@ -228,10 +235,10 @@ static uint8_t devicePriority(const char* addr, const char* svc, int32_t company
     return 0;
 }
 
-static void rememberDevice(const char* addr, uint8_t type, bool ss, const char* name, const char* svc,
+static void rememberDevice(const char* addr, uint8_t type, bool ss, bool sim, const char* name, const char* svc,
                            int32_t company, int rssi) {
     unsigned long now = millis();
-    uint8_t prio = devicePriority(addr, svc, company, ss);
+    uint8_t prio = devicePriority(addr, svc, company, ss || sim);
     int match = -1, freeSlot = -1, victim = -1;
 
     portENTER_CRITICAL(&dataMux);
@@ -263,12 +270,13 @@ static void rememberDevice(const char* addr, uint8_t type, bool ss, const char* 
     d.used = true;
     d.type = type;
     if (ss) d.ss = true;
+    if (sim) d.sim = true;
     d.rssi = rssi;
     d.last = now;
     if (company >= 0) d.company = company;
     if (svc[0]) strlcpy(d.svc, svc, sizeof(d.svc));
     if (name && name[0]) strlcpy(d.name, name, sizeof(d.name));
-    d.prio = devicePriority(d.addr, d.svc, d.company, d.ss);
+    d.prio = devicePriority(d.addr, d.svc, d.company, d.ss || d.sim);
     portEXIT_CRITICAL(&dataMux);
 }
 
@@ -314,7 +322,14 @@ static void applyReading(bool hasLevel, float battery, float raw, float dist, fl
 // Scan callback (runs in the NimBLE host task - keep it short)
 // ============================================================
 class ScanCallbacks : public NimBLEScanCallbacks {
-    void onResult(const NimBLEAdvertisedDevice* dev) override {
+    // Active scan: onResult() only comes with the scan response, or 10 s after the device went
+    // silent. Use the advertisement right away, so sensors that never answer are not lost.
+    void onDiscovered(const NimBLEAdvertisedDevice* dev) override {
+        if (scanActive && dev->isScannable()) handle(dev);
+    }
+    void onResult(const NimBLEAdvertisedDevice* dev) override { handle(dev); }
+
+    void handle(const NimBLEAdvertisedDevice* dev) {
         advCount = advCount + 1;
         char addr[18];
         toUpperAddr(dev->getAddress().toString(), addr, sizeof(addr));
@@ -331,7 +346,28 @@ class ScanCallbacks : public NimBLEScanCallbacks {
         std::string name = dev->haveName() ? dev->getName() : std::string();
         static const NimBLEUUID ssUuid(SS_SERVICE_UUID);
         bool ss = dev->isAdvertisingService(ssUuid);
-        rememberDevice(addr, dev->getAddressType(), ss, name.c_str(), svc, company, dev->getRSSI());
+
+        // Simarine tank sensor: level in the advertisement, everything else in the scan response
+        static const NimBLEUUID simAdvUuid(SIM_ADV_UUID), simRspUuid(SIM_RSP_UUID);
+        std::string simAdv, simRsp;
+        for (uint8_t i = 0; i < dev->getServiceDataCount(); i++) {
+            NimBLEUUID u = dev->getServiceDataUUID(i);
+            if (u.bitSize() != 128) continue;
+            if (u == simAdvUuid) simAdv = dev->getServiceData(i);
+            else if (u == simRspUuid) simRsp = dev->getServiceData(i);
+        }
+        const bool sim = !simAdv.empty() || !simRsp.empty();
+        if (sim) {
+            SimInfo info;
+            if (simParseRsp((const uint8_t*)simRsp.data(), simRsp.size(), info)) {
+                char label[12];
+                simName(info, label, sizeof(label));
+                name = label;
+            }
+            simFeed(addr, (const uint8_t*)simAdv.data(), simAdv.size(),
+                    (const uint8_t*)simRsp.data(), simRsp.size(), dev->getRSSI());
+        }
+        rememberDevice(addr, dev->getAddressType(), ss, sim, name.c_str(), svc, company, dev->getRSSI());
 
         if (!config.gas_enabled || config.sensor_mac[0] == '\0' || strcmp(addr, config.sensor_mac) != 0) return;
 
@@ -435,7 +471,7 @@ bool gasInit() {
     NimBLEDevice::init("");
     scan = NimBLEDevice::getScan();
     scan->setScanCallbacks(&scanCallbacks, true);  // true = report every advertisement
-    scan->setActiveScan(false);                    // Passive: battery friendly for the sensors
+    scan->setActiveScan(false);                    // Passive: battery friendly for the sensors (see gasScanActive)
     scan->setInterval(BLE_SCAN_INTERVAL);
     scan->setWindow(BLE_SCAN_WINDOW);
     scan->setDuplicateFilter(false);
@@ -488,6 +524,12 @@ void gasLoop() {
     static unsigned long lastScanCheck = 0;
     if (millis() - lastScanCheck > 5000) {
         lastScanCheck = millis();
+        if (scanWantActive != scanActive && !scanPaused) {
+            if (scan->isScanning()) scan->stop();
+            scanActive = scanWantActive;
+            scan->setActiveScan(scanActive);
+            Serial.printf("[BLE] Scan mode: %s\n", scanActive ? "active" : "passive");
+        }
         startScan();
     }
 
@@ -560,6 +602,7 @@ void gasFillSeenList(JsonArray arr) {
             }
             o["svc"] = (const char*)d.svc;
             if (d.ss) o["ss"] = true;
+            if (d.sim) o["sim"] = true;
             o["age"] = (now - d.last) / 1000;
         }
     }
@@ -589,6 +632,10 @@ void gasScanPause(bool pause) {
     } else if (scanPaused > 0 && --scanPaused == 0) {
         startScan();
     }
+}
+
+void gasScanActive(bool active) {
+    scanWantActive = active;
 }
 
 bool gasFindAddrType(const char* mac, uint8_t* type) {

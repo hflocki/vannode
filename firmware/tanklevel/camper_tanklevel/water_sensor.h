@@ -10,7 +10,7 @@
 #include "config.h"
 
 // Fresh, grey and toilet tank: analog senders (Votronic, radar 0-5 V) on ADC_PIN / GREY_ADC_PIN /
-// BLACK_ADC_PIN, or SuperSense (fresh / grey).
+// BLACK_ADC_PIN, SuperSense (fresh / grey) or Simarine (all) over Bluetooth.
 // Only the tanks enabled in the config are read.
 bool waterInit();
 void waterLoop();

@@ -39,8 +39,8 @@ static bool discoveryPublished = false;
 static uint32_t lastPublishedGasUpdate = 0;
 
 static void mqttCallback(char* topic, byte* payload, unsigned int length);
-static void publishTankState(const char* sub, const WaterData& w, const TankConfig& t, bool ss);
-static void tankDiscovery(const char* sub, const char* label, bool on, bool ss, const char* icon);
+static void publishTankState(const char* sub, const WaterData& w, const TankConfig& t, uint8_t type);
+static void tankDiscovery(const char* sub, const char* label, bool on, uint8_t type, const char* icon);
 static void publishGasState();
 static void publishSensor(const char* name, const char* id, const char* topic, const char* unit,
                           const char* devClass, const char* icon, bool measurement, bool keepLastValue);
@@ -127,16 +127,18 @@ void mqttLoop() {
     if (lastWaterPublish == 0 || millis() - lastWaterPublish > MQTT_WATER_MS) {
         lastWaterPublish = millis();
         if (config.water_enabled) publishTankState("water", sensorData.water, config.fresh,
-                                                   config.fresh_type == TANK_TYPE_SUPERSENSE);
+                                                   config.fresh_type);
         if (config.grey_enabled)  publishTankState("grey", sensorData.grey, config.grey,
-                                                   config.grey_type == TANK_TYPE_SUPERSENSE);
+                                                   config.grey_type);
         if (config.black_enabled) {
-            publishTankState("black", sensorData.black, config.black, false);
+            publishTankState("black", sensorData.black, config.black, config.black_type);
             float p = sensorData.black.percent;
             if (!config.black_warn) blackFull = false;
             else if (p >= config.black_warn) blackFull = true;
             else if (p < config.black_warn - 5) blackFull = false;
-            mqtt.publish(topic("black/full").c_str(), blackFull ? "ON" : "OFF", true);
+            // Bluetooth sender without a reading since boot: the level is not known yet
+            if (!tankIsBle(config.black_type) || sensorData.black.ss_has_data)
+                mqtt.publish(topic("black/full").c_str(), blackFull ? "ON" : "OFF", true);
         }
 
         char buf[8];
@@ -195,20 +197,22 @@ static void mqttCallback(char* topicName, byte* payload, unsigned int length) {
     }
 }
 
-static void publishTankState(const char* sub, const WaterData& w, const TankConfig& t, bool ss) {
+static void publishTankState(const char* sub, const WaterData& w, const TankConfig& t, uint8_t type) {
     String base = String(sub) + "/";
     char buf[16];
 
-    if (ss) {
-        // SuperSense: raw value and connection instead of the voltage; level only after a reading
+    if (tankIsBle(type)) {
+        // Bluetooth sender: state and signal instead of the voltage; level only after a reading
         mqtt.publish(topic((base + "ble_state").c_str()).c_str(), w.ss_state, true);
         if (w.ss_rssi) {
             itoa(w.ss_rssi, buf, 10);
             mqtt.publish(topic((base + "ble_rssi").c_str()).c_str(), buf, true);
         }
         if (!w.ss_has_data || w.ss_raw < 0) return;
-        ltoa((long)w.ss_raw, buf, 10);
-        mqtt.publish(topic((base + "ss_raw").c_str()).c_str(), buf, true);
+        if (type == TANK_TYPE_SUPERSENSE) {
+            ltoa((long)w.ss_raw, buf, 10);
+            mqtt.publish(topic((base + "ss_raw").c_str()).c_str(), buf, true);
+        }
         if (!isnan(w.ss_temp)) {
             dtostrf(w.ss_temp, 1, 1, buf);
             mqtt.publish(topic((base + "temperature").c_str()).c_str(), buf, true);
@@ -267,8 +271,9 @@ static void publishGasState() {
 }
 
 // Entities of one water tank. No device_class for percent values: "battery" would show a
-// battery icon in HA. SuperSense tanks get raw value, temperature and connection instead of the voltage.
-static void tankDiscovery(const char* sub, const char* label, bool on, bool ss, const char* icon) {
+// battery icon in HA. Bluetooth senders get state and signal instead of the voltage, SuperSense
+// also raw value and temperature.
+static void tankDiscovery(const char* sub, const char* label, bool on, uint8_t type, const char* icon) {
     String p(sub), l(label);
     auto id = [&](const char* k) { return p + "_" + k; };
     auto tp = [&](const char* k) { return p + "/" + k; };
@@ -281,10 +286,15 @@ static void tankDiscovery(const char* sub, const char* label, bool on, bool ss, 
     }
     publishSensor(nm("Inhalt").c_str(),  id("liters").c_str(),  tp("liters").c_str(),  "L", "volume_storage", icon, true, true);
     publishSensor(nm("Prozent").c_str(), id("percent").c_str(), tp("percent").c_str(), "%", "None", "mdi:water-percent", true, true);
-    if (ss) {
+    if (tankIsBle(type)) {
         removeEntity("sensor", id("voltage").c_str());
-        publishSensor(nm("Rohwert Sensor").c_str(), id("ss_raw").c_str(), tp("ss_raw").c_str(), "", "None", "mdi:numeric", true, true);
-        publishSensor(nm("Temperatur Sensor").c_str(), id("temperature").c_str(), tp("temperature").c_str(), "\u00b0C", "temperature", "mdi:thermometer", true, true);
+        if (type == TANK_TYPE_SUPERSENSE) {
+            publishSensor(nm("Rohwert Sensor").c_str(), id("ss_raw").c_str(), tp("ss_raw").c_str(), "", "None", "mdi:numeric", true, true);
+            publishSensor(nm("Temperatur Sensor").c_str(), id("temperature").c_str(), tp("temperature").c_str(), "\u00b0C", "temperature", "mdi:thermometer", true, true);
+        } else {
+            removeEntity("sensor", id("ss_raw").c_str());
+            removeEntity("sensor", id("temperature").c_str());
+        }
         publishSensor(nm("Sensor Signal").c_str(), id("ble_rssi").c_str(), tp("ble_rssi").c_str(), "dBm", "signal_strength", "mdi:bluetooth", true, false);
         publishSensor(nm("Sensor Status").c_str(), id("ble_state").c_str(), tp("ble_state").c_str(), "", "None", "mdi:bluetooth-connect", false, false);
     } else {
@@ -300,9 +310,9 @@ void mqttPublishDiscovery() {
     Serial.println("[MQTT] Publishing HA Discovery...");
 
     // Fresh and grey water. Disabled tanks are removed from Home Assistant.
-    tankDiscovery("water", "Frischwasser", config.water_enabled, config.fresh_type == TANK_TYPE_SUPERSENSE, "mdi:water");
-    tankDiscovery("grey", "Grauwasser", config.grey_enabled, config.grey_type == TANK_TYPE_SUPERSENSE, "mdi:water-opacity");
-    tankDiscovery("black", "Toilette", config.black_enabled, false, "mdi:toilet");
+    tankDiscovery("water", "Frischwasser", config.water_enabled, config.fresh_type, "mdi:water");
+    tankDiscovery("grey", "Grauwasser", config.grey_enabled, config.grey_type, "mdi:water-opacity");
+    tankDiscovery("black", "Toilette", config.black_enabled, config.black_type, "mdi:toilet");
     if (config.black_enabled && config.black_warn) publishBinary("Toilette voll", "black_full", "black/full", "problem", "mdi:toilet");
     else removeEntity("binary_sensor", "black_full");
 

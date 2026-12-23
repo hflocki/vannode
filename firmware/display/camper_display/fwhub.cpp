@@ -36,6 +36,8 @@ const uint32_t FIRST_CHECK_MS  = 2UL * 60UL * 1000UL;    // ... first one 2 min 
 const uint32_t ANSWER_MS       = 20UL * 1000UL;          // node must report <id>/update by then
 const uint32_t JOB_MS          = 5UL * 60UL * 1000UL;    // whole node update incl. restart
 const uint32_t TASK_STACK      = 8 * 1024;               // TLS + HTTP, task exists only while working
+// Language files of a release (tools/web/pack_lang.py --langs); a node takes only its own language
+const char* const LANGS[]      = {"en", "fr", "nl"};
 
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
 extern const uint8_t x509_crt_bundle_end[]   asm("_binary_x509_crt_bundle_end");
@@ -43,7 +45,8 @@ extern const uint8_t x509_crt_bundle_end[]   asm("_binary_x509_crt_bundle_end");
 struct Job {
   String st;          // loading, ready, sent, flashing, self, ok, error ("" = none)
   bool fromSd = false;   // files came from the SD card
-  String ver, bin, web, lang, err;   // lang: language file "en" (the node takes it only if it has one)
+  String ver, bin, web, err;
+  std::map<String, String> lang;     // code -> language file (the node takes only the one it already has)
   uint32_t kb = 0, at = 0;
   uint32_t tkb = 0;   // size of the .bin in kB (progress bars), 0 = unknown
   uint32_t skb = 0;   // kB of the .bin the node has fetched from /fw/ so far
@@ -158,9 +161,10 @@ void removeFiles(const String& id) {
   if (fsOk) {
     if (j.bin.length()) FFat.remove(String(DIR) + "/" + j.bin);
     if (j.web.length()) FFat.remove(String(DIR) + "/" + j.web);
-    if (j.lang.length()) FFat.remove(String(DIR) + "/" + j.lang);
+    for (auto& f : j.lang) FFat.remove(String(DIR) + "/" + f.second);
   }
-  j.bin = j.web = j.lang = "";
+  j.bin = j.web = "";
+  j.lang.clear();
   j.kb = 0;
   j.tkb = j.skb = 0;
 }
@@ -423,16 +427,20 @@ void doFetch(const String& id) {
   }
   String rw = onSd ? sdCopy(web, String(DIR) + "/" + web, id, false)
                    : download(String(REPO_DL) + tag + "/" + web, String(DIR) + "/" + web, id, false);
-  // Language file: only English exists so far (tools/web/pack_lang.py); add codes here when more come
-  String lang = fw + "-node-lang-en-v" + ver + ".json.gz";
-  String rl = rw.length() ? String("skip")
-             : onSd ? sdCopy(lang, String(DIR) + "/" + lang, id, false)
-                    : download(String(REPO_DL) + tag + "/" + lang, String(DIR) + "/" + lang, id, false);
+  // Language files (7-20 kB each); one that is not in the release is left out
+  std::map<String, String> langs;
+  for (const char* code : LANGS) {
+    if (rw.length()) break;
+    String f = fw + "-node-lang-" + code + "-v" + ver + ".json.gz";
+    String rl = onSd ? sdCopy(f, String(DIR) + "/" + f, id, false)
+                     : download(String(REPO_DL) + tag + "/" + f, String(DIR) + "/" + f, id, false);
+    if (!rl.length()) langs[code] = f;
+  }
   Lock l;
   Job& j = jobs[id];
   j.bin = bin;
   j.web = rw.length() ? "" : web;   // no page in the release: the node keeps its page
-  j.lang = rl.length() ? "" : lang;
+  j.lang = langs;
   j.fromSd = onSd;
   j.st = "ready";
   j.err = "";
@@ -584,9 +592,10 @@ void loop() {
       if (fsOk) {
         if (j.bin.length()) FFat.remove(String(DIR) + "/" + j.bin);
         if (j.web.length()) FFat.remove(String(DIR) + "/" + j.web);
-        if (j.lang.length()) FFat.remove(String(DIR) + "/" + j.lang);
+        for (auto& f : j.lang) FFat.remove(String(DIR) + "/" + f.second);
       }
-      j.bin = j.web = j.lang = "";
+      j.bin = j.web = "";
+      j.lang.clear();
     }
     if (j.st == "sent" && now - j.at > ANSWER_MS) {
       j.st = "error";
@@ -672,7 +681,8 @@ String selfId() {
 }
 
 String start(const String& id) {
-  String bin, web, lang, ver;
+  String bin, web, ver;
+  std::map<String, String> lang;
   {
     Lock l;
     auto it = jobs.find(id);
@@ -694,7 +704,7 @@ String start(const String& id) {
   JsonDocument d;
   d["bin"] = base + bin;
   if (web.length()) d["web"] = base + web;
-  if (lang.length()) d["lang"]["en"] = base + lang;
+  for (auto& f : lang) d["lang"][f.first] = base + f.second;
   String p;
   serializeJson(d, p);
   if (!mqttc::publishTo(r + "/" + id + "/cmd/update", p)) return "MQTT nicht verbunden";

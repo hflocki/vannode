@@ -92,14 +92,16 @@ Die Seiten sind auf Deutsch geschrieben; übersetzt wird im Browser (`firmware/_
 | Sprache | Wörterbuch |
 | --- | --- |
 | Englisch | `vnI18nAdd('en', {...})`-Blöcke in `web/index.html` des Geräts und in den gemeinsamen Bausteinen (auch für die englische Seite und die eingebetteten Seiten von display und heater) |
-| weitere | `i18n/<xx>/common.json` (gemeinsame Karten) und `i18n/<xx>/<gerät>.json`, jeweils ein JSON-Objekt aus Texten |
+| weitere | `i18n/<xx>/common.json` (gemeinsame Karten) und `i18n/<xx>/<gerät>.json`, jeweils ein JSON-Objekt aus Texten; ble, battery und ecoflow teilen sich eine Seite und damit `ble.json` (vorhanden: `fr`, `nl`) |
 
 Eine Sprachdatei bauen:
 
 ```bash
 python3 tools/web/pack_lang.py en temp      # -> temp-node-lang-en-v<version>.json.gz
-python3 tools/web/pack_lang.py --check      # alle Wörterbücher lesbar (CI)
+python3 tools/web/pack_lang.py --check      # alle Wörterbücher lesbar (CI), nennt fehlende Übersetzungen
 ```
+
+Kommt eine neue Sprache dazu, ihren Code auch in `LANGS` in `firmware/display/camper_display/fwhub.cpp` eintragen, sonst holt das Display ihre Datei beim Update nicht mit.
 
 Die CI legt jedem Geräte-Release mit Web-Oberfläche je Sprache eine Datei bei, das Bundle ebenso. display und heater bekommen keine, ihre Seite steckt mit Deutsch und Englisch in der Firmware.
 

@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ecoflow-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 0.5.2 | **Sprachen:** Zum Release gehören jetzt auch Sprachdateien auf Französisch (`fr`) und Niederländisch (`nl`), neben Englisch; auf der Karte *Firmware- & Web-Update* dazu hochladen. Noch nicht von Muttersprachlern gegengelesen. **Uhrzeit-Karte:** Der Knopf heißt jetzt „Uhrzeit vom Browser übernehmen“ (Handy, Tablet oder Rechner) statt „vom Handy“. |
 | 0.5.1 | Gemeinsamer BLE-Kern aktualisiert (neues ble-Plugin Ruuvi), ohne Änderung für diesen Node. |
 | 0.5.0 | **Warnung „meldet sich nicht“:** Jedes Gerät hat die neue Einstellung *Warnung, wenn es sich nicht meldet, nach … min* (Standard 15 min, 0 = aus). Ist es so lange nicht erreichbar, steht es im Ereignis-Log, `…/<id>/missing` wird `ON` und `…/alarm_text` nennt es („Gas: meldet sich nicht“). Das Display zeigt das ab 2.38.1 als Warnung. Ausnahmen: nicht, solange das Gerät für die App freigegeben ist. |
 | 0.4.0 | **Update über das Display:** Das Gerät nimmt jetzt `…/cmd/update` an (Seite *Geräte* im Display: *Update holen* → *Update starten*), lädt Firmware und Webseite vom Display, prüft sie wie beim Hochladen im Browser und startet neu; Stand auf `…/update`. Einmal von Hand auf diese Version bringen, danach geht es über das Display. Eine hochgeladene Sprachdatei wird mit aktualisiert (gleiche Sprache). Das manuelle Hochladen bleibt wie bisher. |

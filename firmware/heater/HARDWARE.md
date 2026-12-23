@@ -185,7 +185,7 @@ Danach Updates per **Weboberfläche (OTA)** und Logs über **Weboberfläche oder
 
 1. **Master-Widerstand am LIN-Modul:** Manche Module haben einen 1-kΩ-Pull-up mit Diode für den Master-Betrieb, oft per Jumper oder Lötbrücke. Der ESP ist **Slave**, das CP Plus hat den Master-Widerstand schon. Diesen Jumper am Modul **offen lassen**.
 2. **SLP/EN nicht angeschlossen:** Beim TJA1020 zieht ein interner Widerstand NSLP nach LOW, dann schläft der Chip. Typisches Symptom: „LIN-Verkehr: nein“.
-3. **TX/RX vertauscht:** Häufigster Fehler. Ebenfalls „LIN-Verkehr: nein“.
+3. **TX/RX vertauscht:** Häufigster Fehler. Ebenfalls „LIN-Verkehr: nein“. Bei LIN-Modulen (z. B. **T151**) ist die Beschriftung nicht einheitlich: Manche meinen mit *TX* und *RX* die Anschlüsse des Moduls, andere die des ESP. Bleibt der Bus trotz 12 V, Masse und SLP auf 3,3 V stumm, 12 V abschalten, die beiden Leitungen **TX und RX tauschen** und neu prüfen.
 4. **Masse fehlt:** CRC-Fehler, sporadische Aussetzer oder gar nichts.
 5. **Nur ein Gerät als iNet Box:** Keine echte iNet Box parallel und kein iNet-X-Bedienteil.
 6. **CP Plus zu alt:** Unter C4.xx lassen sich Werte nur lesen, nicht schalten.

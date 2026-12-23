@@ -6,6 +6,7 @@ Die laufende Version steht in der Web-UI im Tab **WiFi** und in Home Assistant i
 
 | Version | Änderungen |
 |---|---|
+| 1.9.4 | **Sprachen:** Zum Release gehören jetzt auch Sprachdateien auf Französisch (`fr`) und Niederländisch (`nl`), neben Englisch; auf der Karte *Firmware- & Web-Update* dazu hochladen. Noch nicht von Muttersprachlern gegengelesen. **Uhrzeit-Karte:** Der Knopf heißt jetzt „Uhrzeit vom Browser übernehmen“ (Handy, Tablet oder Rechner) statt „vom Handy“. |
 | 1.9.3 | Update über das Display: Eine hochgeladene Sprachdatei wird jetzt mit aktualisiert (gleiche Sprache; die Sprache merkt sich das Gerät beim Hochladen, ältere Dateien gelten als Englisch). |
 | 1.9.2 | **Fühler fehlt:** Liefert ein eingetragener Fühler 5 Minuten lang keinen gültigen Wert, meldet der Node einen eigenen Alarm (`alarm` 3 in `…/sensors`, „Kühlschrank: Fühler fehlt“ in `…/alarm_text`, `…/<id>/alarm` = `ON`); er endet mit dem nächsten gültigen Wert. **Min/Max** gelten jetzt für die letzten 24 Stunden statt seit dem Start (stündliche Abschnitte, ohne Uhrzeit), zurücksetzen auch per MQTT `…/cmd/minmax_reset`. |
 | 1.9.1 | **ESP8266 nicht mehr unterstützt:** temp-node gibt es nur noch für den ESP32-C3. Wer einen ESP8266 nutzt, bleibt bei 1.8.1 oder steigt auf einen ESP32-C3 Super Mini um (gleicher Pin GPIO4). |

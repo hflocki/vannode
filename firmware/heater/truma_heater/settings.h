@@ -44,6 +44,11 @@ struct Settings {
   // Heater
   String heater_model;           // key from heater_model.h, e.g. "combi_d"
   uint16_t decoke_minutes = 30;
+  // Running decoke cycle, kept in NVS: after a restart in the middle of it the heater would stay
+  // at 30 C / HIGH, so the values from before the cycle are restored (heater_control.cpp).
+  bool decoke_pending = false;
+  float decoke_prev_temp = 0;
+  uint16_t decoke_prev_mode = 0;
   float room_setpoint = 20.0f;   // last used room temperature, used when switching on
   String fan_mode;               // last used fan mode when switching on (eco/high/boost, VarioHeat night/auto/boost)
 

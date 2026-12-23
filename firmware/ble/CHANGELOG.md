@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `ble-v<vers
 
 | Version | Änderungen |
 | --- | --- |
+| 2.14.1 | **Sprachen:** Zum Release gehören jetzt auch Sprachdateien auf Französisch (`fr`) und Niederländisch (`nl`), neben Englisch; auf der Karte *Firmware- & Web-Update* dazu hochladen. Noch nicht von Muttersprachlern gegengelesen. **Uhrzeit-Karte:** Der Knopf heißt jetzt „Uhrzeit vom Browser übernehmen“ (Handy, Tablet oder Rechner) statt „vom Handy“. |
 | 2.14.0 | Neues Plugin **Thermometer Ruuvi** (Mithören, *ungetestet*): RuuviTag mit Datenformat 5 (RAWv2) und 3 (RAWv1). Temperatur, Luftfeuchte, Luftdruck, Batteriespannung und Bewegungszähler, nur MAC und optional Korrektur Temperatur/Feuchte. Werte unter `camper/ble/ruuvi/…` mit Home-Assistant-Discovery. |
 | 2.13.0 | **Truma LevelControl:** meldet jetzt auch die Flaschengröße (`…/trumalc/size` in kg): die eingestellte, bei *Sensorwert* aus Gasmenge und Füllstand berechnet. Das Display (ab 2.47.0) rechnet damit die Gesamtmenge mehrerer Flaschen, auch wenn eine leer ist. |
 | 2.12.0 | **Warnung „meldet sich nicht“:** Jedes Gerät hat die neue Einstellung *Warnung, wenn es sich nicht meldet, nach … min* (Standard 15 min, 0 = aus). Ist es so lange nicht erreichbar, steht es im Ereignis-Log, `…/<id>/missing` wird `ON` und `…/alarm_text` nennt es („Gas: meldet sich nicht“). Das Display zeigt das ab 2.38.1 als Warnung. Ausnahmen: nicht, solange das Gerät für die App freigegeben ist; OBD und Reifendruck ab Werk aus, Reifendruck warnt nur während der Fahrt. |

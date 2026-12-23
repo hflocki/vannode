@@ -24,8 +24,11 @@ static TrumaState g_state;
 static bool g_decoke_active = false;
 static bool g_decoke_confirmed = false;
 static uint32_t g_decoke_start_ms = 0;
-static float g_decoke_prev_temp = 0;
-static HeatingMode g_decoke_prev_mode = HeatingMode::MODE_OFF;
+// The end of a cycle (also one cut off by a restart) is repeated until the CP Plus confirms it.
+// Pending flag and previous values are in g_settings (NVS).
+static bool g_restore_sent = false;
+static uint32_t g_restore_ms = 0;
+static const uint32_t DECOKE_RESTORE_RETRY_MS = 30000;
 
 // Last time room, water, ventilation or decoking was requested (for the after-run window)
 static bool g_had_demand = false;
@@ -35,6 +38,7 @@ static uint32_t g_last_demand_ms = 0;
 static const HeatingMode DECOKE_MODE = HeatingMode::MODE_HIGH;
 
 static bool parse_fan_mode(const String &s, HeatingMode &out);
+static void decoke_forget();
 
 // ---- model --------------------------------------------------------------------------------------
 
@@ -148,6 +152,7 @@ static void user_override() {
     LOGI(TAG, "Decoking cancelled by user change");
     g_decoke_active = false;
   }
+  decoke_forget();
 }
 
 // ---- public -------------------------------------------------------------------------------------
@@ -159,7 +164,7 @@ const TrumaState &state() { return g_state; }
 bool room_on() { return g_state.heater_valid && g_state.heater.target_temp_room != TargetTemp::OFF; }
 
 float room_setpoint() {
-  if (room_on() && !g_decoke_active) return temp_code_to_decimal(g_state.heater.target_temp_room, 0);
+  if (room_on() && !g_decoke_active && !g_settings.decoke_pending) return temp_code_to_decimal(g_state.heater.target_temp_room, 0);
   return g_settings.room_setpoint;
 }
 
@@ -544,6 +549,22 @@ bool set_aircon_light(int level) {
 
 // ---- decoking -----------------------------------------------------------------------------------
 
+// Nothing left to restore. Writes to flash only if a cycle was pending.
+static void decoke_forget() {
+  g_restore_sent = false;
+  if (!g_settings.decoke_pending) return;
+  g_settings.decoke_pending = false;
+  settings_save_heater();
+}
+
+static void send_decoke_restore() {
+  const HeatingMode mode = (HeatingMode) g_settings.decoke_prev_mode;
+  if (g_settings.decoke_prev_temp < 5 || mode == HeatingMode::MODE_OFF) send_room(0, HeatingMode::MODE_OFF);
+  else send_room(g_settings.decoke_prev_temp, mode);
+  g_restore_sent = true;
+  g_restore_ms = millis();
+}
+
 bool decoke_start() {
   if (!model().diesel) {
     LOGW(TAG, "Decoking is only available on diesel heaters");
@@ -554,14 +575,22 @@ bool decoke_start() {
     return false;
   }
   if (g_decoke_active) return true;
-  g_decoke_prev_temp = temp_code_to_decimal(g_state.heater.target_temp_room, 0);
-  g_decoke_prev_mode = g_state.heater.heating_mode;
+  // Started again while the end of the last cycle is not confirmed: keep the values from before it.
+  if (!g_settings.decoke_pending) {
+    g_settings.decoke_prev_temp = temp_code_to_decimal(g_state.heater.target_temp_room, 0);
+    g_settings.decoke_prev_mode = (uint16_t) g_state.heater.heating_mode;
+  }
   if (!send_room(DECOKE_TARGET_TEMP, DECOKE_MODE)) return false;
+  // Was already 30 C / HIGH before: nothing to restore.
+  g_settings.decoke_pending = !(g_settings.decoke_prev_temp >= DECOKE_TARGET_TEMP &&
+                                (HeatingMode) g_settings.decoke_prev_mode == DECOKE_MODE);
+  g_restore_sent = false;
+  settings_save_heater();
   g_decoke_active = true;
   g_decoke_confirmed = false;
   g_decoke_start_ms = millis();
-  LOGI(TAG, "Decoking started for %u min (previous: %.0f C / %s)", g_settings.decoke_minutes, g_decoke_prev_temp,
-       heating_mode_to_str(g_decoke_prev_mode));
+  LOGI(TAG, "Decoking started for %u min (previous: %.0f C / %s)", g_settings.decoke_minutes,
+       g_settings.decoke_prev_temp, heating_mode_to_str((HeatingMode) g_settings.decoke_prev_mode));
   return true;
 }
 
@@ -569,12 +598,11 @@ void decoke_stop(bool restore) {
   if (!g_decoke_active) return;
   g_decoke_active = false;
   LOGI(TAG, "Decoking finished%s", restore ? ", restoring previous settings" : "");
-  if (!restore) return;
-  if (g_decoke_prev_temp < 5 || g_decoke_prev_mode == HeatingMode::MODE_OFF) {
-    send_room(0, HeatingMode::MODE_OFF);
-  } else {
-    send_room(g_decoke_prev_temp, g_decoke_prev_mode);
+  if (!restore) {
+    decoke_forget();
+    return;
   }
+  if (g_settings.decoke_pending) send_decoke_restore();   // repeated in loop() until confirmed
 }
 
 bool decoke_active() { return g_decoke_active; }
@@ -658,17 +686,30 @@ void loop() {
   const auto &h = g_state.heater;
   const float target = temp_code_to_decimal(h.target_temp_room, 0);
 
+  const bool at_decoke = target >= DECOKE_TARGET_TEMP && h.heating_mode == DECOKE_MODE;
   if (g_decoke_active) {
-    const bool at_decoke = target >= DECOKE_TARGET_TEMP && h.heating_mode == DECOKE_MODE;
     if (!g_decoke_confirmed) {
       if (at_decoke && !g_state.update_pending) g_decoke_confirmed = true;
     } else if (!at_decoke && !g_state.update_pending) {
       // Changed on the CP Plus or elsewhere: respect it.
       LOGI(TAG, "Decoking cancelled: heater settings changed externally");
       g_decoke_active = false;
+      decoke_forget();
     }
     if (g_decoke_active && decoke_remaining_s() == 0) decoke_stop(true);
     return;
+  }
+
+  // Cycle over, or cut off by a restart: put the previous values back until the CP Plus shows them.
+  if (g_settings.decoke_pending) {
+    if (g_state.update_pending) return;
+    if (!at_decoke) {
+      decoke_forget();
+    } else {
+      if (!g_restore_sent) LOGW(TAG, "Decoking was interrupted by a restart, restoring previous settings");
+      if (!g_restore_sent || millis() - g_restore_ms >= DECOKE_RESTORE_RETRY_MS) send_decoke_restore();
+      return;   // 30 C / HIGH is not a value the user picked
+    }
   }
 
   // Follow changes made on the CP Plus so "heat" restores what was used last (RAM only).

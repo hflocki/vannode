@@ -13,7 +13,8 @@ Words of language <xx> for device <dev>, later sources win:
   1. every vnI18nAdd('<xx>', {...}) block in firmware/<dev>/<sketch>/web/index.html
      (the page's own words and the shared cards, pasted in by sync_common.py)
   2. i18n/<xx>/common.json      words of the shared cards (all devices)
-  3. i18n/<xx>/<dev>.json       words of this device
+  3. i18n/<xx>/<dev>.json       words of this device (battery and ecoflow share the page of ble:
+                                ble.json counts for them too, their own file wins)
 The JSON files are plain objects {"German text": "translation", ...}; "*" is a wildcard as in
 vnI18nAdd. English lives in the pages (also used by the English page and the embedded pages of
 display and heater); new languages go to i18n/<xx>/.
@@ -38,6 +39,8 @@ sys.path.insert(0, str(ROOT / "tools" / "web"))
 sys.path.insert(0, str(ROOT / "tools" / "release"))
 import pack_web  # noqa: E402
 import bundle  # noqa: E402
+
+SAME_PAGE = {"battery": "ble", "ecoflow": "ble"}   # page from firmware/_common/ble/web
 
 ESC = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 
@@ -141,6 +144,8 @@ def langs() -> list:
 def words_for(lang: str, dev: str) -> dict:
     words = page_words(devices()[dev], lang)
     words.update(json_words(I18N / lang / "common.json"))
+    if dev in SAME_PAGE:
+        words.update(json_words(I18N / lang / f"{SAME_PAGE[dev]}.json"))
     words.update(json_words(I18N / lang / f"{dev}.json"))
     return words
 
@@ -175,6 +180,11 @@ def main() -> int:
                     continue
                 if n == 0:
                     print(f"{lang}/{dev}: no words")
+                elif lang != "en":
+                    # English in the page is the complete list; missing words stay German
+                    miss = sorted(set(words_for("en", dev)) - set(words_for(lang, dev)))
+                    if miss:
+                        print(f"{lang}/{dev}: {len(miss)} not translated, e.g. {miss[0]!r}")
         if I18N.is_dir():
             for p in I18N.glob("*/*.json"):
                 if p.stem != "common" and p.stem not in devices():

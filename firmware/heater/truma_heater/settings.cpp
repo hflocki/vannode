@@ -51,6 +51,9 @@ void settings_load() {
   }
 
   g_settings.decoke_minutes = p.getUShort("decmin", DECOKE_DEFAULT_MINUTES);
+  g_settings.decoke_pending = p.getBool("decpend", false);
+  g_settings.decoke_prev_temp = p.getFloat("decprevt", 0);
+  g_settings.decoke_prev_mode = p.getUShort("decprevm", 0);
   g_settings.room_setpoint = p.getFloat("setp", 20.0f);
   g_settings.fan_mode = p.getString("fan", "eco");
   g_settings.heater_model = p.getString("model", DEFAULT_HEATER_MODEL);
@@ -110,6 +113,9 @@ void settings_save_heater() {
   Preferences p;
   p.begin(NS, false);
   p.putUShort("decmin", g_settings.decoke_minutes);
+  p.putBool("decpend", g_settings.decoke_pending);
+  p.putFloat("decprevt", g_settings.decoke_prev_temp);
+  p.putUShort("decprevm", g_settings.decoke_prev_mode);
   p.putFloat("setp", g_settings.room_setpoint);
   p.putString("fan", g_settings.fan_mode);
   p.putString("model", g_settings.heater_model);

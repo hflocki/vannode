@@ -1894,9 +1894,9 @@ async function saveWifi() {
     clk.style.display = 'none';
     clk.insertAdjacentHTML('beforeend',
       '<div class="vnc-cur" id="vnc-ccur">…</div>' +
-      '<div class="vnc-hint">Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Handy bzw. Rechner, sobald das Gerät keine hat. ' +
+      '<div class="vnc-hint">Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Browser (Handy, Tablet oder Rechner), sobald das Gerät keine hat. ' +
       'Die Zeit bleibt bei einem Neustart erhalten, nicht bei Stromausfall; ein späterer Abgleich über das Internet ersetzt sie.</div>' +
-      '<div class="vnc-row" style="margin-bottom:10px"><button type="button" class="vnc-b p" id="vnc-cnow">Uhrzeit vom Handy übernehmen</button></div>' +
+      '<div class="vnc-row" style="margin-bottom:10px"><button type="button" class="vnc-b p" id="vnc-cnow">Uhrzeit vom Browser übernehmen</button></div>' +
       '<div class="vnc-row"><input type="datetime-local" class="vnc-in" id="vnc-cin">' +
       '<button type="button" class="vnc-b" id="vnc-cset" style="flex:0 1 auto">Von Hand setzen</button></div>' +
       '<div class="vnc-msg" id="vnc-cmsg"></div>');
@@ -2135,6 +2135,7 @@ var vnLang = (function () {
 // Shared cards: update, backup, events, device, clock, about (vannode-system.js, -backup.js, -about.js).
 // The license and liability texts of the about card stay German on purpose (original wording).
 vnI18nAdd('en', {
+  '). Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.': '). The file is checked before the upload; the settings are kept.',
   'Sprache dieser Seite': 'Language of this page', 'wie am Gerät (*)': 'as on the device (*)',
   'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist *.': 'Only in this browser. The device default is *.',
   'Deutsch': 'German',
@@ -2178,10 +2179,10 @@ vnI18nAdd('en', {
   'Gerät': 'Device', 'Neustart': 'Restart', 'Werkseinstellungen': 'Factory reset', 'Gerät neu starten?': 'Restart the device?',
   'Alle Einstellungen löschen?\nDas Gerät startet danach mit den Werkseinstellungen und öffnet sein Setup-WLAN.': 'Delete all settings?\nThe device then starts with factory settings and opens its setup WiFi.',
   'Startet neu – die Seite lädt gleich neu …': 'Restarting – the page reloads in a moment …', 'Zurückgesetzt – das Gerät startet neu und öffnet sein Setup-WLAN.': 'Reset – the device restarts and opens its setup WiFi.',
-  'Uhrzeit': 'Clock', 'Keine Uhrzeit gesetzt': 'No time set', 'Uhrzeit vom Handy übernehmen': 'Take time from the phone', 'Von Hand setzen': 'Set manually',
+  'Uhrzeit': 'Clock', 'Keine Uhrzeit gesetzt': 'No time set', 'Uhrzeit vom Browser übernehmen': 'Take time from the browser', 'Von Hand setzen': 'Set manually',
   'Erst Datum und Uhrzeit eintragen': 'Enter date and time first', 'Uhrzeit gesetzt.': 'Time set.', 'Uhrzeit vom Browser übernommen.': 'Time taken from the browser.',
   'Uhrzeit automatisch vom Browser übernommen (das Gerät hatte keine).': 'Time taken from the browser automatically (the device had none).',
-  'Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Handy bzw. Rechner, sobald das Gerät keine hat.': 'Without internet this page takes the time from the phone or computer as soon as the device has none.',
+  'Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Browser (Handy, Tablet oder Rechner), sobald das Gerät keine hat.': 'Without internet this page takes the time from the browser (phone, tablet or computer) as soon as the device has none.',
   'über das Internet (NTP)': 'from the internet (NTP)', 'vom Browser übernommen': 'taken from the browser', 'von Hand gesetzt': 'set manually', 'min vom Browser ab': 'min off the browser',
   'Über VanNode': 'About VanNode', 'Über': 'About', 'Teil von VanNode – Camper-Elektronik über MQTT': 'Part of VanNode – camper electronics over MQTT',
   'Lizenz:': 'License:', 'Lizenztext (GPL-3.0)': 'License text (GPL-3.0)', 'Hinweise und fremde Teile': 'Notices and third-party parts', 'Ohne Gewähr.': 'No warranty.',

@@ -988,9 +988,8 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp, uint8_t vent, int8_t ligh
     LOGW(TAG, "Cannot update aircon yet (no aircon status from CP Plus)");
     return false;
   }
-  if (aircon_update_prepared_ || aircon_update_stale_) {
-    // keep modifying the pending update
-  } else {
+  const bool fresh = !(aircon_update_prepared_ || aircon_update_stale_);
+  if (fresh) {   // otherwise keep modifying the pending update
     aircon_update_ = {};
     aircon_update_.mode = aircon_.mode;
     aircon_update_.vent = aircon_.vent;
@@ -1035,7 +1034,7 @@ bool InetBox::cmd_aircon_(AirconMode mode, float temp, uint8_t vent, int8_t ligh
       break;
     }
     default:
-      aircon_update_prepared_ = false;
+      if (fresh) aircon_update_prepared_ = false;   // keep an earlier change that still waits
       return false;
   }
   if (light >= 0) u->light = (uint16_t) (light > AIRCON_LIGHT_MAX ? AIRCON_LIGHT_MAX : light) * AIRCON_LIGHT_STEP;

@@ -207,6 +207,44 @@ int main() {
   status(22, HeatingMode::MODE_ECO, true);                      // changed on the CP Plus
   check(!heater::decoke_active() && queued() == 0, "decoking cancelled by a change on the CP Plus, nothing restored");
   check(heater::decoke_start() && pop(c) && heater::set_room_temp(21) && !heater::decoke_active(), "decoking cancelled by user");
+  check(!g_settings.decoke_pending, "decoking cancelled: nothing pending");
+  drain();
+
+  // --- the end of a cycle is repeated until the CP Plus confirms it
+  reset("combi_d");
+  g_settings.decoke_minutes = 2;
+  status(0, HeatingMode::MODE_OFF);
+  check(heater::decoke_start() && pop(c) && g_settings.decoke_pending, "decoking from off: remembered in NVS");
+  status(DECOKE_TARGET_TEMP, HeatingMode::MODE_HIGH, true);
+  g_us += 121 * 1000000UL;
+  heater::loop();
+  check(!heater::decoke_active() && pop(c) && c.mode == HeatingMode::MODE_OFF && queued() == 0, "decoking done: off");
+  heater::loop();
+  check(queued() == 0 && g_settings.decoke_pending, "not confirmed yet: waits before repeating");
+  g_us += 31 * 1000000UL;
+  heater::loop();
+  check(pop(c) && c.type == CommandType::SET_ROOM && c.mode == HeatingMode::MODE_OFF, "not confirmed: off repeated");
+  status(0, HeatingMode::MODE_OFF);
+  check(!g_settings.decoke_pending && queued() == 0, "off confirmed: done");
+
+  // --- restart in the middle of a cycle: only the values from NVS are left
+  reset("combi_d");
+  g_settings.decoke_pending = true;
+  g_settings.decoke_prev_temp = 18;
+  g_settings.decoke_prev_mode = (uint16_t) HeatingMode::MODE_ECO;
+  status(DECOKE_TARGET_TEMP, HeatingMode::MODE_HIGH, true);
+  check(!heater::decoke_active() && pop(c) && c.type == CommandType::SET_ROOM && near(c.value, 18) &&
+            c.mode == HeatingMode::MODE_ECO, "restart while decoking: 18 C eco restored");
+  check(near(heater::room_setpoint(), 20), "30 C of the cycle not taken as setpoint");
+  status(18, HeatingMode::MODE_ECO, true);
+  check(!g_settings.decoke_pending && near(heater::room_setpoint(), 18), "restore confirmed");
+  g_settings.decoke_pending = true;
+  status(22, HeatingMode::MODE_ECO, true);
+  check(!g_settings.decoke_pending && queued() == 0, "changed during the restart: left alone");
+
+  // --- 30 C / HIGH was set before: nothing to restore
+  status(DECOKE_TARGET_TEMP, HeatingMode::MODE_HIGH, true);
+  check(heater::decoke_start() && pop(c) && !g_settings.decoke_pending, "decoking from 30 C high: nothing to restore");
 
   // --- following the CP Plus: last used values for the next switch-on
   reset("combi_d");

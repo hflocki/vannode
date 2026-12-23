@@ -331,9 +331,9 @@
     clk.style.display = 'none';
     clk.insertAdjacentHTML('beforeend',
       '<div class="vnc-cur" id="vnc-ccur">…</div>' +
-      '<div class="vnc-hint">Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Handy bzw. Rechner, sobald das Gerät keine hat. ' +
+      '<div class="vnc-hint">Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Browser (Handy, Tablet oder Rechner), sobald das Gerät keine hat. ' +
       'Die Zeit bleibt bei einem Neustart erhalten, nicht bei Stromausfall; ein späterer Abgleich über das Internet ersetzt sie.</div>' +
-      '<div class="vnc-row" style="margin-bottom:10px"><button type="button" class="vnc-b p" id="vnc-cnow">Uhrzeit vom Handy übernehmen</button></div>' +
+      '<div class="vnc-row" style="margin-bottom:10px"><button type="button" class="vnc-b p" id="vnc-cnow">Uhrzeit vom Browser übernehmen</button></div>' +
       '<div class="vnc-row"><input type="datetime-local" class="vnc-in" id="vnc-cin">' +
       '<button type="button" class="vnc-b" id="vnc-cset" style="flex:0 1 auto">Von Hand setzen</button></div>' +
       '<div class="vnc-msg" id="vnc-cmsg"></div>');

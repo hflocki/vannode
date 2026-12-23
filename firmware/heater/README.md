@@ -61,7 +61,7 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 4. **Am CP Plus anmelden** (einmalig): Einstellungen → **RESET** → **PR SET** bestätigen. Das Display zeigt „INIT…“ und startet neu. Unter **INDEX** steht danach ein dritter Eintrag **T23.70.0**.
    - War vorher eine echte iNet Box angemeldet: zuerst ohne iNet Box einmal INIT ausführen, dann mit diesem Gerät.
 5. Im Reiter **System** unter **Heizung** das Modell wählen (siehe [Heizungsmodell](#heizungsmodell)).
-6. In der Weboberfläche muss **„CP Plus verbunden“** grün sein. Nach ca. 30 s kommt der erste Heizungsstatus; die Uhrzeit wird dann automatisch per NTP ans CP Plus übertragen (und einmal täglich). Ohne Internet und ohne NTP am Router übernimmt die Webseite die Zeit vom Handy (System → Karte *Uhrzeit*, auch von Hand setzbar) und schickt sie gleich ans CP Plus.
+6. In der Weboberfläche muss **„CP Plus verbunden“** grün sein. Nach ca. 30 s kommt der erste Heizungsstatus; die Uhrzeit wird dann automatisch per NTP ans CP Plus übertragen (und einmal täglich). Ohne Internet und ohne NTP am Router übernimmt die Webseite die Zeit vom Browser (Handy, Tablet oder Rechner; System → Karte *Uhrzeit*, auch von Hand setzbar) und schickt sie gleich ans CP Plus.
 
 ## Bedienung
 
@@ -101,7 +101,7 @@ Topics: [docs/TOPICS.md](../../docs/TOPICS.md#heizung-camperheater).
 
 ### Freibrennen (Diesel)
 
-Setzt 30 °C mit Lüfter **high** (Boost gibt es beim Diesel nicht) für die eingestellte Dauer und stellt danach die vorherigen Einstellungen wieder her. Wird während des Freibrennens am CP Plus oder per MQTT etwas geändert, endet es ohne Wiederherstellung.
+Setzt 30 °C mit Lüfter **high** (Boost gibt es beim Diesel nicht) für die eingestellte Dauer und stellt danach die vorherigen Einstellungen wieder her. Wird während des Freibrennens am CP Plus oder per MQTT etwas geändert, endet es ohne Wiederherstellung. Startet das Gerät mittendrin neu (Update, Stromausfall), wird das Freibrennen nicht fortgesetzt, sondern die vorherige Einstellung wiederhergestellt; das wird wiederholt, bis das CP Plus sie übernommen hat.
 
 ### Heizungsmodell
 
@@ -154,7 +154,7 @@ Der ausführliche Laufzeit-Log (LIN-Verkehr usw.) steht im Reiter **Debug** unte
 
 Weboberfläche → **System**:
 
-- **LIN-Verkehr: nein** → Verkabelung, TX/RX vertauscht, 12 V am Transceiver, gemeinsame Masse.
+- **LIN-Verkehr: nein** → Verkabelung, TX und RX am LIN-Modul testweise tauschen ([Fallstricke](HARDWARE.md#fallstricke), Beschriftung ist je nach Modul verschieden), 12 V am Transceiver, gemeinsame Masse.
 - **LIN-Verkehr ja, CP Plus angemeldet: nein** → am CP Plus RESET → PR SET ausführen.
 - **CRC-Fehler steigen ständig** → Störungen oder falsche Baudrate; Masse prüfen.
 - **Abgelehnte Befehle** → das CP Plus hat eine Änderung abgelehnt (z. B. nicht unterstützter Modus).

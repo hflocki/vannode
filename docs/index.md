@@ -49,5 +49,5 @@ title: Start
 - [**Von Null zum ersten Gerät**](start.md) – Schritt für Schritt, ohne Vorwissen
 - [**Alle Geräte**](../README.md#geräte) – Übersicht mit Hardware und Status
 - [**Weboberflächen ausprobieren**](mockups/index.html) – klickbare Mockups aller Geräte, mit Beispieldaten
-- [**Telegram-Gruppe**](https://t.me/vannode) – Fragen, Hilfe und Austausch
+- [**Telegram-Gruppe**](https://t.me/+8d_u9IbIokQ1NjFi) – Fragen, Hilfe und Austausch
 - [Flashen](flasher.md) · [Einrichten](einrichten.md) · [Betrieb](betrieb.md) · [Selbst bauen](ARDUINO.md) · [MQTT-Topics](TOPICS.md) · [Häufige Fragen](fragen.md)

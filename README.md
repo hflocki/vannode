@@ -84,7 +84,7 @@ Die ganze Doku gibt es auch als Website: **[hflocki.github.io/vannode](https://h
 
 ## Hilfe und Austausch
 
-Fragen zu Aufbau, Einrichtung und Betrieb: **[Telegram-Gruppe t.me/vannode](https://t.me/vannode)**. Fehler und Wünsche bitte als [Issue](https://github.com/hflocki/vannode/issues), damit sie nicht untergehen. In der Gruppe und in Issues keine Passwörter oder Tokens posten.
+Fragen zu Aufbau, Einrichtung und Betrieb: **[Telegram-Gruppe](https://t.me/+8d_u9IbIokQ1NjFi)**. Fehler und Wünsche bitte als [Issue](https://github.com/hflocki/vannode/issues), damit sie nicht untergehen. In der Gruppe und in Issues keine Passwörter oder Tokens posten.
 
 ## Geplant – bei Bedarf melden
 

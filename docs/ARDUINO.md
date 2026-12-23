@@ -119,7 +119,7 @@ Die Arduino IDE 2.x kann von sich aus kein Dateisystem hochladen. Dafür braucht
 
 ## Updates ohne USB
 
-- **Web-Oberfläche des Geräts** (Reiter Einstellungen bzw. System → Firmware-Update): Release-`.bin` oder selbst gebaute Datei (*Sketch → Kompilierte Binärdatei exportieren*) hochladen. `data/index.html.gz` ersetzt dort nur die Web-Oberfläche.
+- **Web-Oberfläche des Geräts** (*Einstellungen → Firmware- & Web-Update*): Release-`.bin` oder selbst gebaute Datei (*Sketch → Kompilierte Binärdatei exportieren*) hochladen. `data/index.html.gz` ersetzt dort nur die Web-Oberfläche.
 - **Netzwerk-Port der IDE** (Arduino-OTA, `<gerät>-node` unter *Werkzeuge → Port*), Passwort `DEFAULT_OTA_PASSWORD`.
 
 Ändert sich nur die Firmware, muss die Web-Oberfläche nicht neu hochgeladen werden.

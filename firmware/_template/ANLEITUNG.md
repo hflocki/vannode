@@ -38,7 +38,7 @@ Alle Stellen, an denen du etwas tun musst, sind im Code mit **`TODO`** markiert 
 | `config.h` | Pins und Standardwerte (`SENSOR_PIN`, `DEFAULT_INTERVAL_S` …), eigene Einstellungen im `struct AppConfig` |
 | `webserver.cpp` | Eigene Einstellungen an 5 Stellen ergänzen: `setDefaults()`, `handleApiGetConfig()`, Prüfen und Übernehmen in `handleApiSaveConfig()`, `loadConfig()`, `saveConfig()`. Eigene Aktionen wie `/api/measure` |
 | `mqtt_ha.cpp` | Eigene Befehle in `onMessage()` (`<prefix>/cmd/...`) und passende HA-Entitäten (Taste, Schalter) in `mqttPublishDiscovery()` |
-| `web/index.html` | Tab **Einstellungen**: Eingabefelder `cfg-…`, dazu `loadSetup()` und `saveSettings()`. Die Live-Kacheln brauchen keine Änderung. |
+| `web/index.html` | Tab **Messung**: Eingabefelder `cfg-…`, dazu `loadSetup()` und `saveSettings()`. Die Live-Kacheln brauchen keine Änderung. |
 | `README.md` | TODO-Stellen: Beschreibung, Hardware, zusätzliche Bibliotheken, Basis-Topic. Allgemeines zur Arduino IDE steht in `docs/ARDUINO.md`, die Topics in `docs/TOPICS.md` |
 | `docs/TOPICS.md` | eigenen Abschnitt mit allen Topics und Befehlen anlegen (Vorlage: Abschnitt *Muster-Gerät*) und in der *Übersicht* eintragen |
 | `README.md` | Setup-WLAN und Passwort ab Werk in die Tabelle *Setup-WLAN und Passwörter ab Werk* eintragen |

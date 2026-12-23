@@ -2,9 +2,9 @@
  "Beispiel: Spannung = Messwert × Faktor + Offset. Nach jeder Messung gehen die Werte per MQTT raus, spätestens jede Minute.": "Exemple : tension = valeur mesurée × facteur + offset. Après chaque mesure, les valeurs sont envoyées par MQTT, au plus tard chaque minute.",
  "Faktor muss größer 0 sein": "Le facteur doit être supérieur à 0",
  "Gemessen * · * Messungen": "Mesuré * · * mesures",
+ "Jetzt messen": "Mesurer maintenant",
  "Keine gültige Messung (* Fehler)": "Aucune mesure valide (* erreurs)",
  "Messung läuft": "Mesure en cours",
  "Offset (V)": "Offset (V)",
- "Offset ist keine Zahl": "L'offset n'est pas un nombre",
- "🔄 Jetzt messen": "🔄 Mesurer maintenant"
+ "Offset ist keine Zahl": "L'offset n'est pas un nombre"
 }

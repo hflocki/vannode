@@ -40,7 +40,7 @@ In der Web-Oberfläche stehen die Schalter auf der Gerätekarte, die Einstellung
 
 **ESP32-S3** (z. B. ESP32-S3-DevKitC-1, jede Speichervariante) – die CI baut `ecoflow-node-esp32s3-v<version>.bin`. Andere Boards gibt es als Release nicht. Der ESP32-S3 hat genug Speicher für den Schlüsseltausch und den Empfang der großen Datenpakete.
 
-Optional eine RGB-LED als Statusanzeige (`STATUS_LED_PIN` in `config_local.h`, beim DevKitC-1 meist 48): grün = Werte kommen, gelb = Powerstation fehlt, rot blinkend = kein WLAN/MQTT, blau = noch keine Powerstation angelegt. Helligkeit unter *System → Status-LED* (0 = aus).
+Optional eine RGB-LED als Statusanzeige (`STATUS_LED_PIN` in `config_local.h`, beim DevKitC-1 meist 48): grün = Werte kommen, gelb = Powerstation fehlt, rot blinkend = kein WLAN/MQTT, blau = noch keine Powerstation angelegt. Helligkeit unter *Einstellungen → Status-LED* (0 = aus).
 
 ## Einrichten
 
@@ -88,7 +88,7 @@ In der Antwort steht unter `"user"` der Eintrag `"userId":"…"`. Diese Zahl ins
 
 ### Serieller Monitor
 
-115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Die Gerätekarte hat eine Karte **Log** mit Download (Schlüsseltausch, Anmeldung, Befehle), der Reiter **Debug** (*System → Debug*) zeigt alle Logs auf einmal.
+115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Die Gerätekarte hat eine Karte **Log** mit Download (Schlüsseltausch, Anmeldung, Befehle), der Reiter **Debug** (*Einstellungen → Debug*) zeigt alle Logs auf einmal.
 
 ## Selbst bauen
 
@@ -100,7 +100,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen und erstes Flashen: **
 | Release-Datei | `ecoflow-node-esp32s3-v<version>.bin` |
 | Zusätzliche Bibliothek | NimBLE-Arduino 2.5.1 |
 | Sketch | `ecoflow_node/ecoflow_node.ino` |
-| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **System → Firmware- & Web-Update** |
+| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **Einstellungen → Firmware- & Web-Update** |
 
 Eigene Passwörter, WLAN und Broker: `config_local.h.example` nach `config_local.h` kopieren (geht nicht nach GitHub).
 

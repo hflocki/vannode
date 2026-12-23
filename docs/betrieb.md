@@ -12,13 +12,25 @@ Was alle VanNode-Geräte gemeinsam haben. Die Seiten der einzelnen Geräte verwe
 
 Jedes Gerät hat eine eigene Webseite unter `http://<gerät>-node.local`, in derselben Optik auf allen Geräten. Sie zeigt die Live-Werte und enthält alle Einstellungen: Pins, Sensoren, WLAN, MQTT, Login. Selbst kompilieren ist dafür nicht nötig.
 
-Unter *Einstellungen* stehen auf allen Geräten dieselben System-Karten in derselben Reihenfolge: *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse*, *Gerät* (Neustart, Werkseinstellungen) und *Über VanNode*.
+Die Reiter heißen überall gleich und stehen in derselben Reihenfolge:
+
+| Reiter | Inhalt |
+| --- | --- |
+| **Live** | aktuelle Werte, Bedienung |
+| eigene Reiter | je nach Gerät, z. B. *Sensoren*, *Tanks*, *Geräte*, *Alde* |
+| **Verbindung** | Verbindungsstatus, WLAN, MQTT-Broker (auch Ersatz-Broker und Basis-Topic), Access Point; ein Knopf speichert alles, danach startet das Gerät neu |
+| **Einstellungen** | Karten des Geräts, dann die gemeinsamen |
+| **Debug** | nur bei einigen Geräten, unter *Einstellungen* einschalten |
+
+Display und Pocket-Node sind anders aufgebaut.
+
+Unter *Einstellungen* stehen auf allen Geräten dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse*, *Gerät* (Neustart, Werkseinstellungen) und *Über VanNode*.
 
 Login ab Werk und Login vergessen: [Einrichten](einrichten.md#login-der-web-oberfläche).
 
 ## Sprache
 
-Die Webseite auf dem Gerät ist auf Deutsch. Für eine andere Sprache die **Sprachdatei** `<gerät>-node-lang-<xx>-v<version>.json.gz` aus dem Release (z. B. `temp-node-lang-en-v1.8.0.json.gz`) auf der Karte *Firmware- & Web-Update* dazu hochladen, ohne Neustart. Die Seite erscheint danach in dieser Sprache. Eine eingespielte Sprachdatei steht auf der Karte *Firmware- & Web-Update* unter *Installiert*. Sie bleibt liegen, wenn eine neue Web-Oberfläche hochgeladen wird. Zurück auf Deutsch: dort (oder auf *Über VanNode*) **Sprachdatei entfernen**. Die Auswahl *Sprache dieser Seite* dort gilt nur im eigenen Browser.
+Die Webseite auf dem Gerät ist auf Deutsch. Für eine andere Sprache die **Sprachdatei** `<gerät>-node-lang-<xx>-v<version>.json.gz` aus dem Release (z. B. `temp-node-lang-en-v1.8.0.json.gz`) auf der Karte *Firmware- & Web-Update* dazu hochladen, ohne Neustart. Die Seite erscheint danach in dieser Sprache. Eine eingespielte Sprachdatei steht auf der Karte *Firmware- & Web-Update* unter *Installiert*. Sie bleibt liegen, wenn eine neue Web-Oberfläche hochgeladen wird. Zurück auf Deutsch: dort **Sprachdatei entfernen**. Mit *Sprache dieser Seite* auf derselben Karte wechselst du nur im eigenen Browser.
 
 Die Sprachdatei gehört zur Version des Geräts: Nach einem Update der Web-Oberfläche auch die neue Sprachdatei hochladen, sonst bleiben neue Texte deutsch. Sie braucht je nach Gerät 7–21 kB. Ältere Firmware (vor den Versionen mit Sprachdatei) kennt sie noch nicht; dort geht weiter die englische Seite `<gerät>-node-web-en-v….html.gz` statt der deutschen.
 

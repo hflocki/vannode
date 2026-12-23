@@ -71,12 +71,12 @@ Ist das WLAN länger als eine Minute weg, öffnet sich der Setup-AP wieder; der 
 
 ## Bedienung
 
-Gleicher Aufbau und gleiche Optik wie bei tanklevel-node, temp-node und heater-node: Kopfzeile mit Statuspunkten (Board, WiFi, MQTT), Reiter mit Symbolen.
+Gleicher Aufbau und gleiche Optik wie bei tanklevel-node, temp-node und heater-node: Kopfzeile mit Statuspunkten (Board, WLAN, MQTT), Reiter mit Symbolen.
 
 - **Live:** Ein/Öffnen, Schließen, Auto, Richtung, Langsamer, Schneller, Stufe 1–10 setzen, Auto-Hold-Anzeige, Sync auf AUS, Haube offen/zu (mit Haubenkontakt)
 - **MaxxFan:** Bedienteil je Port (Controller-LED, Piep als Verbindungstest), Ports ein/aus, Tastendruck-Dauer, Sync-Port, Haubenkontakt
-- **MQTT:** Broker, Topic-Prefix, Home-Assistant-Discovery, Web-Login (immer an, ab Werk `admin` / `admin`; vergessen: mit Erase All Flash neu flashen)
-- **WiFi:** Verbindungsstatus, WLAN, feste IP, Access Point, Firmware-Update, Neustart, Werkseinstellungen
+- **Verbindung:** Verbindungsstatus, WLAN, feste IP, MQTT-Broker, Basis-Topic, Home-Assistant-Discovery, Access Point
+- **Einstellungen:** Status, Web-Login (immer an, ab Werk `admin` / `admin`; vergessen: mit Erase All Flash neu flashen), Firmware- & Web-Update, Sicherung, Ereignisse, Neustart, Werkseinstellungen
 
 Zum Ausprobieren ohne Gerät: [`docs/mockups/maxxfan.html`](../../docs/mockups/maxxfan.html) im Repo-Hauptordner (siehe [Mockups](../../docs/entwickeln.md#web-oberflächen-und-mockups)).
 
@@ -112,7 +112,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 
 Vor dem ersten Flashen in `config_local.h` `DEFAULT_AP_PASSWORD` und `DEFAULT_OTA_PASSWORD` setzen. Ohne LittleFS-Image zeigt das Gerät eine Notseite mit Hinweis und Firmware-Update.
 
-**Updates ohne USB** (das Gerät sitzt im Lüftergehäuse): im Web-UI unter **WiFi → Firmware- & Web-Update**. Welche Datei gemeint ist, erkennt die Firmware am Namen:
+**Updates ohne USB** (das Gerät sitzt im Lüftergehäuse): im Web-UI unter **Einstellungen → Firmware- & Web-Update**. Welche Datei gemeint ist, erkennt die Firmware am Namen:
 
 | Datei | Wirkung |
 | --- | --- |

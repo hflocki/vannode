@@ -54,7 +54,7 @@ Die Adresse darf die IEEE-Adresse (`0x00158d…`) oder die Short-ID (`9c68`) sei
 
 ## Heizung über CampMatic
 
-Statt der eigenen Firmware ([heater-node](../../heater)) kann das Display auch eine **CampMatic-Box** steuern: *Einstellungen → Topics der Geräte → Heizung: Steuerung über* auf **CampMatic-Box** stellen und als Basis-Topic `campmatic/<Gerätenummer>` eintragen (dreistellige Nummer aus der CampMatic-App, z. B. `campmatic/003`).
+Statt der eigenen Firmware ([heater-node](../../heater)) kann das Display auch eine **CampMatic-Box** steuern: *Einstellungen → Sensoren & Topics → Topics der Nodes → Heizung: Steuerung über* auf **CampMatic-Box** stellen und als Basis-Topic `campmatic/<Gerätenummer>` eintragen (dreistellige Nummer aus der CampMatic-App, z. B. `campmatic/003`).
 
 Die Box redet mit dem Broker von CampMatic (`campmatic.de:8883`). Damit ihre Werte beim Display ankommen, braucht der Broker, an dem das Display hängt, eine **MQTT-Bridge** dorthin – beim Mosquitto-Add-on von Home Assistant mit der Vorlage von CampMatic, sinngemäß:
 

@@ -1,4 +1,4 @@
-// Shared basics + cards MQTT/login/WiFi/AP (with vannode-net.html). Page sets VN_NET {prefix, host, hint},
+// Shared basics + cards WLAN/MQTT/AP (with vannode-net.html) and status/web login. Page sets VN_NET {prefix, host, hint},
 // calls vnTabs(onSwitch), vnNetLoad(cfg) and vnNetLive(d). Function declarations only (hoisted).
 function $(id) { return document.getElementById(id); }
 function esc(s) {
@@ -87,34 +87,33 @@ function vnNetLive(d) {
     if (d.wifi_drops !== undefined) vnNetSet('wifi-drops', d.wifi_drops);
     if (d.wifi_reason !== undefined) vnNetSet('wifi-reason', d.wifi_reason || '--');
 }
+async function saveLogin() {
+    const cfg = {web_user: $('cfg-web-user').value.trim()};
+    if ($('cfg-web-pass').value) cfg.web_pass = $('cfg-web-pass').value;
+    try {
+        await postConfig(cfg);
+        showToast('Gespeichert – die Seite fragt nach dem neuen Login');
+        setTimeout(() => location.reload(), 1500);   // applies at once, no restart
+    } catch (e) {
+        showToast('Fehler: ' + e.message, true);
+    }
+}
+// Tab "Verbindung" (WLAN, MQTT, access point) in one request, the device restarts once.
 // Empty password fields (and an empty AP name) keep the stored values
-async function saveSetup() {
+async function saveNet() {
     const cfg = {
         mqtt_server: $('cfg-mqtt-server').value.trim(),
         mqtt_port: parseInt($('cfg-mqtt-port').value) || 1883,
         mqtt_fb: $('cfg-mqtt-fb').value.trim(),
         mqtt_user: $('cfg-mqtt-user').value.trim(),
         mqtt_prefix: $('cfg-mqtt-prefix').value.trim().replace(/\/+$/, ''),
-        web_user: $('cfg-web-user').value.trim()
-    };
-    if ($('cfg-mqtt-pass').value) cfg.mqtt_pass = $('cfg-mqtt-pass').value;
-    if ($('cfg-web-pass').value) cfg.web_pass = $('cfg-web-pass').value;
-    try {
-        await postConfig(cfg);
-        showToast('Gespeichert – Neustart...');
-        setTimeout(restartDevice, 800);
-    } catch (e) {
-        showToast('Fehler: ' + e.message, true);
-    }
-}
-async function saveWifi() {
-    const cfg = {
         wifi_ssid: $('cfg-wifi-ssid').value.trim(),
         wifi_tx_power: parseInt($('cfg-tx-power').value),
         ap_always: $('cfg-ap-always').checked
     };
     const apSsid = $('cfg-ap-ssid').value.trim();
     if (apSsid) cfg.ap_ssid = apSsid;
+    if ($('cfg-mqtt-pass').value) cfg.mqtt_pass = $('cfg-mqtt-pass').value;
     if ($('cfg-wifi-pass').value) cfg.wifi_pass = $('cfg-wifi-pass').value;
     const apPass = $('cfg-ap-pass').value;
     if (apPass) {
@@ -131,6 +130,15 @@ async function saveWifi() {
 }
 (function () {
     const net = (typeof VN_NET !== 'undefined' && VN_NET) || {};
+    // Tab "Einstellungen": own cards of the page, then status and web login, then the system cards
+    const sys = $('vn-system'), row = (l, id, a) => `<div class="info-row"${a || ''}><span class="info-label">${l}</span><span id="${id}">--</span></div>`;
+    if (sys) sys.insertAdjacentHTML('beforebegin', '<div class="card"><div class="card-title">Status</div>' + row('Firmware', 'fw-version') + row('Laufzeit', 'uptime') +
+        row('Freier Speicher', 'heap', ' id="heap-row"') + row('Letzter Neustart', 'reset-reason') + row('Absicherung', 'guard', ' id="guard-row" style="display:none"') + '</div>' +
+        '<div class="card"><div class="card-title">Web-Login</div><div class="form-row">' +
+        '<div class="form-group"><label>Benutzer</label><input type="text" id="cfg-web-user" autocomplete="off" autocapitalize="none"></div>' +
+        '<div class="form-group"><label>Passwort</label><input type="password" id="cfg-web-pass" placeholder="(unverändert)" autocomplete="new-password"></div></div>' +
+        '<div class="form-hint">Die Anmeldung ist immer an (ab Werk <code>admin</code> / <code>admin</code>). Leere Felder behalten den gespeicherten Wert. Login vergessen: über USB den Befehl <code>noauth</code> im seriellen Monitor senden, dann gilt wieder der Werks-Login.</div>' +
+        '<div class="btn-row"><button class="btn btn-primary" onclick="saveLogin()">Speichern</button></div></div>');
     const p = $('cfg-mqtt-prefix');
     if (p && net.prefix) p.placeholder = net.prefix;
     const h = $('mqtt-prefix-hint');

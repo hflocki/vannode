@@ -48,9 +48,9 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 | --- | --- |
 | ![](images/tab-live.png) | ![](images/tab-sensors.png) |
 
-| MQTT | WiFi |
-| --- | --- |
-| ![](images/tab-mqtt.png) | ![](images/tab-wifi.png) |
+| Verbindung |
+| --- |
+| ![](images/tab-net.png) |
 
 Die Bilder zeigen Beispieldaten.
 

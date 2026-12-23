@@ -49,7 +49,7 @@ Die Protokolle stammen aus [aiobmsble](https://github.com/patman15/aiobmsble) vo
 
 **M5Stack AtomS3 Lite** (ESP32-S3, 8 MB Flash) – Release-Datei `battery-node-atoms3-v<version>.bin`. Dieselbe Firmware gibt es auch für **ESP32 (WROOM-32)**, **ESP32-C3** und **ESP32-S3** (`battery-node-esp32-…`, `-esp32c3-…`, `-esp32s3-…`); dort ohne Status-LED, außer man setzt `STATUS_LED_PIN` in `config_local.h`. Der AtomS3 sitzt am besten in der Nähe der Batterien; Batteriekästen aus Metall dämpfen stark, die Signalstärke jeder Batterie steht in der Web-Oberfläche.
 
-**Status-LED** (RGB-LED des AtomS3, Helligkeit unter *System → Status-LED*, 0 = aus; ab Werk `STATUS_LED_BRIGHTNESS`):
+**Status-LED** (RGB-LED des AtomS3, Helligkeit unter *Einstellungen → Status-LED*, 0 = aus; ab Werk `STATUS_LED_BRIGHTNESS`):
 
 | LED | Bedeutung |
 | --- | --- |
@@ -78,7 +78,7 @@ Basis-Topic `camper/battery`: Liste aller Batterien unter `camper/battery/batter
 
 ### Serieller Monitor
 
-115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Jede Batterie hat unter *Geräte* eine Karte **Log** mit Download, der Reiter **Debug** (*System → Debug*) zeigt alle Logs auf einmal.
+115200 Baud. Befehle: `read` (alle Werte), `scan` (Bluetooth-Geräte in der Nähe), `noauth` (vergessenen Web-Login auf `admin` / `admin` zurücksetzen), `help`. Jede Batterie hat unter *Geräte* eine Karte **Log** mit Download, der Reiter **Debug** (*Einstellungen → Debug*) zeigt alle Logs auf einmal.
 
 ## Selbst bauen
 
@@ -90,7 +90,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen (Spalte *M5Stack AtomS
 | Release-Datei | `battery-node-atoms3-v<version>.bin` |
 | Zusätzliche Bibliothek | NimBLE-Arduino 2.5.1 |
 | Sketch | `battery_node/battery_node.ino` |
-| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **System → Firmware- & Web-Update** |
+| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **Einstellungen → Firmware- & Web-Update** |
 
 Eigene Passwörter, WLAN und Broker: `config_local.h.example` nach `config_local.h` kopieren (geht nicht nach GitHub).
 

@@ -114,6 +114,7 @@ Die CI legt jedem Geräte-Release mit Web-Oberfläche je Sprache eine Datei bei,
 | [`tools/arduino`](../tools/arduino/README.md) | bauen und flashen mit `arduino-cli` wie die CI |
 | `tools/release` | Prüfungen, Release-Befehle, Bundle, Release-Text |
 | `tools/docs` | `check_arduino.py` (Versionen in `ARDUINO.md`), `check_docs.py` (Doku-Standard), `site.py` (Geräteseiten der Website), `graphic.py` (Grafik `docs/bilder/vannode-camper.svg`), `devices.py` (Gerätelisten aus den Steckbriefen), `screens.py` (Bilder der Web-Oberflächen aus den Mockups, braucht Playwright in einer venv) |
+| `tools/panel` | `panel.py` zeichnet die Seiten des Wandpanels am PC mit der echten Oberfläche (LVGL) und Beispieldaten: die Bilder in der Display-README, oder mit `--page` eine einzelne Seite zum Prüfen (braucht g++ und Pillow) |
 
 ## Nur ein Gerät nachbauen
 

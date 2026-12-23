@@ -11,7 +11,7 @@ const M = {
     const pt = M.ports[+b.port || 0];
     if (path === '/api/state') {
       const on = v => v === true || v === '1' || v === 1;
-      return {fw: '1.5.0', expander: true, sync: M.sync, syncPort: +M.cfg.syncport, lid: +M.cfg.lidpin < 0 ? -1 : M.lid,
+      return {fw: VERS.maxxfan, expander: true, sync: M.sync, syncPort: +M.cfg.syncport, lid: +M.cfg.lidpin < 0 ? -1 : M.lid,
               ports: M.ports.map((p, i) => Object.assign({enabled: on(M.cfg['p' + i])}, p)),
               sta: true, ap: false, ip: '192.168.1.50', rssi: -58, mqtt: true, uptime: M.up()};
     }

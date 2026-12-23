@@ -464,12 +464,23 @@ void registryMissLoop() {
 
 uint32_t registryMissSeq() { return missSeq; }
 
+// A name that is only an ID ("B56D", a MAC) says nothing in a warning: add the device type
+static bool isIdName(const char* n) {
+    size_t len = strlen(n), digits = 0;
+    for (const char* c = n; *c; c++) {
+        if (isdigit((unsigned char)*c)) digits++;
+        else if (!isxdigit((unsigned char)*c) && *c != ':' && *c != '-') return false;
+    }
+    return len >= 4 && digits > 0;
+}
+
 String registryMissText() {
     String t;
     FOR_EACH_ENABLED_PLUGIN(p) {
         if (p->removed || !p->missing) continue;
         if (t.length()) t += "; ";
         t += p->name;
+        if (isIdName(p->name)) t += String(" (") + p->typeName + ")";
         t += ": meldet sich nicht";
     }
     return t;

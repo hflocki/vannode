@@ -6,6 +6,7 @@ data, so the UI can be shown without an ESP32. Standard library only (no venv ne
 Run after changing web_ui.h:  python3 docs/gen_mockup.py
 """
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "truma_heater", "web_ui.h")
@@ -15,14 +16,14 @@ SHIM = r'''<script>
 // Mockup: simulated device API (no ESP32 needed). Buttons change the simulated state.
 (function(){
 const t0=Date.now();
-const S={system:{fw:"1.2.0",ip:"192.168.1.50",rssi:-61,ap:false,wifi:true,mqtt:true,uptime:0,heap:182000,wifi_state:"Verbunden",ssid:"MeinWLAN",wifi_drops:0,wifi_reason:"-",reset_reason:"Einschalten"},
+const S={system:{fw:"%VERSION%",ip:"192.168.1.50",rssi:-61,ap:false,wifi:true,mqtt:true,uptime:0,heap:182000,wifi_state:"Verbunden",ssid:"MeinWLAN",wifi_drops:0,wifi_reason:"-",reset_reason:"Einschalten"},
  lin:{traffic:true,cpplus:true,init:true,fault:false,frames:0,crc_errors:0,sniffer:false,sniff_all:false,ack_errors:0,pending:false,cpplus_version:"23.70.0",heater_version:"06.00.00"},
  heater:{valid:true,room:17.4,water:14,target_room:21,water_mode:"off",heating_mode:"eco",energy_mix:"gas",energy:"gas",status:7,status_text:"on",error:0,on:true,action:"heating",vent:0,setpoint:21,fan:"eco"},
  decoke:{active:false,remaining:0,minutes:30},model:null,
  timer:"off",timer_cfg:{active:false,start:"22:00",stop:"06:30",temp:20,fan:"eco",water:"off"},cpplus_clock:"12:00",aircon:{online:true,listed:true,mode:"off",setpoint:22,action:"off",temp:26.4}};
-const CFG={ssid:"MeinWLAN",hostname:"heater-node",static_ip:"",gateway:"",subnet:"",dns:"",mqtt_host:"192.168.1.10",mqtt_port:1883,mqtt_user:"",mqtt_base:"camper/heater",ha_discovery:true,ha_prefix:"homeassistant",ntp_server:"pool.ntp.org",tz:"CET-1CEST,M3.5.0,M10.5.0/3",web_user:"",log_level:2,debug:true,mqtt_log_level:1,ap_ssid:"heater-node-A1B2",ap_always:false,wifi_tx_power:34};
+const CFG={ssid:"MeinWLAN",hostname:"heater-node",static_ip:"",gateway:"",subnet:"",dns:"",mqtt_host:"192.168.1.10",mqtt_port:1883,mqtt_user:"",mqtt_base:"camper/heater",ha_discovery:true,ha_prefix:"homeassistant",ntp_server:"pool.ntp.org",tz:"CET-1CEST,M3.5.0,M10.5.0/3",web_user:"admin",log_level:2,debug:true,mqtt_log_level:1,ap_ssid:"heater-node-A1B2",ap_always:false,wifi_tx_power:34};
 let logs=[],logN=0;function log(l,m){const d=new Date();logs.push(d.toTimeString().slice(0,8)+' ['+l+'] '+m)}
-log('I','heater-node 1.2.0 on Heater Node (ESP32-C3 Super Mini)');log('I','CP Plus assigned node address 0x03');log('I','Heater status received');
+log('I','heater-node %VERSION% on Heater Node (ESP32-C3 Super Mini)');log('I','CP Plus assigned node address 0x03');log('I','Heater status received');
 function tick(){const h=S.heater,up=(Date.now()-t0)/1000;S.system.uptime=Math.floor(86400+up);S.lin.frames=Math.floor(4200+up*14);
  const d=new Date();S.cpplus_clock=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
  if(h.on&&h.room<h.target_room){h.room=Math.min(h.target_room,h.room+0.05);h.status=7;h.action='heating'}else if(h.on){h.action='idle';h.status=5}
@@ -59,9 +60,9 @@ function cmd(a,v){const h=S.heater;log('I','Command '+a+' = '+v);
 const J=o=>new Response(JSON.stringify(o),{status:200,headers:{'Content-Type':'application/json'}});
 window.fetch=async(url,opt)=>{const u=String(url);
  if(u.startsWith('/api/state'))return J(S);
- if(u.startsWith('/api/system'))return J({fw:{dev:'heater',ver:'1.4.0',chip:'esp32c3',chip_id:5,max:1966080},up:7300,log:[
-  {b:0,t:7280,m:'MQTT verbunden'},{b:0,t:7278,m:'WLAN verbunden (192.168.8.35, -64 dBm)'},{b:0,t:0,m:'Start v1.4.0, Grund: Neustart (Software)'},
-  {b:1,t:640,m:'Update auf v1.4.0 ok (1203 kB), Neustart'},{b:1,t:0,m:'Start v1.3.1, Grund: Einschalten'}]});
+ if(u.startsWith('/api/system'))return J({fw:{dev:'heater',ver:'%VERSION%',chip:'esp32c3',chip_id:5,max:1966080},up:7300,log:[
+  {b:0,t:7280,m:'MQTT verbunden'},{b:0,t:7278,m:'WLAN verbunden (192.168.8.35, -64 dBm)'},{b:0,t:0,m:'Start v%VERSION%, Grund: Neustart (Software)'},
+  {b:1,t:640,m:'Update auf v%VERSION% ok (1203 kB), Neustart'},{b:1,t:0,m:'Start v1.3.1, Grund: Einschalten'}]});
  if(u.startsWith('/api/config')&&(!opt||opt.method!=='POST'))return J(CFG);
  if(u.startsWith('/api/log')){const since=+(u.split('since=')[1]||0);const lines=logs.slice(since);return J({next:logs.length,lines:lines.length?lines.join('\n')+'\n':''})}
  if(u.startsWith('/api/cmd')){const p=new URLSearchParams(opt.body);cmd(p.get('a'),p.get('v'));return J({ok:true})}
@@ -80,6 +81,8 @@ def main():
     src = open(SRC, encoding="utf-8").read()
     html = src.split('R"rawliteral(', 1)[1].rsplit(')rawliteral"', 1)[0]
     html = html.replace("<script>", SHIM + "<script>", 1).replace("<body>", "<body>" + BANNER, 1)
+    conf = open(os.path.join(HERE, "..", "truma_heater", "config.h"), encoding="utf-8").read()
+    html = html.replace("%VERSION%", re.search(r'#define\s+FW_VERSION\s+"([^"]+)"', conf).group(1))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(html)

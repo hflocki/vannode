@@ -97,9 +97,10 @@ Ein Absatz: wofür ist das Gerät da?
 ## 5. Schreibregeln
 
 - **Deutsch**, Du-Form, kurze Sätze. Code-Kommentare bleiben Englisch.
-- **Begriffe einheitlich:** *Gerät* (technisch *Node*, als Name `temp-node`), *Web-Oberfläche*, *Setup-WLAN*, *Broker*, *Display* (Wandpanel), *Pocket-Node*, *Werkseinstellungen*, *Update*.
+- **Begriffe einheitlich:** *Node* ist ein ESP mit VanNode-Firmware (als Name `temp-node`, auf seiner eigenen Webseite und in seiner Doku auch *Gerät*). In allem, was mehrere Nodes auflistet (Display, *Topics der Nodes*), heißt er immer *Node*; *Gerät* ist dort das, was an einem Node hängt oder von anderen kommt (Bluetooth-Batterie, ESPHome, Tasmota). Weiter: *Web-Oberfläche*, *Setup-WLAN*, *Broker*, *Display* (Wandpanel), *Pocket-Node*, *Werkseinstellungen*, *Update*.
 - Gerätenamen generisch, keine persönlichen Daten (Fahrzeug, Orte, Namen).
 - Pfade, Topics, Dateien, Befehle in `Code`, Bedienelemente der Oberfläche *kursiv* (*Einstellungen → Verbindung*).
+- **Reiter der Web-Oberflächen** heißen überall *Live · eigene Reiter · Verbindung · Einstellungen · Debug* ([Betrieb](betrieb.md#web-oberfläche)); WLAN und MQTT stehen zusammen unter *Verbindung*; nicht „WiFi“ und nicht „System“ schreiben.
 - Links **relativ** innerhalb des Repos (`../../docs/TOPICS.md`), damit sie auf GitHub und auf der Website funktionieren. Auf Abschnitte mit Anker verlinken, nicht „siehe oben“.
 - Keine Versionsnummern im Fließtext („seit 2.31“, „früher …“); Versionen stehen im CHANGELOG. Hinweise für den Umstieg von alten Versionen gebündelt unter *Einrichten → Umstieg …*.
 - Hersteller-Protokolle neutral beschreiben, Herkunft nur über `NOTICE.md`.
@@ -107,7 +108,7 @@ Ein Absatz: wofür ist das Gerät da?
 
 ## 6. Website
 
-Die Website (GitHub Pages aus `docs/`) **ist** die Doku. `tools/docs/site.py` holt beim Bauen die Geräte-READMEs als `geraete/<gerät>.html` und eine Geräteübersicht `geraete/index.html` aus den Steckbriefen dazu (nicht von Hand anlegen, `docs/geraete/` ist ignoriert). Der Doku-Standard selbst ist nur für Mitmacher und steht nicht auf der Website (in `_config.yml` ausgeschlossen, verlinkt unter *Häufige Fragen*). Die **Geräteliste der README** und die **Gerätekarten der Startseite** erzeugt `tools/docs/devices.py` aus den Steckbriefen (zwischen `<!-- devices:start -->` und `<!-- devices:end -->`, sortiert nach Status, nicht von Hand ändern; die CI prüft mit `--check`). Die Bilder der Web-Oberflächen (`docs/bilder/geraete/`, `docs/bilder/startseite.png`) macht `tools/docs/screens.py` aus den Mockups. Die Navigation folgt dem Leseweg: *Loslegen · Geräte · Betrieb · Selbst bauen · Entwickeln · Fragen*.
+Die Website (GitHub Pages aus `docs/`) **ist** die Doku. `tools/docs/site.py` holt beim Bauen die Geräte-READMEs als `geraete/<gerät>.html` und eine Geräteübersicht `geraete/index.html` aus den Steckbriefen dazu (nicht von Hand anlegen, `docs/geraete/` ist ignoriert). Der Doku-Standard selbst ist nur für Mitmacher und steht nicht auf der Website (in `_config.yml` ausgeschlossen, verlinkt unter *Häufige Fragen*). Die **Geräteliste der README** und die **Gerätekarten der Startseite** erzeugt `tools/docs/devices.py` aus den Steckbriefen (zwischen `<!-- devices:start -->` und `<!-- devices:end -->`, sortiert nach Status, nicht von Hand ändern; die CI prüft mit `--check`). Die Bilder der Web-Oberflächen (`docs/bilder/geraete/`, `docs/bilder/startseite.png`) macht `tools/docs/screens.py` aus den Mockups, die Bilder des Wandpanels `tools/panel/panel.py`. Die Navigation folgt dem Leseweg: *Loslegen · Geräte · Betrieb · Selbst bauen · Entwickeln · Fragen*.
 
 ## 7. Prüfen
 

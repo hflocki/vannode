@@ -78,7 +78,7 @@ Bei jeder Abfrage:
 4. **Je SIM:** an, wenn gebraucht **und** im Land erlaubt, sonst aus. Ist das Land noch unbekannt (Modem sucht noch), schaltet die Automatik keine SIM **ein** (außer *überall*) und lässt eine laufende an.
 5. Ist die aktive SIM gesperrt und die andere erlaubt: SIM wechseln (höchstens alle 5 Minuten).
 
-Jede Verbindung wird höchstens alle 30 s geschaltet. Was die Automatik zuletzt getan hat, steht auf dem Reiter *Router* und im Ereignis-Log (*Einstellungen → Geräte → Ereignisse*).
+Jede Verbindung wird höchstens alle 30 s geschaltet. Was die Automatik zuletzt getan hat, steht auf dem Reiter *Router* und im Ereignis-Log (*Einstellungen → Nodes → Ereignisse*).
 
 **Wenn das Display aus ist:** Die SIMs bleiben, wie sie gerade sind. Deshalb im Router das Datenlimit als Grundschutz setzen. Im Ausland ohne Display: vorher am Display *Aus* wählen.
 

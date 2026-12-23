@@ -140,6 +140,7 @@ static void handleGetConfig(AsyncWebServerRequest* request) {
     JsonDocument doc;
     doc["version"] = FW_VERSION;
     doc["device"] = (const char*)config.node_name;
+    doc["title"] = NODE_TITLE;   // short name in the header of the web page
     doc["reset_reason"] = resetReasonString();
     doc["ha_node"] = mqttNodeId();
     doc["max_links"] = MAX_BLE_LINKS;

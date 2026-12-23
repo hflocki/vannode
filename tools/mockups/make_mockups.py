@@ -13,7 +13,9 @@ Run from anywhere after changing a web page:
     python3 tools/mockups/make_mockups.py
 Standard library only.
 """
+import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -79,6 +81,18 @@ def build_heater() -> str:
     return (ROOT / "firmware" / "heater" / "docs" / "mockup" / "truma-heater-mockup.html").read_text(encoding="utf-8")
 
 
+def versions() -> dict:
+    """FW_VERSION of every node (config.h / fw_id.h), so the sample data never shows old versions."""
+    out = {}
+    for f in sorted((ROOT / "firmware").glob("*/*/*.h")):
+        if f.name not in ("config.h", "fw_id.h"):
+            continue
+        m = re.search(r'^#define\s+FW_VERSION\s+"([^"]+)"', f.read_text(encoding="utf-8"), re.M)
+        if m:
+            out[f.parts[-3].replace("_template", "template")] = m.group(1)
+    return out
+
+
 def card(dev_id, title, desc):
     return (f'<a class="dev" href="{dev_id}.html" data-id="{dev_id}">'
             f'<b>{title}</b><span>{desc}</span></a>')
@@ -92,6 +106,7 @@ def build_index():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     core = (MOCK / "core.js").read_text(encoding="utf-8")
+    vers = versions()
     for dev_id, _title, _desc, src in DEVICES:
         if src is None:
             html = build_heater()
@@ -102,7 +117,8 @@ def main():
             first = sim.split("\n", 1)[0]
             if first.startswith("// base: "):
                 sim = (MOCK / f"{first[9:].strip()}.js").read_text(encoding="utf-8") + "\n" + sim
-            html = inject(page, sim + "\n" + core)
+            head = "const VERS = " + json.dumps(vers) + ";   // versions of all nodes, from config.h"
+            html = inject(page, head + "\n" + sim + "\n" + core)
         (OUT / f"{dev_id}.html").write_text(html, encoding="utf-8")
         print(f"docs/mockups/{dev_id}.html")
     (OUT / "index.html").write_text(build_index(), encoding="utf-8")

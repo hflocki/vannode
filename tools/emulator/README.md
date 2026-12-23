@@ -17,7 +17,7 @@ Nachgebildet werden:
 | BLE-Node | `camper/ble/rvtech/…`: Dachhaube (Heki) mit `cover`, `cover_position`, `reported`, `connected` | Auf, Zu, Regen, Lüften, Position, `OPEN`/`CLOSE`; die Haube fährt mit einstellbarer Geschwindigkeit (Standard 5 %/s) |
 | EcoFlow | `camper/ecoflow/ecoflow/…`: Powerstation (Delta 2 Max) mit `soc`, Leistungen, `remaining`, `ac`/`usb`/`car`, `charge_max`, `discharge_min` | Ausgänge `ON`/`OFF`, Laden bis / Entladen bis |
 
-Die Formate sind dieselben wie bei der echten Firmware bzw. beim Router und SMLIGHT-Gateway (siehe [`docs/TOPICS.md`](../../docs/TOPICS.md)). Jedes Gerät hat eine eigene Broker-Verbindung mit eigenem Last Will, `…/status` und `…/info` (Version `emu-py-…`), daher erscheint es in der Geräteliste des Displays wie das echte. Home-Assistant-Discovery sendet der Emulator nicht, damit keine doppelten Entitäten entstehen. Ausnahme EcoFlow: Das Display lernt Plugin-Geräte nur über die Discovery, deshalb sendet der Emulator sie dafür mit (Kachel und Geräteseite *Gerät: Powerstation*); beim Beenden wird sie wieder gelöscht.
+Die Formate sind dieselben wie bei der echten Firmware bzw. beim Router und SMLIGHT-Gateway (siehe [`docs/TOPICS.md`](../../docs/TOPICS.md)). Jedes Gerät hat eine eigene Broker-Verbindung mit eigenem Last Will, `…/status` und `…/info` (Version `emu-py-…`), daher erscheint es in der Node-Liste des Displays wie das echte. Home-Assistant-Discovery sendet der Emulator nicht, damit keine doppelten Entitäten entstehen. Ausnahme EcoFlow: Das Display lernt Plugin-Geräte nur über die Discovery, deshalb sendet der Emulator sie dafür mit (Kachel und Geräteseite *Gerät: Powerstation*); beim Beenden wird sie wieder gelöscht.
 
 ## Einrichten und starten
 

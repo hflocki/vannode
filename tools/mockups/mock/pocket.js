@@ -3,7 +3,7 @@
 const M = {
   id: 'pocket',
   chip: 'esp32',
-  config: {version: '1.6.0'},
+  config: {version: VERS.pocket},
   route(path) {
     if (path === '/status') {
       const s = M.up();

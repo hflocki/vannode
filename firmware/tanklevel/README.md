@@ -38,7 +38,7 @@ Alle Werte gehen per **MQTT** (mit Home-Assistant-Discovery) raus und sind in ei
 
 Alle Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN aktiv ist). GPIO2 beim C3 nicht verwenden, das ist ein Boot-Pin. Beim S3 ist GPIO0 ein Boot-Pin ohne ADC, deshalb dort GPIO1/GPIO2. Verkabelung der Tankgeber wie im [camper-waterlevel](https://github.com/hflocki/camper-waterlevel#verkabelung) beschrieben, der Grauwasser-Geber bekommt eine eigene, gleich aufgebaute Messschaltung.
 
-**Grauwasser-Geber** – im Tab **Grau** unter „Gebertyp“ wählbar (Werkseinstellung in `config.h`: `GREY_SENSOR_TYPE`):
+**Grauwasser-Geber** – im Reiter **Tanks → Grau** unter „Gebertyp“ wählbar (Werkseinstellung in `config.h`: `GREY_SENSOR_TYPE`):
 
 | Gebertyp | Kalibrierung |
 | --- | --- |
@@ -47,7 +47,7 @@ Alle Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN
 
 | Radar 0–5 V (z. B. Simarine STR1, alle drei Tanks) | Lineares Signal wie beim FL: „Leer übernehmen“ / „Voll übernehmen“ |
 
-**Radar-Tankgeber (Simarine STR1, analoge Version):** geht ohne Kabel zum Node auch [über Bluetooth](#simarine-str-über-bluetooth). Er wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (Tab **Toilette**) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
+**Radar-Tankgeber (Simarine STR1, analoge Version):** geht ohne Kabel zum Node auch [über Bluetooth](#simarine-str-über-bluetooth). Er wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (*Tanks → Toilette*) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
 
 Für Abwasser ist der kapazitive FL die robustere Wahl, weil sich Ablagerungen kaum auf den Messwert auswirken. Beim Wechsel des Gebertyps wird die Grauwasser-Matrix auf die Startwerte des Typs zurückgesetzt. Vor dem Anschluss mit dem Multimeter die Signalspannung bei leerem und vollem Tank prüfen: Liegt sie über ca. 2,5 V, ist ein Spannungsteiler nötig. Bei langer Leitung zum Tank hilft ein abgeschirmtes Kabel, der Glättungsfilter beruhigt den Wert zusätzlich.
 
@@ -55,9 +55,9 @@ Für Abwasser ist der kapazitive FL die robustere Wahl, weil sich Ablagerungen k
 
 Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
 
-1. Tab **Gas**: Sensor aus der Liste „Bluetooth-Geräte in der Nähe“ übernehmen, Flaschengröße und Füllstopp einstellen.
-2. Tab **Wasser**: Tankgröße und ggf. Matrix anpassen (Standard: Votronic-Referenzwerte).
-3. Optional Tab **Grau**: Grauwasser-Sensor einschalten (Neustart), Gebertyp wählen, Tankgröße einstellen und kalibrieren (Matrix bzw. Leer/Voll einlernen).
+1. Reiter **Tanks → Gas**: Sensor aus der Liste „Bluetooth-Geräte in der Nähe“ übernehmen, Flaschengröße und Füllstopp einstellen.
+2. Reiter **Tanks → Wasser**: Tankgröße und ggf. Matrix anpassen (Standard: Votronic-Referenzwerte).
+3. Optional Reiter **Tanks → Grau**: Grauwasser-Sensor einschalten (Neustart), Gebertyp wählen, Tankgröße einstellen und kalibrieren (Matrix bzw. Leer/Voll einlernen).
 
 ## Bedienung
 
@@ -81,9 +81,9 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 | --- | --- |
 | <img src="images/tab-grey.png" width="240"> | <img src="images/tab-grey-fl.png" width="240"> |
 
-| MQTT | WiFi |
-| --- | --- |
-| <img src="images/tab-mqtt.png" width="240"> | <img src="images/tab-wifi.png" width="240"> |
+| Verbindung |
+| --- |
+| <img src="images/tab-net.png" width="240"> |
 
 Die Bilder zeigen Beispieldaten.
 
@@ -97,13 +97,13 @@ Frischwasser und Gas sind standardmäßig an, Grauwasser ist aus. Jede Kombinati
   #define GREY_ENABLED          0      // 1 = on, 0 = off
   #define GAS_ENABLED           1      // 1 = on, 0 = off
   ```
-- **In der Web-UI:** oben im Tab **Wasser**, **Grau** bzw. **Gas** gibt es einen Schalter. Danach startet das Gerät neu.
+- **In der Web-UI:** oben im Reiter **Tanks** beim jeweiligen Tank gibt es einen Schalter. Danach startet das Gerät neu.
 
 Ein ausgeschalteter Sensor verschwindet von der Live-Seite und aus Home Assistant (die Entitäten werden per MQTT entfernt). Ist Gas aus und kein Tank auf SuperSense oder Simarine (Bluetooth) gestellt, wird Bluetooth gar nicht gestartet.
 
 ### SuperSense statt Votronic
 
-Frisch- und Grauwasser können statt des analogen Votronic-Gebers einen **SuperSense**-Tanksensor nutzen. Die Sensoren hängen an der SuperSense-**Empfängerbox** (Bluetooth-Name `SSBT…`, bis zu 4 Sensoren). Im Tab **Wasser** bzw. **Grau** unter **Gebertyp** „SuperSense (Bluetooth)“ wählen, das Gerät startet neu. Danach in der Karte **SuperSense-Box** auf **Suchen** tippen (passende Geräte stehen oben), die MAC übernehmen, die **Sensornummer** (1–4) wählen und speichern.
+Frisch- und Grauwasser können statt des analogen Votronic-Gebers einen **SuperSense**-Tanksensor nutzen. Die Sensoren hängen an der SuperSense-**Empfängerbox** (Bluetooth-Name `SSBT…`, bis zu 4 Sensoren). Im Reiter **Tanks → Wasser** bzw. **Grau** unter **Gebertyp** „SuperSense (Bluetooth)“ wählen, das Gerät startet neu. Danach in der Karte **SuperSense-Box** auf **Suchen** tippen (passende Geräte stehen oben), die MAC übernehmen, die **Sensornummer** (1–4) wählen und speichern.
 
 - Der ESP hält eine Bluetooth-Verbindung zur Box, schickt einmal den Startbefehl und bekommt dann laufend die Werte aller 4 Sensoren. Keine Kopplung, keine PIN. Nutzen beide Tanks dieselbe Box, gibt es nur eine Verbindung.
 - Welcher Sensor welcher ist, zeigt **Alle Sensoren** in der Karte: der Wert, der sich beim Füllen ändert (`–` = an diesem Platz kein Sensor).
@@ -120,8 +120,10 @@ Die Radar-Sensoren **STR1**, **STR2** und **STR3** senden ihren Füllstand auf W
 1. In der App den Sensor einrichten: Tankgröße, Tankart, Leer und Voll.
 2. In der App über das Zahnrad **Device Management → Broadcast Settings** öffnen und **Broadcast Mode** einschalten (ab Werk aus). Bei **Encryption** eine Stufe wählen, siehe Tabelle. Bietet die App den Punkt nicht an, zuerst die Firmware des Sensors aktualisieren.
 3. Die App ganz schließen. Solange sie mit dem Sensor verbunden ist, sendet er nichts.
-4. Auf der Webseite des Nodes im Tab des Tanks (**Wasser**, **Grau** oder **Toilette**) den **Gebertyp** „Simarine STR1/2/3 (Bluetooth)“ wählen, das Gerät startet neu.
+4. Auf der Webseite des Nodes im Reiter **Tanks** beim jeweiligen Tank (**Wasser**, **Grau** oder **Toilette**) den **Gebertyp** „Simarine STR1/2/3 (Bluetooth)“ wählen, das Gerät startet neu.
 5. In der Karte **Simarine-Sensor** auf **Suchen** tippen, den Sensor übernehmen (Name wie auf dem Aufkleber, z. B. `STR1-1234`), bei Bedarf den Schlüssel eintragen und speichern.
+
+   <img src="images/tab-simarine.png" width="240">
 6. **Tankgröße übernehmen** holt die Literzahl aus dem Sensor. Liter = Prozent × Tankgröße am Node.
 
 | Encryption in der App | Schlüssel am Node | Was der Node bekommt |
@@ -145,7 +147,7 @@ Bei jeder Störung bleibt der letzte Füllstand stehen. MQTT: statt `…/voltage
 
 ### Mopeka-Sensoren
 
-Im Tab **Gas** unter **Sensortyp** das passende Modell wählen und speichern:
+Im Reiter **Tanks → Gas** unter **Sensortyp** das passende Modell wählen und speichern:
 
 | Sensortyp | Modelle | Hersteller-ID in der Geräteliste |
 |---|---|---|
@@ -169,7 +171,7 @@ Die Dekodierung der Pro-Sensoren folgt der MIT-lizenzierten Bibliothek [mopeka-i
 
 ### Anderer Gassensor
 
-Block **GAS SENSOR DEFINITION** in `config.h` anpassen (Datenquelle, Hersteller-ID/UUID, Byte-Offsets). Der Tab **Gas** zeigt die empfangenen Rohbytes mit Offsets, damit sich die Zuordnung leicht finden lässt.
+Block **GAS SENSOR DEFINITION** in `config.h` anpassen (Datenquelle, Hersteller-ID/UUID, Byte-Offsets). Die Seite **Tanks → Gas** zeigt die empfangenen Rohbytes mit Offsets, damit sich die Zuordnung leicht finden lässt.
 
 ### Batterie des Gassensors
 
@@ -191,7 +193,7 @@ Siehe **[docs/ARDUINO.md → Probleme beim Hochladen](../../docs/ARDUINO.md#prob
 
 ### WLAN-Probleme
 
-Im Tab **WiFi** stehen Laufzeit, Grund des letzten Neustarts und die Zahl der WLAN-Abbrüche mit dem letzten Abbruchgrund. Damit lässt sich unterscheiden:
+Laufzeit und Grund des letzten Neustarts stehen unter *Einstellungen → Status*, die Zahl der WLAN-Abbrüche mit dem letzten Abbruchgrund im Reiter **Verbindung**. Damit lässt sich unterscheiden:
 
 | Anzeige | Bedeutung | Abhilfe |
 | --- | --- | --- |
@@ -201,7 +203,7 @@ Im Tab **WiFi** stehen Laufzeit, Grund des letzten Neustarts und die Zahl der WL
 | Abbrüche mit `NO_AP_FOUND` | Router nicht sichtbar / Kanal gewechselt | Router-Kanal fest einstellen, Mesh/Band-Steering prüfen |
 | Abbrüche mit `AUTH_EXPIRE`, `4WAY_HANDSHAKE_TIMEOUT` | Anmeldung scheitert | Passwort prüfen, WPA2 statt WPA3 |
 
-**Sendeleistung** (Standard 17,5 dBm) und **Access Point immer an** (Standard an) sind im Tab WiFi einstellbar. Mit „AP nur als Notfall“ bleibt der eigene Access Point aus, solange das WLAN steht. Erst nach 60 s ohne WLAN geht er an. Das Gerät ist dann über seine IP oder `http://tanklevel-node.local` erreichbar.
+**Sendeleistung** (Standard 17,5 dBm) und **Access Point immer an** (Standard an) sind im Reiter **Verbindung** einstellbar. Mit „AP nur als Notfall“ bleibt der eigene Access Point aus, solange das WLAN steht. Erst nach 60 s ohne WLAN geht er an. Das Gerät ist dann über seine IP oder `http://tanklevel-node.local` erreichbar.
 
 ### Serieller Monitor
 

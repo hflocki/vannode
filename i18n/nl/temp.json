@@ -30,6 +30,7 @@
  "Kein Sensor gefunden. Verkabelung und 4,7 kΩ Pull-up prüfen.": "Geen sensor gevonden. Controleer bedrading en 4,7 kΩ pull-up.",
  "Keine gültige Messung": "Geen geldige meting",
  "Max": "Max",
+ "Messung speichern": "Meting opslaan",
  "Min": "Min",
  "Min/Max der letzten 24 Stunden": "Min/max van de laatste 24 uur",
  "Min/Max zurückgesetzt": "Min/max gereset",
@@ -46,6 +47,7 @@
  "Rohwerte ohne Offset. Welcher Sensor welcher ist: einen in der Hand anwärmen und zusehen, welcher Wert steigt.": "Ruwe waarden zonder offset. Welke sensor is welke: warm er een op in je hand en kijk welke waarde stijgt.",
  "Sensoren": "Sensoren",
  "Sensoren gespeichert": "Sensoren opgeslagen",
+ "Sensoren speichern": "Sensoren opslaan",
  "Standard: GPIO*. Nur ändern, wenn der Datenpin der Sensoren anders verdrahtet ist. Nach dem Speichern startet das Gerät neu.": "Standaard: GPIO*. Alleen wijzigen als de datapin van de sensoren anders is aangesloten. Na het opslaan start het apparaat opnieuw.",
  "Ungültige ID:": "Ongeldige ID:",
  "Verzögerung 0-240 min": "Vertraging 0-240 min",
@@ -59,7 +61,5 @@
  "⚠ Fühler fehlt · ": "⚠ Voeler ontbreekt · ",
  "⚠ Zu kalt ·": "⚠ Te koud ·",
  "⚠ Zu warm ·": "⚠ Te warm ·",
- "💾 Messung speichern": "💾 Meting opslaan",
- "💾 Sensoren speichern": "💾 Sensoren opslaan",
  "🔍 Bus neu scannen": "🔍 Bus opnieuw scannen"
 }

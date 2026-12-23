@@ -19,7 +19,7 @@ const GAS_CFG = {capacity: 27.2, fill_stop_on: false, fill_stop: 80};
 const M = {
   id: 'ble',
   config: {
-    version: '2.6.1', device: 'ble-node', reset_reason: 'Neustart (Software)', ha_node: 'camper_ble',
+    version: VERS.ble, device: 'ble-node', title: 'BLE Node', reset_reason: 'Neustart (Software)', ha_node: 'camper_ble',
     core: {wifi_ssid: 'Camper-WLAN', wifi_pass_set: true, ap_ssid: 'BLE-Node-A1B2C3', wifi_tx_power: 70, ap_always: false,
            mqtt_server: '192.168.1.1', mqtt_port: 1883, mqtt_user: '', mqtt_pass_set: false, mqtt_prefix: 'camper/ble',
            web_user: 'admin', web_pass_set: true, node_name: 'ble-node', debug: true},
@@ -43,6 +43,7 @@ const M = {
       P('senso4s', 'senso4s', 'Gas: Senso4s Waage', 1, Object.assign({name: 'Gaswaage', mac: MAC(16)}, GAS_CFG, {fill_stop_on: false})),
       P('trumalc', 'trumalc', 'Gas: Truma LevelControl', 2, {name: 'Gasflasche Truma', mac: MAC(17), interval: 600}),
       P('govee', 'govee', 'Thermometer Govee', 1, {name: 'Thermometer außen', mac: MAC(12), temp_offset: 0, hum_offset: 0}),
+      P('ruuvi', 'ruuvi', 'Thermometer Ruuvi', 1, {name: 'Garage', mac: MAC(25), temp_offset: 0, hum_offset: 0}),
       P('tpms', 'tpms', 'Reifendruck Comworks TireCheck', 1, {name: 'Reifendruck', mac1: MAC(21), pos1: 0, mac2: MAC(22), pos2: 1, mac3: MAC(23), pos3: 4, mac4: MAC(24), pos4: 5,
         mac5: '', pos5: 4, mac6: '', pos6: 5, mac7: '', pos7: 6, mac8: '', pos8: 7, p_min: 0, p_max: 0,
         va_min: 3.3, va_max: 4.2, ha_min: 4.0, ha_max: 5.2}),
@@ -164,6 +165,9 @@ const M = {
              {k: 'ah_max', l: 'Anhänger hinten: Warnung über', t: 'float', min: 0, max: 15, step: 0.05, u: 'bar'},
              {k: 'rr_min', l: 'Reserverad: Warnung unter', t: 'float', min: 0, max: 15, step: 0.05, u: 'bar'},
              {k: 'rr_max', l: 'Reserverad: Warnung über', t: 'float', min: 0, max: 15, step: 0.05, u: 'bar'}],
+      ruuvi: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name Ruuvi …)'},
+              {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
+              {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
       govee: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name GVH5…)'},
               {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
               {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
@@ -200,9 +204,9 @@ const M = {
             {type: 'dimes', name: 'Gas: DIMES / SRG WAVE', ble: 1}, {type: 'mopeka', name: 'Gas: Mopeka Pro', ble: 1}, {type: 'mopeka_std', name: 'Gas: Mopeka Standard', ble: 1},
             {type: 'senso4s', name: 'Gas: Senso4s Waage', ble: 1}, {type: 'trumalc', name: 'Gas: Truma LevelControl', ble: 2},
 
-            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'mijia', name: 'Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
+            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'ruuvi', name: 'Thermometer Ruuvi', ble: 1}, {type: 'mijia', name: 'Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
     // mockup only: room for one device of every type (real node: 12 devices, 3 connections)
-    max_devices: 16,
+    max_devices: 18,
     max_links: 8
   },
   // roof hatch: position moves 5 % per update towards the target
@@ -376,10 +380,13 @@ const M = {
         if (B[5] !== null) rows.push(['Restlaufzeit', B[5], 'h']);
         if (B[6] !== null) rows.push(['Temperatur', B[6], '°C']);
         if (['daly', 'jbd', 'jk', 'litime'].includes(p.type)) rows.push(['Zellen', '4 × 3.326 … 3.331 V', ''], ['Zelldifferenz', 5, 'mV']);
+        if (B[2] !== null) rows.push(['Heute geladen', p.type === 'ective' ? 410 : 620, 'Wh'], ['Heute entnommen', p.type === 'ective' ? 180 : 540, 'Wh']);
         if (B[7] !== null) rows.push(['Zyklen', B[7], '']);
         rows.push(['Zustand', B[2] === null ? 'Ruhe' : B[2] < 0 ? 'Entladen' : 'Laden', ''], ['Alter', 3, 's'], ['Bluetooth', -68, 'dBm']);
         return {state: rel ? 'Für App freigegeben' : 'OK', ok: !rel, gauge: {v: B[0], unit: '%', label: 'Ladestand', max: 100}, rows, ctrl: [sw]};
       }
+      case 'ruuvi':   // out of range: how a sensor that stopped sending looks
+        return {state: 'Keine Daten', ok: false, rows: [['Temperatur', 6.8, '°C'], ['Luftfeuchte', 74, '%'], ['Luftdruck', 1016, 'hPa'], ['Batterie', 2.91, 'V'], ['Alter', 1420, 's']]};
       case 'trumalc':
         return {state: 'OK', ok: true, gauge: {v: 58, unit: '%', label: 'Füllstand'},
                 rows: [['Gasmenge', 6.4, 'kg'], ['Batterie', 87, '%'], ['Temperatur', 9, '°C'], ['Messqualität', 3, '/ 3'], ['Bluetooth', -74, 'dBm'], ['Alter', 212, 's']],
@@ -452,7 +459,7 @@ const M = {
       if (!p.cfg.mac) return Object.assign(o, {state: 'Keine MAC eingestellt', ok: false, rows: []});
       return Object.assign(o, M.live(p, t));
     });
-    return {rssi: -58, uptime: M.up(), heap: 98000, wifi_drops: 0, wifi_reason: '', wifi: 'Verbunden', mqtt: true,
+    return {rssi: -58, uptime: M.up(), heap: 98000, heap_min: 74000, heap_block: 52000, wifi_drops: 0, wifi_reason: '', wifi: 'Verbunden', mqtt: true,
             ble: {adv: 1200 + Math.floor((Date.now() - M.t0) / 100), scanning: true}, plugins};
   }
 };

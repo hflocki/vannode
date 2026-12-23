@@ -2,9 +2,9 @@
  "Beispiel: Spannung = Messwert × Faktor + Offset. Nach jeder Messung gehen die Werte per MQTT raus, spätestens jede Minute.": "Voorbeeld: spanning = meetwaarde × factor + offset. Na elke meting worden de waarden via MQTT verzonden, uiterlijk elke minuut.",
  "Faktor muss größer 0 sein": "Factor moet groter dan 0 zijn",
  "Gemessen * · * Messungen": "Gemeten * · * metingen",
+ "Jetzt messen": "Nu meten",
  "Keine gültige Messung (* Fehler)": "Geen geldige meting (* fouten)",
  "Messung läuft": "Meting loopt",
  "Offset (V)": "Offset (V)",
- "Offset ist keine Zahl": "Offset is geen getal",
- "🔄 Jetzt messen": "🔄 Nu meten"
+ "Offset ist keine Zahl": "Offset is geen getal"
 }

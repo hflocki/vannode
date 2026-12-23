@@ -54,28 +54,28 @@ Pins lassen sich im jeweiligen Block in `config.h` anpassen. Optional: `LIN_CS_P
 Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md). Für dieses Gerät:
 
 1. Nach dem ersten Start öffnet der ESP den Access Point **`heater-node-XXXX`** (Passwort `truma1234`). Verbinden, die Seite öffnet sich automatisch (sonst `http://192.168.4.1`).
-2. Im Reiter **WiFi** WLAN (optional feste IP) eintragen → **Speichern & Verbinden**, danach im Reiter **MQTT** den Broker → **Speichern**. Der ESP32 kann nur **2,4-GHz-WLAN**.
-   - Der Access Point läuft nur, solange kein WLAN eingerichtet ist oder das WLAN 60 s nicht erreichbar ist (Reiter **WiFi**: Name, Passwort und „Access Point immer an“ einstellbar). Im Notfall-Modus versucht der ESP alle 30 s für 10 s das WLAN, aber nie, solange ein Handy am Access Point hängt.
-   - Bricht das WLAN oft ab: im Reiter **WiFi** die Sendeleistung auf 8,5 dBm stellen. Dort stehen auch Abbrüche, letzter Abbruchgrund und der Grund des letzten Neustarts.
+2. Im Reiter **Verbindung** WLAN (optional feste IP) und MQTT-Broker eintragen → **Speichern & Verbinden**. Der ESP32 kann nur **2,4-GHz-WLAN**.
+   - Der Access Point läuft nur, solange kein WLAN eingerichtet ist oder das WLAN 60 s nicht erreichbar ist (Reiter **Verbindung**: Name, Passwort und „Access Point immer an“ einstellbar). Im Notfall-Modus versucht der ESP alle 30 s für 10 s das WLAN, aber nie, solange ein Handy am Access Point hängt.
+   - Bricht das WLAN oft ab: im Reiter **Verbindung** die Sendeleistung auf 8,5 dBm stellen. Dort stehen auch Abbrüche, letzter Abbruchgrund; der Grund des letzten Neustarts steht unter *Einstellungen → Status*.
 3. ESP am LIN-Bus anschließen (RJ12-Verteiler zwischen CP Plus und Heizung, siehe [HARDWARE.md](HARDWARE.md)).
 4. **Am CP Plus anmelden** (einmalig): Einstellungen → **RESET** → **PR SET** bestätigen. Das Display zeigt „INIT…“ und startet neu. Unter **INDEX** steht danach ein dritter Eintrag **T23.70.0**.
    - War vorher eine echte iNet Box angemeldet: zuerst ohne iNet Box einmal INIT ausführen, dann mit diesem Gerät.
-5. Im Reiter **System** unter **Heizung** das Modell wählen (siehe [Heizungsmodell](#heizungsmodell)).
-6. In der Weboberfläche muss **„CP Plus verbunden“** grün sein. Nach ca. 30 s kommt der erste Heizungsstatus; die Uhrzeit wird dann automatisch per NTP ans CP Plus übertragen (und einmal täglich). Ohne Internet und ohne NTP am Router übernimmt die Webseite die Zeit vom Browser (Handy, Tablet oder Rechner; System → Karte *Uhrzeit*, auch von Hand setzbar) und schickt sie gleich ans CP Plus.
+5. Im Reiter **Einstellungen** unter **Heizung** das Modell wählen (siehe [Heizungsmodell](#heizungsmodell)).
+6. In der Weboberfläche muss **„CP Plus verbunden“** grün sein. Nach ca. 30 s kommt der erste Heizungsstatus; die Uhrzeit wird dann automatisch per NTP ans CP Plus übertragen (und einmal täglich). Ohne Internet und ohne NTP am Router übernimmt die Webseite die Zeit vom Browser (Handy, Tablet oder Rechner; *Einstellungen* → Karte *Uhrzeit*, auch von Hand setzbar) und schickt sie gleich ans CP Plus.
 
 ## Bedienung
 
 ### Weboberfläche
 
-Aufbau und Optik wie bei [tanklevel-node](../tanklevel): Heizung, Timer, MQTT, WiFi, System.
+Aufbau und Optik wie bei [tanklevel-node](../tanklevel): Live, Timer, Verbindung, Einstellungen.
 
-| Heizung | Timer | WiFi |
-| --- | --- | --- |
-| <img src="docs/mockup/ui-heat.png" width="220"> | <img src="docs/mockup/ui-timer.png" width="220"> | <img src="docs/mockup/ui-wifi.png" width="220"> |
-
-| MQTT | System |
+| Live | Timer |
 | --- | --- |
-| <img src="docs/mockup/ui-mqtt.png" width="220"> | <img src="docs/mockup/ui-sys.png" width="220"> |
+| <img src="docs/mockup/ui-heat.png" width="220"> | <img src="docs/mockup/ui-timer.png" width="220"> |
+
+| Verbindung | Einstellungen |
+| --- | --- |
+| <img src="docs/mockup/ui-net.png" width="220"> | <img src="docs/mockup/ui-sys.png" width="220"> |
 
 Jeder Reiter speichert nur seine eigenen Felder, danach startet das Gerät neu. Leere Passwortfelder behalten den gespeicherten Wert.
 
@@ -115,7 +115,7 @@ Nicht jede Truma kann alles. Das gewählte Modell bestimmt, was Weboberfläche u
 | Combi D 6 E, Diesel + 230 V (`combi_d_e`) | Eco / High | Aus / Eco / Hot | Diesel / Mix / Elektro | ja |
 | VarioHeat (`vario`) | Nacht / Auto / Boost | keins | – | – |
 
-- **Einstellen:** Weboberfläche → **System** → **Heizung**, in Home Assistant die Auswahl „Heater model“ (Konfiguration) oder per MQTT `set/heater_model`. Die Änderung wirkt sofort, ohne Neustart: Knöpfe, Timer-Auswahl und die Home-Assistant-Entitäten passen sich an, nicht mehr passende Entitäten werden in HA entfernt.
+- **Einstellen:** Weboberfläche → **Einstellungen** → **Heizung**, in Home Assistant die Auswahl „Heater model“ (Konfiguration) oder per MQTT `set/heater_model`. Die Änderung wirkt sofort, ohne Neustart: Knöpfe, Timer-Auswahl und die Home-Assistant-Entitäten passen sich an, nicht mehr passende Entitäten werden in HA entfernt.
 - **Vorgabe ab Werk:** `DEFAULT_HEATER_MODEL` in `config.h` oder besser in `config_local.h`, z. B. `#define DEFAULT_HEATER_MODEL "combi_e"`. Gilt, solange im Gerät noch kein Modell gespeichert ist (erster Start, „Erase All Flash“).
 - **Plausibilität:** Das CP Plus meldet beim Anmelden die Heizungsfamilie (Combi 4, Combi 6 / D 6, VarioHeat). Passt die Auswahl offensichtlich nicht (VarioHeat ↔ Combi), erscheint ein Hinweis auf der Startseite. Gas oder Diesel und die E-Variante meldet das CP Plus nicht, die muss man selbst wählen.
 - Die früheren Schalter `HEATER_SUPPORTS_BOOST`, `WATER_SUPPORTS_BOOST` und `HEATER_HAS_ELECTRIC` gibt es nicht mehr. Stehen sie noch in einer alten `config_local.h`, wird daraus das passende Standardmodell.
@@ -129,7 +129,7 @@ In `config.h`:
 
 **Eigene Werte ohne `config.h` zu ändern:** `truma_heater/config_local.h.example` nach `truma_heater/config_local.h` kopieren und dort z. B. ein eigenes AP-Passwort (`DEFAULT_AP_PASSWORD`) oder die Board-Auswahl eintragen. Die Datei wird automatisch eingebunden, von Git ignoriert und von Patches nie angefasst. Auch WLAN, Broker und Web-Login ab Werk lassen sich dort eintragen; sie gelten, solange im Gerät noch nichts gespeichert ist (erster Start, Werkseinstellungen, „Erase All Flash“).
 
-**Web-Login:** Die Webseite verlangt immer eine Anmeldung, ab Werk `admin` / `admin` (Geräte ohne Login bekommen ihn mit dem Update). Unter *System → Zeit & Zugriff* änderbar, leere Felder behalten den Wert; der Schalter „Web-Login auf Werks-Login zurücksetzen“ stellt `admin` / `admin` wieder her. Vergessen: Die Heizung hat keine serielle Konsole (die UART braucht der LIN-Bus), also mit „Erase All Flash“ neu flashen.
+**Web-Login:** Die Webseite verlangt immer eine Anmeldung, ab Werk `admin` / `admin` (Geräte ohne Login bekommen ihn mit dem Update). Unter *Einstellungen → Web-Login* änderbar, leere Felder behalten den Wert; der Schalter „Web-Login auf Werks-Login zurücksetzen“ stellt `admin` / `admin` wieder her. Vergessen: Die Heizung hat keine serielle Konsole (die UART braucht der LIN-Bus), also mit „Erase All Flash“ neu flashen.
 
 ## MQTT
 
@@ -152,7 +152,7 @@ Mit aktivierter Auto-Discovery erscheint ein Gerät **„Truma Heater“** mit T
 
 Der ausführliche Laufzeit-Log (LIN-Verkehr usw.) steht im Reiter **Debug** unter „Log“; die *Ereignisse* sind die kurze Liste darüber, die einen Neustart übersteht.
 
-Weboberfläche → **System**:
+Weboberfläche → **Einstellungen** → **LIN-Bus**:
 
 - **LIN-Verkehr: nein** → Verkabelung, TX und RX am LIN-Modul testweise tauschen ([Fallstricke](HARDWARE.md#fallstricke), Beschriftung ist je nach Modul verschieden), 12 V am Transceiver, gemeinsame Masse.
 - **LIN-Verkehr ja, CP Plus angemeldet: nein** → am CP Plus RESET → PR SET ausführen.
@@ -176,13 +176,13 @@ Problem-Meldungen sind Warnungen und landen ohne Umstellen im Web-Log und im MQT
 
 ### Nur mithören (neben einer iNet Box)
 
-Hängt zusätzlich eine echte Truma iNet Box am Bus (z. B. für die Truma-App), dürfen nicht beide antworten. Dann unter *System → LIN-Bus* **Nur mithören** einschalten: Der Node zeigt alle Werte, schaltet aber nichts. Der LIN-Sniffer allein reicht dafür nicht, er schreibt nur zusätzlich ins Log. Ohne iNet Box bleibt der Schalter aus.
+Hängt zusätzlich eine echte Truma iNet Box am Bus (z. B. für die Truma-App), dürfen nicht beide antworten. Dann unter *Einstellungen → LIN-Bus* **Nur mithören** einschalten: Der Node zeigt alle Werte, schaltet aber nichts. Der LIN-Sniffer allein reicht dafür nicht, er schreibt nur zusätzlich ins Log. Ohne iNet Box bleibt der Schalter aus.
 
 ### LIN-Sniffer
 
 Zum Erforschen des Busses: Der Sniffer schreibt standardmäßig jeden Frame der übrigen PIDs (alles außer dem iNet-Box-Verkehr 0x18/0x3C/0x3D) ins Log, aber nur, wenn sich sein Inhalt ändert. Nach dem Einschalten kommt jeder PID einmal. Die Zeilen sind Warnungen (`SNIFF PID 07: 01 00 FF FF FF FF FF FF`), damit sie ohne Umstellen im Web-Log und im MQTT-Log landen.
 
-Einschalten: Weboberfläche → **Debug → LIN-Sniffer** (den Reiter Debug unter **System → Debug** einblenden) oder MQTT `set/sniffer` = `ON`. Nach einem Neustart ist er aus.
+Einschalten: Weboberfläche → **Debug → LIN-Sniffer** (den Reiter Debug unter **Einstellungen → Debug** einblenden) oder MQTT `set/sniffer` = `ON`. Nach einem Neustart ist er aus.
 
 **Alle Frames (Mitschnitt):** Mit dem Schalter **Alle Frames** im Debug-Reiter oder MQTT `set/sniffer` = `ALL` schreibt der Sniffer jeden gültigen Frame aller PIDs ins Log, ungefiltert und einschließlich des iNet-Box-Verkehrs, mit Zeitstempel in Millisekunden (`SNIFF PID 3C: … t=123456`). Das sind etwa 20 Zeilen pro Sekunde; das Log-Fenster hält dann bis zu 5000 Zeilen (gut 4 Minuten). Für längere Mitschnitte `camper/heater/log` per MQTT aufzeichnen (z. B. `tools/mqtt/record.py`). Gehen Frames verloren, steht das als Warnung im Log (`Sniffer: … frames dropped`).
 
@@ -201,8 +201,8 @@ Bekannt aus den WomoLIN-Mitschnitten (CP Plus + Combi D6 E): PID 0x03 Soll-Raumt
 
 ### Logs ohne USB
 
-- **Weboberfläche → Debug → Log** (Reiter Debug unter **System → Debug** einblenden): läuft live mit (alle 2 s), solange der Reiter offen ist. Log-Level wählbar, Ausgabe lässt sich leeren und als `.log`-Datei herunterladen – vorne mit Version, Einstellungen (ohne Zugangsdaten) und LIN-Status.
-- **MQTT:** Logzeilen gehen auf `camper/heater/log` (nicht retained). Standard: Warnungen und Fehler. Einstellbar im Reiter **MQTT → Log per MQTT** (Aus / Fehler / Warnungen / Info / Debug). In Home Assistant erscheint die letzte Meldung als Diagnose-Sensor.
+- **Weboberfläche → Debug → Log** (Reiter Debug unter **Einstellungen → Debug** einblenden): läuft live mit (alle 2 s), solange der Reiter offen ist. Log-Level wählbar, Ausgabe lässt sich leeren und als `.log`-Datei herunterladen – vorne mit Version, Einstellungen (ohne Zugangsdaten) und LIN-Status.
+- **MQTT:** Logzeilen gehen auf `camper/heater/log` (nicht retained). Standard: Warnungen und Fehler. Einstellbar im Reiter **Verbindung → Log per MQTT** (Aus / Fehler / Warnungen / Info / Debug). In Home Assistant erscheint die letzte Meldung als Diagnose-Sensor.
 - **Seriell (115200 Baud):** nur am Schreibtisch, siehe Hinweis zu USB in [HARDWARE.md](HARDWARE.md).
 
 Zeitstempel sind Uhrzeit (sobald NTP synchronisiert ist), davor Sekunden seit Start (`+12s`).
@@ -218,7 +218,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 | Sketch | `truma_heater/truma_heater.ino` |
 | Web-Oberfläche | ist in die Firmware eingebettet, kein eigener Upload |
 
-Spätere Updates gehen ohne USB über die Weboberfläche unter **System → Firmware-Update**.
+Spätere Updates gehen ohne USB über die Weboberfläche unter **Einstellungen → Firmware- & Web-Update**.
 
 ## Technik
 

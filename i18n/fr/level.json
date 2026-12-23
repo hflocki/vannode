@@ -24,6 +24,7 @@
  "Rohwert Querneigung": "Valeur brute inclinaison transversale",
  "Rückwand": "Paroi arrière",
  "SDA und SCL: zwei verschiedene GPIOs": "SDA et SCL : deux GPIO différents",
+ "Sensor neu starten": "Redémarrer le capteur",
  "Sensor nicht bereit": "Capteur pas prêt",
  "Spurweite (cm)": "Voie (cm)",
  "Spurweite 100–300 cm": "Voie 100–300 cm",
@@ -35,6 +36,7 @@
  "Tara gesetzt": "Tare définie",
  "Tara-Werte gespeichert": "Valeurs de tare enregistrées",
  "Tara-Werte max. ±10°": "Valeurs de tare max. ±10°",
+ "Tara-Werte speichern": "Enregistrer les valeurs de tare",
  "Tara-Werte von Hand": "Valeurs de tare à la main",
  "Toleranz „waagerecht“": "Tolérance « de niveau »",
  "USB hinten": "USB vers l'arrière",
@@ -57,7 +59,5 @@
  "⚡ Schnell senden: aus": "⚡ Envoi rapide : désactivé",
  "✓ Waagerecht": "✓ De niveau",
  "✖ Tara löschen": "✖ Effacer la tare",
- "🎯 Tara setzen": "🎯 Définir la tare",
- "💾 Tara-Werte speichern": "💾 Enregistrer les valeurs de tare",
- "🔄 Sensor neu starten": "🔄 Redémarrer le capteur"
+ "🎯 Tara setzen": "🎯 Définir la tare"
 }

@@ -31,4 +31,4 @@ Flashen im Browser braucht Chrome oder Edge.
 Gern! Wie die Doku aufgebaut ist und welche Regeln für Geräte-READMEs gelten, steht im [Doku-Standard](https://github.com/hflocki/vannode/blob/main/docs/DOKU-STANDARD.md). Fehler und Ideen am besten als [Issue](https://github.com/hflocki/vannode/issues).
 
 ### Meine Frage fehlt
-Stell sie als [Issue auf GitHub](https://github.com/hflocki/vannode/issues).
+Stell sie in der [Telegram-Gruppe](https://t.me/vannode). Fehler und Wünsche bitte als [Issue auf GitHub](https://github.com/hflocki/vannode/issues).

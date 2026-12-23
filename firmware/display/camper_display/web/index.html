@@ -681,7 +681,7 @@ function updDepart(){
   $('#dp_l').className='';
   set('dp_l',it.length?it.map(x=>`<div class="sysrow"><span>${x.ok===1?svgc('ok','var(--ok)'):x.ok===0?svgc('x','var(--warn)'):svgc('q','var(--mu)')} ${esc(x.n)}</span><b class="${x.ok===0?'err':x.ok===1?'okc':'mu'}" style="font-weight:600">${esc(x.s)}</b></div>`).join(''):'<span class="mu">Nichts zu prüfen</span>');
 }
-// ---------- Einstellungen -> Geräte: all nodes in one list (status, version, web page, update), events, memory ----------
+// ---------- Einstellungen -> Nodes: all nodes in one list (status, version, web page, update), events, memory ----------
 // <root>/+/status and <root>/+/info are collected by the display (/api/devices). Newer firmware:
 // the browser asks GitHub for the releases (tag <device>-v<version>), cached for 6 hours.
 let devTimer=0,devTab='all',devOpen='',DEVL=null,REL=null,FH=null;
@@ -710,7 +710,7 @@ function pgDevices(){
   return `<div class="subtabs" role="tablist">${tb.map(([k,t])=>`<button type="button" data-dt="${k}" class="${devTab===k?'on':''}">${t}<span class="mu" id="dn_${k}"></span></button>`).join('')}</div>
   <div class="card" id="fh_bar" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow"><b>Updates über das Display</b><br><span class="mu" id="fh_st">--</span></span>
    <label class="chk"><input type="checkbox" id="fh_auto"> Stündlich prüfen</label><button class="btn sm" type="button" id="fh_chk">Updates prüfen</button></div>
-   <div class="mu" style="font-size:12px;margin-top:6px">Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.</div></div>
+   <div class="mu" style="font-size:12px;margin-top:6px">Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an den Node; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Nodes geht weiter wie bisher.</div></div>
   <div id="dv_box"><div class="card mu">Lade …</div></div>
   <div class="card" id="dv_log" hidden style="margin-top:0"><div class="fwu-log">Lade …</div><div class="mu" style="font-size:12px;margin-top:8px">Bleibt bei Neustart, Absturz und Update erhalten, nicht bei Stromausfall.</div></div>
   <div class="card" id="dv_mem" hidden style="margin-top:12px"><h3>${svg('sys')} Arbeitsspeicher des Displays</h3><div id="mem_l" class="mu">Lade …</div>
@@ -753,8 +753,8 @@ function fhLine(d,u){
   else if(j.st==='loading'){t=`Lade ${esc(j.ver)} ins Display … ${j.kb?j.kb+' kB':''}`}
   else if(j.st==='ready'){t=`${esc(j.ver)} liegt im Display bereit${j.web?' (mit Webseite)':''}${j.sd?' · von der SD-Karte':''}`;b=B('start',d.id===FH.self?'Display aktualisieren':'Update starten','pri')+' '+B('remove','Verwerfen')}
   else if(j.st==='self'){t=`Display installiert ${esc(j.ver)} … ${j.kb?j.kb+' kB':''} – startet danach neu`}
-  else if(j.st==='sent'){t='Befehl gesendet, warte auf das Gerät …'}
-  else if(j.st==='flashing'){t='Gerät lädt und installiert, startet danach neu …'}
+  else if(j.st==='sent'){t='Befehl gesendet, warte auf den Node …'}
+  else if(j.st==='flashing'){t='Node lädt und installiert, startet danach neu …'}
   else if(j.st==='ok'){t=`<span class="okc">Fertig: läuft mit ${esc(j.ver)}</span>`;b=B('remove','Ausblenden')}
   else if(j.st==='error'){t=`<span class="err">${esc(j.err||'Fehler')}</span>`;b=B('remove','Verwerfen')}
   // two bars: left fetching into the display, right installing on the device (node fetches from the display / self flash)
@@ -771,7 +771,7 @@ function fhLine(d,u){
 async function loadDevices(){
   try{const r=await fetch('/api/fwhub');FH=r.ok?await r.json():null}catch(e){}
   renderFh();
-  try{const r=await fetch('/api/devices');if(!r.ok)throw 0;DEVL=await r.json()}catch(e){if(!DEVL){const b=$('#dv_box');if(b)b.innerHTML='<div class="card mu">Geräteliste nicht erreichbar.</div>'}return}
+  try{const r=await fetch('/api/devices');if(!r.ok)throw 0;DEVL=await r.json()}catch(e){if(!DEVL){const b=$('#dv_box');if(b)b.innerHTML='<div class="card mu">Node-Liste nicht erreichbar.</div>'}return}
   renderDevices();
 }
 function renderDevices(){
@@ -783,15 +783,15 @@ function renderDevices(){
   if(lk)lk.innerHTML=devTab!=='log'&&LK.length?`<div class="card" style="margin-top:12px"><h3>${svg('link')} Weitere Links</h3><div class="syslist">${LK.map(x=>`<a class="btn" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.n)} ↗</a>`).join('')}</div></div>`:'';
   if(devTab==='log')return;
   const f=devTab==='prob'?prob:devTab==='upd'?upd:l;
-  if(!l.length){b.innerHTML='<div class="card mu">Noch keine Meldung. Geräte senden <code>&lt;prefix&gt;/info</code>, sobald sie mit dem Broker verbunden sind.</div>';return}
-  if(!f.length){b.innerHTML=`<div class="card mu">${devTab==='prob'?'Alle Geräte melden sich.':(REL||FH&&FH.at)?'Alle Geräte sind aktuell.':'Ob es neue Firmware gibt, lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</div>`;return}
+  if(!l.length){b.innerHTML='<div class="card mu">Noch keine Meldung. Nodes senden <code>&lt;prefix&gt;/info</code>, sobald sie mit dem Broker verbunden sind.</div>';return}
+  if(!f.length){b.innerHTML=`<div class="card mu">${devTab==='prob'?'Alle Nodes melden sich.':(REL||FH&&FH.at)?'Alle Nodes sind aktuell.':'Ob es neue Firmware gibt, lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</div>`;return}
   b.innerHTML=`<div class="card devl">${f.map(d=>{const st=devState(d),u=devUpd(d),r=devFw(d),col=st==='ok'?'var(--ok)':st==='off'?'var(--warn)':'var(--gas)';
     const ver=st==='off'?'<span class="err">offline</span>':d.v==null?'<span style="color:var(--gas)">keine Info</span>':`v${esc(d.v)}${d.hw?' · '+esc(HW_NAMES[d.hw]||d.hw):''}<br><span class="mu">${d.rssi?d.rssi+' dBm · ':''}${d.age!=null&&d.age<=180?upTxt(d.up):'keine Info'}</span>`;
     const fw=u?`<a href="${esc(u.u)}" target="_blank" rel="noopener" style="color:var(--gas)" onclick="event.stopPropagation()">Update ${esc(u.v)}</a>`:r&&d.v!=null?'<span class="mu">aktuell</span>':'<span class="mu">–</span>';
     const act=st!=='ok'?`<button class="btn sm danger" type="button" data-del="${esc(d.id)}" data-n="${esc(d.n)}">Löschen</button>`:d.ip?`<a class="btn sm" href="http://${esc(d.ip)}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">Webseite ↗</a>`:'';
     return `<div class="devrow" data-dev="${esc(d.id)}"><span class="dot" style="background:${col}"></span><div style="min-width:0"><b>${esc(d.n)}</b><div class="mu" style="font-family:ui-monospace,monospace;font-size:12px">…/${esc(d.id)}</div></div><div class="dh" style="font-size:13px">${ver}</div><div class="dh" style="font-size:13px">${fw}</div><div>${act}</div></div>`+
       fhLine(d,u)+(devOpen===d.id?`<div class="devdet">${d.v!=null?`IP ${esc(d.ip||'?')} · letzter Neustart: ${esc(d.rst||'?')} · `:''}${d.hw?`Firmware-Datei: …-node-${esc(d.hw)}-v….bin · `:''}Topics …/${esc(d.id)}/status, …/${esc(d.id)}/info${r?` · neueste Version ${esc(r.v)}`:''}</div>`:'')}).join('')}</div>
-    <p class="mu">Klick auf eine Zeile zeigt Details. „Löschen“ entfernt einen alten Eintrag (Status und Info) vom Broker, z. B. nach einem Wechsel des Topics; ein Gerät, das noch läuft, meldet sich danach von selbst wieder.${REL?'':' Neue Firmware lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</p>`;
+    <p class="mu">Klick auf eine Zeile zeigt Details. „Löschen“ entfernt einen alten Eintrag (Status und Info) vom Broker, z. B. nach einem Wechsel des Topics; ein Node, der noch läuft, meldet sich danach von selbst wieder.${REL?'':' Neue Firmware lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</p>`;
   b.querySelectorAll('[data-dev]').forEach(x=>x.onclick=()=>{devOpen=devOpen===x.dataset.dev?'':x.dataset.dev;renderDevices()});
   b.querySelectorAll('[data-fh]').forEach(x=>x.onclick=async e=>{e.stopPropagation();const c=x.dataset.fh,id=x.dataset.id;
     if(c==='start'&&!confirm(FH&&id===FH.self?'Display jetzt aktualisieren? Es installiert die neue Firmware und startet neu (die Seite lädt danach neu).':'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.'))return;
@@ -1037,8 +1037,11 @@ function warnings(){
 }
 // aircon (Truma Aventa) via the heater-node: same wording as the panel (acSummary in ui.cpp)
 let pendingAc=null,acTimer=null,acHold=0;
+// values of the heater are current: node online and the CP Plus talks to it
+function heatLive(){return online('heat')&&V.heat_alive!=='OFF'}
 function acText(){
   if(!online('heat'))return 'offline';
+  if(!heatLive())return 'CP Plus getrennt';
   if(V.ac_online==='OFF')return 'kein Landstrom';
   const m=V.ac_mode,set=fmt(V.ac_set,0,'°C');
   if(m==='cool')return (V.ac_action==='cooling'?'Kühlt':'Kühlen')+', Soll '+set;
@@ -1206,11 +1209,11 @@ function update(){
   setTank('w','water_pct','water_l','tank');setTank('g','grey_pct','grey_l','tank');setTank('bk','black_pct','black_l','tank');setTank('gas','gas_pct','gas_l','gas');
   if(V.gas_n)set('gas_l',esc(V.gas_n.replace('/',' von ')+' Flaschen'));else if(V.gas_kg)set('gas_l',cnum(num(V.gas_kg),1)+' kg');
   if(bdOpen==='#gas')renderDevM();
-  const heat=V.heat_hvac==='heat';
-  set('oh_v',fmt(V.heat_room,1,'°C'));set('oh_s',!online('heat')?'offline':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
-  set('oac_v',fmt(V.ac_temp,1,'°C'));set('oac_s',acText());
+  const heat=V.heat_hvac==='heat',grey=(ok,t)=>ok?t:`<span class="mu">${t}</span>`;   // old values of an offline node in grey
+  set('oh_v',grey(heatLive(),fmt(V.heat_room,1,'°C')));set('oh_s',!online('heat')?'offline':!heatLive()?'CP Plus getrennt':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
+  set('oac_v',grey(heatLive(),fmt(V.ac_temp,1,'°C')));set('oac_s',acText());
   const lvOk=V.lvl_ok==='ON';
-  set('ol_v',V.lvl_ok?(lvOk?'<span class="okc">Eben</span>':'<span class="err">Schief</span>'):'--');
+  set('ol_v',V.lvl_ok?!online('lvl')?grey(0,lvOk?'Eben':'Schief'):(lvOk?'<span class="okc">Eben</span>':'<span class="err">Schief</span>'):'--');
   set('ol_s',online('lvl')?`Nick ${fmt(V.lvl_pitch,1,'°')} · Roll ${fmt(V.lvl_roll,1,'°')}`:'offline');
   if(!heki2())hekiInst=0;
   updHeki(0);updHeki(1);
@@ -1280,7 +1283,7 @@ function update(){
   });
   // heater
   if($('#h_room')){
-    set('h_room',fmt(V.heat_room,1,'°C'));
+    set('h_room',fmt(V.heat_room,1,'°C'));$('#h_room').style.color=heatLive()?'':'var(--mu)';
     set('h_water',!online('heat')?'Heizung offline':V.heat_alive==='OFF'?'CP Plus nicht verbunden':V.heat_water?'Wasser '+fmt(V.heat_water,0,'°C'):'');
     const p=$('#h_pow');p.textContent=heat?'⏻ An':'⏻ Aus';p.classList.toggle('on',heat);
     if(pendingSet!==null&&!setTimer&&Date.now()>setHold)pendingSet=null;
@@ -1310,6 +1313,7 @@ function update(){
     $('#l_bub').setAttribute('fill',!live?'var(--mu)':lvl?'var(--ok)':HI);
     const st=$('#l_state');st.textContent=!on?'offline':!have?'--':lvl?'Eben':'Nicht eben';
     st.style.color=!on?'var(--warn)':!live?'var(--mu)':lvl?'var(--ok)':HI;
+    ['l_roll','l_pitch'].forEach(k=>{const e=document.getElementById(k);if(e)e.style.color=live?'':'var(--mu)'});
     const tilt=(v,p,n)=>!have?'--':Math.abs(v)<=tol?'eben':cnum(Math.abs(v),1)+'° '+(v>0?p:n)+' tief';
     set('l_roll',tilt(roll,'rechts','links'));set('l_pitch',tilt(pitch,'hinten','vorne'));
     const NAME=['links vorne','rechts vorne','links hinten','rechts hinten'],parts=[];let all=true;
@@ -1413,7 +1417,7 @@ function pgSettings(){
    <div class="row"><button class="btn sm" type="button" id="snadd">+ Sensor</button><label class="btn sm" style="cursor:pointer">device.json einlesen<input type="file" id="snfile" accept=".json" hidden></label></div>
    <div id="snnew" style="margin-top:10px"></div>
    <div class="actions" hidden><button class="btn pri" type="button" id="snsave" style="flex:1">Sensoren speichern</button></div></details>
-  <details data-g="dev"><summary>Topics der Geräte</summary>
+  <details data-g="dev"><summary>Topics der Nodes</summary>
    <p class="mu">Basis-Topic je Gerät. Leer lassen, wenn das Gerät nicht vorhanden ist.</p>
    ${inp('prefixTank','Tanks (Wasser/Gas)')}${inp('prefixLevel','Ausrichtung (Levelsensor)')}
    <div class="f2"><div><label>Heizung: Steuerung über</label><select id="heaterSrc"><option value="0">eigene Firmware (heater-node)</option><option value="1">CampMatic-Box</option></select></div>${inp('prefixHeater','Heizung: Basis-Topic','text','camper/heater')}</div>
@@ -1424,11 +1428,11 @@ function pgSettings(){
    <p class="mu">Eigener Name je Gerät der BLE-Nodes, z. B. „Heki vorne“. Gilt für Kacheln, Seiten und Knöpfe am Display und hier. Leer = Name vom BLE-Node.</p>
    <div id="dnlist"></div></details>
   <details data-g="dev"><summary>Weitere Links</summary>
-   <p class="mu" style="margin:4px 0 8px">Buttons unter Einstellungen → Geräte, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B. <code>192.168.8.13</code> oder <code>tanklevel-node.local</code>.</p>
+   <p class="mu" style="margin:4px 0 8px">Buttons unter Einstellungen → Nodes, die die Web-Oberfläche des jeweiligen Nodes öffnen. Adresse z. B. <code>192.168.8.13</code> oder <code>tanklevel-node.local</code>.</p>
    <div id="lnk"></div>
-   <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" id="lnkadd">+ Link</button><button class="btn" type="button" id="lnksug">VanNode-Geräte vorschlagen</button></div></details>
+   <div class="row" style="gap:8px;margin-top:8px"><button class="btn" type="button" id="lnkadd">+ Link</button><button class="btn" type="button" id="lnksug">Nodes vorschlagen</button></div></details>
   <details data-g="dev" id="fd"><summary>Topic-Finder</summary>
-   <p class="mu">Hört kurz auf einem Topic-Filter mit und zeigt, was ankommt. Aus jedem Wert lässt sich direkt eine Kachel machen. <b>Discovery</b> sucht Geräte, die sich für Home Assistant anmelden (ESPHome, Tasmota, Shelly, zigbee2mqtt …), und legt daraus fertige Kacheln an – ohne Home Assistant. VanNode-Geräte sind dort ausgeblendet.</p>
+   <p class="mu">Hört kurz auf einem Topic-Filter mit und zeigt, was ankommt. Aus jedem Wert lässt sich direkt eine Kachel machen. <b>Discovery</b> sucht Geräte, die sich für Home Assistant anmelden (ESPHome, Tasmota, Shelly, zigbee2mqtt …), und legt daraus fertige Kacheln an – ohne Home Assistant. Die Nodes sind dort ausgeblendet.</p>
    <div class="row"><input type="text" id="ffilter" class="grow" value="camper/zigbee/data/#" style="flex:1"><button class="btn pri" id="fstart">Start</button><button class="btn" type="button" id="fdisc">Discovery</button></div>
    <div id="flist" style="margin:10px 0 14px"></div></details>
   <details data-g="net" ${cfg&&cfg.setup?'open':''}><summary>WLAN</summary>
@@ -1441,8 +1445,8 @@ function pgSettings(){
    <div class="row" style="margin:12px 0 4px"><button class="btn" type="button" id="mqtest">Verbindung testen</button><span class="mu grow" id="mqtest_r">Prüft die Eingaben oben, ohne zu speichern.</span></div>
    <label class="chk"><input type="checkbox" id="brkOn" onchange="brkHint()"> Eigener Broker im Display (Notfall)</label>
    <label class="chk" id="brkFbRow"><input type="checkbox" id="brkFb" onchange="brkHint()"> Nur als Ersatz-Broker (bereit, wenn der Broker oben nicht erreichbar ist)</label>
-   <p class="mu" id="brkFbHint" style="margin-top:-4px" hidden>Das Display verbindet sich normal mit dem Broker oben. Ist er 2 Minuten nicht erreichbar, wechselt es auf den eigenen Broker und zurück, sobald er wieder da ist. Bei den anderen Geräten unter <i>Ersatz-Broker</i> die <b>IP-Adresse des Displays</b> eintragen, dann wechseln sie mit.</p>
-   <p class="mu" style="margin-top:-4px">Für Camper ohne Router mit Broker oder zum Testen: Das Display ist dann selbst der MQTT-Broker (Port wie oben, Benutzer und Passwort wie oben gelten für alle Geräte, leer = ohne Anmeldung). Das Feld <i>Broker</i> wird dann nicht gebraucht. Bei den anderen Geräten als Broker die <b>IP-Adresse des Displays</b> eintragen, am besten mit fester IP (Einstellungen → WLAN). Gespeicherte Nachrichten (retained) hält das Display nur im Speicher: Nach einem Neustart senden die Geräte ihre Werte von selbst neu, das dauert ein paar Sekunden. Ab Werk aus, Änderung startet das Display neu.</p>
+   <p class="mu" id="brkFbHint" style="margin-top:-4px" hidden>Das Display verbindet sich normal mit dem Broker oben. Ist er 2 Minuten nicht erreichbar, wechselt es auf den eigenen Broker und zurück, sobald er wieder da ist. Bei den anderen Nodes unter <i>Ersatz-Broker</i> die <b>IP-Adresse des Displays</b> eintragen, dann wechseln sie mit.</p>
+   <p class="mu" style="margin-top:-4px">Für Camper ohne Router mit Broker oder zum Testen: Das Display ist dann selbst der MQTT-Broker (Port wie oben, Benutzer und Passwort wie oben gelten für alle Geräte, leer = ohne Anmeldung). Das Feld <i>Broker</i> wird dann nicht gebraucht. Bei den anderen Nodes als Broker die <b>IP-Adresse des Displays</b> eintragen, am besten mit fester IP (Einstellungen → WLAN). Gespeicherte Nachrichten (retained) hält das Display nur im Speicher: Nach einem Neustart senden die Geräte ihre Werte von selbst neu, das dauert ein paar Sekunden. Ab Werk aus, Änderung startet das Display neu.</p>
    <p class="mu" id="brkst" hidden></p></details>
   <details data-g="net" id="tssec"><summary>Tailscale</summary>
    <p class="mu">Bringt das Display in dein Tailnet: Webseite und eigener Broker sind dann von unterwegs unter seiner 100.x-Adresse erreichbar, ohne Portfreigabe am Router. Gilt nur für das Display selbst, nicht für die anderen Geräte. Ab Werk aus, jede Änderung startet das Display neu.</p>
@@ -1525,7 +1529,7 @@ function pgSettings(){
    </details>
   <div data-g="sys" data-title="Update, Sicherung &amp; Uhrzeit" id="vn-system" data-log="0"></div>
   ${pgAbout()}
-  <section data-g="devs" data-title="Geräte" id="devsec">${pgDevices()}</section>
+  <section data-g="devs" data-title="Nodes" id="devsec">${pgDevices()}</section>
   </div>
   <div class="savebar" id="savebar" hidden><span class="grow" id="dirty_t"></span><button class="btn ghost" type="button" id="discard">Verwerfen</button><button class="btn pri" type="button" id="save">Alle speichern</button></div></div></div>`;
 }
@@ -1605,7 +1609,7 @@ async function saveAll(){
 // settings groups: [id, label]; the chosen one is remembered in the browser
 // operating_status_text of the heater-node (English, as in truma_protocol.h)
 const HEAT_OP={'off':'Aus','on':'In Betrieb','start/cool down':'Start / Nachlauf','warning':'Warnung'};
-const SET_GROUPS=[['view','Anzeige'],['devs','Geräte'],['dev','Sensoren & Topics'],['rules','Automationen'],['notify','Benachrichtigungen'],['net','Verbindung'],['svc','Dienste'],['sys','System']];
+const SET_GROUPS=[['view','Anzeige'],['devs','Nodes'],['dev','Sensoren & Topics'],['rules','Automationen'],['notify','Benachrichtigungen'],['net','Verbindung'],['svc','Dienste'],['sys','System']];
 let rulesLoaded=false;   // the automations tab loads its rules on first show (own save button)
 let setGroup=(()=>{try{return localStorage.getItem('setGroup')||'view'}catch(e){return'view'}})();
 function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',g)}catch(e){}
@@ -2118,10 +2122,10 @@ vnI18nAdd('en', {
   'Timer gesendet – der CP Plus übernimmt ihn bei der nächsten Abfrage': 'Timer sent – the CP Plus takes it at its next poll', 'CP Plus hat den Wert nicht übernommen': 'CP Plus did not take the value',
   'Heizt im Zeitfenster mit der eingestellten Solltemperatur; der Timer läuft im CP Plus.': 'Heats in the time window with the set temperature; the timer runs in the CP Plus.',
   'Updates über das Display': 'Updates through the display', 'Stündlich prüfen': 'Check hourly', 'Updates prüfen': 'Check for updates',
-  'Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an das Gerät; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Geräts geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) or from the SD card (folder <code>vannode</code>, files from the releases) and hands it to the device with “Start update”; it updates itself with “Update display”. It never installs anything by itself. Uploading through each device’s web page works as before.',
+  'Das Display lädt die passende Firmware von GitHub (braucht Internet) oder von der SD-Karte (Ordner <code>vannode</code>, Dateien aus den Releases) und gibt sie per „Update starten“ an den Node; sich selbst aktualisiert es per „Display aktualisieren“. Es installiert nie von selbst. Das Hochladen über die Webseite jedes Nodes geht weiter wie bisher.': 'The display downloads the matching firmware from GitHub (needs internet) or from the SD card (folder <code>vannode</code>, files from the releases) and hands it to the device with “Start update”; it updates itself with “Update display”. It never installs anything by itself. Uploading through each device’s web page works as before.',
   'Display aktualisieren': 'Update display', 'Prüfe GitHub und SD-Karte …': 'Checking GitHub and SD card …', 'keine SD-Karte': 'no SD card',
   'Holen': 'Fetch', 'Installieren': 'Install', 'Update holen': 'Get update', 'Update starten': 'Start update', 'Verwerfen': 'Discard', 'Ausblenden': 'Hide', 'Prüfe …': 'Checking …', 'Prüfe GitHub …': 'Checking GitHub …',
-  'Noch nicht geprüft': 'Not checked yet', 'Befehl gesendet, warte auf das Gerät …': 'Command sent, waiting for the device …', 'Gerät lädt und installiert, startet danach neu …': 'Device downloads and installs, then restarts …',
+  'Noch nicht geprüft': 'Not checked yet', 'Befehl gesendet, warte auf den Node …': 'Command sent, waiting for the device …', 'Node lädt und installiert, startet danach neu …': 'Device downloads and installs, then restarts …',
   'Update jetzt starten? Das Gerät lädt die Firmware vom Display, installiert sie und startet neu.': 'Start the update now? The device downloads the firmware from the display, installs it and restarts.',
   'Nicht verfügbar (ältere Firmware des Displays?)': 'Not available (older display firmware?)', 'Speicher im Display nicht verfügbar': 'Storage in the display not available',
   "Home": "Home",
@@ -2142,7 +2146,7 @@ vnI18nAdd('en', {
   "Webseite ↗": "Web page ↗",
   "offline": "offline",
   "aktuell": "up to date",
-  "Alle Geräte melden sich.": "All devices report.",
+  "Alle Nodes melden sich.": "All nodes report.",
   "Router (Teltonika)": "Router (Teltonika)",
   "Router abfragen": "Query router",
   "Adresse des Routers": "Router address",
@@ -2183,7 +2187,7 @@ vnI18nAdd('en', {
   "Signal": "Signal",
   "Satelliten": "Satellites",
   "Tempo": "Speed",
-  "Alle Geräte sind aktuell.": "All devices are up to date.",
+  "Alle Nodes sind aktuell.": "All nodes are up to date.",
   "Sensoren & Topics": "Sensors & topics",
   "Gas gesamt": "Gas total", "Gasflasche": "Gas bottle", "Noch keine Gaswerte.": "No gas values yet.",
   "* von * Flaschen melden sich": "* of * bottles report", "* von * Flaschen": "* of * bottles", "Sensorbatterie": "Sensor battery", "Messqualität": "Measurement quality",
@@ -2215,7 +2219,7 @@ vnI18nAdd('en', {
   "Nachtmodus an (bis zur nächsten Schaltzeit)": "Night mode on (until the next switching time)",
   "Nachtmodus aus (bis zur nächsten Schaltzeit)": "Night mode off (until the next switching time)",
   "Lade …": "Loading …",
-  "Geräteliste nicht erreichbar.": "Device list not reachable.",
+  "Node-Liste nicht erreichbar.": "Node list not reachable.",
   "Teste die Verbindung ...": "Testing the connection ...",
   "Keine Broker-Adresse eingetragen.": "No broker address entered.",
   "Broker nicht erreichbar – Adresse und Port prüfen.": "Broker not reachable – check address and port.",
@@ -2473,7 +2477,7 @@ vnI18nAdd('en', {
   "Eigene Seiten & MQTT-Kacheln": "Own pages & MQTT tiles",
   "Sensoren & Geräte": "Sensors & devices",
   "Sensoren (Zigbee & Bluetooth)": "Sensors (Zigbee & Bluetooth)",
-  "Topics der Geräte": "Topics of the devices",
+  "Topics der Nodes": "Topics of the nodes",
   "Geräte-Links": "Device links",
   "Topic-Finder": "Topic finder",
   "Automationen": "Automations",
@@ -2607,18 +2611,18 @@ vnI18nAdd('en', {
   "Alde-Heizung (alde-node)": "Alde heater (alde-node)",
   "IO-Node (Relais, Eingänge)": "IO node (relays, inputs)",
   "EcoFlow-Node (Powerstation)": "EcoFlow node (power station)",
-  "Buttons unter Einstellungen → Geräte, die die Web-Oberfläche des jeweiligen Geräts öffnen. Adresse z. B.": "Buttons under Settings → Devices that open the web interface of each device. Address e.g.",
+  "Buttons unter Einstellungen → Nodes, die die Web-Oberfläche des jeweiligen Nodes öffnen. Adresse z. B.": "Buttons under Settings → Nodes that open the web interface of each node. Address e.g.",
   "oder": "or",
   "und": "and",
   "+ Link": "+ Link",
-  "VanNode-Geräte vorschlagen": "Suggest VanNode devices",
+  "Nodes vorschlagen": "Suggest nodes",
   "Hört kurz auf einem Topic-Filter mit und zeigt, was ankommt. Aus jedem Wert lässt sich direkt eine Kachel machen.": "Listens on a topic filter for a short time and shows what arrives. Every value can be turned into a tile directly.",
-  "sucht Geräte, die sich für Home Assistant anmelden (ESPHome, Tasmota, Shelly, zigbee2mqtt …), und legt daraus fertige Kacheln an – ohne Home Assistant. VanNode-Geräte sind dort ausgeblendet.": "looks for devices that announce themselves for Home Assistant (ESPHome, Tasmota, Shelly, zigbee2mqtt …) and creates ready tiles from them – without Home Assistant. VanNode devices are hidden there.",
+  "sucht Geräte, die sich für Home Assistant anmelden (ESPHome, Tasmota, Shelly, zigbee2mqtt …), und legt daraus fertige Kacheln an – ohne Home Assistant. Die Nodes sind dort ausgeblendet.": "looks for devices that announce themselves for Home Assistant (ESPHome, Tasmota, Shelly, zigbee2mqtt …) and creates ready tiles from them – without Home Assistant. the nodes are hidden there.",
   "Broker": "Broker",
   "Broker (IP/Name)": "Broker (IP/name)",
   "Eigener Broker im Display (Notfall)": "Own broker in the display (emergency)",
   "Für Camper ohne Router mit Broker oder zum Testen: Das Display ist dann selbst der MQTT-Broker (Port wie oben, Benutzer und Passwort wie oben gelten für alle Geräte, leer = ohne Anmeldung). Das Feld": "For campers without a router with a broker, or for testing: the display is then the MQTT broker itself (port as above, user and password as above apply to all devices, empty = no login). The field",
-  "wird dann nicht gebraucht. Bei den anderen Geräten als Broker die": "is then not needed. On the other devices enter the",
+  "wird dann nicht gebraucht. Bei den anderen Nodes als Broker die": "is then not needed. On the other devices enter the",
   "IP-Adresse des Displays": "IP address of the display",
   "eintragen, am besten mit fester IP (Einstellungen → WLAN). Gespeicherte Nachrichten (retained) hält das Display nur im Speicher: Nach einem Neustart senden die Geräte ihre Werte von selbst neu, das dauert ein paar Sekunden. Ab Werk aus, Änderung startet das Display neu.": "as broker, best with a static IP (Settings → WiFi). The display keeps stored messages (retained) in memory only: after a restart the devices send their values again by themselves, which takes a few seconds. Off by default, a change restarts the display.",
   "Wetter von": "Weather from",
@@ -2759,7 +2763,7 @@ vnI18nAdd('en', {
   "Kein Alarm": "No alarm",
   "keine": "none",
   'Nur als Ersatz-Broker (bereit, wenn der Broker oben nicht erreichbar ist)': 'Fallback broker only (ready when the broker above cannot be reached)',
-  'Das Display verbindet sich normal mit dem Broker oben. Ist er 2 Minuten nicht erreichbar, wechselt es auf den eigenen Broker und zurück, sobald er wieder da ist. Bei den anderen Geräten unter': 'The display normally connects to the broker above. If it cannot be reached for 2 minutes, the display switches to its own broker and back as soon as the broker returns. On the other devices enter under',
+  'Das Display verbindet sich normal mit dem Broker oben. Ist er 2 Minuten nicht erreichbar, wechselt es auf den eigenen Broker und zurück, sobald er wieder da ist. Bei den anderen Nodes unter': 'The display normally connects to the broker above. If it cannot be reached for 2 minutes, the display switches to its own broker and back as soon as the broker returns. On the other devices enter under',
   'die': 'the', 'IP-Adresse des Displays': 'IP address of the display', 'eintragen, dann wechseln sie mit.': ', then they switch along.',
   'Bringt das Display in dein Tailnet: Webseite und eigener Broker sind dann von unterwegs unter seiner 100.x-Adresse erreichbar, ohne Portfreigabe am Router. Gilt nur für das Display selbst, nicht für die anderen Geräte. Ab Werk aus, jede Änderung startet das Display neu.': 'Puts the display into your tailnet: the web page and the own broker are then reachable from anywhere under its 100.x address, without port forwarding on the router. Only the display itself, not the other devices. Off by default, every change restarts the display.',
   'Tailscale einschalten': 'Switch on Tailscale',
@@ -2772,6 +2776,7 @@ vnI18nAdd('en', {
   'Nicht in dieser Firmware (beim Bauen mit WITH_TAILSCALE 0 abgeschaltet).': 'Not in this firmware (switched off with WITH_TAILSCALE 0 when building).',
   'Nicht gestartet: zu wenig freier Arbeitsspeicher (* kB). Zum Beispiel den eigenen Broker abschalten und neu starten.': 'Not started: too little free memory (* kB). For example switch off the own broker and restart.',
   'Wartet auf WLAN …': 'Waiting for WiFi …', 'Startet …': 'Starting …',
+  'CP Plus getrennt': 'CP Plus disconnected', 'Nodes': 'Nodes',
   'Verbunden': 'Connected', 'als *:': 'as *:', '* Geräte im Tailnet': '* devices in the tailnet', 'Freier interner RAM: * kB': 'Free internal RAM: * kB', '(größter Block * kB)': '(largest block * kB)', 'Stack-Reserve:': 'Stack reserve:', 'Tailnet Lock: auf einem Signier-Knoten ausführen': 'Tailnet Lock: run on a signing node',
   'Anmeldung nötig:': 'Sign-in needed:', 'Anmelde-Link öffnen': 'Open sign-in link',
   'und mit deinem Tailscale-Konto bestätigen.': 'and confirm with your Tailscale account.',
@@ -2889,32 +2894,34 @@ vnI18nAdd('en', {
       (c > 0 ? 'neuer als die installierte' : c === 0 ? 'gleiche Version wie installiert' : 'ÄLTER als die installierte (Downgrade)')};
   }
 
-  // Language file on the device (vnLang.pack, vannode-i18n.js): shown under "Installiert", with a remove button
+  // Language of the page (vannode-i18n.js), below "Installiert": choice for this browser and the
+  // language file on the device with its remove button. Nothing to choose = no row.
+  const LANGS = {de: 'Deutsch', en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
   function showLang(cur) {
-    if (!cur || typeof vnLang === 'undefined' || !vnLang.pack || !vnLang.ready) return;
+    if (!cur || $('vnc-lang') || typeof vnLang === 'undefined' || !vnLang.ready) return;
     vnLang.ready.then(() => {
-      const l = vnLang.pack();
-      let row = $('vnc-lang');
-      if (!l) { if (row) row.remove(); return; }
-      if (!row) {
-        row = document.createElement('div');
-        row.id = 'vnc-lang';
-        row.className = 'vnc-cur';
-        row.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap';
-        cur.insertAdjacentElement('afterend', row);
-      }
-      const NAMES = {en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
-      row.innerHTML = '<span>Sprachdatei: <b>' + esc(NAMES[l] || l) + '</b></span>' +
-        '<button type="button" class="vnc-b btn btn-danger" style="min-height:34px;padding:0 12px">Sprachdatei entfernen</button>';
-      row.querySelector('button').onclick = () => {
+      if ($('vnc-lang') || vnLang.langs().length < 2) return;
+      const pack = vnLang.pack ? vnLang.pack() : '', nm = (l) => esc(LANGS[l] || l);
+      const dev = (vnLang.page && vnLang.page()) || pack || (FWI && FWI.lang) || 'de';
+      const box = document.createElement('div');
+      box.id = 'vnc-lang';
+      box.innerHTML = '<div class="vnc-row" style="align-items:center;margin-bottom:6px"><label for="vn-lang" style="font-size:.85rem">Sprache dieser Seite</label>' +
+        '<select id="vn-lang" class="vnc-in"><option value="">wie am Gerät (' + nm(dev) + ')</option>' +
+        vnLang.langs().map((l) => '<option value="' + esc(l) + '">' + nm(l) + '</option>').join('') + '</select>' +
+        (pack ? '<button type="button" class="vnc-b d" id="vnc-langdel" style="flex:0 1 auto">Sprachdatei entfernen</button>' : '') + '</div>' +
+        '<div class="vnc-hint">Die Auswahl gilt nur in diesem Browser.</div>';
+      cur.insertAdjacentElement('afterend', box);
+      $('vn-lang').value = vnLang.user();
+      $('vn-lang').addEventListener('change', (e) => vnLang.choose(e.target.value));
+      if (pack) $('vnc-langdel').addEventListener('click', () => {
         if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
-      };
+      });
     });
   }
 
   function showInfo() {
     const cur = $('fwu-cur');
-    showLang(cur);
+    if (FWI) showLang(cur);
     if (cur && FWI) cur.innerHTML = `Installiert: <b>${esc(FWI.dev)} v${esc(FWI.ver)}</b> · ${FW_CHIPS[FWI.chip_id] || esc(FWI.chip)}` +
       (FWI.max ? ` · Platz ${Math.round(FWI.max / 1024)} kB` : '');
     const hint = $('vnc-uhint');
@@ -3016,7 +3023,7 @@ vnI18nAdd('en', {
     $('vnc-uforce-row').style.display = 'none';
     $('vnc-uforce').checked = false;
     lab.classList.toggle('has', !!f);
-    lab.querySelector('.nm').textContent = f ? f.name : (cfg.web ? '.bin oder .html.gz wählen …' : '.bin wählen …');
+    lab.querySelector('.nm').textContent = f ? f.name : (cfg.web ? '.bin / .html.gz / .json.gz' : '.bin wählen …');
     if (!f) { setChk(''); btn.disabled = true; return; }
     setChk('Prüfe …');
     const r = await inspect(f);
@@ -3590,10 +3597,13 @@ var vnLang = (function () {
 vnI18nAdd('en', {
   '). Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.': '). The file is checked before the upload; the settings are kept.',
   'Sprache dieser Seite': 'Language of this page', 'wie am Gerät (*)': 'as on the device (*)',
-  'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist *.': 'Only in this browser. The device default is *.',
-  'Deutsch': 'German',
+  'Die Auswahl gilt nur in diesem Browser.': 'The choice only applies in this browser.',
+  'Gespeichert – die Seite fragt nach dem neuen Login': 'Saved – the page asks for the new login',
+  ', ohne Neustart. Andere Sprache: die': ', no restart. Other language: upload the',
+  '), danach Neustart. Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.': '), then restart. The file is checked before the upload; the settings are kept.',
+  'Deutsch': 'German', 'WLAN': 'WiFi', 'Verbindung': 'Connection',
   'Firmware- & Web-Update': 'Firmware & web update', 'Firmware': 'Firmware', 'Hochladen': 'Upload', 'Durchsuchen': 'Browse',
-  'Datei wählen …': 'Choose file …', '.bin wählen …': 'Choose .bin …', '.bin oder .html.gz wählen …': 'Choose .bin or .html.gz …',
+  'Datei wählen …': 'Choose file …', '.bin wählen …': 'Choose .bin …',
   'Die Datei wird vor dem Hochladen geprüft.': 'The file is checked before uploading.',
   'Nur .bin (Firmware)': 'Only .bin (firmware)', 'Nur .bin (Firmware) oder .gz (Web-Oberfläche)': 'Only .bin (firmware) or .gz (web interface)',
   'Installiert': 'Installed', 'Installiert: …': 'Installed: …', 'Prüfe …': 'Checking …', 'Übertrage …': 'Transferring …', 'Wird geschrieben …': 'Writing …',
@@ -3693,7 +3703,7 @@ vnI18nAdd('en', {
   '). Leere Felder behalten den gespeicherten Wert. Login vergessen: über USB den Befehl': '). Empty fields keep the saved value. Forgot the login: send the command',
   'im seriellen Monitor senden, dann gilt wieder der Werks-Login.': 'over USB in the serial monitor, then the factory login applies again.',
   'Web-Benutzer (leer = bleibt)': 'Web user (empty = kept)', 'Web-Passwort': 'Web password', 'Web-Login auf Werks-Login zurücksetzen': 'Reset web login to the factory login',
-  '💾 Speichern': '💾 Save', '💾 Speichern & Verbinden': '💾 Save & connect', '💾 Speichern & Neustart': '💾 Save & restart', '🔄 Neustart': '🔄 Restart',
+  'Speichern': 'Save', 'Speichern & Verbinden': 'Save & connect', 'Speichern & Neustart': 'Save & restart', 'Neustart': 'Restart',
   'Verbindungsstatus': 'Connection status', 'Letzter Abbruchgrund': 'Last disconnect reason', 'Absicherung': 'Security', 'WLAN-Verbindung': 'WiFi connection',
   'Gerätename (Hostname)': 'Device name (hostname)', 'Feste IP-Adresse': 'Static IP address', 'Feste IP (optional, leer = DHCP)': 'Static IP (optional, empty = DHCP)',
   'Subnetz': 'Subnet', 'DNS (leer = Gateway)': 'DNS (empty = gateway)',

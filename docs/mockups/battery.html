@@ -4,6 +4,7 @@
 <html lang="de">
   <head>
 <script>
+const VERS = {"template": "1.7.0", "alde": "0.16.0", "battery": "2.12.0", "ble": "2.15.0", "display": "2.48.0", "ecoflow": "0.6.0", "heater": "1.16.0", "io": "1.4.0", "level": "2.11.0", "maxxfan": "1.14.0", "pocket": "1.9.1", "tanklevel": "1.19.0", "temp": "1.10.0"};   // versions of all nodes, from config.h
 // ble-node: Bluetooth devices as plugins. The mockup shows every plugin type at once.
 // The battery-node mockup (battery.js) builds on this file; battery types live there.
 // A real node allows at most 12 devices and 3 Bluetooth connections, so the limits below
@@ -25,7 +26,7 @@ const GAS_CFG = {capacity: 27.2, fill_stop_on: false, fill_stop: 80};
 const M = {
   id: 'ble',
   config: {
-    version: '2.6.1', device: 'ble-node', reset_reason: 'Neustart (Software)', ha_node: 'camper_ble',
+    version: VERS.ble, device: 'ble-node', title: 'BLE Node', reset_reason: 'Neustart (Software)', ha_node: 'camper_ble',
     core: {wifi_ssid: 'Camper-WLAN', wifi_pass_set: true, ap_ssid: 'BLE-Node-A1B2C3', wifi_tx_power: 70, ap_always: false,
            mqtt_server: '192.168.1.1', mqtt_port: 1883, mqtt_user: '', mqtt_pass_set: false, mqtt_prefix: 'camper/ble',
            web_user: 'admin', web_pass_set: true, node_name: 'ble-node', debug: true},
@@ -49,6 +50,7 @@ const M = {
       P('senso4s', 'senso4s', 'Gas: Senso4s Waage', 1, Object.assign({name: 'Gaswaage', mac: MAC(16)}, GAS_CFG, {fill_stop_on: false})),
       P('trumalc', 'trumalc', 'Gas: Truma LevelControl', 2, {name: 'Gasflasche Truma', mac: MAC(17), interval: 600}),
       P('govee', 'govee', 'Thermometer Govee', 1, {name: 'Thermometer außen', mac: MAC(12), temp_offset: 0, hum_offset: 0}),
+      P('ruuvi', 'ruuvi', 'Thermometer Ruuvi', 1, {name: 'Garage', mac: MAC(25), temp_offset: 0, hum_offset: 0}),
       P('tpms', 'tpms', 'Reifendruck Comworks TireCheck', 1, {name: 'Reifendruck', mac1: MAC(21), pos1: 0, mac2: MAC(22), pos2: 1, mac3: MAC(23), pos3: 4, mac4: MAC(24), pos4: 5,
         mac5: '', pos5: 4, mac6: '', pos6: 5, mac7: '', pos7: 6, mac8: '', pos8: 7, p_min: 0, p_max: 0,
         va_min: 3.3, va_max: 4.2, ha_min: 4.0, ha_max: 5.2}),
@@ -170,6 +172,9 @@ const M = {
              {k: 'ah_max', l: 'Anhänger hinten: Warnung über', t: 'float', min: 0, max: 15, step: 0.05, u: 'bar'},
              {k: 'rr_min', l: 'Reserverad: Warnung unter', t: 'float', min: 0, max: 15, step: 0.05, u: 'bar'},
              {k: 'rr_max', l: 'Reserverad: Warnung über', t: 'float', min: 0, max: 15, step: 0.05, u: 'bar'}],
+      ruuvi: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name Ruuvi …)'},
+              {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
+              {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
       govee: [{k: 'mac', l: 'Sensor-MAC', t: 'mac', h: 'Über "Suchen" aus der Liste wählen (Name GVH5…)'},
               {k: 'temp_offset', l: 'Korrektur Temperatur', t: 'float', min: -10, max: 10, step: 0.1, u: '°C', h: 'Wird zum Messwert addiert, z. B. -0,5'},
               {k: 'hum_offset', l: 'Korrektur Luftfeuchte', t: 'float', min: -20, max: 20, step: 0.5, u: '%'}],
@@ -206,9 +211,9 @@ const M = {
             {type: 'dimes', name: 'Gas: DIMES / SRG WAVE', ble: 1}, {type: 'mopeka', name: 'Gas: Mopeka Pro', ble: 1}, {type: 'mopeka_std', name: 'Gas: Mopeka Standard', ble: 1},
             {type: 'senso4s', name: 'Gas: Senso4s Waage', ble: 1}, {type: 'trumalc', name: 'Gas: Truma LevelControl', ble: 2},
 
-            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'mijia', name: 'Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
+            {type: 'govee', name: 'Thermometer Govee', ble: 1}, {type: 'ruuvi', name: 'Thermometer Ruuvi', ble: 1}, {type: 'mijia', name: 'Thermometer Xiaomi (Original-Firmware mit Bindkey, pvvx/ATC)', ble: 1}, {type: 'tpms', name: 'Reifendruck Comworks TireCheck', ble: 1}, {type: 'bthome', name: 'BTHome-Sensor (ATC/pvvx, Shelly BLU …)', ble: 1}, {type: 'shelly', name: 'Schalter: Shelly Gen2+ per Bluetooth (Plus, Pro, Gen3, Gen4)', ble: 2}, {type: 'blesensor', name: 'Eigener BLE-Sensor', ble: 1}],
     // mockup only: room for one device of every type (real node: 12 devices, 3 connections)
-    max_devices: 16,
+    max_devices: 18,
     max_links: 8
   },
   // roof hatch: position moves 5 % per update towards the target
@@ -382,10 +387,13 @@ const M = {
         if (B[5] !== null) rows.push(['Restlaufzeit', B[5], 'h']);
         if (B[6] !== null) rows.push(['Temperatur', B[6], '°C']);
         if (['daly', 'jbd', 'jk', 'litime'].includes(p.type)) rows.push(['Zellen', '4 × 3.326 … 3.331 V', ''], ['Zelldifferenz', 5, 'mV']);
+        if (B[2] !== null) rows.push(['Heute geladen', p.type === 'ective' ? 410 : 620, 'Wh'], ['Heute entnommen', p.type === 'ective' ? 180 : 540, 'Wh']);
         if (B[7] !== null) rows.push(['Zyklen', B[7], '']);
         rows.push(['Zustand', B[2] === null ? 'Ruhe' : B[2] < 0 ? 'Entladen' : 'Laden', ''], ['Alter', 3, 's'], ['Bluetooth', -68, 'dBm']);
         return {state: rel ? 'Für App freigegeben' : 'OK', ok: !rel, gauge: {v: B[0], unit: '%', label: 'Ladestand', max: 100}, rows, ctrl: [sw]};
       }
+      case 'ruuvi':   // out of range: how a sensor that stopped sending looks
+        return {state: 'Keine Daten', ok: false, rows: [['Temperatur', 6.8, '°C'], ['Luftfeuchte', 74, '%'], ['Luftdruck', 1016, 'hPa'], ['Batterie', 2.91, 'V'], ['Alter', 1420, 's']]};
       case 'trumalc':
         return {state: 'OK', ok: true, gauge: {v: 58, unit: '%', label: 'Füllstand'},
                 rows: [['Gasmenge', 6.4, 'kg'], ['Batterie', 87, '%'], ['Temperatur', 9, '°C'], ['Messqualität', 3, '/ 3'], ['Bluetooth', -74, 'dBm'], ['Alter', 212, 's']],
@@ -458,7 +466,7 @@ const M = {
       if (!p.cfg.mac) return Object.assign(o, {state: 'Keine MAC eingestellt', ok: false, rows: []});
       return Object.assign(o, M.live(p, t));
     });
-    return {rssi: -58, uptime: M.up(), heap: 98000, wifi_drops: 0, wifi_reason: '', wifi: 'Verbunden', mqtt: true,
+    return {rssi: -58, uptime: M.up(), heap: 98000, heap_min: 74000, heap_block: 52000, wifi_drops: 0, wifi_reason: '', wifi: 'Verbunden', mqtt: true,
             ble: {adv: 1200 + Math.floor((Date.now() - M.t0) / 100), scanning: true}, plugins};
   }
 };
@@ -470,7 +478,7 @@ M.hw = 'atoms3';
 M.chip = 'esp32s3';
 M.fw = {name: 'Battery Node', dir: 'battery'};
 Object.assign(M.config, {
-  version: '2.6.2', device: 'battery-node', ha_node: 'camper_battery',
+  version: VERS.battery, device: 'battery-node', title: 'Battery Node', ha_node: 'camper_battery',
   core: Object.assign({}, M.config.core, {ap_ssid: 'Battery-Node-A1B2C3', mqtt_prefix: 'camper/battery', node_name: 'battery-node'}),
   plugins: [
     P('daly', 'daly', 'Batterie: Daly BMS', 2, {name: 'Aufbaubatterie', mac: MAC(6), interval: 10}),
@@ -532,13 +540,13 @@ Object.assign(M.config, {
       const clock = ['display', 'heater', 'ble', 'battery'].includes(M.id) ? {t: Math.floor(Date.now() / 1000), ok: true, src: 'browser'} : undefined;
       // ?lang=en in the mockup address shows the page in English (UI_LANG of the firmware)
       const lang = new URLSearchParams(location.search).get('lang') || 'de';
-      return json({fw: Object.assign({dev: M.id, ver: (M.cfg && M.cfg.version) || '1.7.0', chip, chip_id: chipId, hw: M.hw || chip, max: 1966080, lang}, M.fw || {}),
+      return json({fw: Object.assign({dev: M.id, ver: VERS[M.id] || '1.0.0', chip, chip_id: chipId, hw: M.hw || chip, max: 1966080, lang}, M.fw || {}),
                    clock, up: 5400, log: [
         {b: 0, t: 5380, m: 'MQTT verbunden'}, {b: 0, t: 5378, m: 'WLAN verbunden (192.168.8.31, -61 dBm)'},
-        {b: 0, t: 3600, m: 'Update abgelehnt: das ist die .merged.bin (komplettes Flash-Abbild für USB) – bitte die .bin ohne „merged“ nehmen'},
+        {b: 0, t: 3600, m: 'Update abgelehnt: das ist die -full.bin (komplettes Flash-Abbild für USB) – bitte die .bin ohne „full“ nehmen'},
         {b: 0, t: 3598, m: 'Firmware-Upload gestartet (1340 kB)'}, {b: 0, t: 3, m: 'MQTT verbunden'},
-        {b: 0, t: 2, m: 'WLAN verbunden (192.168.8.31, -63 dBm)'}, {b: 0, t: 0, m: 'Start v' + ((M.cfg && M.cfg.version) || '1.7.0') + ', Grund: Neustart (Software)'},
-        {b: 1, t: 812, m: 'Update auf v' + ((M.cfg && M.cfg.version) || '1.7.0') + ' ok (1187 kB), Neustart'}, {b: 1, t: 0, m: 'Start v1.6.0, Grund: Einschalten'}]});
+        {b: 0, t: 2, m: 'WLAN verbunden (192.168.8.31, -63 dBm)'}, {b: 0, t: 0, m: 'Start v' + (VERS[M.id] || '1.0.0') + ', Grund: Neustart (Software)'},
+        {b: 1, t: 812, m: 'Update auf v' + (VERS[M.id] || '1.0.0') + ' ok (1187 kB), Neustart'}, {b: 1, t: 0, m: 'Start v1.6.0, Grund: Einschalten'}]});
     }
     if (u.pathname === '/api/config' && method === 'GET') return json(M.cfg);
     if (u.pathname === '/api/config' && method === 'POST') {
@@ -848,6 +856,8 @@ svg.i{width:20px;height:20px;flex:none;vertical-align:-4px}
 .tab .ico svg.i{width:20px;height:20px}
 .tab.active,.tab.gas.active,.tab.grey.active{color:var(--text-primary);border-bottom-color:var(--accent);background:var(--cm-hi);font-weight:600}
 .tab.active .ico{color:var(--accent)}
+.tab.on{color:var(--text-primary);border-bottom-color:var(--accent);background:var(--cm-hi);font-weight:600}
+.tab.on .ico{color:var(--accent)}
 .tab-content{padding:16px}
 .card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
 .card-title,.card-title.accent,.card-title.water,.card-title.gas{font-size:.85rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-secondary);margin-bottom:12px}
@@ -884,14 +894,28 @@ svg.i{width:20px;height:20px;flex:none;vertical-align:-4px}
 a{color:var(--accent)}
 @media (min-width:600px){.app-wrap{max-width:560px}}
 /* the same parts under other names (toolbox: header/nav, maxxfan: .dots/.dot/.ct) */
-header{background:var(--bg-primary);border-bottom:1px solid var(--border)}
+header{background:var(--bg-primary);padding:14px 16px;border-bottom:1px solid var(--border)}
 header h1{color:var(--text-primary);display:flex;align-items:center;gap:10px}
 header h1 svg.i{color:var(--accent)}
 nav{background:var(--bg-primary);border-bottom:1px solid var(--border);padding:8px 8px 0;gap:4px;scrollbar-width:none}
-nav button{color:var(--text-muted);border-radius:10px 10px 0 0;font-size:.72rem}
+nav button{color:var(--text-muted);border-radius:10px 10px 0 0;font-size:.72rem;flex:1 0 auto;min-width:0;padding:8px 3px;gap:4px}
 nav button.on{color:var(--text-primary);border-bottom-color:var(--accent);background:var(--cm-hi);font-weight:600}
 nav button.on .ico{color:var(--accent)}
 nav button .ico{display:inline-flex}
+nav button .ico svg.i{width:20px;height:20px}
+/* Phone: name first, smaller dots; with 6 tabs or more smaller labels, so all fit without scrolling */
+@media(max-width:380px){
+.header{gap:8px}
+.header h1{flex:none}
+}
+@media(max-width:400px){
+.tabs:has(.tab:nth-of-type(6)),nav:has(button:nth-of-type(6)){gap:2px}
+.tabs:has(.tab:nth-of-type(6)) .tab,nav:has(button:nth-of-type(6)) button{font-size:.66rem}
+}
+@media(max-width:350px){
+.tabs:has(.tab:nth-of-type(6)),nav:has(button:nth-of-type(6)){gap:0;padding-left:4px;padding-right:4px}
+.tabs:has(.tab:nth-of-type(6)) .tab,nav:has(button:nth-of-type(6)) button{padding-left:2px;padding-right:2px}
+}
 .dots{gap:6px;font-size:.75rem;color:var(--text-primary)}
 .dots>span{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--cm-hi)}
 .dot{background:var(--cm-line2);margin-right:6px;box-shadow:none}
@@ -909,6 +933,11 @@ nav button .ico{display:inline-flex}
 .header h1 span,header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card h2{text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:600}
 .card.dev-card::before{display:none}
+@media(max-width:380px){
+.status-dots,.dots{gap:4px;font-size:.68rem;flex-wrap:wrap;justify-content:flex-end}
+.status-dots>span,.dots>span{padding:0 7px}
+.status-dots .status-dot,.dots .dot{margin-right:4px}
+}
 /* camper-theme:end */
 /* vannode-symbol:begin */
 /* VanNode symbol left of the page title, generated by tools/logo/make_logo.py */
@@ -926,10 +955,10 @@ nav button .ico{display:inline-flex}
   <body>
     <div class="app-wrap">
     <header>
-      <h1 id="title"><i class="vn" aria-hidden="true"></i><span>BLE Node</span></h1>
+      <h1 id="title"><i class="vn" aria-hidden="true"></i><span>BLE</span></h1>
       <div class="status-dots">
         <span id="cBle"><span class="status-dot"></span>BLE</span>
-        <span id="cWifi"><span class="status-dot"></span>WiFi</span>
+        <span id="cWifi"><span class="status-dot"></span>WLAN</span>
         <span id="cMqtt"><span class="status-dot"></span>MQTT</span>
       </div>
     </header>
@@ -1002,7 +1031,7 @@ nav button .ico{display:inline-flex}
         fire: "M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 0-8z", plug: "M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5",
         radio: "M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v8", wifi: "M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
         sliders: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
-        sys: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+        gear: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
         bug: "M8 8a4 4 0 0 1 8 0v8a4 4 0 0 1-8 0zM12 12v6M4 10h4M16 10h4M4 16h4M16 16h4M9 4l1.5 2M15 4l-1.5 2",
       };
       // stroke icons as in all VanNode pages (no emoji)
@@ -1015,11 +1044,10 @@ nav button .ico{display:inline-flex}
           ["live", "Live", "chart"],
           ["dev", "Geräte", "plug"],
           ["ble", "Bluetooth", "radio"],
-          ["wifi", "WLAN", "wifi"],
-          ["mqtt", "MQTT", "sliders"],
-          ["sys", "System", "sys"],
+          ["net", "Verbindung", "wifi"],
+          ["sys", "Einstellungen", "gear"],
         ];
-        // Debug tab only with the setting System -> Debug
+        // Debug tab only with the setting Einstellungen -> Debug
         if (CFG.core && CFG.core.debug) t.push(["dbg", "Debug", "bug"]);
         else if (tab == "dbg") tab = "sys";
         $("#nav").replaceChildren(
@@ -1041,6 +1069,8 @@ nav button .ico{display:inline-flex}
             ),
           ),
         );
+        const on = $("#nav .on");
+        if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" }); // more tabs than fit: the bar scrolls
       }
       function render() {
         tabs();
@@ -1080,8 +1110,7 @@ nav button .ico{display:inline-flex}
           }
         }
         else if (tab == "ble") renderBle();
-        else if (tab == "wifi") renderWifi();
-        else if (tab == "mqtt") renderMqtt();
+        else if (tab == "net") renderNet();
         else if (tab == "dbg") renderDebug();
         else renderSys();
       }
@@ -1838,123 +1867,75 @@ nav button .ico{display:inline-flex}
           }
         };
       }
-      function renderWifi() {
+      const info = (title, rows) =>
+        el("div", { className: "card" }, el("h2", {}, title), el("table", {}, ...rows.map((r) => el("tr", {}, el("td", {}, r[0]), el("td", {}, String(r[1]))))));
+      function renderNet() {
         const c = CFG.core,
+          L = LIVE || {},
           box = el("div");
-        box.append(
-          inp("WLAN-Name (SSID)", "wifi_ssid", c.wifi_ssid),
-          inp(
-            "WLAN-Passwort",
-            "wifi_pass",
-            "",
-            "password",
-            c.wifi_pass_set ? "Gesetzt – leer lassen zum Beibehalten" : "",
-          ),
-          inp("Eigener Access Point", "ap_ssid", c.ap_ssid),
-          inp(
-            "AP-Passwort",
-            "ap_pass",
-            "",
-            "password",
-            "Mindestens 8 Zeichen, leer = unverändert",
-          ),
-          chk(
-            "Access Point immer an",
-            "ap_always",
-            c.ap_always,
-            "Aus = AP nur als Rückfall, wenn das WLAN fehlt",
-          ),
-        );
-        const s = el(
-          "select",
-          {},
-          ...Object.keys(TX).map((v) =>
-            el("option", {
-              value: v,
-              textContent: TX[v],
-              selected: v == c.wifi_tx_power,
-            }),
-          ),
-        );
+        const card = (title, ...x) => el("div", { className: "card" }, el("h2", {}, title), ...x);
+        const s = el("select", {}, ...Object.keys(TX).map((v) => el("option", { value: v, textContent: TX[v], selected: v == c.wifi_tx_power })));
         s.dataset.k = "wifi_tx_power";
         s.dataset.t = "select";
         box.append(
-          el(
-            "div",
-            { className: "f" },
-            el("span", {}, "Sendeleistung"),
-            s,
-            el(
-              "small",
-              {},
-              "Bei Abbrüchen am ESP32-C3 zuerst 8,5 dBm probieren",
+          card(
+            "WLAN-Verbindung",
+            inp("WLAN-Name (SSID)", "wifi_ssid", c.wifi_ssid),
+            inp("WLAN-Passwort", "wifi_pass", "", "password", c.wifi_pass_set ? "Gesetzt – leer lassen zum Beibehalten" : ""),
+            inp(
+              "Gerätename",
+              "node_name",
+              c.node_name,
+              "text",
+              "Hostname, Titel und Gerät in Home Assistant, z. B. ble-node, ble2-node oder battery-node (a–z, 0–9, -)",
+            ),
+            el("div", { className: "f" }, el("span", {}, "Sendeleistung"), s, el("small", {}, "Bei Abbrüchen am ESP32-C3 zuerst 8,5 dBm probieren")),
+          ),
+          card(
+            "MQTT-Broker",
+            inp("Broker", "mqtt_server", c.mqtt_server),
+            inp("Port", "mqtt_port", c.mqtt_port, "number"),
+            inp(
+              "Ersatz-Broker (optional)",
+              "mqtt_fb",
+              c.mqtt_fb,
+              "text",
+              "Ist der Broker 2 Minuten nicht erreichbar, verbindet sich das Gerät mit dem Ersatz-Broker (z. B. dem Display mit eingeschaltetem Broker) und wechselt zurück, sobald er wieder da ist. Leer = aus.",
+            ),
+            inp("Benutzer", "mqtt_user", c.mqtt_user),
+            inp(
+              "Passwort",
+              "mqtt_pass",
+              "",
+              "password",
+              c.mqtt_pass_set ? "Gesetzt – leer lassen zum Beibehalten" : "",
+            ),
+            inp(
+              "Basis-Topic",
+              "mqtt_prefix",
+              c.mqtt_prefix,
+              "text",
+              "Home-Assistant-Knoten: " +
+                CFG.ha_node +
+                " – zwei Geräte brauchen zwei Präfixe (z. B. camper/ble und camper/ble2)",
             ),
           ),
-        );
-        $("#main").append(
-          el(
-            "div",
-            { className: "card" },
-            el("h2", {}, "WLAN"),
-            box,
-            el("button", {
-              className: "b",
-              textContent: "Speichern",
-              on: { click: saveCore(box) },
-            }),
-          ),
-        );
-      }
-      function renderMqtt() {
-        const c = CFG.core,
-          box = el("div");
-        box.append(
-          inp(
-            "Gerätename",
-            "node_name",
-            c.node_name,
-            "text",
-            "Hostname, Titel und Gerät in Home Assistant, z. B. ble-node, ble2-node oder battery-node (a–z, 0–9, -)",
-          ),
-          inp("Broker", "mqtt_server", c.mqtt_server),
-          inp("Port", "mqtt_port", c.mqtt_port, "number"),
-          inp(
-            "Ersatz-Broker (optional)",
-            "mqtt_fb",
-            c.mqtt_fb,
-            "text",
-            "Ist der Broker 2 Minuten nicht erreichbar, verbindet sich das Gerät mit dem Ersatz-Broker (z. B. dem Display mit eingeschaltetem Broker) und wechselt zurück, sobald er wieder da ist. Leer = aus.",
-          ),
-          inp("Benutzer", "mqtt_user", c.mqtt_user),
-          inp(
-            "Passwort",
-            "mqtt_pass",
-            "",
-            "password",
-            c.mqtt_pass_set ? "Gesetzt – leer lassen zum Beibehalten" : "",
-          ),
-          inp(
-            "Topic-Präfix",
-            "mqtt_prefix",
-            c.mqtt_prefix,
-            "text",
-            "Home-Assistant-Knoten: " +
-              CFG.ha_node +
-              " – zwei Geräte brauchen zwei Präfixe (z. B. camper/ble und camper/ble2)",
+          card(
+            "Access Point",
+            inp("Name (SSID)", "ap_ssid", c.ap_ssid),
+            inp("AP-Passwort", "ap_pass", "", "password", "Mindestens 8 Zeichen, leer = unverändert"),
+            chk("Access Point immer an", "ap_always", c.ap_always, "Aus = AP nur als Rückfall, wenn das WLAN fehlt"),
           ),
         );
         $("#main").append(
-          el(
-            "div",
-            { className: "card" },
-            el("h2", {}, "MQTT / Home Assistant"),
-            box,
-            el("button", {
-              className: "b",
-              textContent: "Speichern",
-              on: { click: saveCore(box) },
-            }),
-          ),
+          info("Verbindungsstatus", [
+            ["Status", L.wifi || "–"],
+            ["WLAN-Signal", L.rssi ? L.rssi + " dBm" : "–"],
+            ["WLAN-Abbrüche", L.wifi_drops ?? "–"],
+            ["Letzter Abbruchgrund", L.wifi_reason || "–"],
+          ]),
+          box,
+          el("button", { className: "b", textContent: "Speichern", on: { click: saveCore(box) } }),
         );
       }
       function renderPlugins() {
@@ -2288,30 +2269,6 @@ nav button .ico{display:inline-flex}
       function renderSys() {
         const c = CFG.core,
           L = LIVE || {};
-        const box = el("div");
-        box.append(
-          inp("Benutzer", "web_user", c.web_user, "text", "Die Anmeldung ist immer an (ab Werk admin / admin). Leer lassen = bleibt. Login vergessen: über USB den Befehl noauth senden, dann gilt wieder der Werks-Login."),
-          inp(
-            "Passwort",
-            "web_pass",
-            "",
-            "password",
-            c.web_pass_set ? "Gesetzt – leer lassen zum Beibehalten" : "",
-          ),
-        );
-        $("#main").append(
-          el(
-            "div",
-            { className: "card" },
-            el("h2", {}, "Web-Login"),
-            box,
-            el("button", {
-              className: "b",
-              textContent: "Speichern",
-              on: { click: saveCore(box) },
-            }),
-          ),
-        );
         // Status LED brightness (only on boards with a status LED, applied at once)
         if ("led_brightness" in c) {
           const lbox = el("div");
@@ -2370,44 +2327,37 @@ nav button .ico{display:inline-flex}
           ),
         );
         $("#main").append(
+          info("Status", [
+            ["Firmware", CFG.version],
+            ["Gerätename", CFG.device],
+            ["Laufzeit", L.uptime != null ? Math.floor(L.uptime / 3600) + " h " + Math.floor((L.uptime % 3600) / 60) + " min" : "–"],
+            ["Freier Speicher", L.heap != null ? Math.round(L.heap / 1024) + " kB" : "–"],
+            ["Speicher minimal / größter Block", L.heap_min != null ? Math.round(L.heap_min / 1024) + " kB / " + Math.round(L.heap_block / 1024) + " kB" : "–"],
+            ["Letzter Neustart", CFG.reset_reason],
+            ["BLE-Advertisements", L.ble ? L.ble.adv : "–"],
+          ]),
+        );
+        const box = el("div");
+        box.append(
+          el(
+            "div",
+            { style: "display:grid;grid-template-columns:1fr 1fr;gap:0 12px" },
+            inp("Benutzer", "web_user", c.web_user),
+            inp("Passwort", "web_pass", "", "password"),
+          ),
+          el("small", { className: "mute", style: "display:block;margin:-4px 0 10px" }, "Die Anmeldung ist immer an (ab Werk admin / admin). Leer lassen = bleibt. Login vergessen: über USB den Befehl noauth senden, dann gilt wieder der Werks-Login."),
+        );
+        $("#main").append(
           el(
             "div",
             { className: "card" },
-            el("h2", {}, "Gerät"),
-            el(
-              "table",
-              {},
-              ...[
-                ["Firmware", CFG.version],
-                ["Letzter Neustart", CFG.reset_reason],
-                [
-                  "Laufzeit",
-                  L.uptime != null
-                    ? Math.floor(L.uptime / 3600) +
-                      " h " +
-                      Math.floor((L.uptime % 3600) / 60) +
-                      " min"
-                    : "–",
-                ],
-                [
-                  "Freier Speicher",
-                  L.heap != null ? Math.round(L.heap / 1024) + " kB" : "–",
-                ],
-                [
-                  "Speicher minimal / größter Block",
-                  L.heap_min != null
-                    ? Math.round(L.heap_min / 1024) + " kB / " + Math.round(L.heap_block / 1024) + " kB"
-                    : "–",
-                ],
-                ["WLAN", L.wifi || "–"],
-                ["WLAN-Signal", L.rssi ? L.rssi + " dBm" : "–"],
-                ["WLAN-Abbrüche", L.wifi_drops ?? "–"],
-                ["Letzter Abbruch", L.wifi_reason || "–"],
-                ["BLE-Advertisements", L.ble ? L.ble.adv : "–"],
-              ].map((r) =>
-                el("tr", {}, el("td", {}, r[0]), el("td", {}, String(r[1]))),
-              ),
-            ),
+            el("h2", {}, "Web-Login"),
+            box,
+            el("button", {
+              className: "b",
+              textContent: "Speichern",
+              on: { click: saveCore(box) },
+            }),
           ),
         );
         // Firmware update, backup, event log, restart, about: shared cards (vannode-system.js)
@@ -2470,7 +2420,9 @@ function connect() {
           }
         }
         CFG = c;
-        $("#title span").textContent = CFG.device;
+        // Short name in the header ("BLE", "Battery"), the node's own name in the browser tab
+        $("#title span").textContent = (CFG.title || CFG.device).replace(/[ -]Node$/i, "");
+        $("#title").title = CFG.device;
         document.title = CFG.device;
         render();
       }
@@ -3279,52 +3231,6 @@ function connect() {
       '<p style="' + small + '">' + TERMS + '</p>' +
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
-    // Language of the web page, stored in this browser (only pages with vannode-i18n.js).
-    // German page on the device has no word lists: a choice only with a language file
-    // (vnLang.pack) or on a page that carries its own (English page, embedded pages).
-    if (typeof vnLang !== 'undefined' && vnLang.choose) (vnLang.ready || Promise.resolve()).then(() => {
-      if (vnLang.langs().length < 2) return;
-      const NAMES = {de: 'Deutsch', en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
-      const pack = vnLang.pack ? vnLang.pack() : '';
-      const devLang = (vnLang.page && vnLang.page()) || pack || fw.lang || 'de';
-      const devName = NAMES[devLang] || devLang;
-      const p = document.createElement('p');
-      p.style.margin = '10px 0 6px';
-      p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
-      const s = document.createElement('select');
-      s.id = 'vn-lang';
-      s.style.width = 'auto';
-      const opts = [['', 'wie am Gerät (' + devName + ')']].concat(vnLang.langs().map((l) => [l, NAMES[l] || l]));
-      for (const [v, n] of opts) {
-        const o = document.createElement('option');
-        o.value = v;
-        o.textContent = n;
-        s.append(o);
-      }
-      s.value = vnLang.user();
-      s.addEventListener('change', () => vnLang.choose(s.value));
-      p.append(s);
-      const h = document.createElement('p');
-      h.style.cssText = small;
-      h.textContent = 'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist ' + devName + '.';
-      c.append(p, h);
-      if (pack) {
-        // Language file on the device: remove it (German again for everybody)
-        const q = document.createElement('p');
-        q.style.cssText = small;
-        q.textContent = 'Sprachdatei auf dem Gerät: ' + (NAMES[pack] || pack) + ' ';
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn btn-danger';
-        b.style.cssText = 'min-height:34px;padding:0 12px;margin-left:6px';
-        b.textContent = 'Sprachdatei entfernen';
-        b.addEventListener('click', () => {
-          if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
-        });
-        q.append(b);
-        c.append(q);
-      }
-    });
     upd.insertAdjacentElement('afterend', c);
   }
 
@@ -3684,32 +3590,34 @@ function connect() {
       (c > 0 ? 'neuer als die installierte' : c === 0 ? 'gleiche Version wie installiert' : 'ÄLTER als die installierte (Downgrade)')};
   }
 
-  // Language file on the device (vnLang.pack, vannode-i18n.js): shown under "Installiert", with a remove button
+  // Language of the page (vannode-i18n.js), below "Installiert": choice for this browser and the
+  // language file on the device with its remove button. Nothing to choose = no row.
+  const LANGS = {de: 'Deutsch', en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
   function showLang(cur) {
-    if (!cur || typeof vnLang === 'undefined' || !vnLang.pack || !vnLang.ready) return;
+    if (!cur || $('vnc-lang') || typeof vnLang === 'undefined' || !vnLang.ready) return;
     vnLang.ready.then(() => {
-      const l = vnLang.pack();
-      let row = $('vnc-lang');
-      if (!l) { if (row) row.remove(); return; }
-      if (!row) {
-        row = document.createElement('div');
-        row.id = 'vnc-lang';
-        row.className = 'vnc-cur';
-        row.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap';
-        cur.insertAdjacentElement('afterend', row);
-      }
-      const NAMES = {en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
-      row.innerHTML = '<span>Sprachdatei: <b>' + esc(NAMES[l] || l) + '</b></span>' +
-        '<button type="button" class="vnc-b btn btn-danger" style="min-height:34px;padding:0 12px">Sprachdatei entfernen</button>';
-      row.querySelector('button').onclick = () => {
+      if ($('vnc-lang') || vnLang.langs().length < 2) return;
+      const pack = vnLang.pack ? vnLang.pack() : '', nm = (l) => esc(LANGS[l] || l);
+      const dev = (vnLang.page && vnLang.page()) || pack || (FWI && FWI.lang) || 'de';
+      const box = document.createElement('div');
+      box.id = 'vnc-lang';
+      box.innerHTML = '<div class="vnc-row" style="align-items:center;margin-bottom:6px"><label for="vn-lang" style="font-size:.85rem">Sprache dieser Seite</label>' +
+        '<select id="vn-lang" class="vnc-in"><option value="">wie am Gerät (' + nm(dev) + ')</option>' +
+        vnLang.langs().map((l) => '<option value="' + esc(l) + '">' + nm(l) + '</option>').join('') + '</select>' +
+        (pack ? '<button type="button" class="vnc-b d" id="vnc-langdel" style="flex:0 1 auto">Sprachdatei entfernen</button>' : '') + '</div>' +
+        '<div class="vnc-hint">Die Auswahl gilt nur in diesem Browser.</div>';
+      cur.insertAdjacentElement('afterend', box);
+      $('vn-lang').value = vnLang.user();
+      $('vn-lang').addEventListener('change', (e) => vnLang.choose(e.target.value));
+      if (pack) $('vnc-langdel').addEventListener('click', () => {
         if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
-      };
+      });
     });
   }
 
   function showInfo() {
     const cur = $('fwu-cur');
-    showLang(cur);
+    if (FWI) showLang(cur);
     if (cur && FWI) cur.innerHTML = `Installiert: <b>${esc(FWI.dev)} v${esc(FWI.ver)}</b> · ${FW_CHIPS[FWI.chip_id] || esc(FWI.chip)}` +
       (FWI.max ? ` · Platz ${Math.round(FWI.max / 1024)} kB` : '');
     const hint = $('vnc-uhint');
@@ -3811,7 +3719,7 @@ function connect() {
     $('vnc-uforce-row').style.display = 'none';
     $('vnc-uforce').checked = false;
     lab.classList.toggle('has', !!f);
-    lab.querySelector('.nm').textContent = f ? f.name : (cfg.web ? '.bin oder .html.gz wählen …' : '.bin wählen …');
+    lab.querySelector('.nm').textContent = f ? f.name : (cfg.web ? '.bin / .html.gz / .json.gz' : '.bin wählen …');
     if (!f) { setChk(''); btn.disabled = true; return; }
     setChk('Prüfe …');
     const r = await inspect(f);
@@ -4153,10 +4061,13 @@ var vnLang = (function () {
 vnI18nAdd('en', {
   '). Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.': '). The file is checked before the upload; the settings are kept.',
   'Sprache dieser Seite': 'Language of this page', 'wie am Gerät (*)': 'as on the device (*)',
-  'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist *.': 'Only in this browser. The device default is *.',
-  'Deutsch': 'German',
+  'Die Auswahl gilt nur in diesem Browser.': 'The choice only applies in this browser.',
+  'Gespeichert – die Seite fragt nach dem neuen Login': 'Saved – the page asks for the new login',
+  ', ohne Neustart. Andere Sprache: die': ', no restart. Other language: upload the',
+  '), danach Neustart. Die Datei wird vor dem Hochladen geprüft; die Einstellungen bleiben erhalten.': '), then restart. The file is checked before the upload; the settings are kept.',
+  'Deutsch': 'German', 'WLAN': 'WiFi', 'Verbindung': 'Connection',
   'Firmware- & Web-Update': 'Firmware & web update', 'Firmware': 'Firmware', 'Hochladen': 'Upload', 'Durchsuchen': 'Browse',
-  'Datei wählen …': 'Choose file …', '.bin wählen …': 'Choose .bin …', '.bin oder .html.gz wählen …': 'Choose .bin or .html.gz …',
+  'Datei wählen …': 'Choose file …', '.bin wählen …': 'Choose .bin …',
   'Die Datei wird vor dem Hochladen geprüft.': 'The file is checked before uploading.',
   'Nur .bin (Firmware)': 'Only .bin (firmware)', 'Nur .bin (Firmware) oder .gz (Web-Oberfläche)': 'Only .bin (firmware) or .gz (web interface)',
   'Installiert': 'Installed', 'Installiert: …': 'Installed: …', 'Prüfe …': 'Checking …', 'Übertrage …': 'Transferring …', 'Wird geschrieben …': 'Writing …',
@@ -4256,7 +4167,7 @@ vnI18nAdd('en', {
   '). Leere Felder behalten den gespeicherten Wert. Login vergessen: über USB den Befehl': '). Empty fields keep the saved value. Forgot the login: send the command',
   'im seriellen Monitor senden, dann gilt wieder der Werks-Login.': 'over USB in the serial monitor, then the factory login applies again.',
   'Web-Benutzer (leer = bleibt)': 'Web user (empty = kept)', 'Web-Passwort': 'Web password', 'Web-Login auf Werks-Login zurücksetzen': 'Reset web login to the factory login',
-  '💾 Speichern': '💾 Save', '💾 Speichern & Verbinden': '💾 Save & connect', '💾 Speichern & Neustart': '💾 Save & restart', '🔄 Neustart': '🔄 Restart',
+  'Speichern': 'Save', 'Speichern & Verbinden': 'Save & connect', 'Speichern & Neustart': 'Save & restart', 'Neustart': 'Restart',
   'Verbindungsstatus': 'Connection status', 'Letzter Abbruchgrund': 'Last disconnect reason', 'Absicherung': 'Security', 'WLAN-Verbindung': 'WiFi connection',
   'Gerätename (Hostname)': 'Device name (hostname)', 'Feste IP-Adresse': 'Static IP address', 'Feste IP (optional, leer = DHCP)': 'Static IP (optional, empty = DHCP)',
   'Subnetz': 'Subnet', 'DNS (leer = Gateway)': 'DNS (empty = gateway)',

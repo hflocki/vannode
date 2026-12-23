@@ -82,6 +82,10 @@ Die ganze Doku gibt es auch als Website: **[hflocki.github.io/vannode](https://h
 | ein neues Gerät bauen, ein Release machen, Mockups erzeugen | [Entwickeln](docs/entwickeln.md) |
 | eine schnelle Antwort | [Häufige Fragen](docs/fragen.md) |
 
+## Hilfe und Austausch
+
+Fragen zu Aufbau, Einrichtung und Betrieb: **[Telegram-Gruppe t.me/vannode](https://t.me/vannode)**. Fehler und Wünsche bitte als [Issue](https://github.com/hflocki/vannode/issues), damit sie nicht untergehen. In der Gruppe und in Issues keine Passwörter oder Tokens posten.
+
 ## Geplant – bei Bedarf melden
 
 Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie kommen, ist offen. Wer eins der Geräte hat und es braucht (und beim Testen hilft), meldet sich bitte über ein [Issue](https://github.com/hflocki/vannode/issues).

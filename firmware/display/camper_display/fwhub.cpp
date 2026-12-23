@@ -285,7 +285,7 @@ void doCheck() {
     }
     if (ver.length()) found[fw] = ver;
   }
-  if (fws.empty()) msg = "Noch keine Geräte bekannt";
+  if (fws.empty()) msg = "Noch keine Nodes bekannt";
   // SD card: newer files there count too (e.g. without internet)
   sdScan();
   for (auto& f : sdFiles) {

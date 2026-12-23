@@ -1,7 +1,7 @@
 // io-node: relays, inputs, DS18B20 and analog values, channels set up in the web page
 const M = {
   id: 'io',
-  config: {version: '1.0.0', reset_reason: 'Einschalten', wifi_ssid: 'Camper-WLAN', ap_ssid: 'IO-Node-A1B2C3',
+  config: {version: VERS.io, reset_reason: 'Einschalten', wifi_ssid: 'Camper-WLAN', ap_ssid: 'IO-Node-A1B2C3',
            wifi_tx_power: 70, ap_always: false, mqtt_server: '192.168.1.1', mqtt_port: 1883, mqtt_user: '',
            mqtt_prefix: 'camper/io', web_user: 'admin'},
   io: {hw: {ow: 3, sr_data: 5, sr_clock: 6, sr_latch: 7, sr_oe: -1, sr_chips: 2, sda: 0, scl: 1,

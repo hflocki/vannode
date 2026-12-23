@@ -24,6 +24,7 @@
  "Rohwert Querneigung": "Ruwe waarde dwarshelling",
  "Rückwand": "Achterwand",
  "SDA und SCL: zwei verschiedene GPIOs": "SDA en SCL: twee verschillende GPIO's",
+ "Sensor neu starten": "Sensor herstarten",
  "Sensor nicht bereit": "Sensor niet gereed",
  "Spurweite (cm)": "Spoorbreedte (cm)",
  "Spurweite 100–300 cm": "Spoorbreedte 100–300 cm",
@@ -35,6 +36,7 @@
  "Tara gesetzt": "Tarra ingesteld",
  "Tara-Werte gespeichert": "Tarrawaarden opgeslagen",
  "Tara-Werte max. ±10°": "Tarrawaarden max. ±10°",
+ "Tara-Werte speichern": "Tarrawaarden opslaan",
  "Tara-Werte von Hand": "Tarrawaarden handmatig",
  "Toleranz „waagerecht“": "Tolerantie “waterpas”",
  "USB hinten": "USB achter",
@@ -57,7 +59,5 @@
  "⚡ Schnell senden: aus": "⚡ Snel verzenden: uit",
  "✓ Waagerecht": "✓ Waterpas",
  "✖ Tara löschen": "✖ Tarra wissen",
- "🎯 Tara setzen": "🎯 Tarra instellen",
- "💾 Tara-Werte speichern": "💾 Tarrawaarden opslaan",
- "🔄 Sensor neu starten": "🔄 Sensor herstarten"
+ "🎯 Tara setzen": "🎯 Tarra instellen"
 }

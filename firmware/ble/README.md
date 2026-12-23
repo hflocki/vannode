@@ -48,7 +48,7 @@ Alle Plugin-Typen sind in der Release-`.bin` enthalten. Ab Werk ist kein Gerät 
 - **Mithören:** Sensoren, die nur senden. Beliebig viele gleichzeitig.
 - **Verbinden:** Geräte mit fester Bluetooth-Verbindung. Höchstens **3 gleichzeitig** eingeschaltet (Grenze von NimBLE). Die Web-Oberfläche sperrt weitere, das Gerät prüft es beim Speichern und beim Start noch einmal.
 - Insgesamt höchstens **12 Geräte** (Arbeitsspeicher, `MAX_PLUGINS`).
-- **Mehr Geräte?** Einfach einen zweiten BLE-Node nehmen und ihm in der Web-Oberfläche (Reiter **MQTT**) ein eigenes Topic geben, z. B. `camper/ble2`. Home Assistant führt ihn dann als eigenes Gerät (`camper_tool2`).
+- **Mehr Geräte?** Einfach einen zweiten BLE-Node nehmen und ihm in der Web-Oberfläche (Reiter **Verbindung**) ein eigenes Topic geben, z. B. `camper/ble2`. Home Assistant führt ihn dann als eigenes Gerät (`camper_tool2`).
 - **Gas ist optional:** Im VanNode-System liest [`tanklevel`](../tanklevel) Gas und Tanks, Display und Pocket-Node nehmen die Werte von dort. Die Gas-Plugins hier sind für alle, die nur Bluetooth-Geräte haben und mit einem einzigen ESP auskommen wollen. Ihre Werte stehen unter `camper/ble/<gas>/…` und erscheinen in Home Assistant, nicht am Display.
 - **Update von 1.3 / 1.4:** Eingeschaltete Plugins (z. B. die Dachhaube) werden beim ersten Start als Geräte übernommen, mit allen Einstellungen. Die leeren Plätze aus 1.4 verschwinden.
 - Einzelne Typen weglassen (kleinere Firmware): in `config_local.h` z. B. `#define PLUGIN_MOPEKA_STD 0`.
@@ -182,7 +182,7 @@ Bis 2.5.0 hieß der Node `tool-node` mit Topic `camper/tool` und Firmware-Kennun
 
 1. **Einmal über die Arduino IDE flashen** (per USB ohne *Erase All Flash* oder über den Netzwerk-Port): Die Update-Seite von 2.5.0 und älter nimmt die neue Datei nicht an, weil die Kennung jetzt `ble` statt `toolbox` ist. Danach `data/index.html.gz` hochladen. Alle weiteren Updates gehen wieder über die Web-Oberfläche.
 2. Beim ersten Start stellt der Node gespeicherte Standardnamen selbst um: `camper/tool` → `camper/ble`, `camper/tool2` → `camper/ble2` …, `tool-node` → `ble-node`, `tool2-node` → `ble2-node` …, dazu das alte Toolbox-Topic `camper/toolbox` → `camper/ble`. Selbst gewählte Namen bleiben.
-3. Das **Display ab 2.21.5** stellt seine Topics genauso um (`camper/tool…` → `camper/ble…`). Ältere Displays: unter *Einstellungen → Topics der Geräte* von Hand ändern.
+3. Das **Display ab 2.21.5** stellt seine Topics genauso um (`camper/tool…` → `camper/ble…`). Ältere Displays: unter *Einstellungen → Sensoren & Topics → Topics der Nodes* von Hand ändern.
 4. **Aufräumen:** Home Assistant legt den Node als `camper_ble` neu an. Die alten retained Topics und HA-Einträge löschen: `python3 tools/mqtt/clean.py --host <broker> camper/tool homeassistant/+/camper_tool` (venv, siehe [tools/mqtt](../../tools/mqtt)) bzw. die alten Geräte in Home Assistant entfernen.
 
 Noch ältere Stände (Toolbox bis 1.2.x, Topic `camper/toolbox`) springen direkt auf `camper/ble`.
@@ -215,7 +215,7 @@ In Home Assistant erscheint ein Gerät „BLE Node“ (WLAN, Status) und je Plug
 
 Ab display-node 2.10.3 hat das Display eine eigene Seite **Dachhaube** und eine kleine Kachel für die Übersicht (beide ab Werk aus, einschalten unter *Einstellungen → Anzeige*). Sie lesen `camper/ble/rvtech/…` und senden die Voreinstellungen und die Position an `camper/ble/cmd/rvtech/…`. Eigene Kacheln dafür braucht es nicht mehr; wer sie angelegt hat, kann sie löschen.
 
-- Basis-Topic am Display: *Einstellungen → Topics der Geräte → BLE-Node* (Standard `camper/ble`). Weitere BLE-Nodes trägst du bei *BLE-Node 2* und *BLE-Node 3* ein; die Dachhaube wird auf jedem davon gefunden.
+- Basis-Topic am Display: *Einstellungen → Sensoren & Topics → Topics der Nodes → BLE-Node* (Standard `camper/ble`). Weitere BLE-Nodes trägst du bei *BLE-Node 2* und *BLE-Node 3* ein; die Dachhaube wird auf jedem davon gefunden.
 - Eine zweite Haube (`rvtech2`) kennt das Display noch nicht, ebenso der Abfahrtscheck.
 
 ## Fehlersuche
@@ -226,7 +226,7 @@ Ab display-node 2.10.3 hat das Display eine eigene Seite **Dachhaube** und eine 
 
 **Ohne USB-Kabel:** Jedes verbindende Gerät (Dachhaube, Pumpe, Kühlschrank …) hat auf seiner Seite unter *Geräte* eine Karte **Log** mit „Log herunterladen“ und „Log leeren“. Darin stehen dieselben Zeilen wie im seriellen Monitor (Verbindung, Kopplung, GATT-Tabelle, empfangene Daten), bis 8 kB je Gerät, seit dem letzten Neustart. Bei Problemen: Log leeren, Fehler abwarten, herunterladen und schicken.
 
-**Reiter Debug** (einschalten unter *System → Debug*, ohne Neustart): Zustand des Nodes (Speicher, BLE-Advertisements, WLAN, MQTT), Zustand aller Geräte und das Log jedes Geräts in einem Fenster, das alle 3 s mitläuft. **Herunterladen** speichert das Log des gewählten Geräts, **Alle herunterladen** alle Geräte-Logs in einer Datei – das ist die einfachste Art, einem Entwickler alles auf einmal zu schicken.
+**Reiter Debug** (einschalten unter *Einstellungen → Debug*, ohne Neustart): Zustand des Nodes (Speicher, BLE-Advertisements, WLAN, MQTT), Zustand aller Geräte und das Log jedes Geräts in einem Fenster, das alle 3 s mitläuft. **Herunterladen** speichert das Log des gewählten Geräts, **Alle herunterladen** alle Geräte-Logs in einer Datei – das ist die einfachste Art, einem Entwickler alles auf einmal zu schicken.
 
 Für eine Fehlermeldung den Monitor vom Einschalten an mitschneiden, bis das Problem auftritt (beim Kühlschrank mindestens 3 Minuten). Dort stehen u. a. Verbindungsaufbau und Trennungsgrund (`Reason 0x…`), das Ergebnis der Kopplung (`Security: …`), alle Dienste des Geräts (`GATT table:`) und die ersten empfangenen Pakete (`RX … bytes`). Den Log als Text schicken, MAC-Adressen dürfen geschwärzt werden.
 
@@ -240,7 +240,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 | Release-Dateien | `ble-node-esp32c3-…`, `ble-node-esp32s3-…` – passend zum Board nehmen |
 | Zusätzliche Bibliothek | NimBLE-Arduino 2.5.1 |
 | Sketch | `ble_node/ble_node.ino` |
-| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **System → Firmware- & Web-Update** |
+| Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **Einstellungen → Firmware- & Web-Update** |
 
 Ohne eingetragenes WLAN öffnet der ESP das Setup-WLAN `BLE-Node-XXXXXX` (Passwort `blenode1234`), die Seite liegt dann unter `http://192.168.4.1`. Ab Werk heißt der Node `ble-node` mit Topic `camper/ble`; ein zweiter bekommt unter **MQTT** eigenen Namen und Topic (z. B. `ble2-node` / `camper/ble2`).
 

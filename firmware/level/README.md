@@ -29,7 +29,7 @@ Firmware für einen ESP32 (ESP32-S3, ESP32-C3 oder klassischer ESP32) mit einem 
 - [Adafruit BNO085](https://www.adafruit.com/product/4754) (I2C, Adresse 0x4A) – Empfehlung
 - oder ein **MPU-6050**-Modul (z. B. GY-521, I2C, Adresse 0x68 oder 0x69) als günstige Alternative
 
-Welcher Sensor dran ist, erkennt der Node beim Start selbst (zuerst BNO085, dann MPU-6050); die Webseite zeigt ihn unter *Einstellungen → Sensor*. Der BNO085 rechnet Beschleunigung und Kreisel selbst zusammen und ist ab Werk kalibriert. Beim MPU-6050 nutzt der Node nur die Schwerkraft (Beschleunigungssensor mit Tiefpass), das reicht im Stand. Einzelne Module haben aber einen Nullpunktfehler von bis zu etwa 1–2°: nach dem Einbau einmal auf ebenem Boden **Tara** setzen.
+Welcher Sensor dran ist, erkennt der Node beim Start selbst (zuerst BNO085, dann MPU-6050); die Webseite zeigt ihn unter *Tara → Sensor*. Der BNO085 rechnet Beschleunigung und Kreisel selbst zusammen und ist ab Werk kalibriert. Beim MPU-6050 nutzt der Node nur die Schwerkraft (Beschleunigungssensor mit Tiefpass), das reicht im Stand. Einzelne Module haben aber einen Nullpunktfehler von bis zu etwa 1–2°: nach dem Einbau einmal auf ebenem Boden **Tara** setzen.
 - 3D-Druck-Gehäuse aus dem Original-Projekt unter [`3d-print/`](3d-print)
 
 | BNO085 / MPU-6050 | ESP32 |
@@ -39,7 +39,7 @@ Welcher Sensor dran ist, erkennt der Node beim Start selbst (zuerst BNO085, dann
 | SDA | `PIN_I2C_SDA` (Standard GPIO2, ESP32-C3: GPIO4) |
 | SCL | `PIN_I2C_SCL` (Standard GPIO1, ESP32-C3: GPIO10) |
 
-Die Standard-Pins gelten für die fertigen `.bin` aus den Releases (`level-node-esp32s3` bzw. `level-node-esp32c3`). Andere Pins (z. B. SDA GPIO1 / SCL GPIO2) stellst du auf der Webseite unter *Einstellungen → Sensor* ein, das Gerät startet danach neu. `PIN_I2C_SDA` / `PIN_I2C_SCL` in `config_local.h` ändern nur den Standard.
+Die Standard-Pins gelten für die fertigen `.bin` aus den Releases (`level-node-esp32s3` bzw. `level-node-esp32c3`). Andere Pins (z. B. SDA GPIO1 / SCL GPIO2) stellst du auf der Webseite unter *Tara → Sensor* ein, das Gerät startet danach neu. `PIN_I2C_SDA` / `PIN_I2C_SCL` in `config_local.h` ändern nur den Standard.
 
 Beim MPU-6050 bleiben `XDA`, `XCL` und `INT` frei, `AD0` offen (Adresse 0x68) oder an 3V3 (0x69).
 
@@ -104,7 +104,7 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 **Umbau auf Camper**
 - Nur noch Wohnmobil mit vier Keilen; Wohnwagen-Modus (Stützrad, Achse–Stützrad, Keil links/rechts) entfernt
 - Alles von `wowa` auf `camper` umbenannt: Sketch `camper_level.ino`, Topics `camper/level`, HA-Gerät „Camper Level“, Access Point `Camper-Level-XXXXXX`, Hostname `camper-level`
-- Gleicher Aufbau wie die anderen Geräte: Web-Oberfläche im gemeinsamen Stil, Web-Login (ab Werk `admin` / `admin`), Last Will mit QoS 1, `config_local.h` für eigene Passwörter und Standardwerte, Reiter WiFi mit Sendeleistung und „AP nur als Notfall“
+- Gleicher Aufbau wie die anderen Geräte: Web-Oberfläche im gemeinsamen Stil, Web-Login (ab Werk `admin` / `admin`), Last Will mit QoS 1, `config_local.h` für eigene Passwörter und Standardwerte, Reiter Verbindung mit Sendeleistung und „AP nur als Notfall“
 
 **Fehler behoben**
 - **Keilhöhen waren nur halb so groß wie nötig.** Das Original hat die tiefen Räder nur auf die Höhe der Fahrzeugmitte angehoben. Da sich die hohe Seite nicht absenken lässt, muss jedes Rad auf das **höchste** Rad gebracht werden. Steht der Camper z. B. nur seitlich schief, braucht die tiefe Seite den vollen Höhenunterschied über die Spurweite, nicht den halben.

@@ -27,6 +27,8 @@ svg.i{width:20px;height:20px;flex:none;vertical-align:-4px}
 .tab .ico svg.i{width:20px;height:20px}
 .tab.active,.tab.gas.active,.tab.grey.active{color:var(--text-primary);border-bottom-color:var(--accent);background:var(--cm-hi);font-weight:600}
 .tab.active .ico{color:var(--accent)}
+.tab.on{color:var(--text-primary);border-bottom-color:var(--accent);background:var(--cm-hi);font-weight:600}
+.tab.on .ico{color:var(--accent)}
 .tab-content{padding:16px}
 .card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
 .card-title,.card-title.accent,.card-title.water,.card-title.gas{font-size:.85rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-secondary);margin-bottom:12px}
@@ -63,14 +65,28 @@ svg.i{width:20px;height:20px;flex:none;vertical-align:-4px}
 a{color:var(--accent)}
 @media (min-width:600px){.app-wrap{max-width:560px}}
 /* the same parts under other names (toolbox: header/nav, maxxfan: .dots/.dot/.ct) */
-header{background:var(--bg-primary);border-bottom:1px solid var(--border)}
+header{background:var(--bg-primary);padding:14px 16px;border-bottom:1px solid var(--border)}
 header h1{color:var(--text-primary);display:flex;align-items:center;gap:10px}
 header h1 svg.i{color:var(--accent)}
 nav{background:var(--bg-primary);border-bottom:1px solid var(--border);padding:8px 8px 0;gap:4px;scrollbar-width:none}
-nav button{color:var(--text-muted);border-radius:10px 10px 0 0;font-size:.72rem}
+nav button{color:var(--text-muted);border-radius:10px 10px 0 0;font-size:.72rem;flex:1 0 auto;min-width:0;padding:8px 3px;gap:4px}
 nav button.on{color:var(--text-primary);border-bottom-color:var(--accent);background:var(--cm-hi);font-weight:600}
 nav button.on .ico{color:var(--accent)}
 nav button .ico{display:inline-flex}
+nav button .ico svg.i{width:20px;height:20px}
+/* Phone: name first, smaller dots; with 6 tabs or more smaller labels, so all fit without scrolling */
+@media(max-width:380px){
+.header{gap:8px}
+.header h1{flex:none}
+}
+@media(max-width:400px){
+.tabs:has(.tab:nth-of-type(6)),nav:has(button:nth-of-type(6)){gap:2px}
+.tabs:has(.tab:nth-of-type(6)) .tab,nav:has(button:nth-of-type(6)) button{font-size:.66rem}
+}
+@media(max-width:350px){
+.tabs:has(.tab:nth-of-type(6)),nav:has(button:nth-of-type(6)){gap:0;padding-left:4px;padding-right:4px}
+.tabs:has(.tab:nth-of-type(6)) .tab,nav:has(button:nth-of-type(6)) button{padding-left:2px;padding-right:2px}
+}
 .dots{gap:6px;font-size:.75rem;color:var(--text-primary)}
 .dots>span{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--cm-hi)}
 .dot{background:var(--cm-line2);margin-right:6px;box-shadow:none}
@@ -88,3 +104,8 @@ nav button .ico{display:inline-flex}
 .header h1 span,header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card h2{text-transform:none;letter-spacing:0;font-size:.85rem;font-weight:600}
 .card.dev-card::before{display:none}
+@media(max-width:380px){
+.status-dots,.dots{gap:4px;font-size:.68rem;flex-wrap:wrap;justify-content:flex-end}
+.status-dots>span,.dots>span{padding:0 7px}
+.status-dots .status-dot,.dots .dot{margin-right:4px}
+}

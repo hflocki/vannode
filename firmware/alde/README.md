@@ -71,7 +71,7 @@ Teil des Verbunds [VanNode](../../README.md): eigene **Web-Oberfläche**, Home-A
 |---|---|---|---|
 | **ESP32 DevKit (WROOM-32)** – Empfehlung | beide gleichzeitig | ✓ `alde-node-esp32` | Standard-Pins passen, kein eigenes Kompilieren nötig |
 | ESP32-S3 | beide gleichzeitig | ✓ `alde-node-esp32s3` | GPIO 25 gibt es nicht, GPIO 26–37 je nach Modul für Flash/PSRAM belegt |
-| ESP32-C3 | nur **einer** von beiden (ein freier UART) | – selbst kompilieren | für die Steuerung den Heizbus ausschalten (Web-UI → Einstellungen → Heizbus) |
+| ESP32-C3 | nur **einer** von beiden (ein freier UART) | – selbst kompilieren | für die Steuerung den Heizbus ausschalten (Web-UI → Alde → Heizbus) |
 
 ### Anschlüsse am Alde-Bedienteil
 
@@ -175,7 +175,7 @@ Beispiel, nur Bedienteil-Bus:
 #define DEFAULT_LIN_ENABLED  false   // only the panel bus transceiver is fitted
 ```
 
-Andere Pins stellst du auf der Webseite unter *Einstellungen → Pins* ein (Heizbus RX/SLP, Bedienteil-Bus RX/TX/SLP; das Gerät startet danach neu), etwa die Belegung RX 16 / TX 17 / SLP 25 an einem ESP32 DevKit – dann aber den Heizbus-RX von 16 weg legen. `LIN_RX_PIN`, `CI_RX_PIN`, `CI_TX_PIN`, `LIN_SLP_PIN`, `CI_SLP_PIN` in `config_local.h` ändern nur den Standard.
+Andere Pins stellst du auf der Webseite unter *Alde → Pins* ein (Heizbus RX/SLP, Bedienteil-Bus RX/TX/SLP; das Gerät startet danach neu), etwa die Belegung RX 16 / TX 17 / SLP 25 an einem ESP32 DevKit – dann aber den Heizbus-RX von 16 weg legen. `LIN_RX_PIN`, `CI_RX_PIN`, `CI_TX_PIN`, `LIN_SLP_PIN`, `CI_SLP_PIN` in `config_local.h` ändern nur den Standard.
 
 Allgemein:
 
@@ -198,7 +198,7 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 
 ### Bedienteil-Bus einschalten
 
-Web-UI → **Einstellungen → Bedienteil-Bus (Steuerung)**:
+Web-UI → **Alde → Bedienteil-Bus (Steuerung)**:
 
 | Modus | Was passiert |
 |---|---|
@@ -209,7 +209,7 @@ Web-UI → **Einstellungen → Bedienteil-Bus (Steuerung)**:
 
 Dazu die **Heizung** wählen (Funktions-ID: Compact 3020 = 1, 3030 = 2, 3030 Plus = 3; auch der Modellname in Home Assistant). An einer 3030 funktioniert nachweislich „3030 Plus“ (ID 3) – bei einer 3030 also am besten damit anfangen und die **Heizstab-Höchststufe** (0–3 kW, Werkseinstellung 1 kW; Home Assistant und Web-UI bieten nur die erlaubten Stufen an).
 
-Ist nur der Bedienteil-Bus verdrahtet: **Einstellungen → Heizbus** ausschalten. Das Gerät startet neu, die Heizbus-Werte verschwinden aus Web-UI und Home Assistant, und am C3 wird der UART für den Bedienteil-Bus frei.
+Ist nur der Bedienteil-Bus verdrahtet: **Alde → Heizbus** ausschalten. Das Gerät startet neu, die Heizbus-Werte verschwinden aus Web-UI und Home Assistant, und am C3 wird der UART für den Bedienteil-Bus frei.
 
 #### Web-Seite: Reiter
 
@@ -217,8 +217,8 @@ Ist nur der Bedienteil-Bus verdrahtet: **Einstellungen → Heizbus** ausschalten
 |---|---|
 | Live | Werte, Heizung steuern (bei „Lesen und steuern“) |
 | Alde | Anschluss (LIN-Bus / BLE Truma iNet X, Koppeln), Heizbus und Bedienteil-Bus: Modus, Heizung, Heizstab-Höchststufe |
-| MQTT, WiFi | Verbindungen |
-| Einstellungen | Firmware-Update, Über VanNode, Ereignisse, Schalter **Debug**, Neustart |
+| Verbindung | WLAN, MQTT-Broker, Access Point |
+| Einstellungen | Schalter **Debug**, Status, Web-Login, Firmware- & Web-Update, Sicherung, Ereignisse, Neustart, Über VanNode |
 | Debug | nur mit Debug oder im Modus „Nur mithören“: Bus-Statistik, Heizbus-Frames mit Versuchswerten für die 3030, Mithör-Tabelle, Log-Fenster |
 
 **Debug** (Reiter Einstellungen) schreibt zusätzlich jede Signaländerung am Heizbus und die Frames am Bedienteil-Bus ins Log (dasselbe wie der serielle Befehl `sig`). Das Log liegt im RAM (16 kB, älteste Zeilen fallen raus) und ist nach einem Neustart leer. **Herunterladen** speichert es als `.log`-Datei, vorne mit Firmware-Version, Einstellungen (ohne WLAN-, MQTT- und Zugangsdaten) und Bus-Statistik – so bitte an die Entwicklung schicken. **Zustand ins Log** schreibt alle aktuellen Werte dazu (wie der serielle Befehl `read`).

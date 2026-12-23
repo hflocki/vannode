@@ -2,10 +2,11 @@
 
 Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `temp-v<version>` automatisch als Text im GitHub-Release.
 
-Die laufende Version steht in der Web-UI im Tab **WiFi** und in Home Assistant in der Geräteinfo. Bei Änderungen `FW_VERSION` in `config.h` hochzählen.
+Die laufende Version steht in der Web-UI unter *Einstellungen → Status* und in Home Assistant in der Geräteinfo. Bei Änderungen `FW_VERSION` in `config.h` hochzählen.
 
 | Version | Änderungen |
 |---|---|
+| 1.10.0 | **Einheitliche Oberfläche:** Alle Nodes haben jetzt dieselben Reiter mit denselben Namen, Symbolen und derselben Reihenfolge: *Live*, eigene Reiter, *Verbindung*, *Einstellungen*. *MQTT* und *WiFi* sind zu *Verbindung* zusammengelegt und werden mit einem Knopf gespeichert. Alle Reiter passen auch auf schmale Handys. *Web-Login* und *Status* (Version, Laufzeit, Speicher, letzter Neustart) stehen unter *Einstellungen*; ein neuer Login gilt sofort, ohne Neustart. Sprache wählen und Sprachdatei entfernen gibt es nur noch einmal, auf der Karte *Firmware- & Web-Update*. Firmware und Web-Oberfläche hochladen. |
 | 1.9.4 | **Sprachen:** Zum Release gehören jetzt auch Sprachdateien auf Französisch (`fr`) und Niederländisch (`nl`), neben Englisch; auf der Karte *Firmware- & Web-Update* dazu hochladen. Noch nicht von Muttersprachlern gegengelesen. **Uhrzeit-Karte:** Der Knopf heißt jetzt „Uhrzeit vom Browser übernehmen“ (Handy, Tablet oder Rechner) statt „vom Handy“. **Reiter:** Die Beschriftungen überlappen auf dem Handy nicht mehr (z. B. „WiFi“ und „Einstellungen“); passen nicht alle nebeneinander, lässt sich die Leiste schieben. |
 | 1.9.3 | Update über das Display: Eine hochgeladene Sprachdatei wird jetzt mit aktualisiert (gleiche Sprache; die Sprache merkt sich das Gerät beim Hochladen, ältere Dateien gelten als Englisch). |
 | 1.9.2 | **Fühler fehlt:** Liefert ein eingetragener Fühler 5 Minuten lang keinen gültigen Wert, meldet der Node einen eigenen Alarm (`alarm` 3 in `…/sensors`, „Kühlschrank: Fühler fehlt“ in `…/alarm_text`, `…/<id>/alarm` = `ON`); er endet mit dem nächsten gültigen Wert. **Min/Max** gelten jetzt für die letzten 24 Stunden statt seit dem Start (stündliche Abschnitte, ohne Uhrzeit), zurücksetzen auch per MQTT `…/cmd/minmax_reset`. |

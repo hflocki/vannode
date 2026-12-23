@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.3.1"
+#define FW_VERSION            "1.4.0"
 #define FW_DEVICE            "io"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "IO Node"   // web UI title, HA device name, serial banner
 

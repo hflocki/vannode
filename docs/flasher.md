@@ -65,7 +65,7 @@ Board per USB anstecken, Gerät und Board wählen, **Installieren** – fertig. 
 
 **Experimentell:** Das Lesen der SD-Karte im Display ist noch nicht getestet. Ohne Karte gehen Updates wie gewohnt über GitHub.
 
-Alle neuesten Update-Dateien in einem ZIP, für die SD-Karte des Displays (4″, Display ab 2.39.0): den Ordner `vannode` aus dem ZIP auf eine micro-SD-Karte (FAT32) kopieren und ins Display stecken. Dann gehen Updates über *Einstellungen → Geräte → Updates prüfen* auch ohne Internet. Enthalten sind die Firmware aller Geräte für jedes Board (ohne `-full.bin`), dazu Webseite und Sprachdatei.
+Alle neuesten Update-Dateien in einem ZIP, für die SD-Karte des Displays (4″, Display ab 2.39.0): den Ordner `vannode` aus dem ZIP auf eine micro-SD-Karte (FAT32) kopieren und ins Display stecken. Dann gehen Updates über *Einstellungen → Nodes → Updates prüfen* auch ohne Internet. Enthalten sind die Firmware aller Geräte für jedes Board (ohne `-full.bin`), dazu Webseite und Sprachdatei.
 
 <p><a class="btn" id="sd-zip" href="{{ '/flasher/vannode-sd.zip' | relative_url }}" download>ZIP für die SD-Karte herunterladen</a> <span id="sd-info"></span></p>
 

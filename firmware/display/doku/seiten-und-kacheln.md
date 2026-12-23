@@ -76,7 +76,7 @@ Alle Kacheln folgen demselben Aufbau: oben ein farbiger Kreis mit Symbol und der
 
 **Kacheln von den BLE-Nodes:** *Alarm* (WiPro III), *Kühlschrank* (WCS), *Wasserpumpe* (CaraWater), *Shelly* (Bluetooth), *Reifendruck* und *Fahrzeug* (OBD2) zeigen die Werte des jeweiligen Plugins (erste Instanz, `…/wipro/…`, `…/fridge/…`, `…/pump/…`, `…/shelly/…`, `…/tpms/…`, `…/obd/…`) von BLE-Node 1, 2 oder 3 – nur Anzeige, gesteuert wird auf der Webseite des BLE-Nodes. Sie stehen am Display und auf der Webseite zur Auswahl.
 
-**Sprache der Webseite:** Deutsch ist Standard. Auf der Karte *Über VanNode* stellst du unter *Sprache dieser Seite* Englisch ein (gilt in diesem Browser, auch mit der fertigen `.bin`). `#define UI_LANG "en"` in `config_local.h` ändert die Werkseinstellung. Das Panel selbst bleibt deutsch.
+**Sprache der Webseite:** Deutsch ist Standard. Unter *Einstellungen → System* auf der Karte *Firmware- & Web-Update* stellst du unter *Sprache dieser Seite* Englisch ein (gilt in diesem Browser, auch mit der fertigen `.bin`). `#define UI_LANG "en"` in `config_local.h` ändert die Werkseinstellung. Das Panel selbst bleibt deutsch.
 
 **Batterie- und Temperatur-Kachel:** Unter *Einstellungen → Home am Display* bestimmt die erste Zeile („groß“), welche Batterie bzw. welcher Sensor groß angezeigt wird; die weiteren erscheinen klein mit ihrem Symbol darunter (Batterie: 2, Temperatur: 4). Alle stehen auf den Seiten Batterie und Temperatur. Die Batterie zeigt eine Segmentanzeige aus 13 Feldern von Rot nach Grün – nach Ladezustand, bei Batterien ohne Ladezustand (z. B. BM2 an der Starterbatterie) nach Spannung von 11,8 V (leer) bis 12,8 V (voll). Die Segmentanzeige steht auch auf der Seite Batterie. Die Restlaufzeit steht mit Uhr-Symbol (statt „noch …“) auf Kachel und Batterieseite. Die Symbolfarbe richtet sich nach dem gewählten Symbol (z. B. Schneeflocke hellblau, Auto grau, Haus grün, Sonne gelb).
 
@@ -106,8 +106,8 @@ Hat ein Bereich mehrere Seiten, stehen sie als Reiter über dem Inhalt; abgescha
 | Gruppe | Inhalt |
 | --- | --- |
 | Anzeige | Display (Helligkeit, Dimmen, Nachtmodus, Anzeigename) · Seiten & Symbolleiste · Home am Display · Home auf der Webseite · eigene Seiten & MQTT-Kacheln |
-| Geräte | alle Geräte im Netz mit Status, Version, Signal, Laufzeit, Link zur Webseite und Updates · Ereignisse · freier Arbeitsspeicher des Displays · weitere Links |
-| Sensoren & Topics | Sensoren (Zigbee/Bluetooth) · Topics der Geräte (inkl. Heizung/CampMatic) · Gerätenamen · weitere Links · Topic-Finder |
+| Nodes | alle Nodes im Netz mit Status, Version, Signal, Laufzeit, Link zur Webseite und Updates · Ereignisse · freier Arbeitsspeicher des Displays · weitere Links |
+| Sensoren & Topics | Sensoren (Zigbee/Bluetooth) · Topics der Nodes (inkl. Heizung/CampMatic) · Gerätenamen · weitere Links · Topic-Finder |
 | Automationen | Regeln, siehe [Automationen](warnungen.md#automationen) · Warnungen & Abfahrtscheck |
 | Benachrichtigungen | Pushover |
 | Verbindung | WLAN · MQTT-Broker (mit *Verbindung testen*) · Tailscale |

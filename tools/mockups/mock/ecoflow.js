@@ -11,7 +11,7 @@ M.config.schemas.ecoflow = [
   {k: 'user_id', l: 'Benutzer-ID (Konto)', t: 'text', max: 23, h: 'Nur bei "Benutzer-ID aus dem EcoFlow-Konto": die Zahl aus dem Konto, Anleitung in der README'},
   {k: 'bind_id', l: 'Lokale Kennung', t: 'text', max: 19, h: 'Wird beim ersten lokalen Binden erzeugt. Nicht ändern, sonst muss neu gebunden werden.', x: true}];
 Object.assign(M.config, {
-  version: '0.1.0', device: 'ecoflow-node', ha_node: 'camper_ecoflow',
+  version: VERS.ecoflow, device: 'ecoflow-node', title: 'EcoFlow Node', ha_node: 'camper_ecoflow',
   core: Object.assign({}, M.config.core, {ap_ssid: 'EcoFlow-Node-A1B2C3', mqtt_prefix: 'camper/ecoflow', node_name: 'ecoflow-node'}),
   plugins: [
     P('ecoflow', 'ecoflow', 'Powerstation: EcoFlow Delta 2 / 2 Max', 2, {name: 'Powerstation', mac: MAC(30), auth: 0, user_id: '1234567890123456789', bind_id: ''})],

@@ -15,7 +15,7 @@ Alle Topics der VanNode-Geräte auf einen Blick. Die Tabellen nennen die Vorgabe
 | `camper/<gerät>/update` | Stand dieses Updates, **nicht** retained: `{"state":"loading\|done\|error","error":"…","bin":"<datei>","kb":…}` |
 | `homeassistant/<komponente>/<node>/<id>/config` | Home-Assistant-Discovery, retained (wer HA nicht nutzt, kann sie ignorieren) |
 
-Das Display liest `camper/+/status` und `camper/+/info` für die Geräteliste (Webseite: *Einstellungen → Geräte*, Display: System-Seite).
+Das Display liest `camper/+/status` und `camper/+/info` für die Liste der Nodes (Webseite: *Einstellungen → Nodes*, Display: System-Seite).
 
 ## Übersicht
 

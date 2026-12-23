@@ -21,7 +21,7 @@ const M = {
     ovTiles: 'water,gas,heater,lights,heki,switches,temp,bat1,status',
     devNames: {'camper/ble/rvtech': 'Heki vorne', 'camper/ble/rvtech2': 'Heki hinten'},
     webTiles: 'water,grey,gas,pump,heater,fan,heki,heki2,temp,fridge,bat,dev:camper/ble/govee,level,actors,lights,switches',
-    fw: '2.8.0', mac: '24:0A:C4:00:00:01',
+    fw: VERS.display, mac: '24:0A:C4:00:00:01',
     // In the mockup the device links open the other mockups
     links: [{n: 'Truma', u: 'heater.html'}, {n: 'MaxxFan', u: 'maxxfan.html'}, {n: 'Tanks', u: 'tanklevel.html'},
             {n: 'Level', u: 'level.html'}, {n: 'Temperatur', u: 'temp.html'}, {n: 'Batterie', u: 'battery.html'}]
@@ -90,7 +90,7 @@ const M = {
     const pitch = 1.2 * Math.cos(t / 25), roll = -0.7 * Math.sin(t / 18);
     const charging = Math.floor(t / 120) % 2 === 0;
     const d = {
-      tank_status: 'online', water_pct: (68 - t / 60).toFixed(0), water_l: (68 - t / 60).toFixed(1), grey_pct: '', grey_l: '',
+      tank_status: 'online', water_pct: (68 - t / 60).toFixed(0), water_l: (68 - t / 60).toFixed(1), grey_pct: '35', grey_l: '28.0',
       gas_status: 'online', gas_pct: '57', gas_l: '6.3', gas_bat: '88',
       lvl_status: 'online', lvl_pitch: pitch.toFixed(2), lvl_roll: roll.toFixed(2),
       lvl_ok: Math.abs(pitch) <= 0.5 && Math.abs(roll) <= 0.5 ? 'ON' : 'OFF', lvl_tol: '0.5',
@@ -176,9 +176,9 @@ const M = {
     if (path === '/api/devices') {
       const up = Math.floor((Date.now() - M.t0) / 1000);
       const D = (id, n, v, rssi, base, hw) => ({id, n, on: 1, v, hw, ip: '192.168.8.' + (20 + id.length), rssi, up: base + up, rst: 'power on', age: 20});
-      return [D('display', 'Display', '2.9.13', -52, 86400, 'esp32s3'), D('heater', 'Heizung', '1.3.1', -63, 7200, 'esp32'), D('level', 'Level', '2.1.1', -58, 3600, 'esp32s3'),
-              D('maxxfan', 'Dachlüfter', '1.5.1', -66, 7100, 'esp32c3'), D('tanklevel', 'Tanks', '1.6.1', -61, 90000, 'esp32c3'), D('temp', 'Temperatur', '1.2.1', -70, 4000, 'esp32c3'),
-              D('battery', 'BLE-Node Battery', '2.0.2', -55, 5400, 'atoms3'), D('tool', 'BLE-Node Tool', '2.0.2', -60, 5300, 'esp32c3'), {id: 'pocket', n: 'Pocket-Node', on: 0, v: '1.2.3', ip: '192.168.8.40', rssi: -71, up: 600, rst: 'deep sleep', age: 900},
+      return [D('display', 'Display', VERS.display, -52, 86400, 'esp32s3'), D('heater', 'Heizung', VERS.heater, -63, 7200, 'esp32'), D('level', 'Level', '2.10.0', -58, 3600, 'esp32s3'),
+              D('maxxfan', 'Dachlüfter', VERS.maxxfan, -66, 7100, 'esp32c3'), D('tanklevel', 'Tanks', VERS.tanklevel, -61, 90000, 'esp32c3'), D('temp', 'Temperatur', VERS.temp, -70, 4000, 'esp32c3'),
+              D('battery', 'Batterien', VERS.battery, -55, 5400, 'atoms3'), D('ble', 'BLE-Node', VERS.ble, -60, 5300, 'esp32c3'), {id: 'pocket', n: 'Pocket-Node', on: 0, v: VERS.pocket, ip: '192.168.8.40', rssi: -71, up: 600, rst: 'deep sleep', age: 900},
               // left-overs of old firmware on the broker (removable with ✕)
               {id: 'gaslevel', n: 'gaslevel', on: 1}, {id: 'truma', n: 'Heizung (truma)', on: 0}].filter(d => !M.gone.includes(d.id))
               .map(d => d.id === 'heater' ? Object.assign(d, {n: M.gone.includes('truma') ? 'Heizung' : 'Heizung (heater)'}) : d);

@@ -30,6 +30,7 @@
  "Kein Sensor gefunden. Verkabelung und 4,7 kΩ Pull-up prüfen.": "Aucun capteur trouvé. Vérifiez le câblage et le pull-up de 4,7 kΩ.",
  "Keine gültige Messung": "Aucune mesure valide",
  "Max": "Max",
+ "Messung speichern": "Enregistrer la mesure",
  "Min": "Min",
  "Min/Max der letzten 24 Stunden": "Min/max des dernières 24 heures",
  "Min/Max zurückgesetzt": "Min/max réinitialisés",
@@ -46,6 +47,7 @@
  "Rohwerte ohne Offset. Welcher Sensor welcher ist: einen in der Hand anwärmen und zusehen, welcher Wert steigt.": "Valeurs brutes sans offset. Pour identifier un capteur : réchauffez-en un dans la main et regardez quelle valeur monte.",
  "Sensoren": "Capteurs",
  "Sensoren gespeichert": "Capteurs enregistrés",
+ "Sensoren speichern": "Enregistrer les capteurs",
  "Standard: GPIO*. Nur ändern, wenn der Datenpin der Sensoren anders verdrahtet ist. Nach dem Speichern startet das Gerät neu.": "Standard : GPIO*. À modifier uniquement si la broche de données des capteurs est câblée autrement. L'appareil redémarre après l'enregistrement.",
  "Ungültige ID:": "ID non valide :",
  "Verzögerung 0-240 min": "Délai 0-240 min",
@@ -59,7 +61,5 @@
  "⚠ Fühler fehlt · ": "⚠ Sonde absente · ",
  "⚠ Zu kalt ·": "⚠ Trop froid ·",
  "⚠ Zu warm ·": "⚠ Trop chaud ·",
- "💾 Messung speichern": "💾 Enregistrer la mesure",
- "💾 Sensoren speichern": "💾 Enregistrer les capteurs",
  "🔍 Bus neu scannen": "🔍 Scanner à nouveau le bus"
 }

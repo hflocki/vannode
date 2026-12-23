@@ -194,7 +194,7 @@ Danach Updates per **Weboberfläche (OTA)** und Logs über **Weboberfläche oder
 
 ## Erste Prüfung
 
-Weboberfläche → **System**:
+Weboberfläche → **Einstellungen**:
 
 | Anzeige | Bedeutung |
 |---|---|

@@ -941,6 +941,7 @@ void segSet(SegW& g, float f, bool live) {
 
 // Title row of a tile: coloured icon circle, then the title. Child 0 = title label, child 1 = circle.
 const int TDOT = 22;
+const int WARN_Y = TDOT + 8;   // status tile: first line of the warnings below icon and title
 lv_obj_t* tile(lv_obj_t* parent, const char* icon, const char* title, int bp, lv_color_t col = C_ACCENT) {
   lv_obj_t* c = card(parent, TILE_W, TILE_H);
   lv_obj_set_style_pad_all(c, TILE_PAD, 0);
@@ -1260,7 +1261,7 @@ void buildOverview(lv_obj_t* tab) {
       ovWarnLbl = label(ovWarn, &font_de_14, C_TEXT, "");
       lv_obj_set_width(ovWarnLbl, TILE_IN);
       lv_label_set_long_mode(ovWarnLbl, LV_LABEL_LONG_WRAP);
-      lv_obj_align(ovWarnLbl, LV_ALIGN_TOP_LEFT, 0, 20);
+      lv_obj_align(ovWarnLbl, LV_ALIGN_TOP_LEFT, 0, WARN_Y);
       badge(ovWarn, LV_SYMBOL_OK, C_OK, &ovOkBadge);
       // number of open windows and icons of true automation rules, e.g. an open door
       ovInd = label(ovWarn, &font_de_22, C_ACCENT, "");
@@ -1994,7 +1995,7 @@ void buildSystem(lv_obj_t* tab) {
   lv_obj_t* abVer = label(ab, &font_de_14, C_MUTED, "Version " FW_VERSION);
   lv_obj_align(abVer, LV_ALIGN_RIGHT_MID, 0, 0);
   // author and license: must stay (GPL-3.0 additional terms, NOTICE.md)
-  lv_obj_t* abCopy = label(ab, &font_de_14, C_MUTED, "\xC2\xA9 2026 hflocki \xC2\xB7 GPL-3.0");
+  lv_obj_t* abCopy = label(ab, &font_de_14, C_MUTED, "(c) 2026 hflocki \xC2\xB7 GPL-3.0");
   lv_obj_align(abCopy, LV_ALIGN_BOTTOM_RIGHT, 0, -8);
 
   // QR code to open the web page (or join the setup access point)
@@ -2037,7 +2038,7 @@ void buildSystem(lv_obj_t* tab) {
   lv_obj_align(sNet, LV_ALIGN_BOTTOM_LEFT, 0, 0);
 
   // everything else (devices in the network, values, rescue) is on the info page
-  linkButton(tab, "Ger\xC3\xA4te & Infos", LV_SYMBOL_RIGHT, false, tabIndexOfBuiltin(PG_SYSINFO));
+  linkButton(tab, "Nodes & Infos", LV_SYMBOL_RIGHT, false, tabIndexOfBuiltin(PG_SYSINFO));
   sInfo = nullptr;
 }
 
@@ -2046,9 +2047,9 @@ void buildSystem(lv_obj_t* tab) {
 void buildSysInfo(lv_obj_t* tab) {
   pageContainer(tab);
   linkButton(tab, "Zur\xC3\xBC" "ck", LV_SYMBOL_LEFT, true, tabIndexOfBuiltin(PG_SYSTEM));
-  // devices in the network: <root>/+/status and <root>/+/info
+  // nodes in the network: <root>/+/status and <root>/+/info
   sNetCard = card(tab, PAGE_W - 20, 2 * NET_ROW_H + 20);
-  lv_obj_t* nh = label(sNetCard, &font_de_18, C_MUTED, LV_SYMBOL_WIFI "  Ger\xC3\xA4te");
+  lv_obj_t* nh = label(sNetCard, &font_de_18, C_MUTED, LV_SYMBOL_WIFI "  Nodes");
   lv_obj_align(nh, LV_ALIGN_TOP_LEFT, 0, 0);
   sNetEmpty = label(sNetCard, &font_de_14, C_MUTED, "Noch keine Meldung");
   lv_obj_align(sNetEmpty, LV_ALIGN_TOP_LEFT, 0, NET_ROW_H);
@@ -2735,8 +2736,12 @@ void refreshHeki(lv_obj_t* val, lv_obj_t* subL, lv_obj_t* icon, uint8_t inst) {
 }
 
 // One line for the aircon: mode, setpoint and what it does (heater-node keys, see docs/TOPICS.md)
+// Values of the heater are current: node online and the CP Plus talks to it
+bool heaterLive() { return store::devOnline(DEV_HEATER) && store::get(DP_HEAT_ALIVE) != "OFF"; }
+
 String acSummary(bool heatOn) {
   if (!heatOn) return "offline";
+  if (!heaterLive()) return "CP Plus getrennt";
   if (store::get(DP_AC_ONLINE) == "OFF") return "kein Landstrom";
   String m = store::get(DP_AC_MODE), a = store::get(DP_AC_ACTION);
   String set = fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C");
@@ -2749,7 +2754,7 @@ String acSummary(bool heatOn) {
 
 void refreshValues() {
   bool tankOn = store::devOnline(DEV_TANK);
-  bool heatOn = store::devOnline(DEV_HEATER);
+  bool heatOn = store::devOnline(DEV_HEATER), heatLive = heaterLive();   // not live: old values in grey
   bool lvlOn  = store::devOnline(DEV_LEVEL);
   bool fanOn  = store::devOnline(DEV_FAN);
 
@@ -2762,15 +2767,15 @@ void refreshValues() {
   if (ovHeatVal) {
     String rt = store::get(DP_HEAT_ROOM);
     lv_label_set_text(ovHeatVal, rt.length() ? (commaNum(rt.toFloat(), 1) + "\xC2\xB0").c_str() : "--");
-    setBadge(ovHeatIcon, C_HEAT, heatOn && store::get(DP_HEAT_HVAC) == "heat");
-    String hs = !heatOn ? "offline"
+    setBadge(ovHeatIcon, C_HEAT, heatLive && store::get(DP_HEAT_HVAC) == "heat");
+    String hs = !heatOn ? "offline" : !heatLive ? "CP Plus getrennt"
               : (store::get(DP_HEAT_HVAC) == "heat" ? "An, Soll " + fmt(store::get(DP_HEAT_SETPOINT), 0, "\xC2\xB0""C") : "Aus");
     lv_label_set_text(ovHeatSub, hs.c_str());
-    lv_obj_set_style_text_color(ovHeatVal, !heatOn ? C_MUTED : (store::get(DP_HEAT_HVAC) == "heat" ? C_HEAT : C_TEXT), 0);
+    lv_obj_set_style_text_color(ovHeatVal, !heatLive ? C_MUTED : (store::get(DP_HEAT_HVAC) == "heat" ? C_HEAT : C_TEXT), 0);
   }
   if (ovAcVal) {
     String m = store::get(DP_AC_MODE);
-    bool acOn = heatOn && m.length() && m != "off";
+    bool acOn = heatLive && m.length() && m != "off";
     String t = store::get(DP_AC_TEMP);
     lv_label_set_text(ovAcVal, t.length() ? (commaNum(t.toFloat(), 1) + "\xC2\xB0").c_str() : "--");
     setBadge(ovAcIcon, C_PURPLE, acOn);
@@ -2780,7 +2785,7 @@ void refreshValues() {
   if (ovLvlVal) {
     bool level = store::get(DP_LVL_OK) == "ON";
     lv_label_set_text(ovLvlVal, !store::has(DP_LVL_OK) ? "--" : (level ? "Eben" : "Schief"));
-    lv_obj_set_style_text_color(ovLvlVal, !store::has(DP_LVL_OK) ? C_TEXT : (level ? C_OK : C_WARN), 0);
+    lv_obj_set_style_text_color(ovLvlVal, !lvlOn ? C_MUTED : !store::has(DP_LVL_OK) ? C_TEXT : (level ? C_OK : C_WARN), 0);
     lv_label_set_text(ovLvlSub, lvlOn ? ("P " + fmt(store::get(DP_LVL_PITCH), 1, "\xC2\xB0") +
                                          "   R " + fmt(store::get(DP_LVL_ROLL), 1, "\xC2\xB0")).c_str() : "offline");
     if (ovLvlDot) {
@@ -2870,7 +2875,7 @@ void refreshValues() {
     lv_obj_set_style_text_color(ovWarnLbl, any ? C_ONBANNER : C_OK, 0);
     lv_label_set_text(ovWarnLbl, any ? dispText(warn).c_str() : "OK");
     lv_obj_set_width(ovWarnLbl, any ? TILE_IN : LV_SIZE_CONTENT);
-    if (any) lv_obj_align(ovWarnLbl, LV_ALIGN_TOP_LEFT, 0, 20);
+    if (any) lv_obj_align(ovWarnLbl, LV_ALIGN_TOP_LEFT, 0, WARN_Y);
     else     lv_obj_align(ovWarnLbl, LV_ALIGN_LEFT_MID, 0, VAL_Y);
     if (ovOkBadge) {
       if (any) lv_obj_add_flag(ovOkBadge, LV_OBJ_FLAG_HIDDEN);
@@ -3133,6 +3138,7 @@ void refreshValues() {
   // heater
   if (hRoom) {
     lv_label_set_text(hRoom, fmt(store::get(DP_HEAT_ROOM), 1, "\xC2\xB0""C").c_str());
+    setTextCol(hRoom, heatLive ? C_TEXT : C_MUTED);
     String w = store::has(DP_HEAT_WATER) ? "Wasser " + fmt(store::get(DP_HEAT_WATER), 0, "\xC2\xB0""C") : "";
     if (!heatOn) w = "Heizung offline";
     else if (store::get(DP_HEAT_ALIVE) == "OFF") w = "CP Plus nicht verbunden";
@@ -3146,7 +3152,7 @@ void refreshValues() {
     bool shown = pend ? powerPend == 1 : on;
     lv_label_set_text(hPowerLbl, shown ? LV_SYMBOL_POWER "\nAn" : LV_SYMBOL_POWER "\nAus");
     lv_obj_set_style_text_align(hPowerLbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_style_bg_color(hPower, shown ? C_HEAT : C_CARD_HI, 0);
+    lv_obj_set_style_bg_color(hPower, shown && (heatLive || pend) ? C_HEAT : C_CARD_HI, 0);
     // pending: blink at 1 Hz like the buttons on the web page
     lv_obj_set_style_opa(hPower, (pend && (millis() / 500) % 2) ? LV_OPA_50 : LV_OPA_COVER, 0);
 
@@ -3262,6 +3268,8 @@ void refreshValues() {
     };
     lv_label_set_text(lvRoll, tilt(roll, "rechts", "links").c_str());     // roll > 0: left side higher
     lv_label_set_text(lvPitch, tilt(pitch, "hinten", "vorne").c_str());   // pitch > 0: front higher
+    setTextCol(lvRoll, live ? C_TEXT : C_MUTED);    // offline: old values in grey
+    setTextCol(lvPitch, live ? C_TEXT : C_MUTED);
 
     static const char* const NAME[4] = {"links vorne", "rechts vorne", "links hinten", "rechts hinten"};
     const DpId w[4] = {DP_LVL_FL, DP_LVL_FR, DP_LVL_RL, DP_LVL_RR};
@@ -3712,7 +3720,7 @@ void build() {
   for (int b = 0; b < BP_COUNT; b++) if (settings.builtin[b]) pages.push_back({pageTitle(b), b, -1});
   for (size_t p = 0; p < settings.pages.size(); p++) pages.push_back({settings.pages[p].name, -1, (int)p});
   pages.push_back({pageTitle(BP_COUNT), PG_SYSTEM, -1});
-  pages.push_back({"Ger\xC3\xA4te & Infos", PG_SYSINFO, -1});   // last: reached from the system page
+  pages.push_back({"Nodes & Infos", PG_SYSINFO, -1});   // last: reached from the system page
 
   tv = lv_tabview_create(scr);
   lv_tabview_set_tab_bar_size(tv, 0);

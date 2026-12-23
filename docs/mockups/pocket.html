@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="de"><head>
 <script>
+const VERS = {"template": "1.7.0", "alde": "0.16.0", "battery": "2.12.0", "ble": "2.15.0", "display": "2.48.0", "ecoflow": "0.6.0", "heater": "1.16.0", "io": "1.4.0", "level": "2.11.0", "maxxfan": "1.14.0", "pocket": "1.9.1", "tanklevel": "1.19.0", "temp": "1.10.0"};   // versions of all nodes, from config.h
 // pocket-node: M5Stack Core2. In the browser it only has the update page (webota.cpp);
 // the screens on the device itself are drawn by the firmware.
 const M = {
   id: 'pocket',
   chip: 'esp32',
-  config: {version: '1.6.0'},
+  config: {version: VERS.pocket},
   route(path) {
     if (path === '/status') {
       const s = M.up();
@@ -61,13 +62,13 @@ const M = {
       const clock = ['display', 'heater', 'ble', 'battery'].includes(M.id) ? {t: Math.floor(Date.now() / 1000), ok: true, src: 'browser'} : undefined;
       // ?lang=en in the mockup address shows the page in English (UI_LANG of the firmware)
       const lang = new URLSearchParams(location.search).get('lang') || 'de';
-      return json({fw: Object.assign({dev: M.id, ver: (M.cfg && M.cfg.version) || '1.7.0', chip, chip_id: chipId, hw: M.hw || chip, max: 1966080, lang}, M.fw || {}),
+      return json({fw: Object.assign({dev: M.id, ver: VERS[M.id] || '1.0.0', chip, chip_id: chipId, hw: M.hw || chip, max: 1966080, lang}, M.fw || {}),
                    clock, up: 5400, log: [
         {b: 0, t: 5380, m: 'MQTT verbunden'}, {b: 0, t: 5378, m: 'WLAN verbunden (192.168.8.31, -61 dBm)'},
-        {b: 0, t: 3600, m: 'Update abgelehnt: das ist die .merged.bin (komplettes Flash-Abbild für USB) – bitte die .bin ohne „merged“ nehmen'},
+        {b: 0, t: 3600, m: 'Update abgelehnt: das ist die -full.bin (komplettes Flash-Abbild für USB) – bitte die .bin ohne „full“ nehmen'},
         {b: 0, t: 3598, m: 'Firmware-Upload gestartet (1340 kB)'}, {b: 0, t: 3, m: 'MQTT verbunden'},
-        {b: 0, t: 2, m: 'WLAN verbunden (192.168.8.31, -63 dBm)'}, {b: 0, t: 0, m: 'Start v' + ((M.cfg && M.cfg.version) || '1.7.0') + ', Grund: Neustart (Software)'},
-        {b: 1, t: 812, m: 'Update auf v' + ((M.cfg && M.cfg.version) || '1.7.0') + ' ok (1187 kB), Neustart'}, {b: 1, t: 0, m: 'Start v1.6.0, Grund: Einschalten'}]});
+        {b: 0, t: 2, m: 'WLAN verbunden (192.168.8.31, -63 dBm)'}, {b: 0, t: 0, m: 'Start v' + (VERS[M.id] || '1.0.0') + ', Grund: Neustart (Software)'},
+        {b: 1, t: 812, m: 'Update auf v' + (VERS[M.id] || '1.0.0') + ' ok (1187 kB), Neustart'}, {b: 1, t: 0, m: 'Start v1.6.0, Grund: Einschalten'}]});
     }
     if (u.pathname === '/api/config' && method === 'GET') return json(M.cfg);
     if (u.pathname === '/api/config' && method === 'POST') {
@@ -363,52 +364,6 @@ setInterval(fwLoad, 15000);
       '<p style="' + small + '">' + TERMS + '</p>' +
       '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
       '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
-    // Language of the web page, stored in this browser (only pages with vannode-i18n.js).
-    // German page on the device has no word lists: a choice only with a language file
-    // (vnLang.pack) or on a page that carries its own (English page, embedded pages).
-    if (typeof vnLang !== 'undefined' && vnLang.choose) (vnLang.ready || Promise.resolve()).then(() => {
-      if (vnLang.langs().length < 2) return;
-      const NAMES = {de: 'Deutsch', en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
-      const pack = vnLang.pack ? vnLang.pack() : '';
-      const devLang = (vnLang.page && vnLang.page()) || pack || fw.lang || 'de';
-      const devName = NAMES[devLang] || devLang;
-      const p = document.createElement('p');
-      p.style.margin = '10px 0 6px';
-      p.innerHTML = '<label for="vn-lang" style="margin-right:8px">Sprache dieser Seite</label>';
-      const s = document.createElement('select');
-      s.id = 'vn-lang';
-      s.style.width = 'auto';
-      const opts = [['', 'wie am Gerät (' + devName + ')']].concat(vnLang.langs().map((l) => [l, NAMES[l] || l]));
-      for (const [v, n] of opts) {
-        const o = document.createElement('option');
-        o.value = v;
-        o.textContent = n;
-        s.append(o);
-      }
-      s.value = vnLang.user();
-      s.addEventListener('change', () => vnLang.choose(s.value));
-      p.append(s);
-      const h = document.createElement('p');
-      h.style.cssText = small;
-      h.textContent = 'Gilt nur in diesem Browser. Die Werkseinstellung des Geräts ist ' + devName + '.';
-      c.append(p, h);
-      if (pack) {
-        // Language file on the device: remove it (German again for everybody)
-        const q = document.createElement('p');
-        q.style.cssText = small;
-        q.textContent = 'Sprachdatei auf dem Gerät: ' + (NAMES[pack] || pack) + ' ';
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn btn-danger';
-        b.style.cssText = 'min-height:34px;padding:0 12px;margin-left:6px';
-        b.textContent = 'Sprachdatei entfernen';
-        b.addEventListener('click', () => {
-          if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
-        });
-        q.append(b);
-        c.append(q);
-      }
-    });
     upd.insertAdjacentElement('afterend', c);
   }
 

@@ -105,32 +105,34 @@
       (c > 0 ? 'neuer als die installierte' : c === 0 ? 'gleiche Version wie installiert' : 'ÄLTER als die installierte (Downgrade)')};
   }
 
-  // Language file on the device (vnLang.pack, vannode-i18n.js): shown under "Installiert", with a remove button
+  // Language of the page (vannode-i18n.js), below "Installiert": choice for this browser and the
+  // language file on the device with its remove button. Nothing to choose = no row.
+  const LANGS = {de: 'Deutsch', en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
   function showLang(cur) {
-    if (!cur || typeof vnLang === 'undefined' || !vnLang.pack || !vnLang.ready) return;
+    if (!cur || $('vnc-lang') || typeof vnLang === 'undefined' || !vnLang.ready) return;
     vnLang.ready.then(() => {
-      const l = vnLang.pack();
-      let row = $('vnc-lang');
-      if (!l) { if (row) row.remove(); return; }
-      if (!row) {
-        row = document.createElement('div');
-        row.id = 'vnc-lang';
-        row.className = 'vnc-cur';
-        row.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap';
-        cur.insertAdjacentElement('afterend', row);
-      }
-      const NAMES = {en: 'English', fr: 'Français', nl: 'Nederlands', it: 'Italiano', es: 'Español', da: 'Dansk'};
-      row.innerHTML = '<span>Sprachdatei: <b>' + esc(NAMES[l] || l) + '</b></span>' +
-        '<button type="button" class="vnc-b btn btn-danger" style="min-height:34px;padding:0 12px">Sprachdatei entfernen</button>';
-      row.querySelector('button').onclick = () => {
+      if ($('vnc-lang') || vnLang.langs().length < 2) return;
+      const pack = vnLang.pack ? vnLang.pack() : '', nm = (l) => esc(LANGS[l] || l);
+      const dev = (vnLang.page && vnLang.page()) || pack || (FWI && FWI.lang) || 'de';
+      const box = document.createElement('div');
+      box.id = 'vnc-lang';
+      box.innerHTML = '<div class="vnc-row" style="align-items:center;margin-bottom:6px"><label for="vn-lang" style="font-size:.85rem">Sprache dieser Seite</label>' +
+        '<select id="vn-lang" class="vnc-in"><option value="">wie am Gerät (' + nm(dev) + ')</option>' +
+        vnLang.langs().map((l) => '<option value="' + esc(l) + '">' + nm(l) + '</option>').join('') + '</select>' +
+        (pack ? '<button type="button" class="vnc-b d" id="vnc-langdel" style="flex:0 1 auto">Sprachdatei entfernen</button>' : '') + '</div>' +
+        '<div class="vnc-hint">Die Auswahl gilt nur in diesem Browser.</div>';
+      cur.insertAdjacentElement('afterend', box);
+      $('vn-lang').value = vnLang.user();
+      $('vn-lang').addEventListener('change', (e) => vnLang.choose(e.target.value));
+      if (pack) $('vnc-langdel').addEventListener('click', () => {
         if (confirm('Sprachdatei vom Gerät löschen? Die Seite ist danach wieder Deutsch.')) vnLang.clear().catch(() => alert('Fehler'));
-      };
+      });
     });
   }
 
   function showInfo() {
     const cur = $('fwu-cur');
-    showLang(cur);
+    if (FWI) showLang(cur);
     if (cur && FWI) cur.innerHTML = `Installiert: <b>${esc(FWI.dev)} v${esc(FWI.ver)}</b> · ${FW_CHIPS[FWI.chip_id] || esc(FWI.chip)}` +
       (FWI.max ? ` · Platz ${Math.round(FWI.max / 1024)} kB` : '');
     const hint = $('vnc-uhint');
@@ -232,7 +234,7 @@
     $('vnc-uforce-row').style.display = 'none';
     $('vnc-uforce').checked = false;
     lab.classList.toggle('has', !!f);
-    lab.querySelector('.nm').textContent = f ? f.name : (cfg.web ? '.bin oder .html.gz wählen …' : '.bin wählen …');
+    lab.querySelector('.nm').textContent = f ? f.name : (cfg.web ? '.bin / .html.gz / .json.gz' : '.bin wählen …');
     if (!f) { setChk(''); btn.disabled = true; return; }
     setChk('Prüfe …');
     const r = await inspect(f);

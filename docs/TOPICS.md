@@ -203,7 +203,7 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/pump` | `1` = Umwälzpumpe läuft |
 | `…/panel_on` | `1` = Heizung an |
 | `…/error` | `1` = Störung |
-| `…/ac_input` | `1` = 230 V liegen an |
+| `…/ac_input` | `1` = 230 V liegen an. Bei der Compact 3020 kommt der Wert vom Heizbus (`0xD6` Byte 1, Bit 1), weil ihr Bedienteil ihn nicht meldet; ohne Heizbus bleibt er dort `0` |
 | `…/ci_ok` | `1` = Bedienteil antwortet (letzte 5 s) |
 
 **Befehle** (nur mit Modus „Lesen und steuern“, nicht retained):

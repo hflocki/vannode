@@ -13,7 +13,7 @@
 | **Mockup** | [Web-Oberfläche ansehen](https://hflocki.github.io/vannode/mockups/alde.html) |
 | **Versionen** | [CHANGELOG](CHANGELOG.md) |
 
-> ⚠️ **IN ENTWICKLUNG** – an einer **Compact 3020** bestätigt: Lesen und Steuern über den Bedienteil-Bus (Sollwert, Gas, Warmwasser aus/an/Boost). Die Werte, die die Heizung selbst auf dem Heizbus sendet (Glykol, Warmwasser, Gebläse, Batterie), sind dort ab 0.15.4 lesbar, eine Bestätigung am Gerät steht noch aus. Grundlage: Mitlesen aus [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin), Steuerung aus [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus).
+> ⚠️ **IN ENTWICKLUNG** – an einer **Compact 3020** bestätigt: Lesen und Steuern über den Bedienteil-Bus (Sollwert, Gas, Warmwasser aus/an/Boost). Die Werte, die die Heizung selbst auf dem Heizbus sendet (Glykol, Warmwasser, Gebläse, Batterie), sind dort ab 0.15.4 lesbar und mit dem Servicemenü verglichen, ebenso der Heizstab mit 1, 2 und 3 kW. Grundlage: Mitlesen aus [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin), Steuerung aus [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus).
 
 Liest die Werte einer **Alde Compact 3020 HE, 3030 oder 3030 Plus** (Warmwasser-Heizung) und stellt sie per **MQTT** bereit – für das Display, die Pocket-Node und optional Home Assistant. Optional steuert er die Heizung auch.
 
@@ -283,7 +283,7 @@ Unbekannte Werte werden verworfen (sie werden nie zu „aus“). Home Assistant 
 |---|---|
 | `read` | Statistik beider Busse (Heizbus gültig/verworfen/leer, Bedienteil-Bus Abfragen/Befehle und Rohbytes) und alle Werte |
 | `measure` | Werte sofort per MQTT senden |
-| `sig` | Mitschnitt an/aus: jeder Signal-Frame, dessen Inhalt sich ändert, als Hex (`[SIG] 47 (len=8): …`) – zum Vergleichen mit dem Bedienteil |
+| `sig` | Mitschnitt an/aus: jeder Signal-Frame, dessen Inhalt sich ändert, als Hex (`[SIG] 47 (len=8): …`) – zum Vergleichen mit dem Bedienteil. Reine Messwert-Änderungen (Temperatur, Batterie, Gebläse) stehen nicht drin. `[DIAG]` zeigt Diagnose-Frames, die seit dem Start oder dem Zurücksetzen der Frame-Tabelle neu sind |
 | `noauth` | Web-Login auf Werks-Login `admin` / `admin` zurücksetzen |
 | `help` | Befehle anzeigen |
 

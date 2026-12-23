@@ -42,6 +42,7 @@ struct AldeReadings {
     float el_power;        // 0x55 @0-1  applied electric power (W)
     float burner_fan;      // 0x5B @6    burner fan (rpm) = byte * 32
     float gas;             // 0x85 @0    1 = on (0x04, older heaters 0x01), 0 = off (0x02 / 0x00), others ignored
+    float mains;           // 0xD6 @1 bit 1  1 = 230 V present (seen on a Compact 3020)
     float ac_light;        // 0x97 @6    light level of the AC unit (%)
     float ac_active;       // 1 = AC unit awake (0x08 answered recently), 0 = dormant - derived
 };
@@ -92,7 +93,13 @@ public:
 
     // Optional: called for every signal frame whose payload changed
     // (pid, data, len). Used for the "sig" log in the serial monitor.
+    // Changes that only touch a decoded measurement (temperature, battery, fan) are not
+    // reported: they flicker several times a second and would push status changes out of the log.
     void (*onSignalChange)(uint8_t pid, const uint8_t* d, int n);
+
+    // Optional: called for a diagnostic frame (0x3C request, 0x3D answer) whose payload was not
+    // seen since resetFrames(). The panel cycles through a fixed set, so new ones stand out.
+    void (*onDiagNew)(uint8_t pid, const uint8_t* d, int n);
 
     static const uint32_t BUS_TIMEOUT_MS = 5000;   // schedule repeats every 388 ms
     static const uint32_t AC_TIMEOUT_MS  = 20000;  // 0x08 answers ~every 5 s while the AC unit is awake
@@ -109,8 +116,13 @@ private:
     uint8_t last_[256][8];
     uint8_t lastLen_[256];
 
+    static const int DIAG_MAX = 64;
+    struct DiagSeen { uint8_t pid, len, data[8]; } diag_[DIAG_MAX];
+    int diagCount_, diagNext_;
+
     void parse(uint32_t now_ms);
     void recordFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms);
+    bool diagIsNew(uint8_t pid, const uint8_t* d, int n);
     void handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms);
     void set(float& field, float v);
 };

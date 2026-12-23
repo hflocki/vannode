@@ -168,6 +168,15 @@ static void logSignal(uint8_t pid, const uint8_t* d, int n) {
     dbglogf("[SIG] %02X (len=%d): %s\n", pid, n, hex);
 }
 
+static void logDiag(uint8_t pid, const uint8_t* d, int n) {
+    if (!logDetail()) return;
+    char hex[3 * 8 + 1];
+    int p = 0;
+    for (int k = 0; k < n && k < 8; k++) p += snprintf(hex + p, sizeof(hex) - p, "%02X ", d[k]);
+    if (p > 0) hex[p - 1] = 0; else hex[0] = 0;
+    dbglogf("[DIAG] %s new: %s\n", (pid & 0x3F) == 0x3C ? "request" : "answer", hex);
+}
+
 bool sensorInetx() {
     return inetxMode;
 }
@@ -658,6 +667,7 @@ void sensorInit() {
         // 8N1, RX only (TX pin -1): receive-only by construction
         linSerial.begin(LIN_BAUD, SERIAL_8N1, config.lin_rx, -1);
         lin.onSignalChange = logSignal;
+        lin.onDiagNew = logDiag;
         dbglogf("[LIN] Alde reader on GPIO%d (RX only, %d baud 8N1)\n", config.lin_rx, LIN_BAUD);
     }
     if (sensorCiPossible()) {
@@ -701,7 +711,9 @@ static void copyReadings(unsigned long now) {
         ci ? (float)c.gas : N, ci ? (float)c.el_level : N,
         (ci && c.water <= 2) ? (float)c.water : N,   // mode 3 is unknown, never published
         ci ? (float)c.pump : N, ci ? (float)c.panel_on : N, ci ? (float)c.error : N,
-        ci ? (float)c.ac_input : N,
+        // The Compact 3020 panel never sets its 230 V bit, the heater reports it on the heater bus.
+        // Only used for function id 1: the bit is not confirmed on other models.
+        ci ? ((c.ac_input || (h && config.ci_function == 1 && lin.busOk(now) && r.mains == 1.0f)) ? 1.0f : 0.0f) : N,
         (ciActiveMode > 0 && ciActiveMode != 3) ? (sensorCiOk() ? 1.0f : 0.0f) : N,
     };
     static_assert(sizeof(src) / sizeof(src[0]) == sizeof(VALUES) / sizeof(VALUES[0]), "VALUES[] and src[] differ");

@@ -48,7 +48,8 @@ uint8_t aldeLinChecksum(uint8_t pid, const uint8_t* d, int n, bool classic) {
     return (uint8_t)~sum;
 }
 
-AldeLin::AldeLin() : onSignalChange(nullptr), len_(0), changed_(false) {
+AldeLin::AldeLin() : onSignalChange(nullptr), onDiagNew(nullptr), len_(0), changed_(false),
+                     diagCount_(0), diagNext_(0) {
     float* f = (float*)&r_;
     for (size_t i = 0; i < sizeof(r_) / sizeof(float); i++) f[i] = NAN;
     memset(&s_, 0, sizeof(s_));
@@ -59,6 +60,30 @@ AldeLin::AldeLin() : onSignalChange(nullptr), len_(0), changed_(false) {
 
 void AldeLin::resetFrames() {
     memset(f_, 0, sizeof(f_));
+    diagCount_ = diagNext_ = 0;
+}
+
+bool AldeLin::diagIsNew(uint8_t pid, const uint8_t* d, int n) {
+    for (int i = 0; i < diagCount_; i++)
+        if (diag_[i].pid == pid && diag_[i].len == n && memcmp(diag_[i].data, d, n) == 0) return false;
+    DiagSeen& s = diag_[diagNext_];   // full: the oldest entry is replaced
+    s.pid = pid;
+    s.len = (uint8_t)n;
+    memcpy(s.data, d, n);
+    diagNext_ = (diagNext_ + 1) % DIAG_MAX;
+    if (diagCount_ < DIAG_MAX) diagCount_++;
+    return true;
+}
+
+// Bytes that hold a decoded measurement (bit k = byte k), see onSignalChange
+static uint8_t measuredBytes(uint8_t pid) {
+    switch (pid) {
+    case 0x47:                    // room
+    case 0xD3: return 0x03;       // PCB
+    case 0x5B: return 0x43;       // glycol, burner fan
+    case 0xD6: return 0xF0;       // water, battery
+    default:   return 0;
+    }
 }
 
 void AldeLin::recordFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms) {
@@ -180,12 +205,16 @@ void AldeLin::parse(uint32_t now_ms) {
 void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms) {
     uint8_t fid = pid & 0x3F;
     recordFrame(pid, d, n, now_ms);
-    if (fid == 0x3C || fid == 0x3D) return;   // diagnostics: not needed for the readings
+    if (fid == 0x3C || fid == 0x3D) {         // diagnostics: not needed for the readings
+        if (onDiagNew && diagIsNew(pid, d, n)) onDiagNew(pid, d, n);
+        return;
+    }
 
     // Change log for the serial monitor ("sig") - only on change, the bus repeats every 388 ms
     if (onSignalChange) {
         bool diff = lastLen_[pid] != n;
-        for (int k = 0; !diff && k < n; k++) diff = last_[pid][k] != d[k];
+        uint8_t skip = measuredBytes(pid);
+        for (int k = 0; !diff && k < n; k++) diff = !(skip & (1 << k)) && last_[pid][k] != d[k];
         if (diff) {
             onSignalChange(pid, d, n);
             lastLen_[pid] = (uint8_t)n;
@@ -210,7 +239,9 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
         if (b15(d, n, 2, &t) && t >= 0.0f && t < 100.0f) set(r_.mains_current, t);
         if (n > 6) set(r_.burner_fan, d[6] * 32.0f);   // 0 = burner off, a valid reading
         break;
-    case 0xD6:   // water temperature (decikelvin), battery (bit 15)
+    case 0xD6:   // 230 V (byte 1 bit 1), water temperature (decikelvin), battery (bit 15)
+        // Compact 3020: 0x05/0x0D without, 0x0F with mains; bit 3 follows the circulation pump
+        if (d[1] != 0xFF) set(r_.mains, (d[1] & 0x02) ? 1.0f : 0.0f);
         if (dk(d, n, 4, &t) && t > -30.0f && t < 130.0f) set(r_.water, t);
         if (b15(d, n, 6, &t) && t > 0.0f && t < 40.0f) set(r_.battery, t);
         break;

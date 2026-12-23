@@ -213,6 +213,43 @@ int main() {
         lin.feed(b.data(), b.size(), 100);
         CHECK(std::isnan(lin.readings().glycol) && std::isnan(lin.readings().mains_current), "short frame decoded");
     }
+    // 8. 230 V bit (0xD6 byte 1): frames recorded without mains (pump off / on) and with mains
+    {
+        AldeLin lin;
+        CHECK(std::isnan(lin.readings().mains), "mains known without a frame");
+        const uint8_t state[] = {0x05, 0x0D, 0x0F};
+        for (uint8_t s : state) {
+            std::vector<uint8_t> b;
+            frame(b, 0xD6, {0xFF, s, 0xFF, 0xFF, 0x86, 0x0B, 0x3B, 0x85});
+            header(b, 0x03);
+            lin.feed(b.data(), b.size(), 100);
+            CHECK(near(lin.readings().mains, s == 0x0F ? 1.0f : 0.0f), "mains for %02X", s);
+        }
+    }
+    // 9. Log callbacks: status changes and new diagnostic frames only
+    {
+        static int sig, diag;
+        sig = diag = 0;
+        AldeLin lin;
+        lin.onSignalChange = [](uint8_t, const uint8_t*, int) { sig++; };
+        lin.onDiagNew = [](uint8_t, const uint8_t*, int) { diag++; };
+        std::vector<uint8_t> b;
+        frame(b, 0xD6, {0xFF, 0x0D, 0xFF, 0xFF, 0x86, 0x0B, 0x3B, 0x85});   // first one: reported
+        frame(b, 0xD6, {0xFF, 0x0D, 0xFF, 0xFF, 0x7C, 0x0B, 0x45, 0x85});   // water / battery only
+        frame(b, 0xD6, {0xFF, 0x0F, 0xFF, 0xFF, 0x7C, 0x0B, 0x45, 0x85});   // status: reported
+        for (int i = 0; i < 3; i++) {
+            frame(b, 0x3C, {0x01, 0x06, 0xB9, 0x30, 0x03, 0x01, 0x00, 0xFF});
+            frame(b, 0x7D, {0x01, 0x02, 0xF9, 0x01, 0xFF, 0xFF, 0xFF, 0xFF});
+        }
+        frame(b, 0x7D, {0x01, 0x02, 0xF9, 0x02, 0xFF, 0xFF, 0xFF, 0xFF});
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 100);
+        CHECK(sig == 2, "signal changes %d", sig);
+        CHECK(diag == 3 && lin.stats().frames_bad == 0, "new diagnostic frames %d", diag);
+        lin.resetFrames();
+        lin.feed(b.data(), b.size(), 200);
+        CHECK(diag == 6, "after reset %d", diag);
+    }
     if (failures) { printf("%d FAILURE(S)\n", failures); return 1; }
     printf("ALL ALDE TESTS PASSED\n");
     return 0;

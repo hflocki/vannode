@@ -13,6 +13,7 @@ Uses only the Python standard library.
 """
 import gzip
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "camper_display"
@@ -20,9 +21,9 @@ SRC = ROOT / "web" / "index.html"
 DST = ROOT / "web_ui.h"
 
 
-def build() -> str:
+def build():
     raw = SRC.read_bytes()
-    # mtime=0: the same page gives the same bytes, so --check works
+    # mtime=0: no timestamp in the file. The bytes still depend on the zlib of the Python in use
     gz = gzip.compress(raw, compresslevel=9, mtime=0)
     lines = []
     for i in range(0, len(gz), 20):
@@ -37,14 +38,30 @@ def build() -> str:
     ), len(raw), len(gz)
 
 
+def up_to_date() -> bool:
+    """Compares the unpacked page, not the packed bytes: zlib and zlib-ng pack differently."""
+    if not DST.exists():
+        return False
+    text = DST.read_text(encoding="utf-8")
+    size = re.search(r"WEB_UI_GZ_LEN = (\d+);", text)
+    body = text[text.find("PROGMEM = {"):]
+    data = bytes(int(h, 16) for h in re.findall(r"0x([0-9a-f]{2})", body))
+    if not size or int(size.group(1)) != len(data):
+        return False
+    try:
+        return gzip.decompress(data) == SRC.read_bytes()
+    except (OSError, EOFError, ValueError):
+        return False
+
+
 def main() -> int:
-    out, raw, gz = build()
     if "--check" in sys.argv:
-        if not DST.exists() or DST.read_text(encoding="utf-8") != out:
+        if not up_to_date():
             print(f"{DST.name} is out of date, run tools/embed_web.py", file=sys.stderr)
             return 1
         print(f"{DST.name}: up to date")
         return 0
+    out, raw, gz = build()
     DST.write_text(out, encoding="utf-8")
     print(f"{DST.name}: {raw} bytes -> {gz} bytes gzip")
     return 0

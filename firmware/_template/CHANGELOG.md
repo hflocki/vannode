@@ -4,7 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `template-v
 
 | Version | Änderungen |
 |---|---|
-| 1.6.3 | **Sprachen:** Zum Release gehören jetzt auch Sprachdateien auf Französisch (`fr`) und Niederländisch (`nl`), neben Englisch; auf der Karte *Firmware- & Web-Update* dazu hochladen. Noch nicht von Muttersprachlern gegengelesen. **Uhrzeit-Karte:** Der Knopf heißt jetzt „Uhrzeit vom Browser übernehmen“ (Handy, Tablet oder Rechner) statt „vom Handy“. |
+| 1.6.3 | **Sprachen:** Zum Release gehören jetzt auch Sprachdateien auf Französisch (`fr`) und Niederländisch (`nl`), neben Englisch; auf der Karte *Firmware- & Web-Update* dazu hochladen. Noch nicht von Muttersprachlern gegengelesen. **Uhrzeit-Karte:** Der Knopf heißt jetzt „Uhrzeit vom Browser übernehmen“ (Handy, Tablet oder Rechner) statt „vom Handy“. **Reiter:** Die Beschriftungen überlappen auf dem Handy nicht mehr (z. B. „WiFi“ und „Einstellungen“); passen nicht alle nebeneinander, lässt sich die Leiste schieben. |
 | 1.6.2 | Update über das Display: Eine hochgeladene Sprachdatei wird jetzt mit aktualisiert (gleiche Sprache; die Sprache merkt sich das Gerät beim Hochladen, ältere Dateien gelten als Englisch). |
 | 1.6.1 | Update vom Display (fwpull): Namenskonflikt mit dem ESP8266-SDK behoben, Build lief nicht durch |
 | 1.6.0 | **Update übers Display (Vorbereitung):** Modul `fwpull` mit Befehl `<prefix>/cmd/update` (`{"bin":"http://…","web":"http://…"}`, nur `http://` an eine private IP): Firmware wird wie beim Browser-Upload geprüft, danach Web-Oberfläche ersetzt und Neustart; Stand auf `<prefix>/update`. Manuelles Hochladen bleibt. |

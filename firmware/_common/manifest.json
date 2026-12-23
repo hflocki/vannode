@@ -382,7 +382,8 @@
         "firmware/_common/ble/web/index.html",
         "tools/emulator/web/index.html",
         "firmware/heater/truma_heater/web/index.html",
-        "firmware/io/camper_io/web/index.html"
+        "firmware/io/camper_io/web/index.html",
+        "firmware/alde/camper_alde/web/index.html"
       ]
     },
     "web/vannode.css": {

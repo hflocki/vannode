@@ -21,6 +21,7 @@ function vnTabs(onSwitch) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
             tab.classList.add('active');
+            tab.scrollIntoView({block: 'nearest', inline: 'nearest'});   // more tabs than fit: the bar scrolls
             const box = $('tab-' + tab.dataset.tab);
             if (box) box.classList.add('active');
             if (onSwitch) onSwitch(tab.dataset.tab);

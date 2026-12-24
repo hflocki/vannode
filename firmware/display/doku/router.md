@@ -66,7 +66,7 @@ Webseite → *Einstellungen → Dienste → Router (Teltonika)*:
 | Weitere erlaubte Länder | MCC mit Komma, z. B. `228,234` (Schweiz, UK) oder `286` (Türkei) |
 | Nach dem Anhalten erinnern | nur mit *WLAN zuerst*: Warnung „Angehalten ohne WLAN-Uplink: WLAN suchen?“ für 20 Minuten nach dem Ende einer Fahrt, solange der Uplink kein Internet hat |
 
-Die Push-Priorität der Router-Warnungen steht unter *Benachrichtigungen → Pushover* (Art *Router / Mobilfunk*).
+Die Push-Priorität der Router-Warnungen steht unter *Dienste → Pushover* (Art *Router / Mobilfunk*).
 
 ## So entscheidet die Automatik
 

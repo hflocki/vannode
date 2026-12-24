@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `display-v<
 
 | Version | Änderungen |
 | --- | --- |
+| 2.50.1 | **Webseite, Einstellungen:** Pushover steht jetzt unter *Dienste → Pushover*, zusammen mit Wetter und Router. Die eigene Gruppe *Benachrichtigungen* entfällt, eingetragene Zugangsdaten bleiben erhalten. |
 | 2.50.0 | **Webseite am Handy, Menü von unten:** Ein Tipp auf *Steuern*, *Ansehen* oder *Einstellungen* öffnet alle Seiten des Bereichs als große Kacheln direkt über der Leiste, statt sie oben in einer Reihe zum Schieben zu zeigen. Zum Schließen nach unten wischen, daneben tippen oder noch einmal auf den Bereich tippen. In den Einstellungen steht oben jetzt der Name der Gruppe. Die Ansicht am Laptop und das Wandpanel bleiben gleich. |
 | 2.49.1 | **Behoben: „Speicher im Display voll“ beim Update holen.** Startet das Display mitten in einem Download neu, konnte der Platz der halben Datei belegt bleiben, auch nach *Verwerfen*. Das Display räumt den Update-Speicher jetzt beim Start auf (Eintrag bei den Ereignissen). Die Meldung nennt außerdem den freien und den nötigen Platz. Wer die Meldung schon hat: diese Version einmal von Hand hochladen. |
 | 2.49.0 | **„Toilette“ heißt jetzt „Schwarzwasser“:** Kachel, Warnung und Webseite. Topics und Einstellungen bleiben gleich, lange Kachelnamen werden enger gesetzt statt abgeschnitten. **Webseite:** *Über* ist eine eigene Seite, am Laptop unten im Menü, am Handy eine Zeile am Ende der Einstellungen, mit Link zur Telegram-Gruppe. Die Webseite in der Firmware ist rund 8 kB kleiner. |

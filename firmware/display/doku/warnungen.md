@@ -40,7 +40,7 @@ Das Display kann jede Warnung zusätzlich aufs Handy schicken, auch wenn niemand
 
 1. Bei [pushover.net](https://pushover.net) anmelden, App aufs Handy. Der **User-Key** steht auf der Startseite.
 2. Unter *Your Applications → Create an Application* eine Anwendung anlegen (Name z. B. „Camper“). Deren **API-Token** brauchst du.
-3. Am Display unter *Einstellungen → 📲 Pushover*: Token und User-Key eintragen, **Warnungen senden** anhaken, *Einstellungen speichern*, dann **Testnachricht**.
+3. Am Display unter *Einstellungen → Dienste → Pushover*: Token und User-Key eintragen, **Warnungen senden** anhaken, *Einstellungen speichern*, dann **Testnachricht**.
 
 | Einstellung | Wirkung |
 | --- | --- |

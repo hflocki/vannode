@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <script>
-const VERS = {"template": "1.8.0", "alde": "0.17.0", "battery": "2.13.0", "ble": "2.16.0", "display": "2.50.0", "ecoflow": "0.7.0", "heater": "1.17.0", "io": "1.5.0", "level": "2.12.0", "maxxfan": "1.15.0", "pocket": "1.9.1", "tanklevel": "1.21.0", "temp": "1.11.0"};   // versions of all nodes, from config.h
+const VERS = {"template": "1.8.0", "alde": "0.17.0", "battery": "2.13.0", "ble": "2.16.0", "display": "2.50.1", "ecoflow": "0.7.0", "heater": "1.17.0", "io": "1.5.0", "level": "2.12.0", "maxxfan": "1.15.0", "pocket": "1.9.1", "tanklevel": "1.21.0", "temp": "1.11.0"};   // versions of all nodes, from config.h
 // display-node: wall panel; the web page mirrors it over a WebSocket (t: cfg / v / f / err)
 const M = {
   gone: [],   // devices removed with ✕ on the system page
@@ -829,7 +829,7 @@ function areaOf(id){return AREAS.find(a=>a[3].includes(id)||(a[4]&&/^p\d+$/.test
 function areaGo(k){const a=AREAS.find(x=>x[0]===k),l=areaPages(a);let last='';try{last=localStorage.getItem('ap_'+k)||''}catch(e){}
   go((l.find(p=>p.id===last)||l[0]||{}).id||'overview')}
 // Bottom bar (narrow screens): opens the area and its pages as a sheet; a second tap closes it
-const SET_ICON={view:'sliders',devs:'box',dev:'therm',rules:'power',notify:'warn',net:'link',svc:'cloud',sys:'info'};
+const SET_ICON={view:'sliders',devs:'box',dev:'therm',rules:'power',net:'link',svc:'cloud',sys:'info'};
 function closeSheet(){document.querySelectorAll('.sheet,.shdim').forEach(e=>e.remove());document.querySelectorAll('.nbar [aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function navTap(k){
   const open=document.querySelector('.sheet'),was=open&&open.dataset.k===k;closeSheet();if(was)return;
@@ -1886,7 +1886,7 @@ function pgSettings(){
    ${inp('rtMcc','Weitere erlaubte Länder (MCC, mit Komma)','text','z. B. 228,234')}
    <label class="chk"><input type="checkbox" id="rtStop"> Mit „WLAN zuerst“: nach dem Anhalten erinnern, wenn der Uplink kein Internet hat</label>
    <p class="mu">Das Land kommt aus dem Ländercode (MCC) der Funkzelle, in die das Modem eingebucht ist. Ist es noch unbekannt, schaltet die Automatik nichts ein. Als Grundschutz zusätzlich im Router ein Datenlimit je SIM setzen.</p></details>
-  <details data-g="notify"><summary>Pushover</summary>
+  <details data-g="svc"><summary>Pushover</summary>
    <p class="mu">Schickt die Warnungen der Übersicht (Temperatur-Alarme, Heizungsfehler, Batterie, Tanks, Frost, Wetter) als Push-Nachricht aufs Handy. Token einer eigenen Pushover-Anwendung und User-Key von <a href="https://pushover.net" target="_blank" rel="noopener">pushover.net</a>. Eine Warnung wird gesendet, wenn sie 30 s besteht.</p>
    <label class="chk"><input type="checkbox" id="poOn"> Warnungen senden</label>
    <label class="chk"><input type="checkbox" id="poClear"> Nachricht, wenn eine Warnung vorbei ist</label>
@@ -2014,7 +2014,7 @@ async function saveAll(){
 // settings groups: [id, label]; the chosen one is remembered in the browser
 // operating_status_text of the heater-node (English, as in truma_protocol.h)
 const HEAT_OP={'off':'Aus','on':'In Betrieb','start/cool down':'Start / Nachlauf','warning':'Warnung'};
-const SET_GROUPS=[['view','Anzeige'],['devs','Nodes'],['dev','Sensoren & Topics'],['rules','Automationen'],['notify','Benachrichtigungen'],['net','Verbindung'],['svc','Dienste'],['sys','System']];
+const SET_GROUPS=[['view','Anzeige'],['devs','Nodes'],['dev','Sensoren & Topics'],['rules','Automationen'],['net','Verbindung'],['svc','Dienste'],['sys','System']];
 let rulesLoaded=false;   // the automations tab loads its rules on first show (own save button)
 let setGroup=(()=>{try{return localStorage.getItem('setGroup')||'view'}catch(e){return'view'}})();
 function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',g)}catch(e){}

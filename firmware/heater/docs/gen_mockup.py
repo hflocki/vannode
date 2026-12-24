@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Build a clickable mockup of the web UI (docs/mockup/truma-heater-mockup.html).
 
-Takes the real page from truma_heater/web_ui.h and replaces the device API with simulated
+Takes the real page from truma_heater/web/index.html and replaces the device API with simulated
 data, so the UI can be shown without an ESP32. Standard library only (no venv needed).
-Run after changing web_ui.h:  python3 docs/gen_mockup.py
+Run after changing the page:  python3 docs/gen_mockup.py
 """
 import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "truma_heater", "web_ui.h")
+SRC = os.path.join(HERE, "..", "truma_heater", "web", "index.html")
 OUT = os.path.join(HERE, "mockup", "truma-heater-mockup.html")
 
 SHIM = r'''<script>
@@ -78,8 +78,7 @@ BANNER = r'''<div style="background:#3a2f12;color:#ffd970;padding:8px 12px;font:
 
 
 def main():
-    src = open(SRC, encoding="utf-8").read()
-    html = src.split('R"rawliteral(', 1)[1].rsplit(')rawliteral"', 1)[0]
+    html = open(SRC, encoding="utf-8").read()
     html = html.replace("<script>", SHIM + "<script>", 1).replace("<body>", "<body>" + BANNER, 1)
     conf = open(os.path.join(HERE, "..", "truma_heater", "config.h"), encoding="utf-8").read()
     html = html.replace("%VERSION%", re.search(r'#define\s+FW_VERSION\s+"([^"]+)"', conf).group(1))

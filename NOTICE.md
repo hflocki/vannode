@@ -21,9 +21,10 @@ and to every work based on it:
 1. **Author attribution (section 7 b).** The author attribution "Copyright © 2026 hflocki", the link
    to the original project <https://github.com/hflocki/vannode> and the license information that
    the program shows must be preserved in all copies and modified versions as part of their
-   Appropriate Legal Notices. In VanNode these are: the card "Über VanNode" on the web page of
-   every device (including the Pocket-Node update page), *Einstellungen → Info* on the web page of
-   the display and the logo card on the system page of the wall panel. They may be moved
+   Appropriate Legal Notices. In VanNode these are: the page "Über VanNode" on the web
+   page of every device and of the display, with the line that opens it at the end of the settings,
+   the card "Über VanNode" on the update page of the Pocket-Node and the logo card on the system
+   page of the wall panel. They may be moved
    or restyled, but not removed, shortened or made unreadable.
 2. **No misrepresentation of origin (section 7 c).** Modified versions must be marked in a
    reasonable way as different from the original version (for example in their name, version and
@@ -68,7 +69,7 @@ determined only to make the devices work together (interoperability).
 ## Third-party components
 
 This is the only list of third-party parts in VanNode; the devices link to it from their
-"Über VanNode" card. It is sorted by node. Temp-, IO-, MaxxFan- and Pocket-Node and the template
+"Über VanNode" page. It is sorted by node. Temp-, IO-, MaxxFan- and Pocket-Node and the template
 contain no third-party parts besides the libraries listed at the end. New third-party code is
 added here, under its node, and nowhere else.
 

@@ -306,6 +306,56 @@ nav button .ico svg.i{width:20px;height:20px}
 .status-dots>span,.dots>span{padding:0 7px}
 .status-dots .status-dot,.dots .dot{margin-right:4px}
 }
+/* "Über": line at the end of the settings, page, entry in the menu */
+#vn-about{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--bg-card);color:var(--text-muted);font:inherit;font-size:.78rem;line-height:1.5;text-align:left;cursor:pointer}
+#vn-about b{color:var(--text-primary);font-size:.9rem;font-weight:600}
+#vn-about i{font-style:normal;font-size:1.4rem}
+.vn-nav,#vn-page,.vn-title,.vn-quick,#vn-qm{display:none}
+.vn-open .tab-content,.vn-open .page,.vn-open .tc,.vn-open main{display:none!important}
+.vn-open #vn-page{display:block;padding:16px;font-size:.9rem;line-height:1.5}
+#vn-page p{margin:10px 0}
+#vn-page h4{font-size:.95rem;font-weight:600}
+#vn-page h4~p{font-size:.85rem;color:var(--text-secondary)}
+.vn-back{min-height:44px;margin:-6px 0 6px;padding:0 8px 0 0;border:0;background:none;color:var(--accent);font:inherit;font-size:.95rem;cursor:pointer}
+.vn-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vn-links a{padding:10px 12px;border:1px solid var(--border);border-radius:10px;text-decoration:none;font-weight:600}
+.vn-links small{display:block;font-weight:400;color:var(--text-muted);overflow-wrap:anywhere}
+/* Laptop: menu on the left, same measures as the web page of the display; cards in two columns */
+@media(min-width:900px){
+body{display:block!important}
+.app-wrap,.app{max-width:none!important;width:100%;min-height:100vh;display:grid;grid-template:69px 1fr/248px minmax(0,1fr);background:linear-gradient(90deg,var(--bg-secondary) 247px,var(--border) 247px 248px,transparent 248px)}
+.header,.app-wrap>header{display:contents}
+.header h1,header h1{grid-area:1/1;align-self:start;padding:18px 22px 0;gap:10px;font-size:15px;font-weight:700;line-height:1.4}
+.header h1 .vn,header h1 .vn{width:40px;height:40px;flex:none}
+.header h1 span::after,header h1 span::after{content:"Node";display:block;font-size:12px;font-weight:400;color:var(--text-muted)}
+.header .status-dots,header .status-dots,.header .dots{grid-area:1/2;position:sticky;top:0;z-index:5;padding:0 32px;gap:10px;border-bottom:1px solid var(--border);background:var(--bg-primary)}
+.status-dots>span,.dots>span{height:30px;padding:0 12px;font-size:13px}
+.vn-title{display:block;margin-right:auto;font-size:20px;font-weight:600}
+.tabs,nav{grid-area:2/1;align-self:start;position:sticky;top:0;min-height:calc(100dvh - 85px);flex-direction:column;gap:0!important;padding:9px 12px 0!important;border:0;background:none}
+.tab,nav button,.vn-nav{flex:none!important;max-width:none;height:40px;display:flex;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px!important;padding:0 10px!important;font-size:14px!important;font-weight:400;color:var(--text-secondary);border:0;border-radius:10px!important;text-align:left;cursor:pointer}
+.tab .ico svg.i,nav button .ico svg.i,.vn-nav svg.i{width:20px;height:20px}
+.vn-nav{margin-top:auto}
+.app>form{display:contents}
+.tab-content,.page,.tc,main{grid-area:2/2;width:100%;max-width:1240px;padding:24px 32px 48px!important}
+.tab-content.active,.page.on,.tc.on,main{columns:2 340px;column-gap:12px}
+.card,.vnc,.bus-group,.io-group{break-inside:avoid}
+#vn-system,#f-net,#ports,#ctl,.tank-pane:not([hidden]),.tank-pane>div:not(.card),main>div:not(.card),main .grid{display:contents}
+.tank-bar,.tab-content>.btn-row,.page>.btns,.tc>.btn-row,main>.b{column-span:all}
+.tank-bar{max-width:520px}
+.tab-content>.btn-row,.page>.btns,.tc>.btn-row,main>.b{max-width:320px;margin-left:auto}
+.vn-open .vn-nav{background:var(--cm-hi);color:var(--text-primary);font-weight:600}
+.vn-open .vn-nav svg.i{color:var(--accent)}
+.vn-open .tab,.vn-open nav button{background:none!important;color:var(--text-secondary)!important;font-weight:400!important}
+.vn-open .tab .ico,.vn-open nav button .ico{color:inherit!important}
+.vn-open #vn-page{grid-area:2/2;max-width:824px;padding:24px 32px 48px}
+.vn-back,#vn-about{display:none}
+.vn-quick{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border:1px solid var(--accent);border-radius:10px;background:var(--cm-hi);color:var(--text-primary);font:inherit;font-size:14px;cursor:pointer}
+#vn-qm:not([hidden]){display:block;position:fixed;right:32px;top:62px;z-index:9;width:310px;padding:16px;border:1px solid var(--cm-line2);border-radius:14px;background:var(--bg-card);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px}
+#vn-qm p{margin:8px 0 14px;font-size:13px;color:var(--text-muted)}
+#vn-qm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vn-qm button{min-height:48px;padding:8px;border:1px solid var(--cm-line2);border-radius:10px;background:var(--cm-hi);color:var(--text-primary);font:inherit;cursor:pointer}
+#vn-qm .red{border-color:var(--danger);background:none;color:var(--danger)}
+}
 /* camper-theme:end */
 /* vannode-symbol:begin */
 /* VanNode symbol left of the page title, generated by tools/logo/make_logo.py */
@@ -378,7 +428,7 @@ nav button .ico svg.i{width:20px;height:20px}
                     <div class="gauge-sub"><span id="gr-liters">--</span> <small>Liter</small></div>
                 </div>
                 <div class="gauge" id="gauge-black">
-                    <div class="gauge-title grey">Toilette</div>
+                    <div class="gauge-title grey">Schwarzwasser</div>
                     <div class="tank">
                         <div class="tank-fill grey" id="black-tank-fill"></div>
                         <div class="overlay"><span id="bl-percent">--</span></div>
@@ -389,7 +439,7 @@ nav button .ico svg.i{width:20px;height:20px}
         </div>
 
         <div class="card hidden" id="live-none">
-            <div class="empty">Kein Sensor aktiv. In den Tabs Wasser, Grau, Toilette oder Gas einschalten.</div>
+            <div class="empty">Kein Sensor aktiv. Unter Tanks einen einschalten.</div>
         </div>
 
         <div class="card" id="live-water">
@@ -418,7 +468,7 @@ nav button .ico svg.i{width:20px;height:20px}
         </div>
 
         <div class="card" id="live-black">
-            <div class="card-title grey">Toilette</div>
+            <div class="card-title grey">Schwarzwasser</div>
             <div class="info-row volt-only-black"><span class="info-label">Spannung</span><span id="bl-voltage">--</span></div>
             <div class="info-row sim-only-black hidden"><span class="info-label">Simarine</span><span id="sim-black-state2">--</span></div>
             <div class="info-row"><span class="info-label">Voll-Warnung</span><span id="bl-full">--</span></div>
@@ -431,7 +481,7 @@ nav button .ico svg.i{width:20px;height:20px}
         <div class="tank-bar" id="tank-bar">
             <button type="button" class="on" data-tank="water"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/></svg><span>Wasser</span></button>
             <button type="button" data-tank="grey"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9M12 6a5 5 0 0 1 6 6zM16 15v1M19 15v1M16 18v1M19 18v1"/></svg><span>Grau</span></button>
-            <button type="button" data-tank="black"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h5v7H6zM4 11h14a1 1 0 0 1 1 1 7 7 0 0 1-7 7h-1l1 2H8l1-3a5 5 0 0 1-5-5v-1a1 1 0 0 1 0-1z"/></svg><span>Toilette</span></button>
+            <button type="button" data-tank="black"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h5v7H6zM4 11h14a1 1 0 0 1 1 1 7 7 0 0 1-7 7h-1l1 2H8l1-3a5 5 0 0 1-5-5v-1a1 1 0 0 1 0-1z"/></svg><span>Schwarz</span></button>
             <button type="button" data-tank="gas"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg><span>Gas</span></button>
         </div>
     <!-- WATER -->
@@ -621,12 +671,12 @@ nav button .ico svg.i{width:20px;height:20px}
         </div>
     </div>
 
-    <!-- TOILET -->
+    <!-- BLACK WATER -->
     <div class="tank-pane" id="tank-black" hidden>
         <div class="card">
             <div class="enable-row">
                 <div>
-                    <div class="card-title grey" style="margin-bottom:4px">Toilettentank-Sensor</div>
+                    <div class="card-title grey" style="margin-bottom:4px">Schwarzwasser-Sensor</div>
                     <div class="form-hint" style="margin-top:0" id="black-src-hint">Dritter Tankgeber (GPIO3, ESP32: GPIO32), z. B. Radar am Urinbehälter, optional</div>
                 </div>
                 <label class="toggle grey"><input type="checkbox" id="cfg-black-enabled" onchange="setEnabled('black', this)"><span></span></label>
@@ -665,7 +715,7 @@ nav button .ico svg.i{width:20px;height:20px}
         <div class="card">
             <div class="card-title grey">Voll-Warnung</div>
             <div class="form-group"><label>Warnen ab Füllstand (%, 0 = aus)</label><input type="number" id="cfg-black-warn" min="0" max="100" step="1"></div>
-            <div class="form-hint">Meldet <code>black/full</code> = ON (MQTT, Home Assistant „Toilette voll“), bis der Füllstand wieder 5 % darunter liegt.</div>
+            <div class="form-hint">Meldet <code>black/full</code> = ON (MQTT, Home Assistant „Schwarzwasser voll“), bis der Füllstand wieder 5 % darunter liegt.</div>
             <div class="btn-row"><button class="btn btn-grey" onclick="saveBlackWarn()">Warnung speichern</button></div>
         </div>
 
@@ -1095,7 +1145,7 @@ function applyEnabled() {
     $('ble-indicator').classList.toggle('hidden', !enabled.gas);
 }
 
-const SENSOR_LABELS = { water: 'Frischwasser-Sensor', grey: 'Grauwasser-Sensor', black: 'Toilettentank-Sensor', gas: 'Gassensor' };
+const SENSOR_LABELS = { water: 'Frischwasser-Sensor', grey: 'Grauwasser-Sensor', black: 'Schwarzwasser-Sensor', gas: 'Gassensor' };
 
 // Saves the switch and restarts the device (sensors are only started at boot)
 async function setEnabled(kind, el) {
@@ -1637,11 +1687,11 @@ loadSetup();
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
-  "= ON (MQTT, Home Assistant „Toilette voll“), bis der Füllstand wieder 5 % darunter liegt.": "= ON (MQTT, Home Assistant „Toilette voll“) until the level is 5 % below again.",
-  "Toilette": "Toilet",
+  "= ON (MQTT, Home Assistant „Schwarzwasser voll“), bis der Füllstand wieder 5 % darunter liegt.": "= ON (MQTT, Home Assistant „Schwarzwasser voll“) until the level is 5 % below again.",
+  "Schwarz": "Black",
   "Vorräte": "Supplies",
   "Abwasser": "Waste water",
-  "Toilettentank-Sensor": "Toilet tank sensor",
+  "Schwarzwasser-Sensor": "Black water sensor",
   "Voll-Warnung": "Full warning",
   "Simarine STR1/2/3 (Bluetooth)": "Simarine STR1/2/3 (Bluetooth)",
   "Radar-Sensor Simarine STR1, STR2 oder STR3 über Bluetooth, ohne Kabel zum Node. Der Sensor sendet den fertigen Füllstand, kalibriert wird in der Simarine-App. Dort Broadcast Mode einschalten.": "Radar sensor Simarine STR1, STR2 or STR3 over Bluetooth, no cable to the node. The sensor sends the finished level, calibration is done in the Simarine app. Switch on Broadcast Mode there.",
@@ -1691,7 +1741,7 @@ vnI18nAdd('en', {
   "Kennlinie über die Matrix mit mehreren Punkten (Votronic-Startwerte).": "Curve over the matrix with several points (Votronic start values).",
   "Radar-Tankgeber mit 0–5-V-Ausgang (z. B. Simarine STR1), außen auf den Tank geklebt. Über einen Spannungsteiler 10 kΩ / 10 kΩ an den Pin (0–2,5 V), dazu 100 nF nach Masse. Unten Leer und Voll einlernen.": "Radar tank sender with 0–5 V output (e.g. Simarine STR1), glued to the outside of the tank. Through a 10 kΩ / 10 kΩ divider to the pin (0–2.5 V), plus 100 nF to ground. Teach empty and full below.",
   'Tanklevel': 'Tank level', 'Tanks': 'Tanks', 'Wasser': 'Water', 'Grau': 'Grey', 'Gas': 'Gas', 'Frischwasser': 'Fresh water', 'Liter': 'Litres', 'Grauwasser': 'Grey water',
-  'Warte auf Daten': 'Waiting for data', 'Kein Sensor aktiv. In den Tabs Wasser, Grau, Toilette oder Gas einschalten.': 'No sensor active. Switch one on in the Water, Grey, Toilet or Gas tab.',
+  'Warte auf Daten': 'Waiting for data', 'Kein Sensor aktiv. Unter Tanks einen einschalten.': 'No sensor active. Switch one on under Tanks.',
   'Rohwert Sensor': 'Sensor raw value', 'Füllhöhe': 'Fill height', 'Messqualität': 'Measurement quality', 'Temperatur Sensor': 'Sensor temperature', 'Batterie Sensor': 'Sensor battery',
   'Bluetooth Signal': 'Bluetooth signal', 'Letzter Wert': 'Last value', 'Frischwasser-Sensor': 'Fresh water sensor', 'Votronic-Tankgeber am analogen Eingang': 'Votronic tank sender on the analog input',
   'Gebertyp': 'Sender type', 'Votronic Tankelektrode (analog)': 'Votronic tank electrode (analog)', 'SuperSense (Bluetooth)': 'SuperSense (Bluetooth)', 'SuperSense-Box': 'SuperSense box',
@@ -1909,14 +1959,15 @@ async function saveNet() {
 })();
 // vannode-net:end
 // vannode-about:begin
-// VanNode "Über" card: logo, author, license, link to the third-party list and project link, placed right
-// below the firmware update card of every device page. Shared copy from firmware/_common/web
+// VanNode page "Über": logo, author, license, link to the third-party list and project link. Opened by the
+// entry in the menu (laptop) or the line at the end of the settings (phone). Shared copy from firmware/_common/web
 // (tools/common/sync_common.py) - edit it there.
-// This card is part of the Appropriate Legal Notices of VanNode. Under the additional terms of
+// Page and line are part of the Appropriate Legal Notices of VanNode. Under the additional terms of
 // its GNU GPL v3 license (section 7 b/c, see NOTICE.md) the author attribution, the project link
 // and the license information must stay in every copy and modified version.
 (function () {
   const REPO = 'https://github.com/hflocki/vannode';
+  const CHAT = 'https://t.me/+8d_u9IbIokQ1NjFi';
   const COPY = 'Copyright © 2026 hflocki';
   const A = (href, text) => '<a href="' + href + '" target="_blank" rel="noopener">' + text + '</a>';
   const GPL = 'Dieses Programm ist freie Software: Du kannst es unter den Bedingungen der GNU General Public License Version 3, wie von der Free Software Foundation veröffentlicht, weitergeben und/oder verändern. Es wird in der Hoffnung bereitgestellt, dass es nützlich ist, aber OHNE JEDE GEWÄHRLEISTUNG – sogar ohne die implizite Gewährleistung der MARKTREIFE oder der EIGNUNG FÜR EINEN BESTIMMTEN ZWECK.';
@@ -1939,42 +1990,121 @@ async function saveNet() {
   DEV.template = DEV.example;
   const HW = {esp32: 'ESP32', esp32c3: 'ESP32-C3', esp32s3: 'ESP32-S3', esp32c6: 'ESP32-C6', esp8266: 'ESP8266', atoms3: 'AtomS3', core2: 'Core2'};
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const small = 'margin:6px 0;font-size:.85em;opacity:.8';
 
-  function card(upd, fw) {
-    // Devices not listed above: name and folder from /api/system (fw.name, fw.dir), if sent
-    const info = DEV[fw.dev] || {n: fw.name || fw.dev || 'VanNode', d: fw.dir || ''};
-    const c = document.createElement('div');
-    c.className = upd.className;
+  const info = () => DEV[fw.dev] || {n: fw.name || fw.dev || 'VanNode', d: fw.dir || ''};
+  const show = (on) => { document.documentElement.classList.toggle('vn-open', on); scrollTo(0, 0); setTimeout(title); };
+  // Phone: one line at the end of the settings (hidden on wide screens, the menu has the entry)
+  function line(upd) {
+    const c = document.createElement('button');
+    c.type = 'button';
     c.id = 'vn-about';
-    c.style.marginTop = '12px';
-    const t = upd.firstElementChild;
-    const title = document.createElement(t ? t.tagName : 'h2');
-    if (t) title.className = t.className;
-    title.textContent = 'Über VanNode';
-    const base = info.d ? REPO + '/blob/main/firmware/' + info.d + '/' : REPO + '/blob/main/';
-    c.append(title);
-    c.insertAdjacentHTML('beforeend',
-      '<i class="vnlogo" role="img" aria-label="VanNode" style="margin:4px 0 10px"></i>' +
-      '<p style="margin:6px 0"><b>' + esc(info.n) + '</b> · Firmware ' + esc(fw.ver || '--') + (fw.hw ? ' · ' + esc(HW[fw.hw] || fw.hw) : '') + '</p>' +
-      '<p style="margin:6px 0">' + COPY + '<br>Teil von VanNode – Camper-Elektronik über MQTT<br>' + A(REPO, 'github.com/hflocki/vannode') + '</p>' +
-      '<p style="margin:6px 0">Lizenz: <b>GNU GPL Version 3</b>. ' + GPL + '</p>' +
-      '<p style="' + small + '">' + TERMS + '</p>' +
-      '<p style="margin:6px 0;font-size:.85em"><b>Ohne Gewähr.</b> ' + RISK + '</p>' +
-      '<p style="margin:6px 0;font-size:.85em">' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p>');
+    c.innerHTML = '<span><b>Über VanNode</b><br>' + esc(info().n) + ' ' + esc(fw.ver || '') + ' · © 2026 hflocki · GPL-3.0 · ohne Gewähr</span><i>›</i>';
+    c.addEventListener('click', open);
     upd.insertAdjacentElement('afterend', c);
+  }
+  // The page with the full text, built on first use; it takes the place of the current tab
+  function open() {
+    if (!document.getElementById('vn-page')) {
+      const base = info().d ? REPO + '/blob/main/firmware/' + info().d + '/' : REPO + '/blob/main/';
+      const d = document.createElement('div');
+      d.id = 'vn-page';
+      d.innerHTML = '<button type="button" class="vn-back">‹ Zurück</button>' +
+        '<div class="card"><i class="vnlogo" role="img" aria-label="VanNode"></i>' +
+        '<p><b>' + esc(info().n) + '</b> · Firmware ' + esc(fw.ver || '--') + (fw.hw ? ' · ' + esc(HW[fw.hw] || fw.hw) : '') + '<br>Teil von VanNode – Camper-Elektronik über MQTT<br>' + COPY + '</p>' +
+        '<div class="vn-links">' + A(REPO, 'GitHub<small>github.com/hflocki/vannode</small>') + A(CHAT, 'Telegram-Gruppe<small>Fragen und Hilfe</small>') + '</div></div>' +
+        '<div class="card"><h4>Ohne Gewähr</h4><p translate="no">' + RISK + '</p></div>' +
+        '<div class="card"><h4>Lizenz: GNU GPL Version 3</h4><p translate="no">' + GPL + '</p><p translate="no">' + TERMS + '</p>' +
+        '<p>' + A(base + 'LICENSE', 'Lizenztext (GPL-3.0)') + ' · ' + A(REPO + '/blob/main/NOTICE.md', 'Hinweise und fremde Teile') + '</p></div>';
+      d.querySelector('.vn-back').addEventListener('click', () => { show(false); scrollTo(0, document.body.scrollHeight); });
+      const bar = document.querySelector('.tabs, nav');
+      bar.insertAdjacentElement('afterend', d);
+    }
+    show(true);
+  }
+  // Laptop: button "Schnell" in the header, like the display's web page: state, update, restart
+  function quick(dots) {
+    const b = document.createElement('button'), m = document.createElement('div');
+    b.type = 'button';
+    b.className = 'vn-quick';
+    b.setAttribute('aria-haspopup', 'true');
+    b.innerHTML = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></svg><span>Schnell</span>';
+    m.id = 'vn-qm';
+    m.hidden = true;
+    const draw = (ask) => {
+      m.innerHTML = ask
+        ? '<b>Gerät neu starten?</b><p>Die Seite lädt nach etwa 10 Sekunden neu.</p><div><button type="button" data-q="no">Abbrechen</button><button type="button" class="red" data-q="go">Neu starten</button></div>'
+        : '<b>Schnellaktionen</b><p>' + esc(info().n) + ' · Firmware ' + esc(fw.ver || '--') + (fw.hw ? ' · ' + esc(HW[fw.hw] || fw.hw) : '') + '</p><div><button type="button" data-q="upd">Firmware-Update</button><button type="button" class="red" data-q="ask">Neu starten</button></div>';
+    };
+    const shut = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
+    b.addEventListener('click', () => load(() => { draw(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); }));
+    document.addEventListener('click', (e) => { if (!m.hidden && !b.contains(e.target) && !m.contains(e.target)) shut(); }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(); });
+    m.addEventListener('click', async (e) => {
+      const q = (e.target.closest('[data-q]') || {dataset: {}}).dataset.q;
+      if (q === 'ask') draw(true);
+      if (q === 'no') draw();
+      if (q === 'upd') {
+        const t = document.querySelector('[data-tab="system"], [data-tab="sys"], [data-t="sys"], #nav-sys');
+        shut();
+        if (t) t.click();
+        setTimeout(() => { const c = document.getElementById('fwu-cur'); if (c) c.closest('.card').scrollIntoView({block: 'center'}); }, 400);
+      }
+      if (q === 'go') {
+        m.innerHTML = '<b>Startet neu …</b><p>Die Seite lädt gleich neu.</p>';
+        try {
+          await fetch(fw.dev === 'heater' || fw.dev === 'maxxfan' ? '/api/reboot' : '/api/restart', {method: 'POST'});
+          setTimeout(() => location.reload(), 10000);
+        } catch (x) { m.innerHTML = '<b>Keine Verbindung zum Gerät</b>'; }
+      }
+    });
+    dots.append(b);
+    document.body.append(m);
+  }
+  // Laptop: name of the open tab in the header, like the display's web page
+  function title() {
+    const dots = document.querySelector('.status-dots, .dots');
+    if (!dots) return;
+    let t = dots.querySelector('.vn-title');
+    if (!t) { t = document.createElement('b'); t.className = 'vn-title'; dots.prepend(t); }
+    const on = document.documentElement.classList.contains('vn-open') ? document.querySelector('.vn-nav')
+      : document.querySelector('.tab.active, .tab.on, nav button.on');
+    if (!dots.querySelector('.vn-quick')) quick(dots);
+    const text = on ? on.textContent.trim() : '';
+    if (t.textContent !== text) t.textContent = text;
+  }
+  // Entry in the menu; every other entry closes the page again
+  function menu() {
+    const bar = document.querySelector('.tabs, nav');
+    if (!bar || !bar.children.length || bar.querySelector('.vn-nav')) return;
+    const a = document.createElement('a');
+    a.className = 'vn-nav';
+    a.tabIndex = 0;
+    a.setAttribute('role', 'button');
+    a.innerHTML = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Über</span>';
+    a.addEventListener('click', () => load(open));
+    a.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(open); });
+    bar.append(a);
+    if (bar.dataset.vn) return;
+    bar.dataset.vn = 1;
+    bar.addEventListener('click', (e) => { if (!e.target.closest('.vn-nav')) show(false); }, true);
+    addEventListener('click', () => setTimeout(title));   // tabs opened by a button on the page
   }
 
   let fw = null, busy = false;
-  function place() {
-    const cur = document.getElementById('fwu-cur');
-    const upd = cur && cur.closest('.card');
-    if (!upd || document.getElementById('vn-about')) return;
-    if (fw) return card(upd, fw);
+  function load(then) {
+    if (fw) return then();
     if (busy) return;
     busy = true;
     fetch('/api/system', {cache: 'no-store'}).then((r) => r.json()).then((j) => { fw = j.fw || {}; })
-      .catch(() => { fw = {}; }).finally(() => { busy = false; place(); });
+      .catch(() => { fw = {}; }).finally(() => { busy = false; then(); });
+  }
+  function place() {
+    menu();
+    title();
+    const cur = document.getElementById('fwu-cur');
+    const upd = cur && cur.closest('.card');
+    if (!upd || document.getElementById('vn-about')) return;
+    load(() => { if (!document.getElementById('vn-about') && upd.isConnected) line(upd); });
   }
   // The update card is built by the page (sometimes only when its tab opens): watch for it
   new MutationObserver(place).observe(document.documentElement, {childList: true, subtree: true});
@@ -2606,7 +2736,7 @@ async function saveNet() {
 // Language of the device web pages (shared copy from firmware/_common/web, see sync_common.py).
 // The pages are written in German. When the firmware reports another language in
 // /api/system (fw.lang, factory default UI_LANG in config_local.h), or the language was
-// picked in the "Über VanNode" card (stored in this browser, vnLangUser), this block replaces
+// picked on the update card (stored in this browser, vnLangUser), this block replaces
 // the German texts in the browser, also texts that arrive later (live values, messages from
 // the device).
 // Lookup: whole text, then each part around " · " / ": " / " – ", then longer phrases inside
@@ -2842,6 +2972,10 @@ vnI18nAdd('en', {
   'Uhrzeit automatisch vom Browser übernommen (das Gerät hatte keine).': 'Time taken from the browser automatically (the device had none).',
   'Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Browser (Handy, Tablet oder Rechner), sobald das Gerät keine hat.': 'Without internet this page takes the time from the browser (phone, tablet or computer) as soon as the device has none.',
   'über das Internet (NTP)': 'from the internet (NTP)', 'vom Browser übernommen': 'taken from the browser', 'von Hand gesetzt': 'set manually', 'min vom Browser ab': 'min off the browser',
+  'Ohne Gewähr': 'No warranty', 'ohne Gewähr': 'no warranty', 'Lizenz: GNU GPL Version 3': 'License: GNU GPL version 3', '‹ Zurück': '‹ Back',
+  'Telegram-Gruppe': 'Telegram group', 'Fragen und Hilfe': 'Questions and help', 'Schnell': 'Quick', 'Schnellaktionen': 'Quick actions',
+  'Firmware-Update': 'Firmware update', 'Neu starten': 'Restart', 'Die Seite lädt nach etwa 10 Sekunden neu.': 'The page reloads after about 10 seconds.',
+  'Abbrechen': 'Cancel', 'Startet neu …': 'Restarting …', 'Die Seite lädt gleich neu.': 'The page reloads in a moment.',
   'Über VanNode': 'About VanNode', 'Über': 'About', 'Teil von VanNode – Camper-Elektronik über MQTT': 'Part of VanNode – camper electronics over MQTT',
   'Lizenz:': 'License:', 'Lizenztext (GPL-3.0)': 'License text (GPL-3.0)', 'Hinweise und fremde Teile': 'Notices and third-party parts', 'Ohne Gewähr.': 'No warranty.',
   'Sprachdatei auf dem Gerät:': 'Language file on the device:', 'Sprachdatei:': 'Language file:', 'Sprachdatei entfernen': 'Remove language file',

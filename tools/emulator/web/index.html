@@ -320,6 +320,56 @@ nav button .ico svg.i{width:20px;height:20px}
 .status-dots>span,.dots>span{padding:0 7px}
 .status-dots .status-dot,.dots .dot{margin-right:4px}
 }
+/* "Über": line at the end of the settings, page, entry in the menu */
+#vn-about{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--bg-card);color:var(--text-muted);font:inherit;font-size:.78rem;line-height:1.5;text-align:left;cursor:pointer}
+#vn-about b{color:var(--text-primary);font-size:.9rem;font-weight:600}
+#vn-about i{font-style:normal;font-size:1.4rem}
+.vn-nav,#vn-page,.vn-title,.vn-quick,#vn-qm{display:none}
+.vn-open .tab-content,.vn-open .page,.vn-open .tc,.vn-open main{display:none!important}
+.vn-open #vn-page{display:block;padding:16px;font-size:.9rem;line-height:1.5}
+#vn-page p{margin:10px 0}
+#vn-page h4{font-size:.95rem;font-weight:600}
+#vn-page h4~p{font-size:.85rem;color:var(--text-secondary)}
+.vn-back{min-height:44px;margin:-6px 0 6px;padding:0 8px 0 0;border:0;background:none;color:var(--accent);font:inherit;font-size:.95rem;cursor:pointer}
+.vn-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vn-links a{padding:10px 12px;border:1px solid var(--border);border-radius:10px;text-decoration:none;font-weight:600}
+.vn-links small{display:block;font-weight:400;color:var(--text-muted);overflow-wrap:anywhere}
+/* Laptop: menu on the left, same measures as the web page of the display; cards in two columns */
+@media(min-width:900px){
+body{display:block!important}
+.app-wrap,.app{max-width:none!important;width:100%;min-height:100vh;display:grid;grid-template:69px 1fr/248px minmax(0,1fr);background:linear-gradient(90deg,var(--bg-secondary) 247px,var(--border) 247px 248px,transparent 248px)}
+.header,.app-wrap>header{display:contents}
+.header h1,header h1{grid-area:1/1;align-self:start;padding:18px 22px 0;gap:10px;font-size:15px;font-weight:700;line-height:1.4}
+.header h1 .vn,header h1 .vn{width:40px;height:40px;flex:none}
+.header h1 span::after,header h1 span::after{content:"Node";display:block;font-size:12px;font-weight:400;color:var(--text-muted)}
+.header .status-dots,header .status-dots,.header .dots{grid-area:1/2;position:sticky;top:0;z-index:5;padding:0 32px;gap:10px;border-bottom:1px solid var(--border);background:var(--bg-primary)}
+.status-dots>span,.dots>span{height:30px;padding:0 12px;font-size:13px}
+.vn-title{display:block;margin-right:auto;font-size:20px;font-weight:600}
+.tabs,nav{grid-area:2/1;align-self:start;position:sticky;top:0;min-height:calc(100dvh - 85px);flex-direction:column;gap:0!important;padding:9px 12px 0!important;border:0;background:none}
+.tab,nav button,.vn-nav{flex:none!important;max-width:none;height:40px;display:flex;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px!important;padding:0 10px!important;font-size:14px!important;font-weight:400;color:var(--text-secondary);border:0;border-radius:10px!important;text-align:left;cursor:pointer}
+.tab .ico svg.i,nav button .ico svg.i,.vn-nav svg.i{width:20px;height:20px}
+.vn-nav{margin-top:auto}
+.app>form{display:contents}
+.tab-content,.page,.tc,main{grid-area:2/2;width:100%;max-width:1240px;padding:24px 32px 48px!important}
+.tab-content.active,.page.on,.tc.on,main{columns:2 340px;column-gap:12px}
+.card,.vnc,.bus-group,.io-group{break-inside:avoid}
+#vn-system,#f-net,#ports,#ctl,.tank-pane:not([hidden]),.tank-pane>div:not(.card),main>div:not(.card),main .grid{display:contents}
+.tank-bar,.tab-content>.btn-row,.page>.btns,.tc>.btn-row,main>.b{column-span:all}
+.tank-bar{max-width:520px}
+.tab-content>.btn-row,.page>.btns,.tc>.btn-row,main>.b{max-width:320px;margin-left:auto}
+.vn-open .vn-nav{background:var(--cm-hi);color:var(--text-primary);font-weight:600}
+.vn-open .vn-nav svg.i{color:var(--accent)}
+.vn-open .tab,.vn-open nav button{background:none!important;color:var(--text-secondary)!important;font-weight:400!important}
+.vn-open .tab .ico,.vn-open nav button .ico{color:inherit!important}
+.vn-open #vn-page{grid-area:2/2;max-width:824px;padding:24px 32px 48px}
+.vn-back,#vn-about{display:none}
+.vn-quick{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border:1px solid var(--accent);border-radius:10px;background:var(--cm-hi);color:var(--text-primary);font:inherit;font-size:14px;cursor:pointer}
+#vn-qm:not([hidden]){display:block;position:fixed;right:32px;top:62px;z-index:9;width:310px;padding:16px;border:1px solid var(--cm-line2);border-radius:14px;background:var(--bg-card);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px}
+#vn-qm p{margin:8px 0 14px;font-size:13px;color:var(--text-muted)}
+#vn-qm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vn-qm button{min-height:48px;padding:8px;border:1px solid var(--cm-line2);border-radius:10px;background:var(--cm-hi);color:var(--text-primary);font:inherit;cursor:pointer}
+#vn-qm .red{border-color:var(--danger);background:none;color:var(--danger)}
+}
 /* camper-theme:end */
 /* vannode-symbol:begin */
 /* VanNode symbol left of the page title, generated by tools/logo/make_logo.py */

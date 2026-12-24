@@ -319,8 +319,8 @@ void mqttPublishDiscovery() {
     // Fresh and grey water. Disabled tanks are removed from Home Assistant.
     tankDiscovery("water", "Frischwasser", config.water_enabled, config.fresh_type, "mdi:water");
     tankDiscovery("grey", "Grauwasser", config.grey_enabled, config.grey_type, "mdi:water-opacity");
-    tankDiscovery("black", "Toilette", config.black_enabled, config.black_type, "mdi:toilet");
-    if (config.black_enabled && config.black_warn) publishBinary("Toilette voll", "black_full", "black/full", "problem", "mdi:toilet");
+    tankDiscovery("black", "Schwarzwasser", config.black_enabled, config.black_type, "mdi:toilet");
+    if (config.black_enabled && config.black_warn) publishBinary("Schwarzwasser voll", "black_full", "black/full", "problem", "mdi:toilet");
     else removeEntity("binary_sensor", "black_full");
 
     // Gas

@@ -17,12 +17,18 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "camper_display"
+sys.path.insert(0, str(ROOT.parents[2] / "tools" / "web"))
+from pack_web import slim  # noqa: E402  (page without comments and indentation)
 SRC = ROOT / "web" / "index.html"
 DST = ROOT / "web_ui.h"
 
 
+def page() -> bytes:
+    return slim(SRC.read_text(encoding="utf-8")).encode("utf-8")
+
+
 def build():
-    raw = SRC.read_bytes()
+    raw = page()
     # mtime=0: no timestamp in the file. The bytes still depend on the zlib of the Python in use
     gz = gzip.compress(raw, compresslevel=9, mtime=0)
     lines = []
@@ -49,7 +55,7 @@ def up_to_date() -> bool:
     if not size or int(size.group(1)) != len(data):
         return False
     try:
-        return gzip.decompress(data) == SRC.read_bytes()
+        return gzip.decompress(data) == page()
     except (OSError, EOFError, ValueError):
         return False
 

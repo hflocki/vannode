@@ -33,7 +33,7 @@ Alle Werte gehen per **MQTT** (mit Home-Assistant-Discovery) raus und sind in ei
 | --- | --- | --- | --- | --- |
 | Frischwasser (Votronic-Tankgeber) | **GPIO0** | **GPIO1** | GPIO34 | `ADC_PIN` |
 | Grauwasser (Votronic-Tankgeber, optional) | **GPIO1** | **GPIO2** | GPIO35 | `GREY_ADC_PIN` |
-| Toilette (dritter Tankgeber, optional, z. B. Radar) | **GPIO3** | **GPIO3** | GPIO32 | `BLACK_ADC_PIN` |
+| Schwarzwasser (dritter Tankgeber, optional, z. B. Radar) | **GPIO3** | **GPIO3** | GPIO32 | `BLACK_ADC_PIN` |
 | Gas (BLE) | keine Verkabelung, eingebautes Bluetooth | | | |
 
 Alle Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN aktiv ist). GPIO2 beim C3 nicht verwenden, das ist ein Boot-Pin. Beim S3 ist GPIO0 ein Boot-Pin ohne ADC, deshalb dort GPIO1/GPIO2. Verkabelung der Tankgeber wie im [camper-waterlevel](https://github.com/hflocki/camper-waterlevel#verkabelung) beschrieben, der Grauwasser-Geber bekommt eine eigene, gleich aufgebaute Messschaltung.
@@ -47,7 +47,7 @@ Alle Tankeingänge müssen ADC1-Pins sein (ADC2 funktioniert nicht, solange WLAN
 
 | Radar 0–5 V (z. B. Simarine STR1, alle drei Tanks) | Lineares Signal wie beim FL: „Leer übernehmen“ / „Voll übernehmen“ |
 
-**Radar-Tankgeber (Simarine STR1, analoge Version):** geht ohne Kabel zum Node auch [über Bluetooth](#simarine-str-über-bluetooth). Er wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (*Tanks → Toilette*) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
+**Radar-Tankgeber (Simarine STR1, analoge Version):** geht ohne Kabel zum Node auch [über Bluetooth](#simarine-str-über-bluetooth). Er wird außen auf den Kunststofftank geklebt und misst durch die Wand (bis 10 mm, Metalltanks nur mit Adapter), Tankhöhe 150–2000 mm, oben ca. 1 cm Totzone. Versorgung 8–35 V aus dem Bordnetz, Masse mit dem ESP verbinden. Den 0–5-V-Ausgang über einen Spannungsteiler **10 kΩ / 10 kΩ** an den Pin legen (0–2,5 V, passt zum Messbereich des C3), dazu **100 nF** vom Pin nach Masse. Die Widerstandsausgänge des Gebers bleiben frei, z. B. für eine vorhandene Tankanzeige. Ein abnehmbarer Behälter (Urin einer Trenntoilette) braucht einen Stecker im Kabel. Der dritte Eingang (*Tanks → Schwarz*) meldet zusätzlich `black/full` ab einem einstellbaren Füllstand.
 
 Für Abwasser ist der kapazitive FL die robustere Wahl, weil sich Ablagerungen kaum auf den Messwert auswirken. Beim Wechsel des Gebertyps wird die Grauwasser-Matrix auf die Startwerte des Typs zurückgesetzt. Vor dem Anschluss mit dem Multimeter die Signalspannung bei leerem und vollem Tank prüfen: Liegt sie über ca. 2,5 V, ist ein Spannungsteiler nötig. Bei langer Leitung zum Tank hilft ein abgeschirmtes Kabel, der Glättungsfilter beruhigt den Wert zusätzlich.
 
@@ -61,9 +61,9 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 
 ## Bedienung
 
-**Live** – oben die Karte *Vorräte* (Frischwasser, Gas), darunter *Abwasser* (Grauwasser, Toilette). Gezeigt wird nur, was eingeschaltet ist.
+**Live** – oben die Karte *Vorräte* (Frischwasser, Gas), darunter *Abwasser* (Grauwasser, Schwarzwasser). Gezeigt wird nur, was eingeschaltet ist.
 
-| Wasser + Gas (Standard) | Wasser + Gas + Grau + Toilette |
+| Wasser + Gas (Standard) | Wasser + Gas + Grau- + Schwarzwasser |
 | --- | --- |
 | <img src="images/tab-live.png" width="240"> | <img src="images/tab-live-all.png" width="240"> |
 
@@ -120,7 +120,7 @@ Die Radar-Sensoren **STR1**, **STR2** und **STR3** senden ihren Füllstand auf W
 1. In der App den Sensor einrichten: Tankgröße, Tankart, Leer und Voll.
 2. In der App über das Zahnrad **Device Management → Broadcast Settings** öffnen und **Broadcast Mode** einschalten (ab Werk aus). Bei **Encryption** eine Stufe wählen, siehe Tabelle. Bietet die App den Punkt nicht an, zuerst die Firmware des Sensors aktualisieren.
 3. Die App ganz schließen. Solange sie mit dem Sensor verbunden ist, sendet er nichts.
-4. Auf der Webseite des Nodes im Reiter **Tanks** beim jeweiligen Tank (**Wasser**, **Grau** oder **Toilette**) den **Gebertyp** „Simarine STR1/2/3 (Bluetooth)“ wählen, das Gerät startet neu.
+4. Auf der Webseite des Nodes im Reiter **Tanks** beim jeweiligen Tank (**Wasser**, **Grau** oder **Schwarz**) den **Gebertyp** „Simarine STR1/2/3 (Bluetooth)“ wählen, das Gerät startet neu.
 5. In der Karte **Simarine-Sensor** auf **Suchen** tippen, den Sensor übernehmen (Name wie auf dem Aufkleber, z. B. `STR1-1234`), bei Bedarf den Schlüssel eintragen und speichern.
 
    <img src="images/tab-simarine.png" width="240">

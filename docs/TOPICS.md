@@ -51,8 +51,8 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Liste der Nodes
 | `…/grey/percent`, `liters`, `voltage` | Grauwasser (nur wenn eingeschaltet; `voltage` nur mit analogem Geber) |
 | `…/grey/ss_raw`, `temperature`, `ble_rssi`, `ble_state` | Grauwasser mit Gebertyp SuperSense, wie bei `water` |
 | `…/grey/filter_active` | `ON` / `OFF` |
-| `…/black/percent`, `liters`, `voltage`, `filter_active` | Toilettentank (dritter Tank, nur wenn eingeschaltet; `voltage` nur mit analogem Geber), z. B. Radar-Geber am Urinbehälter |
-| `…/black/full` | `ON` ab dem eingestellten Füllstand (Werk 80 %), `OFF` erst 5 % darunter; Home Assistant „Toilette voll“ |
+| `…/black/percent`, `liters`, `voltage`, `filter_active` | Schwarzwassertank (dritter Tank, nur wenn eingeschaltet; `voltage` nur mit analogem Geber), z. B. Radar-Geber am Urinbehälter |
+| `…/black/full` | `ON` ab dem eingestellten Füllstand (Werk 80 %), `OFF` erst 5 % darunter; Home Assistant „Schwarzwasser voll“ |
 | `…/gas/level`, `raw_level`, `content` | Gasflasche in %, Rohwert, Restmenge in kg (erst nach dem ersten gültigen Wert) |
 | `…/gas/battery`, `ble_rssi`, `ble_state` | Gassensor: Akku, Bluetooth-Signal, `OK` oder Fehler |
 | `…/gas/distance`, `temperature`, `quality` | nur Mopeka: Füllhöhe in mm, Sensortemperatur, Messqualität 0–3 |
@@ -409,7 +409,7 @@ Das Display abonniert `<Basis-Topic>/#` jedes Geräts, die Router-Topics, die Ga
 
 | Seite | Topics |
 | --- | --- |
-| Tanks | `water/percent`, `water/liters`, `grey/percent`, `grey/liters`, `black/percent`, `black/liters`, `black/full` (Toilette, Home-Kachel `black` und Warnung „Toilette voll“), `gas/level`, `gas/content`, `status`; sendet der Tank-Node kein `gas/level` / `gas/content`: `<ble>/dimes\|mopeka\|mopeka_std\|senso4s\|trumalc/level`, `content` (Liter, nicht bei `trumalc`), `battery` und `<ble>/status` (erste Instanz des Plugins; Truma LevelControl: alle Instanzen `trumalc`, `trumalc2` … mit `level`, `kg`, `size`, `battery`, `temperature`, `quality`, `state`, Summe auf der Gas-Kachel) |
+| Tanks | `water/percent`, `water/liters`, `grey/percent`, `grey/liters`, `black/percent`, `black/liters`, `black/full` (Schwarzwasser, Home-Kachel `black` und Warnung „Schwarzwasser voll“), `gas/level`, `gas/content`, `status`; sendet der Tank-Node kein `gas/level` / `gas/content`: `<ble>/dimes\|mopeka\|mopeka_std\|senso4s\|trumalc/level`, `content` (Liter, nicht bei `trumalc`), `battery` und `<ble>/status` (erste Instanz des Plugins; Truma LevelControl: alle Instanzen `trumalc`, `trumalc2` … mit `level`, `kg`, `size`, `battery`, `temperature`, `quality`, `state`, Summe auf der Gas-Kachel) |
 | Ausrichtung | `pitch`, `roll`, `is_level`, `tolerance`, `wedge_fl/fr/rl/rr`, `status` |
 | Heizung | `control_status/current_temp_room`, `room_setpoint`, `hvac_mode`, `fan_mode`, `water_mode`, `current_temp_water`, `operating_status_text`, `error_code`, `heater_error`, `decoke`, `decoke_remaining`, `alive`; `status` |
 | MaxxFan | `p<n>/auto_hold`, `p<n>/led`, `status` |

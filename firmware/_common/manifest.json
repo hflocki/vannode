@@ -322,8 +322,15 @@
         "firmware/_common/ble/web/index.html",
         "firmware/heater/truma_heater/web/index.html",
         "firmware/alde/camper_alde/web/index.html",
-        "firmware/pocket/pocket/webota.cpp",
         "firmware/io/camper_io/web/index.html"
+      ]
+    },
+    "web/vannode-about-card.js": {
+      "begin": "// vannode-about:begin",
+      "end": "// vannode-about:end",
+      "before": "</script>",
+      "files": [
+        "firmware/pocket/pocket/webota.cpp"
       ]
     },
     "web/vannode-backup.js": {

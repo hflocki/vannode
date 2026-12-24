@@ -112,7 +112,7 @@ Hat ein Bereich mehrere Seiten, stehen sie als Reiter über dem Inhalt; abgescha
 | Benachrichtigungen | Pushover |
 | Verbindung | WLAN · MQTT-Broker (mit *Verbindung testen*) · Tailscale |
 | Dienste | Wetter |
-| System | Gerätename, Login (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, oder *Aus*; ab Werk *Immer* mit `admin` / `admin`; vergessen: `noauth` über USB setzt ihn zurück und stellt *Immer* ein), Zeit, Firmware-Update, Sichern/Wiederherstellen, Neustart · Über VanNode |
+| System | Gerätename, Login (*Immer*, *Nur im WLAN* = über Tailscale ohne Login, oder *Aus*; ab Werk *Immer* mit `admin` / `admin`; vergessen: `noauth` über USB setzt ihn zurück und stellt *Immer* ein), Zeit, Firmware-Update, Sichern/Wiederherstellen, Neustart |
 
 **Nachtmodus** (*Anzeige → Display*): Zwischen *von* und *bis* (volle Stunden, Ortszeit, auch über Mitternacht) leuchtet das Display höchstens mit der Nachthelligkeit. Ohne gültige Uhrzeit bleibt er aus. *Schnell → Nachtmodus* schaltet ihn sofort ein oder aus; das gilt bis zur nächsten Schaltzeit.
 

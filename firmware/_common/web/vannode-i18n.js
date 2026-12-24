@@ -1,7 +1,7 @@
 // Language of the device web pages (shared copy from firmware/_common/web, see sync_common.py).
 // The pages are written in German. When the firmware reports another language in
 // /api/system (fw.lang, factory default UI_LANG in config_local.h), or the language was
-// picked in the "Über VanNode" card (stored in this browser, vnLangUser), this block replaces
+// picked on the update card (stored in this browser, vnLangUser), this block replaces
 // the German texts in the browser, also texts that arrive later (live values, messages from
 // the device).
 // Lookup: whole text, then each part around " · " / ": " / " – ", then longer phrases inside
@@ -237,6 +237,10 @@ vnI18nAdd('en', {
   'Uhrzeit automatisch vom Browser übernommen (das Gerät hatte keine).': 'Time taken from the browser automatically (the device had none).',
   'Ohne Internet übernimmt diese Seite die Uhrzeit automatisch vom Browser (Handy, Tablet oder Rechner), sobald das Gerät keine hat.': 'Without internet this page takes the time from the browser (phone, tablet or computer) as soon as the device has none.',
   'über das Internet (NTP)': 'from the internet (NTP)', 'vom Browser übernommen': 'taken from the browser', 'von Hand gesetzt': 'set manually', 'min vom Browser ab': 'min off the browser',
+  'Ohne Gewähr': 'No warranty', 'ohne Gewähr': 'no warranty', 'Lizenz: GNU GPL Version 3': 'License: GNU GPL version 3', '‹ Zurück': '‹ Back',
+  'Telegram-Gruppe': 'Telegram group', 'Fragen und Hilfe': 'Questions and help', 'Schnell': 'Quick', 'Schnellaktionen': 'Quick actions',
+  'Firmware-Update': 'Firmware update', 'Neu starten': 'Restart', 'Die Seite lädt nach etwa 10 Sekunden neu.': 'The page reloads after about 10 seconds.',
+  'Abbrechen': 'Cancel', 'Startet neu …': 'Restarting …', 'Die Seite lädt gleich neu.': 'The page reloads in a moment.',
   'Über VanNode': 'About VanNode', 'Über': 'About', 'Teil von VanNode – Camper-Elektronik über MQTT': 'Part of VanNode – camper electronics over MQTT',
   'Lizenz:': 'License:', 'Lizenztext (GPL-3.0)': 'License text (GPL-3.0)', 'Hinweise und fremde Teile': 'Notices and third-party parts', 'Ohne Gewähr.': 'No warranty.',
   'Sprachdatei auf dem Gerät:': 'Language file on the device:', 'Sprachdatei:': 'Language file:', 'Sprachdatei entfernen': 'Remove language file',

@@ -954,6 +954,10 @@ lv_obj_t* tile(lv_obj_t* parent, const char* icon, const char* title, int bp, lv
   lv_obj_t* t = label(c, &font_de_14, C_MUTED, title);
   lv_obj_set_size(t, TILE_IN - TDOT - 6, lh);
   lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
+  // a long name a little tighter before it is cut ("Schwarzwasser")
+  lv_point_t sz;
+  lv_text_get_size(&sz, title, &font_de_14, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  if (sz.x > TILE_IN - TDOT - 6) lv_obj_set_style_text_letter_space(t, -1, 0);
   lv_obj_align(t, LV_ALIGN_TOP_LEFT, TDOT + 6, (TDOT - lh) / 2);
   DotW d = iconDot(c, icon, col, TDOT, &font_de_14);
   lv_obj_align(d.dot, LV_ALIGN_TOP_LEFT, 0, 0);
@@ -1199,7 +1203,7 @@ void buildOverview(lv_obj_t* tab) {
     count++;
     if (t == "water")       tankCard(tab, ICON_TINT, "Frischwasser", C_WATER, TK_WATER, ovWater);
     else if (t == "grey")   tankCard(tab, ICON_DRIP, "Grauwasser", C_GREY, TK_GREY, ovGrey);
-    else if (t == "black")  tankCard(tab, ICON_DRIP, "Toilette", C_GREY, TK_BLACK, ovBlack);
+    else if (t == "black")  tankCard(tab, ICON_DRIP, "Schwarzwasser", C_GREY, TK_BLACK, ovBlack);
     else if (t == "gas") {
       lv_obj_t* c = tankCard(tab, ICON_GAS, "Gas", C_GAS, TK_GAS, ovGas);
       lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);   // tap: page with the bottles

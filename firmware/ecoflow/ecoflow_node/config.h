@@ -60,7 +60,7 @@
 #ifndef UI_LANG
 #define UI_LANG               "de"
 #endif
-#define FW_VERSION            "0.6.0"
+#define FW_VERSION            "0.7.0"
 #define FW_DEVICE             "ecoflow"   // device id in the firmware marker (fwcheck.h)
 #define NODE_TITLE            "EcoFlow Node" // web page without index.html.gz, Home Assistant model, serial
 #define NODE_DIR              "ecoflow"   // repo folder (about card)

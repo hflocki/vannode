@@ -283,6 +283,8 @@ jobs:
           fi
           bin="${{ matrix.device }}-node-${{ matrix.target }}-v$ver.bin"
           cp "$out"/*.ino.bin "$bin"
+          # warns above 92 % of the app partition or 48 kB of packed web page, table in the run summary
+          python3 tools/release/sizes.py --name "${{ matrix.device }}-${{ matrix.target }}" --build "$out" --web "${{ matrix.sketch }}/data/index.html.gz"
           echo "BIN=$bin" >> "$GITHUB_ENV"
           # Devices with a web page in LittleFS: put it into the device release as well.
           # Only one job per device uploads it (noweb on the others): parallel jobs replacing

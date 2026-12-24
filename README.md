@@ -180,7 +180,7 @@ VanNode steht unter der **GNU General Public License Version 3** ([`LICENSE`](LI
 zusätzlichen Bedingungen nach Abschnitt 7 ([`NOTICE.md`](NOTICE.md)):
 
 - der Urhebervermerk „Copyright © 2026 hflocki“, der Link zum Projekt und die Lizenzangaben, die die
-  Geräte anzeigen (Karte „Über VanNode“ auf allen Geräte-Webseiten, Display-Info, Wandpanel), bleiben
+  Geräte anzeigen (Seite „Über VanNode“ auf allen Geräte-Webseiten, Wandpanel), bleiben
   in allen Kopien und veränderten Fassungen erhalten;
 - veränderte Fassungen müssen als solche gekennzeichnet sein und dürfen nicht als eigenes Werk
   ausgegeben werden;
@@ -189,7 +189,7 @@ zusätzlichen Bedingungen nach Abschnitt 7 ([`NOTICE.md`](NOTICE.md)):
 
 Verkaufen erlaubt die GPL, wenn der vollständige Quellcode und diese Hinweise mitgegeben werden.
 
-Fremde Teile behalten ihre Lizenz. Die vollständige Liste, nach Node sortiert, steht nur zentral in der [`NOTICE.md`](NOTICE.md); die Geräte verlinken in der Karte „Über VanNode“ dorthin. Kurzüberblick:
+Fremde Teile behalten ihre Lizenz. Die vollständige Liste, nach Node sortiert, steht nur zentral in der [`NOTICE.md`](NOTICE.md); die Geräte verlinken auf der Seite „Über VanNode“ dorthin. Kurzüberblick:
 
 | Ordner | Fremde Teile |
 | --- | --- |

@@ -346,7 +346,11 @@ void begin() {
 
   g_server.on("/", HTTP_GET, [](AsyncWebServerRequest *req) {
     if (!check_auth(req)) return;
-    req->send(200, "text/html", (const uint8_t *) INDEX_HTML, strlen(INDEX_HTML));
+    // stored gzip-compressed (tools/embed_web.py); every browser unpacks it
+    AsyncWebServerResponse *res = req->beginResponse(200, "text/html", WEB_UI_GZ, WEB_UI_GZ_LEN);
+    res->addHeader("Content-Encoding", "gzip");
+    res->addHeader("Cache-Control", "no-cache");
+    req->send(res);
   });
 
   g_server.on("/api/state", HTTP_GET, [](AsyncWebServerRequest *req) {

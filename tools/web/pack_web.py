@@ -92,9 +92,19 @@ def english(text: str) -> str:
     return text[:i] + tag + text[i:]
 
 
+COMMENT_LINE = re.compile(r"\n[ \t]*//[^\n]*")
+INDENT = re.compile(r"\n[ \t\n]+")
+
+
+def slim(text: str) -> str:
+    """Drop what the browser does not need: whole-line // comments, indentation, empty lines.
+    The source stays readable, only the copy on the device gets smaller."""
+    return INDENT.sub("\n", COMMENT_LINE.sub("", text))
+
+
 def build(src: bytes, lang: str) -> bytes:
     text = src.decode("utf-8")
-    return (english(text) if lang == "en" else german(text)).encode("utf-8")
+    return slim(english(text) if lang == "en" else german(text)).encode("utf-8")
 
 
 def pages():

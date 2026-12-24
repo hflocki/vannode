@@ -22,9 +22,11 @@ Die Reiter heißen überall gleich und stehen in derselben Reihenfolge:
 | **Einstellungen** | Karten des Geräts, dann die gemeinsamen |
 | **Debug** | nur bei einigen Geräten, unter *Einstellungen* einschalten |
 
+Am Laptop (ab 900 px Breite) stehen die Reiter als Menü links und die Karten in zwei Spalten. Oben rechts öffnet **Schnell** ein Menü mit *Firmware-Update* und *Neu starten*.
+
 Display und Pocket-Node sind anders aufgebaut.
 
-Unter *Einstellungen* stehen auf allen Geräten dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse*, *Gerät* (Neustart, Werkseinstellungen) und *Über VanNode*.
+Unter *Einstellungen* stehen auf allen Geräten dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse* und *Gerät* (Neustart, Werkseinstellungen). Darunter öffnet die Zeile *Über VanNode* die Seite mit Version, Links, Haftung und Lizenz; am Laptop steht sie als *Über* unten im Menü.
 
 Login ab Werk und Login vergessen: [Einrichten](einrichten.md#login-der-web-oberfläche).
 

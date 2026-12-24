@@ -246,14 +246,14 @@ truma_heater/
 ├── heater_model.h       Tabelle der Heizungsmodelle (was welches Modell kann)
 ├── mqtt_ha.*            MQTT-Topics + Home-Assistant-Discovery
 ├── webserver.*          Weboberfläche, REST-API, OTA
-├── web_ui.h             HTML der Weboberfläche
+├── web_ui.h             Weboberfläche, gepackt (erzeugt)
 ├── wifi_manager.*       WLAN, feste IP, Setup-AP
 ├── settings.*           Einstellungen im NVS
 └── logger.*             Log über Serial + Puffer für die Weboberfläche
 docs/
 ├── schaltplan*, lochraster*, wiring_*   Schaltpläne und Lochraster-Layouts (+ Generator-Skripte)
 ├── mockup/              klickbares Mockup der Weboberfläche + Screenshots
-└── gen_mockup.py        erzeugt das Mockup aus web_ui.h
+└── gen_mockup.py        erzeugt das Mockup aus web/index.html
 tests/                   Host-Tests und Replay der LIN-Mitschnitte (siehe tests/README.md)
 ```
 

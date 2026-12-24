@@ -95,7 +95,7 @@ Gas wird als Gasflasche, Frisch- und Grauwasser als Tank mit Skala (25/50/75 %) 
 | Ansehen | Temperatur · Batterie · Level · Wetter · Sensoren · Energie · Extra · Router · eigene Seiten |
 | Einstellungen | alles, was sich einstellen lässt (siehe unten) |
 
-Hat ein Bereich mehrere Seiten, stehen sie als Reiter über dem Inhalt; abgeschaltete Seiten fehlen. Die Symbolleiste des Panels stellst du davon unabhängig unter *Anzeige → Seiten & Symbolleiste* ein.
+Hat ein Bereich mehrere Seiten, stehen sie ab 1000 px Breite als Reiter über dem Inhalt. Am Handy öffnet ein Tipp auf *Steuern*, *Ansehen* oder *Einstellungen* ein Menü von unten mit allen Seiten bzw. Gruppen; zum Schließen nach unten wischen, daneben tippen oder noch einmal auf den Bereich tippen. *Home* behält seine zwei Reiter. Abgeschaltete Seiten fehlen. Die Symbolleiste des Panels stellst du davon unabhängig unter *Anzeige → Seiten & Symbolleiste* ein.
 
 **Schnell** oben rechts öffnet die Schnellaktionen: Helligkeit, Bildschirm aus/an, Nachtmodus, IP, Firmware und Verbindung, Neustart.
 

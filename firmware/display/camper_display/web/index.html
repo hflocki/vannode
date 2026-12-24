@@ -223,6 +223,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .subtabs button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--tx2);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .subtabs button svg.i{width:16px;height:16px}
 .subtabs button.on{background:rgba(77,163,240,.18);border-color:transparent;color:var(--ac);font-weight:600}
+/* phones and tablets: pages of an area as a sheet above the bottom bar */
+.shdim{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.55)}
+.sheet{position:fixed;left:0;right:0;z-index:8;max-width:600px;max-height:70vh;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;padding:10px 16px 16px;border:1px solid var(--line2);border-bottom:0;border-radius:20px 20px 0 0;background:var(--card);animation:shup .16s ease-out}
+body:has(.sheet) nav{z-index:9}
+.sheet::before{content:"";display:block;width:40px;height:4px;margin:0 auto 12px;border-radius:4px;background:var(--line2)}
+.sheet>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sheet button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:76px;padding:8px 6px;border:1px solid var(--line);border-radius:14px;background:var(--hi);color:var(--tx);font:inherit;font-size:14px;overflow-wrap:anywhere;cursor:pointer}
+.sheet button svg.i{width:22px;height:22px;flex:none}
+.sheet button.on{border-color:transparent;background:rgba(77,163,240,.18);color:var(--ac);font-weight:600}
+.sheet .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet .two button{flex-direction:row;justify-content:flex-start;gap:8px;min-height:52px;padding:8px 10px;font-size:13px;text-align:left;hyphens:auto}
+@keyframes shup{from{transform:translateY(30px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+@media (min-width:1000px){.sheet,.shdim{display:none}}
+@media (max-width:999.98px){.subtabs.viash,#setg:not(.q){display:none}.setsrow .search{flex:1 1 100%!important}#title .tl{display:none}#title .mu{color:inherit;font-size:inherit;font-weight:inherit!important}}
 /* quick actions in the header */
 .qbtn{border-color:var(--ac)!important}
 .qmenu{position:fixed;right:12px;top:62px;width:310px;max-width:calc(100vw - 24px);z-index:9;background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -461,12 +476,41 @@ function areaPages(a){const P=pages();return [...a[3].map(id=>P.find(p=>p.id===i
 function areaOf(id){return AREAS.find(a=>a[3].includes(id)||(a[4]&&/^p\d+$/.test(id)))||AREAS[0]}
 function areaGo(k){const a=AREAS.find(x=>x[0]===k),l=areaPages(a);let last='';try{last=localStorage.getItem('ap_'+k)||''}catch(e){}
   go((l.find(p=>p.id===last)||l[0]||{}).id||'overview')}
+// Bottom bar (narrow screens): opens the area and its pages as a sheet; a second tap closes it
+const SET_ICON={view:'sliders',devs:'box',dev:'therm',rules:'power',notify:'warn',net:'link',svc:'cloud',sys:'info'};
+function closeSheet(){document.querySelectorAll('.sheet,.shdim').forEach(e=>e.remove());document.querySelectorAll('.nbar [aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'))}
+function navTap(k){
+  const open=document.querySelector('.sheet'),was=open&&open.dataset.k===k;closeSheet();if(was)return;
+  if(areaOf(page)[0]!==k||page==='about'){areaGo(k);if(areaOf(page)[0]!==k)return}   // stays if unsaved changes are kept
+  openSheet(k);
+}
+function openSheet(k){
+  const a=AREAS.find(x=>x[0]===k),set=k==='settings',cur=set&&[...document.querySelectorAll('#sets>[data-g]')].find(e=>e.dataset.sec===setSec);
+  const l=set?SET_GROUPS.filter(([g])=>document.querySelector(`#sets>[data-g="${g}"]`)).map(([g,t])=>
+      [g,t,svg(SET_ICON[g]),g===(cur?cur.dataset.g:setGroup),[...document.querySelectorAll(`#sets>[data-g="${g}"]`)].some(e=>DIRTY.has(e.dataset.sec))])
+    :areaPages(a).map(x=>[x.id,x.title,x.icon||'',x.id===page]);
+  if(k==='home'||l.length<2)return;
+  const dim=document.createElement('div'),s=document.createElement('div'),nav=$('#nav');
+  dim.className='shdim';dim.onclick=closeSheet;
+  s.className='sheet';s.dataset.k=k;s.setAttribute('role','dialog');s.setAttribute('aria-label',a[1]);s.style.bottom=nav.offsetHeight+'px';
+  s.innerHTML=`<div${set?' class="two"':''}>${l.map(x=>`<button type="button" data-id="${x[0]}" class="${x[3]?'on':''}">${x[2]}<span>${esc(x[1])}${x[4]?' <span class="ydot">●</span>':''}</span></button>`).join('')}</div>`;
+  s.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeSheet();if(set){showGroup(b.dataset.id);window.scrollTo(0,0)}else go(b.dataset.id)});
+  // swipe down closes
+  let y=null,d=0;
+  s.addEventListener('touchstart',e=>{y=s.scrollTop>0?null:e.touches[0].clientY;d=0},{passive:true});
+  s.addEventListener('touchmove',e=>{if(y===null)return;d=Math.max(0,e.touches[0].clientY-y);s.style.transform=d?`translateY(${d}px)`:''},{passive:true});
+  s.addEventListener('touchend',()=>{if(d>60)closeSheet();else s.style.transform=''});
+  document.body.append(dim,s);
+  const b=nav.querySelector(`.nbar [data-a="${k}"]`);if(b)b.setAttribute('aria-expanded','true');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+window.addEventListener('resize',()=>{const s=document.querySelector('.sheet');if(s)s.style.bottom=$('#nav').offsetHeight+'px'});
 function go(id){if(page==='settings'&&id!=='settings'&&DIRTY.size&&!confirm('Es gibt ungespeicherte Änderungen. Trotzdem verlassen?'))return;DIRTY.clear();page=aliasPage(id);try{localStorage.setItem('page',page);localStorage.setItem('ap_'+areaOf(page)[0],page)}catch(e){}window.scrollTo(0,0);render()}
 function buildNav(){
   const btn=a=>`<button type="button" data-a="${a[0]}" title="${esc(a[1])}"><span class="ic">${svg(a[2])}</span><span class="lb">${esc(a[1])}</span></button>`;
   const l=AREAS.filter(a=>areaPages(a).length);
   $('#nav').innerHTML=`<div class="nbar">${l.filter(a=>a[0]!=='about').map(btn).join('')}</div><div class="nside"><div class="brand"><i class="vn" aria-hidden="true"></i><span><b>${esc((cfg&&cfg.name)||'Camper')}</b>Display</span></div><div class="ng">${l.map(btn).join('')}</div></div>`;
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>areaGo(b.dataset.a));
+  $('#nav').querySelectorAll('button').forEach(b=>{if(b.closest('.nbar')){if(b.dataset.a!=='home')b.setAttribute('aria-expanded','false');b.onclick=()=>navTap(b.dataset.a)}else b.onclick=()=>areaGo(b.dataset.a)});
 }
 function render(){
   page=aliasPage(page);
@@ -475,7 +519,7 @@ function render(){
   const p=pages().find(x=>x.id===page);if(!p)return;
   $('#title').textContent=p.title.replace('⚙ ','');
   $('#dname').textContent=cfg.name||'';document.title=cfg.name?cfg.name+' · Display Node':'Display Node';
-  const sub=areaPages(ar),tabs=sub.length>1?`<div class="subtabs" role="tablist">${sub.map(x=>`<button type="button" role="tab" data-sub="${x.id}" class="${x.id===page?'on':''}">${x.icon||''}${esc(x.title)}</button>`).join('')}</div>`:'';
+  const sub=areaPages(ar),tabs=sub.length>1?`<div class="subtabs${ar[0]==='home'?'':' viash'}" role="tablist">${sub.map(x=>`<button type="button" role="tab" data-sub="${x.id}" class="${x.id===page?'on':''}">${x.icon||''}${esc(x.title)}</button>`).join('')}</div>`:'';
   const m=$('#main');let h;
   if(p.id==='overview')h=pgOverview();
   else if(p.id==='heater')h=pgHeater();
@@ -1557,6 +1601,7 @@ function buildSetNav(){
   const l=els.filter(e=>(q?true:e.dataset.g===cg)&&hit(e));
   const gn=g=>(SET_GROUPS.find(x=>x[0]===g)||['',''])[1];
   $('#setl').innerHTML=l.map(e=>`<button type="button" data-sec="${e.dataset.sec}" class="${e.dataset.sec===setSec?'on':''}"><span>${q?`<span class="mu">${esc(gn(e.dataset.g))} › </span>`:''}${hl(secTitle(e))}</span>${dot(DIRTY.has(e.dataset.sec))}</button>`).join('');
+  $('#setg').classList.toggle('q',!!q);   // narrow screens: groups are in the sheet, the row only shows hits
   $('#setl').hidden=!l.length||(!q&&l.length<2);
   $('#setl').querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
   $('#setg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const e=els.find(x=>x.dataset.g===b.dataset.g&&hit(x));if(e)showSec(e.dataset.sec)});
@@ -1588,7 +1633,7 @@ function showSec(id,keepNav){
   let h=$('#sectitle');if(!h){h=document.createElement('h2');h.id='sectitle';h.className='sectitle';$('#sets').prepend(h)}
   const gt=(SET_GROUPS.find(x=>x[0]===el.dataset.g)||['',''])[1];
   h.textContent=secTitle(el);
-  $('#title').innerHTML=`Einstellungen <span class="mu" style="font-weight:400">› ${esc(gt)}</span>`;
+  $('#title').innerHTML=`<span class="tl">Einstellungen</span> <span class="mu" style="font-weight:400"><span class="tl">› </span>${esc(gt)}</span>`;
   if(keepNav){$('#setl').querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===setSec));updNavSub()}else buildSetNav();
   const q=(($('#setq')||{}).value||'').trim().toLowerCase();
   if(q){const f=[...el.querySelectorAll('label,summary,p')].find(x=>x.textContent.toLowerCase().includes(q));if(f)f.scrollIntoView({block:'center'})}

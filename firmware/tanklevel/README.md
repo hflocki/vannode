@@ -124,7 +124,9 @@ Die Radar-Sensoren **STR1**, **STR2** und **STR3** senden ihren Füllstand auf W
 5. In der Karte **Simarine-Sensor** auf **Suchen** tippen, den Sensor übernehmen (Name wie auf dem Aufkleber, z. B. `STR1-1234`), bei Bedarf den Schlüssel eintragen und speichern.
 
    <img src="images/tab-simarine.png" width="240">
-6. **Tankgröße übernehmen** holt die Literzahl aus dem Sensor. Liter = Prozent × Tankgröße am Node.
+6. Die **Tankgröße** übernimmt der Node vom Sensor und speichert sie. Nur wenn der Sensor keine sendet (z. B. bei High Security), erscheint das Feld *Tankgröße* zum Eintragen. Liter = Prozent × Tankgröße.
+
+Einen Glättungsfilter gibt es bei diesem Gebertyp am Node nicht, er wird in der App eingestellt.
 
 | Encryption in der App | Schlüssel am Node | Was der Node bekommt |
 | --- | --- | --- |
@@ -143,7 +145,7 @@ Den Schlüssel zeigt die App unter **Show Encryption Key** (32 Zeichen). Er wird
 | `Keine Messung` | Sensor hat noch keinen gültigen Messwert |
 | `Keine Daten` | seit über 70 s nichts empfangen: außer Reichweite, ohne Strom oder noch mit der App verbunden |
 
-Bei jeder Störung bleibt der letzte Füllstand stehen. MQTT: statt `…/voltage` kommen `…/ble_rssi` und `…/ble_state` ([TOPICS.md](../../docs/TOPICS.md#tanks-campertanklevel)). Umgesetzt nach der offenen Beschreibung des Herstellers. Mit einem echten Sensor ist der Gebertyp noch nicht getestet, Rückmeldungen sind willkommen.
+Bei jeder Störung bleibt der letzte Füllstand stehen. MQTT: statt `…/voltage` kommen `…/ble_rssi` und `…/ble_state` ([TOPICS.md](../../docs/TOPICS.md#tanks-campertanklevel)). Umgesetzt nach der offenen Beschreibung des Herstellers, getestet mit einem STR1 (Open, Medium und High Security).
 
 ### Mopeka-Sensoren
 

@@ -149,7 +149,7 @@
  "Tankart im Sensor": "Type de réservoir dans le capteur",
  "Tankgröße im Sensor": "Taille du réservoir dans le capteur",
  "Tankgröße speichern": "Enregistrer la taille du réservoir",
- "Tankgröße übernehmen": "Reprendre la taille du réservoir",
+ "Der Sensor hat noch keine Tankgröße gesendet (bei High Security sendet er sie nie). Hier eintragen; sendet er eine, wird sie übernommen.": "Le capteur n'a pas encore envoyé la taille du réservoir (avec High Security, il ne l'envoie jamais). La saisir ici ; si le capteur en envoie une, elle est reprise.",
  "Tankgröße: 1 bis 5000 Liter": "Taille du réservoir : 1 à 5000 litres",
  "Tanklevel": "Réservoirs",
  "Temperatur Sensor": "Température du capteur",

@@ -7,6 +7,7 @@
 #include "simarine_decode.h"
 #include "supersense_decode.h"
 #include "gas_sensor.h"
+#include "webserver.h"
 #include <mbedtls/aes.h>
 
 #define SIM_TANKS 3
@@ -31,7 +32,7 @@ struct SimTank {
 };
 static SimTank tanks[SIM_TANKS];
 
-static const TankConfig& tankCfg(uint8_t t) { return t == 0 ? config.fresh : t == 1 ? config.grey : config.black; }
+static TankConfig& tankCfg(uint8_t t) { return t == 0 ? config.fresh : t == 1 ? config.grey : config.black; }
 static WaterData& tankData(uint8_t t) { return t == 0 ? sensorData.water : t == 1 ? sensorData.grey : sensorData.black; }
 
 static bool tankUses(uint8_t t) {
@@ -113,6 +114,19 @@ static const char* stateText(const SimTank& s) {
     }
 }
 
+// The sensor knows its tank size (set in the app): take it over and store it, because it is not
+// always sent (High Security never, Medium Security only for a minute after a change).
+// Only with a valid level, and only written to flash when the size really changed.
+static void takeTankSize(uint8_t t) {
+    const SimReader& r = tanks[t].reader;
+    if (!r.hasInfo || r.state != SIM_OK) return;
+    const uint16_t v = r.info.volume;
+    if (v < 1 || v > 5000 || tankCfg(t).tank_size == (float)v) return;
+    tankCfg(t).tank_size = v;
+    saveConfig();
+    Serial.printf("[SIM] Tank %u: tank size %u l taken from the sensor\n", t, v);
+}
+
 void simLoop() {
     bool askResponse = false;
     for (uint8_t t = 0; t < SIM_TANKS; t++) {
@@ -137,6 +151,7 @@ void simLoop() {
                 w.ss_last = millis();
                 w.ss_updates++;
                 w.ss_has_data = true;
+                takeTankSize(t);
             }
         }
         const char* text = stateText(s);

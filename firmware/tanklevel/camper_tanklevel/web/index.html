@@ -499,13 +499,14 @@ nav button .ico svg.i{width:20px;height:20px}
             </div>
             <div class="form-hint">Tank leeren bzw. füllen, warten bis die Spannung ruhig ist (Filter: bis 75 s), dann übernehmen. Der Füllstand dazwischen wird linear berechnet.</div>
         </div>
-        <div class="card">
+        <div class="card" id="water-size-card">
             <div class="card-title water">Tankgröße</div>
             <div class="form-group"><label>Fassungsvermögen (Liter)</label><input type="number" id="cfg-tank-size" min="1" max="5000" step="0.1"></div>
+            <div class="form-hint sim-only-water hidden">Der Sensor hat noch keine Tankgröße gesendet (bei High Security sendet er sie nie). Hier eintragen; sendet er eine, wird sie übernommen.</div>
             <div class="btn-row"><button class="btn btn-primary" onclick="saveTankSize('water')">Tankgröße speichern</button></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="water-filter-card">
             <div class="card-title water">Glättungsfilter</div>
             <div class="info-row"><span class="info-label">Status</span><span id="w-filter">--</span></div>
             <div class="form-hint">Gleitender Mittelwert über 75 s, beruhigt die Anzeige beim Fahren.</div>
@@ -592,13 +593,14 @@ nav button .ico svg.i{width:20px;height:20px}
             </div>
             <div class="form-hint">Tank leeren bzw. füllen, warten bis die Spannung ruhig ist (Filter: bis 75 s), dann übernehmen. Der Füllstand dazwischen wird linear berechnet.</div>
         </div>
-        <div class="card">
+        <div class="card" id="grey-size-card">
             <div class="card-title grey">Tankgröße</div>
             <div class="form-group"><label>Fassungsvermögen (Liter)</label><input type="number" id="cfg-grey-tank-size" min="1" max="5000" step="0.1"></div>
+            <div class="form-hint sim-only-grey hidden">Der Sensor hat noch keine Tankgröße gesendet (bei High Security sendet er sie nie). Hier eintragen; sendet er eine, wird sie übernommen.</div>
             <div class="btn-row"><button class="btn btn-grey" onclick="saveTankSize('grey')">Tankgröße speichern</button></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="grey-filter-card">
             <div class="card-title grey">Glättungsfilter</div>
             <div class="info-row"><span class="info-label">Status</span><span id="gr-filter">--</span></div>
             <div class="form-hint">Gleitender Mittelwert über 75 s, beruhigt die Anzeige beim Fahren.</div>
@@ -667,13 +669,14 @@ nav button .ico svg.i{width:20px;height:20px}
             <div class="btn-row"><button class="btn btn-grey" onclick="saveBlackWarn()">Warnung speichern</button></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="black-size-card">
             <div class="card-title grey">Tankgröße</div>
             <div class="form-group"><label>Fassungsvermögen (Liter)</label><input type="number" id="cfg-black-tank-size" min="1" max="5000" step="0.1"></div>
+            <div class="form-hint sim-only-black hidden">Der Sensor hat noch keine Tankgröße gesendet (bei High Security sendet er sie nie). Hier eintragen; sendet er eine, wird sie übernommen.</div>
             <div class="btn-row"><button class="btn btn-grey" onclick="saveTankSize('black')">Tankgröße speichern</button></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="black-filter-card">
             <div class="card-title grey">Glättungsfilter</div>
             <div class="info-row"><span class="info-label">Status</span><span id="bl-filter">--</span></div>
             <div class="form-hint">Gleitender Mittelwert über 75 s, beruhigt die Anzeige beim Fahren.</div>
@@ -1273,6 +1276,8 @@ function applyTankTypes() {
         document.querySelectorAll('.ss-only-' + kind).forEach(e => e.classList.toggle('hidden', !ss));
         document.querySelectorAll('.volt-only-' + kind).forEach(e => e.classList.toggle('hidden', isBle(tankType[kind])));
         document.querySelectorAll('.sim-only-' + kind).forEach(e => e.classList.toggle('hidden', tankType[kind] !== SIM));
+        $(kind + '-filter-card').classList.toggle('hidden', tankType[kind] === SIM);   // filtered in the sensor
+        showSizeCard(kind);
     }
     $('water-src-hint').textContent = tankType.water === SIM ? 'Simarine-Sensor über Bluetooth' : tankType.water === SS ? 'SuperSense-Box über Bluetooth' : tankType.water === RADAR ? 'Radar-Tankgeber am analogen Eingang' : 'Votronic-Tankgeber am analogen Eingang';
     $('grey-src-hint').textContent = tankType.grey === SIM ? 'Simarine-Sensor über Bluetooth, optional' : tankType.grey === SS ? 'SuperSense-Box über Bluetooth, optional' : tankType.grey === RADAR ? 'Radar-Tankgeber am zweiten Eingang (GPIO1), optional' : 'Zweiter Votronic-Tankgeber (GPIO1), optional';
@@ -1372,11 +1377,15 @@ for (const kind of ['water', 'grey', 'black']) {
         '<div class="form-hint">32 Zeichen aus der App: Device Management → Broadcast Settings → Show Encryption Key. Leer lassen, um den gespeicherten zu behalten.</div></div>' +
         '<div class="btn-row"><button class="btn ' + (kind === 'water' ? 'btn-primary' : 'btn-grey') + '" onclick="saveSim(\'' + kind + '\')">Sensor speichern</button>' +
         '<button class="btn btn-secondary" onclick="tankScan(\'sim\', \'' + kind + '\', \'Simarine\')">Suchen</button></div>' +
-        '<div class="btn-row"><button class="btn btn-secondary hidden" id="sim-' + kind + '-size" onclick="takeSimSize(\'' + kind + '\')">Tankgröße übernehmen</button>' +
-        '<button class="btn btn-secondary hidden" id="sim-' + kind + '-nokey" onclick="clearSimKey(\'' + kind + '\')">Schlüssel löschen</button></div>' +
+        '<div class="btn-row"><button class="btn btn-secondary hidden" id="sim-' + kind + '-nokey" onclick="clearSimKey(\'' + kind + '\')">Schlüssel löschen</button></div>' +
         '<div class="dev-list" id="sim-' + kind + '-list" style="margin-top:8px"></div>';
 }
 const simSize = { water: 0, grey: 0, black: 0 };   // tank size sent by the sensor, 0 = none
+
+// The device takes the size from the sensor: only ask for it while the sensor does not send one
+function showSizeCard(kind) {
+    $(kind + '-size-card').classList.toggle('hidden', tankType[kind] === SIM && simSize[kind] > 0);
+}
 
 function simKeyState(kind, set) {
     $('sim-' + kind + '-key').value = '';
@@ -1400,8 +1409,9 @@ function updateSim(kind, s) {
     put('volume', s.volume ? s.volume + ' l' : '--');
     put('rssi', s.rssi ? s.rssi + ' dBm' : '--');
     put('age', formatAge(s.age));
-    simSize[kind] = s.volume || 0;
-    $(id + 'size').classList.toggle('hidden', !(simSize[kind] >= 1 && simSize[kind] <= 5000 && simSize[kind] !== Number($(TANKS[kind].size).value)));
+    simSize[kind] = s.volume >= 1 && s.volume <= 5000 ? s.volume : 0;
+    if (simSize[kind]) $(TANKS[kind].size).value = simSize[kind];
+    showSizeCard(kind);
 }
 
 async function saveSim(kind) {
@@ -1428,10 +1438,6 @@ async function clearSimKey(kind) {
     } catch (e) { showToast('Fehler: ' + e.message); }
 }
 
-function takeSimSize(kind) {
-    $(TANKS[kind].size).value = simSize[kind];
-    saveTankSize(kind);
-}
 
 // ---------- Gas ----------
 let gasType = 0;    // 0 = definition in config.h (DIMES), 1 = Mopeka Pro, 2 = Mopeka Standard
@@ -1647,7 +1653,7 @@ vnI18nAdd('en', {
   "Tankgröße im Sensor": "Tank size in the sensor",
   "Schlüssel (nicht bei Open)": "Key (not with Open)",
   "32 Zeichen aus der App: Device Management → Broadcast Settings → Show Encryption Key. Leer lassen, um den gespeicherten zu behalten.": "32 characters from the app: Device Management → Broadcast Settings → Show Encryption Key. Leave empty to keep the stored one.",
-  "Tankgröße übernehmen": "Take tank size",
+  "Der Sensor hat noch keine Tankgröße gesendet (bei High Security sendet er sie nie). Hier eintragen; sendet er eine, wird sie übernommen.": "The sensor has not sent a tank size yet (with High Security it never does). Enter it here; if the sensor sends one, it is used instead.",
   "Schlüssel löschen": "Delete key",
   "gespeichert": "stored",
   "kein Schlüssel": "no key",

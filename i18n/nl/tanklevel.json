@@ -149,7 +149,7 @@
  "Tankart im Sensor": "Tanktype in de sensor",
  "Tankgröße im Sensor": "Tankinhoud in de sensor",
  "Tankgröße speichern": "Tankgrootte opslaan",
- "Tankgröße übernehmen": "Tankinhoud overnemen",
+ "Der Sensor hat noch keine Tankgröße gesendet (bei High Security sendet er sie nie). Hier eintragen; sendet er eine, wird sie übernommen.": "De sensor heeft nog geen tankinhoud gestuurd (bij High Security doet hij dat nooit). Vul hem hier in; stuurt de sensor er een, dan wordt die overgenomen.",
  "Tankgröße: 1 bis 5000 Liter": "Tankgrootte: 1 tot 5000 liter",
  "Tanklevel": "Tankniveau",
  "Temperatur Sensor": "Temperatuur sensor",

@@ -17,7 +17,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "1.19.0"
+#define FW_VERSION            "1.20.0"
 #define FW_DEVICE             "tanklevel"   // device id in the firmware marker (fwcheck.h)
 
 #ifndef DEFAULT_AP_SSID
@@ -438,7 +438,7 @@ struct ValueMap {
 // Settings of one water tank (fresh or grey)
 struct TankConfig {
     float tank_size;       // Tank capacity in liters
-    bool filter_active;    // Moving-average filter on/off
+    bool filter_active;    // Moving-average filter on/off (not used with TANK_TYPE_SIMARINE)
     CalibPoint calibTable[MAX_CALIB_POINTS];  // Volt-to-percent table, sorted by voltage
     uint8_t calibCount;
     char ss_mac[18];       // SuperSense receiver box (type TANK_TYPE_SUPERSENSE), "" = none

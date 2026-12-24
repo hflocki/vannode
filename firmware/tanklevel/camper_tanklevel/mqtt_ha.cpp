@@ -177,13 +177,13 @@ static void mqttCallback(char* topicName, byte* payload, unsigned int length) {
     payloadStr.toLowerCase();
 
     // Smoothing filter of the fresh or grey water tank
-    struct { bool enabled; const char* cmd; const char* state; TankConfig* t; } tanks[] = {
-        {config.water_enabled, "cmd/water/filter/set", "water/filter_active", &config.fresh},
-        {config.grey_enabled,  "cmd/grey/filter/set",  "grey/filter_active",  &config.grey},
-        {config.black_enabled, "cmd/black/filter/set", "black/filter_active", &config.black},
+    struct { bool enabled; const char* cmd; const char* state; TankConfig* t; uint8_t type; } tanks[] = {
+        {config.water_enabled, "cmd/water/filter/set", "water/filter_active", &config.fresh, config.fresh_type},
+        {config.grey_enabled,  "cmd/grey/filter/set",  "grey/filter_active",  &config.grey, config.grey_type},
+        {config.black_enabled, "cmd/black/filter/set", "black/filter_active", &config.black, config.black_type},
     };
     for (auto& tk : tanks) {
-        if (!tk.enabled || topicStr != topic(tk.cmd)) continue;
+        if (!tk.enabled || tk.type == TANK_TYPE_SIMARINE || topicStr != topic(tk.cmd)) continue;
         bool newState;
         if (payloadStr == "toggle") newState = !tk.t->filter_active;
         else newState = (payloadStr == "on" || payloadStr == "true" || payloadStr == "1");
@@ -228,6 +228,8 @@ static void publishTankState(const char* sub, const WaterData& w, const TankConf
     dtostrf(w.percent, 1, 0, buf);
     mqtt.publish(topic((base + "percent").c_str()).c_str(), buf, true);
 
+    // Simarine filters in the sensor, there is no filter here
+    if (type == TANK_TYPE_SIMARINE) return;
     mqtt.publish(topic((base + "filter_active").c_str()).c_str(), t.filter_active ? "ON" : "OFF", true);
 }
 
@@ -301,6 +303,11 @@ static void tankDiscovery(const char* sub, const char* label, bool on, uint8_t t
         const char* ssKeys[] = {"ss_raw", "temperature", "ble_state", "ble_rssi"};
         for (const char* k : ssKeys) removeEntity("sensor", id(k).c_str());
         publishSensor(nm("Spannung").c_str(), id("voltage").c_str(), tp("voltage").c_str(), "V", "voltage", "mdi:current-dc", true, true);
+    }
+    if (type == TANK_TYPE_SIMARINE) {
+        removeEntity("switch", id("filter").c_str());
+        mqtt.publish(topic(tp("filter_active").c_str()).c_str(), "", true);   // clear the retained state
+        return;
     }
     publishSwitch(nm("Glättungsfilter").c_str(), id("filter").c_str(), tp("filter_active").c_str(), "mdi:blur",
                   topic(("cmd/" + p + "/filter/set").c_str()).c_str());

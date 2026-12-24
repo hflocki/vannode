@@ -95,7 +95,9 @@ static void readChannel(TankChannel& ch) {
     float sum = 0.0f;
     for (int i = 0; i < FILTER_WINDOW_SIZE; i++) sum += ch.readings[i];
 
-    w.avg_voltage = cfg.filter_active ? (sum / FILTER_WINDOW_SIZE) : voltage;
+    // Simarine smooths in the sensor itself (set in its app): a second filter would only lag behind
+    const bool filter = cfg.filter_active && *ch.type != TANK_TYPE_SIMARINE;
+    w.avg_voltage = filter ? (sum / FILTER_WINDOW_SIZE) : voltage;
 
     // Convert voltage to fill level in % using the table, then to liters using the tank size.
     // SuperSense: percent from the raw value; Simarine sends the level itself (permille).

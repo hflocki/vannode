@@ -265,6 +265,14 @@ void relSave() {
   FFat.rename("/rel.tmp", REL_FILE);
 }
 
+// Enough room for a file of <need> bytes (64 kB spare)? "" = yes, else the reason with numbers
+String noRoom(size_t need) {
+  size_t have = FFat.freeBytes();
+  if (need + 64 * 1024 <= have) return "";
+  return "Speicher im Display voll (" + String((unsigned)(have / 1024)) + " kB frei, " + String((unsigned)(need / 1024 + 64)) +
+         " kB nötig). Andere geladene Updates verwerfen oder das Display neu starten";
+}
+
 void doCheck() {
   // devices the display knows (status / info on the broker)
   std::vector<String> fws;
@@ -365,7 +373,10 @@ String download(const String& startUrl, const String& path, const String& id, bo
     return e;
   }
   int total = http.getSize();
-  if (total > 0 && (size_t)total + 64 * 1024 > FFat.totalBytes() - FFat.usedBytes()) { http.end(); return "Speicher im Display voll"; }
+  if (total > 0) {
+    String full = noRoom(total);
+    if (full.length()) { http.end(); return full; }
+  }
   if (progress && total > 0) { Lock l; jobs[id].tkb = (uint32_t)total / 1024; }
   String tmp = path + ".tmp";
   File f = FFat.open(tmp, FILE_WRITE);
@@ -455,7 +466,7 @@ String sdCopy(const String& name, const String& path, const String& id, bool pro
   if (!in) { sdUnmount(); return "404"; }
   size_t total = in.size();
   if (progress) { Lock l; jobs[id].tkb = (uint32_t)total / 1024; }
-  if (total + 64 * 1024 > FFat.totalBytes() - FFat.usedBytes()) err = "Speicher im Display voll";
+  err = noRoom(total);
   String tmp = path + ".tmp";
   File out = err.length() ? File() : FFat.open(tmp, FILE_WRITE);
   if (!err.length() && !out) err = "Datei im Display nicht anlegbar";
@@ -567,6 +578,18 @@ void begin() {
   d.close();
   for (auto& p : old) FFat.remove(p);
   relLoad();   // newest versions of the last check
+  // A restart in the middle of a download leaves clusters marked as used that belong to no file any
+  // more; deleting files does not free them. Only the version list is left here: format and write it again.
+  size_t used = FFat.usedBytes();
+  if (used > 64 * 1024) {
+    FFat.end();
+    FFat.format();
+    fsOk = FFat.begin(true);
+    if (!fsOk) { Serial.println("[fwhub] FAT partition not available after formatting"); return; }
+    FFat.mkdir(DIR);
+    if (rel.size()) relSave();
+    evlog::add("Update-Speicher aufgeräumt (%u kB)", (unsigned)(used / 1024));
+  }
 }
 
 void loop() {

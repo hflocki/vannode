@@ -92,11 +92,20 @@ Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie 
 
 | Gerät | Erweiterung |
 | --- | --- |
+| heater-node | **Truma Combi am iNet-X-Panel** per Bluetooth, als Alternative zum LIN-Anschluss am CP Plus |
+| alde-node | ältere **Alde 3010 / 3020** mit dem alten Bedienteil direkt am Bus; dafür ist zuerst ein Mitschnitt vom Bus nötig |
 | tanklevel-node | Gasflaschen mit **Senso4s** und **Truma LevelControl** als Gasquelle, damit Display und Pocket-Node sie wie DIMES und SuperSense zeigen (im ble-node lassen sie sich schon lesen) |
 | ble-node | Dieselheizungen **Vevor / Hcalory** und Kompressor-Kühlbox **Alpicool** (anzeigen und steuern) |
 | ble-node | Thermometer **SwitchBot** |
+| ble-node | **OBD2**: weitere Fahrzeuge, zum Beispiel Iveco Daily (frühestens 2027) |
+| ble-node | Sendeintervall der **SuperSense**-Sensoren über die Box einstellen |
 | battery-node | Batterien **Eco-Worthy**, **ANT-BMS**, **Vatrer**, **Super B**, **Renogy**; Ladebooster/Batteriecomputer **Votronic** per Bluetooth; **Victron Smart Lithium** und **Smart BatteryProtect** |
 | powerstation-node | weitere Powerstations: **Bluetti**, **Anker SOLIX**, **Allpowers** |
+| display-node | größeres Display mit **ESP32-P4** (Guition JC1060P470) |
+| display-node | Regeln mit den Bedingungen „Fahrt“ und „Router“; Haube des MaxxFan im Abfahrtscheck |
+| neuer tpms-node | Reifendrucksensoren **Tiremoni** auf 433 MHz; das Funkprotokoll ist noch nicht entschlüsselt |
+
+**Tester gesucht:** Der alde-node kann sich schon per Bluetooth mit einem **Truma-iNet-X-Panel** verbinden, an dem eine Alde hängt. Im Fahrzeug getestet ist das noch nicht ([Anleitung](firmware/alde/README.md#anschluss-ble-truma-inet-x-experimentell)).
 
 ## Danke
 

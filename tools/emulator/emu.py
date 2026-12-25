@@ -39,7 +39,7 @@ DEVS = [
     ("router", "Router", "", False),      # sent over the emulator's own connection
     ("zigbee", "Zigbee", "", False),
     ("ble", "BLE-Node (Dachhaube)", "tb_pre", True),
-    ("ecoflow", "EcoFlow (Powerstation)", "ef_pre", True),
+    ("powerstation", "Powerstation (EcoFlow)", "ef_pre", True),
 ]
 D_COUNT = len(DEVS)
 
@@ -218,8 +218,8 @@ FIELDS = [
     NUM("rv_tgt", D_BLE, "Dachhaube (Heki)", FL_ADV, "Ziel (fährt dorthin)", "", 0, 102, 1, 0, 0, "0"),
     NUM("rv_speed", D_BLE, "Dachhaube (Heki)", FL_SET | FL_ADV, "Geschwindigkeit", "%/s", 1, 50, 1, 0, 0, "5"),
 
-    # ---- EcoFlow (ecoflow-node, plugin ecoflow, Delta 2 Max) ----
-    TXT("ef_pre", D_ECOFLOW, "", FL_SET | FL_TOPIC | FL_ADV, "Basis-Topic", "camper/ecoflow"),
+    # ---- EcoFlow (powerstation-node, plugin ecoflow, Delta 2 Max) ----
+    TXT("ef_pre", D_ECOFLOW, "", FL_SET | FL_TOPIC | FL_ADV, "Basis-Topic", "camper/powerstation"),
     TXT("ef_id", D_ECOFLOW, "Powerstation", FL_SET | FL_TOPIC, "ID (Topic)", "ecoflow"),
     TXT("ef_name", D_ECOFLOW, "Powerstation", FL_SET, "Name", "Powerstation"),
     BOOL("ef_conn", D_ECOFLOW, "Powerstation", 0, "Bluetooth verbunden", "ON"),
@@ -1112,7 +1112,7 @@ class Emu:
                ("car", "switch", "12-V-Ausgang", "", ""), ("connected", "binary_sensor", "Verbindung", "", "connectivity"))
 
     def _b_ecoflow(self, p, emit):
-        """Same topics as plugin_ecoflow of ecoflow-node: <prefix>/<id>/..., plus its HA discovery"""
+        """Same topics as plugin_ecoflow of powerstation-node: <prefix>/<id>/..., plus its HA discovery"""
         eid = self.V("ef_id")
         b = f"{p}/{eid}/"
         node = "".join(c.lower() if c.isalnum() else "_" for c in p)

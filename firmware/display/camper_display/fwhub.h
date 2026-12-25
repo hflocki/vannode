@@ -32,6 +32,9 @@ void served(const String& file, size_t bytes);   // /fw/ handler: bytes of <file
 void json(JsonObject o);               // {"busy","chk","msg","rel":{id:ver},"jobs":{id:{st,ver,file,kb,err}}}
 bool ready();                          // FAT partition mounted
 const char* fsRoot();                  // "/fw"
+// Text files on the micro SD card in /vannode (also used by rutos.*); false = no card, no slot or an error
+bool sdAppend(const char* name, const char* header, const String& line);   // header for a new file
+bool sdRead(const char* name, String& out, size_t maxLen);                 // at most the last maxLen bytes
 String fwName(const String& id);       // device id of the release: roadbuddy -> pocket
 
 }  // namespace fwhub

@@ -6,6 +6,9 @@
 // Shared source – edit only in firmware/_common, then run tools/common/sync_common.py
 #include "devinfo.h"
 #include "fw_config.h"   // FW_HW
+#if !defined(ESP8266)
+#include "sso.h"
+#endif
 
 #if defined(ESP8266)
 #include <ESP8266WiFi.h>
@@ -54,6 +57,9 @@ String devinfoJson(const char* version) {
     doc["uptime"] = millis() / 1000UL;   // seconds
     doc["reset"] = resetReason();
     doc["heap"] = ESP.getFreeHeap();
+#if !defined(ESP8266)
+    if (sso::enabled()) doc["sso"] = true;   // the display may open the page without a second login
+#endif
     String out;
     serializeJson(doc, out);
     return out;

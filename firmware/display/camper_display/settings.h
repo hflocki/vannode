@@ -58,7 +58,7 @@ struct Tile {
 };
 enum TileWarn : uint8_t { WARN_NONE = 0, WARN_BELOW = 1, WARN_ABOVE = 2, WARN_EQUAL = 3 };
 
-enum HeaterSrc : uint8_t { HEAT_SRC_OWN = 0, HEAT_SRC_CAMPMATIC = 1 };
+enum HeaterSrc : uint8_t { HEAT_SRC_OWN = 0, HEAT_SRC_CAMPMATIC = 1, HEAT_SRC_ALDE = 2 };   // ALDE: alde-node (prefixAlde)
 enum GpsSrc : uint8_t { GPS_SRC_ROUTER = 0, GPS_SRC_CERBO = 1 };
 const int NAV_FREE = 6;
 
@@ -90,7 +90,7 @@ struct Settings {
   String prefixSelf, prefixTank, prefixLevel, prefixHeater, prefixFan, prefixTemp, prefixBattery, prefixBle;
   String prefixBle2, prefixBle3;   // further BLE nodes (ble2, ble3), "" = none; the roof hatch may be on any of them
   String prefixAlde, prefixIo;     // Alde heater node and IO node, "" = none (kept out of the topic finder discovery)
-  String prefixEcoflow;            // ecoflow-node (plugin node like battery), "" = none
+  String prefixEcoflow;            // powerstation-node (plugin node like battery), "" = none
   uint8_t fanPort = 1;
   // time
   String ntpServer, tz;
@@ -122,6 +122,10 @@ struct Settings {
   String   rtMcc;               // further allowed countries as MCC list "228,234"
   uint8_t  rtWarnPct = 80;      // warning from this share of a router data limit, 0 = off
   bool     rtStop = true;       // reminder after stopping while the WiFi uplink has no internet
+  String   rtLink;              // address of another device behind the router (e.g. Alfa Camp Pro), link on the router page
+  bool     rtLog = false;       // write overnight stops to the micro SD card (never to the flash)
+  bool     rtSms = false;       // important warnings as SMS while the router has no internet
+  String   rtSmsNo;             // phone number "+49..." (stays on the device, masked in the web API)
   uint8_t  rtMode = 0;          // rutos::Mode: auto, mobile off, mobile on (quick switch, stored)
   // GPS source for weather position and driving detection (cerbo.*): GPS_SRC_ROUTER = wxTopic / dpTopic,
   // GPS_SRC_CERBO = Victron GX (Cerbo) topics N/<cerboId>/gps/0/..., no fallback to the other one

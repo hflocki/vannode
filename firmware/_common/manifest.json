@@ -30,7 +30,7 @@
       "firmware/pocket/pocket",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde"
     ],
@@ -45,7 +45,7 @@
       "firmware/pocket/pocket",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde"
     ],
@@ -60,7 +60,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde"
     ],
@@ -75,7 +75,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde"
     ],
@@ -90,7 +90,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io"
     ],
@@ -105,7 +105,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io"
     ],
@@ -120,7 +120,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io"
     ],
@@ -135,7 +135,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io"
     ],
@@ -150,7 +150,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io"
     ],
@@ -166,7 +166,7 @@
       "firmware/heater/truma_heater",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde"
     ],
     "clockset.cpp": [
@@ -174,7 +174,7 @@
       "firmware/heater/truma_heater",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde"
     ],
     "wsauth.h": [
@@ -186,8 +186,52 @@
       "firmware/display/camper_display",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io"
+    ],
+    "sso.h": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/heater/truma_heater",
+      "firmware/display/camper_display",
+      "firmware/pocket/pocket",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/powerstation/powerstation_node",
+      "firmware/io/camper_io",
+      "firmware/alde/camper_alde"
+    ],
+    "sso.cpp": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/heater/truma_heater",
+      "firmware/display/camper_display",
+      "firmware/pocket/pocket",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/powerstation/powerstation_node",
+      "firmware/io/camper_io",
+      "firmware/alde/camper_alde"
+    ],
+    "ssoweb.h": [
+      "firmware/_template/camper_example",
+      "firmware/tanklevel/camper_tanklevel",
+      "firmware/temp/camper_temp",
+      "firmware/level/camper_level",
+      "firmware/alde/camper_alde",
+      "firmware/display/camper_display",
+      "firmware/ble/ble_node",
+      "firmware/battery/battery_node",
+      "firmware/powerstation/powerstation_node",
+      "firmware/io/camper_io",
+      "firmware/maxxfan/camper_maxxfan",
+      "firmware/heater/truma_heater"
     ],
     "langfile.h": [
       "firmware/_template/camper_example",
@@ -199,7 +243,7 @@
       "firmware/alde/camper_alde",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node"
+      "firmware/powerstation/powerstation_node"
     ],
     "mqttfb.h": [
       "firmware/_template/camper_example",
@@ -213,7 +257,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io"
     ],
     "mqttfb.cpp": [
@@ -228,7 +272,7 @@
       "firmware/temp/camper_temp",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io"
     ],
     "libcheck.cpp": [
@@ -242,7 +286,7 @@
       "firmware/pocket/pocket",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node",
+      "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde"
     ],
@@ -258,7 +302,7 @@
       "firmware/pocket/pocket",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node"
+      "firmware/powerstation/powerstation_node"
     ],
     "fwpull.cpp": [
       "firmware/_template/camper_example",
@@ -272,7 +316,7 @@
       "firmware/pocket/pocket",
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node"
+      "firmware/powerstation/powerstation_node"
     ]
   },
   "blocks": {
@@ -451,7 +495,7 @@
     "ble": [
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
-      "firmware/ecoflow/ecoflow_node"
+      "firmware/powerstation/powerstation_node"
     ]
   }
 }

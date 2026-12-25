@@ -13,7 +13,7 @@ Words of language <xx> for device <dev>, later sources win:
   1. every vnI18nAdd('<xx>', {...}) block in firmware/<dev>/<sketch>/web/index.html
      (the page's own words and the shared cards, pasted in by sync_common.py)
   2. i18n/<xx>/common.json      words of the shared cards (all devices)
-  3. i18n/<xx>/<dev>.json       words of this device (battery and ecoflow share the page of ble:
+  3. i18n/<xx>/<dev>.json       words of this device (battery and powerstation share the page of ble:
                                 ble.json counts for them too, their own file wins)
 The JSON files are plain objects {"German text": "translation", ...}; "*" is a wildcard as in
 vnI18nAdd. English lives in the pages (also used by the English page and the embedded pages of
@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT / "tools" / "release"))
 import pack_web  # noqa: E402
 import bundle  # noqa: E402
 
-SAME_PAGE = {"battery": "ble", "ecoflow": "ble"}   # page from firmware/_common/ble/web
+SAME_PAGE = {"battery": "ble", "powerstation": "ble"}   # page from firmware/_common/ble/web
 
 ESC = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 

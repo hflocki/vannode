@@ -49,6 +49,13 @@
 #ifndef ROUTER_TOPIC
 #define ROUTER_TOPIC "camper/router/mobile"
 #endif
+// State of the router from the wall display (its router page, Teltonika API) for the page "Router". "" = no page
+#ifndef DISPLAY_ROUTER_TOPIC
+#define DISPLAY_ROUTER_TOPIC "camper/display/router"
+#endif
+#ifndef DISPLAY_AIM_TOPIC
+#define DISPLAY_AIM_TOPIC "camper/display/cmd/router/aim"   // measure every few seconds while the page is open
+#endif
 // Login for the update page, always on (factory login admin / admin)
 #ifndef WEB_USER
 #define WEB_USER "admin"
@@ -85,7 +92,7 @@ int cfgPort = 1883;
 bool cfgFromFlash = false;   // true = settings came from NVS (CI build)
 
 // Pages shown (setup page, NVS "pages"); bit per sensor page, the logo and system pages are always shown
-enum PageBit : uint8_t { PB_LEVEL = 1, PB_WATER = 2, PB_GAS = 4, PB_TEMP = 8, PB_BATTERY = 16 };
+enum PageBit : uint8_t { PB_LEVEL = 1, PB_WATER = 2, PB_GAS = 4, PB_TEMP = 8, PB_BATTERY = 16, PB_ROUTER = 32 };
 uint8_t cfgPages = 0xFF;
 
 // Setup hotspot: without stored WiFi, or opened on the system page (middle button held 3 s)
@@ -105,7 +112,7 @@ const uint64_t SLEEP_SAFETY_TIMER_US   = 24ULL * 3600ULL * 1000000ULL;
 // ---------- State ----------
 
 // Pages in display order; start page (logo) and system page are always present
-enum PageId { PAGE_LOGO, PAGE_LEVEL, PAGE_WATER, PAGE_GAS, PAGE_TEMP1, PAGE_TEMP2, PAGE_BATTERY, PAGE_SYSTEM };
+enum PageId { PAGE_LOGO, PAGE_LEVEL, PAGE_WATER, PAGE_GAS, PAGE_TEMP1, PAGE_TEMP2, PAGE_BATTERY, PAGE_ROUTER, PAGE_SYSTEM };
 static const PageId PAGES[] = {
   PAGE_LOGO,
 #if USE_LEVEL
@@ -124,6 +131,7 @@ static const PageId PAGES[] = {
 #if USE_BATTERY
   PAGE_BATTERY,
 #endif
+  PAGE_ROUTER,   // only shown once the wall display sends router values
   PAGE_SYSTEM
 };
 const int PAGE_COUNT = sizeof(PAGES) / sizeof(PAGES[0]);
@@ -200,6 +208,16 @@ float rtRsrp = NAN, rtRssi = NAN;
 String rtNet;
 unsigned long rtLastMs = 0;
 const unsigned long RT_FRESH_MS = 5UL * 60UL * 1000UL;   // the router sends every 60 s by default
+
+// Page "Router": values of the wall display, signal history while the device is awake
+struct RouterState {
+  bool seen = false, ok = false, inet = false, inetKnown = false, portal = false;
+  String head, sub, limit;
+  float rsrp = NAN, sinr = NAN;
+  int16_t sig[60];
+  int n = 0, best = 0;
+  unsigned long at = 0;
+} rtr;
 
 unsigned long lastMqttAttempt = 0;
 const unsigned long MQTT_RETRY_MS = 5000;
@@ -385,7 +403,7 @@ String setupGet() {
   JsonArray pg = d["pages"].to<JsonArray>();   // pages this firmware has, with their state
   struct { uint8_t bit; const char* name; bool built; } P[] = {
     {PB_LEVEL, "Wasserwaage", USE_LEVEL}, {PB_WATER, "Frischwasser", USE_WATER}, {PB_GAS, "Gas", USE_GAS},
-    {PB_TEMP, "Temperaturen", USE_TEMP}, {PB_BATTERY, "Batterien", USE_BATTERY}};
+    {PB_TEMP, "Temperaturen", USE_TEMP}, {PB_BATTERY, "Batterien", USE_BATTERY}, {PB_ROUTER, "Router", true}};
   for (auto& e : P) {
     if (!e.built) continue;
     JsonObject o = pg.add<JsonObject>();
@@ -425,7 +443,7 @@ String setupSave(const String& body) {
   putIfChanged(p, "wuser", wuser);
   if (d["wpass"].is<const char*>() && strlen(d["wpass"].as<const char*>())) putIfChanged(p, "wpass", d["wpass"].as<String>());
   if (p.getInt("port", 0) != port) p.putInt("port", port);
-  if (d["pages"].is<int>()) p.putUChar("pages", (uint8_t)(d["pages"].as<int>() & 0x1F));
+  if (d["pages"].is<int>()) p.putUChar("pages", (uint8_t)(d["pages"].as<int>() & 0x3F));
   p.end();
   evlog::add("Einstellungen gespeichert (Einrichtung)");
   return "";
@@ -441,6 +459,7 @@ bool pageVisible(int i) {
     case PAGE_TEMP1:   return cfgPages & PB_TEMP;
     case PAGE_TEMP2:   return (cfgPages & PB_TEMP) && tempCount > TEMP_PER_PAGE;
     case PAGE_BATTERY: return cfgPages & PB_BATTERY;
+    case PAGE_ROUTER:  return (cfgPages & PB_ROUTER) && rtr.seen;
     default:           return true;
   }
 }
@@ -1193,6 +1212,46 @@ void drawPageBattery() {
   if (offline) canvas.fillCircle(right - 8, top + 8, 4, COL_BAD);
 }
 
+// ---------- Router page: signal large, with history, to turn the antenna ----------
+void drawPageRouter() {
+  drawHeader();
+  card(8, TOP, 304, BOTTOM - TOP, COL_LINE);
+  bool live = rtr.ok && millis() - rtr.at < 3UL * 60UL * 1000UL;
+  canvas.setFont(&fonts::FreeSans9pt7b);
+  canvas.setTextDatum(middle_left);
+  canvas.setTextColor(live ? COL_TEXT : COL_DIM);
+  canvas.drawString(rtr.head, 20, TOP + 16);
+  canvas.setTextDatum(middle_right);
+  bool good = live && rtr.inet;
+  canvas.setTextColor(good ? COL_OK : live && !rtr.inetKnown ? COL_DIM : COL_BAD);
+  canvas.drawString(!live ? "keine Daten" : rtr.inet ? "Internet" : !rtr.inetKnown ? "" : rtr.portal ? "WLAN-Login?" : "kein Internet", 300, TOP + 16);
+
+  canvas.setTextDatum(middle_left);
+  canvas.setTextColor(live ? COL_TEXT : COL_DIM);
+  canvas.setFont(&fonts::FreeSansBold18pt7b);
+  String v = isnan(rtr.rsrp) ? String("--") : String((int)lroundf(rtr.rsrp));
+  canvas.drawString(v, 20, TOP + 48);
+  int x = 28 + canvas.textWidth(v);
+  canvas.setFont(&fonts::FreeSans9pt7b);
+  canvas.setTextColor(COL_DIM);
+  canvas.drawString("dBm", x, TOP + 53);
+  canvas.setTextDatum(middle_right);
+  if (rtr.n) canvas.drawString("Bestwert " + String(rtr.best), 300, TOP + 40);
+  canvas.drawString(rtr.sub, 300, TOP + 60);
+
+  const int cx = 20, cw = 280, cy = TOP + 76, ch = BOTTOM - 28 - cy;
+  auto yOf = [&](int s) { return cy + (int)((-65 - constrain(s, -125, -65)) * (ch - 1) / 60); };
+  for (int s : {-80, -95, -110}) canvas.drawFastHLine(cx, yOf(s), cw, COL_GRID);
+  for (int i = 1; i < rtr.n; i++) {
+    int x1 = cx + cw - (rtr.n - i) * cw / 60, x2 = x1 + cw / 60;
+    canvas.drawLine(x1, yOf(rtr.sig[i - 1]), x2, yOf(rtr.sig[i]), COL_ACCENT);
+    canvas.drawLine(x1, yOf(rtr.sig[i - 1]) + 1, x2, yOf(rtr.sig[i]) + 1, COL_ACCENT);
+  }
+  canvas.setTextDatum(middle_left);
+  canvas.setTextColor(COL_DIM);
+  canvas.drawString(rtr.limit, 20, BOTTOM - 13);
+}
+
 // ---------- System page ----------
 void drawRow(int y, const char* label, const String& value, uint16_t dotColor) {
   canvas.fillCircle(24, y, 5, dotColor);
@@ -1329,6 +1388,7 @@ void render() {
 #if USE_BATTERY
     case PAGE_BATTERY: drawPageBattery(); break;
 #endif
+    case PAGE_ROUTER: drawPageRouter(); break;
     default:          drawPageSystem(); break;
   }
   drawFooter();
@@ -1526,7 +1586,44 @@ void handleRouter(const String& message) {
   rtLastMs = millis();
 }
 
+// State JSON of the wall display (rutos::mqttJson in firmware/display)
+void handleRouterPage(const char* json, unsigned int len) {
+  JsonDocument d;
+  if (deserializeJson(d, json, len)) return;
+  bool on = d["on"] | false;
+  if (!on) { rtr.seen = false; return; }
+  rtr.seen = true;
+  rtr.ok = d["ok"] | false;
+  rtr.inet = d["inet"] | false;
+  rtr.inetKnown = d["inetKnown"] | true;
+  rtr.portal = d["portal"] | false;
+  JsonObjectConst m = d["mob"];
+  String op = m["op"] | "", cc = m["cc"] | "";
+  rtr.head = op.length() ? op.substring(0, 16) + (cc.length() ? " " + cc : String("")) : String(d["model"] | "Router");
+  if (m["roam"] | false) rtr.head += " R";
+  rtr.rsrp = m["rsrp"].is<float>() ? m["rsrp"].as<float>() : NAN;
+  rtr.sinr = m["sinr"].is<float>() ? m["sinr"].as<float>() : NAN;
+  String sub = netLabel(m["net"] | "");
+  if (!isnan(rtr.sinr)) sub += " SINR " + String((int)lroundf(rtr.sinr));
+  rtr.sub = sub;
+  JsonObjectConst l = d["lim"][0];
+  double lim = l["lim"] | 0.0, used = l["used"] | 0.0;
+  rtr.limit = lim > 0 ? String(l["n"] | "SIM") + ": " + String(used / 1e9, 1) + " / " + String(lim / 1e9, 0) + " GB (" + String((int)(used * 100 / lim)) + "%)" : String("");
+  if (rtr.ok && !isnan(rtr.rsrp)) {
+    if (rtr.n == 60) { memmove(rtr.sig, rtr.sig + 1, 59 * sizeof(rtr.sig[0])); rtr.n = 59; }
+    int v = (int)lroundf(rtr.rsrp);
+    rtr.sig[rtr.n++] = v;
+    rtr.best = rtr.sig[0];
+    for (int i = 1; i < rtr.n; i++) if (rtr.sig[i] > rtr.best) rtr.best = rtr.sig[i];
+    rtRsrp = rtr.rsrp;   // bars in the header as well
+    rtNet = netLabel(m["net"] | "");
+    rtLastMs = millis();
+  }
+  rtr.at = millis();
+}
+
 void callback(char* topic, byte* payload, unsigned int length) {
+  if (strlen(DISPLAY_ROUTER_TOPIC) && !strcmp(topic, DISPLAY_ROUTER_TOPIC)) { handleRouterPage((const char*)payload, length); dirty = true; return; }
   if (!strcmp(topic, SELF_TOPIC "/cmd/update")) { fwpull::request((const char*)payload, length); return; }   // update from the display
   String message;
   message.reserve(length);
@@ -1640,6 +1737,7 @@ void mqttReconnect() {
     client.subscribe(TOPIC_BAT_STATUS);
 #endif
     if (strlen(ROUTER_TOPIC)) client.subscribe(ROUTER_TOPIC);
+    if (strlen(DISPLAY_ROUTER_TOPIC)) client.subscribe(DISPLAY_ROUTER_TOPIC);
     dirty = true;
   }
 }
@@ -1677,7 +1775,7 @@ void setup() {
   startWifi();
   mqttfb::begin(cfgBroker.c_str(), cfgPort, cfgMqttFb.c_str());
   client.setServer(mqttfb::host(), mqttfb::port());
-  client.setBufferSize(1280);   // the temperature list with 8 long names is about 1 kB
+  client.setBufferSize(4096);   // router state of the wall display: 1-3 kB
   client.setCallback(callback);
   webota::begin("pocket-node", FW_VERSION, cfgWebUser.c_str(), cfgWebPass.c_str(), statusJson, onOtaProgress);
   webota::setupHandlers(setupGet, setupSave);
@@ -1759,6 +1857,12 @@ void loop() {
   if (!display_on && millis() - displayOffAtMs > SLEEP_DELAY_MS) {
     goToSleep();
   }
+
+  // Router page open: ask the wall display for fast signal values (it changes nothing in the router)
+  static unsigned long aimAt = 0;
+  bool wantAim = display_on && !setupMode && PAGES[page_index] == PAGE_ROUTER && client.connected();
+  if (wantAim && (!aimAt || millis() - aimAt > 50UL * 1000UL)) { aimAt = millis() | 1; client.publish(DISPLAY_AIM_TOPIC, "1"); }
+  if (!wantAim) aimAt = 0;
 
   // Redraw on new data (at most every 150 ms); the water page animates, the others refresh once per second
   if (display_on) {

@@ -1,5 +1,6 @@
 // display-node: wall panel; the web page mirrors it over a WebSocket (t: cfg / v / f / err)
 const M = {
+  sig: Array.from({length: 40}, (_, i) => Math.round(-108 + i / 4)), aim: 0,
   gone: [],   // devices removed with ✕ on the system page
   id: 'display',
   wsInterval: 2000,
@@ -14,10 +15,10 @@ const M = {
     poOn: true, poClear: true, poPrio: 0, poCat: {temp: 2, heater: 1, bat: 1, water: 3, gas: 1, frost: 1, weather: 1, depart: 1, tile: 3, rule: 3, contact: -3}, poRetry: 300, poExpire: 3600, poToken: '********', poUser: '********', poStatus: 'OK 14:02',
     brightness: 80, dimBrightness: 10, screenTimeout: 120, warnWake: false, dimLogo: true, nightOn: true, nightFrom: 22, nightTo: 7, nightBri: 15,
     wxOn: true, wxLat: '47.6600', wxLon: '9.1750', wxName: 'Stellplatz am See', wxTopic: '', wxGust: 60, wxEvery: 60, wxGustHyst: 10, wnWater: 10, wnGas: 15, wnBat: 20, wnHystPct: 3, wnFrostOn: false, wnFrost: 3, wnHystT: 1, poQuiet: 30, outName: '', fgName: '', fgLimit: 7, awnSrc: '', awnGust: 40, dpOn: true, dpTopic: 'camper/rut', dpDoor: 'camper/door', dpDoorInv: false, dpSpeed: 5, dpSecs: 10, dpCont: true, ovTempSel: '', ovBatSel: '',
-    builtin: [true, true, true, true, true, true, true, true, true, true, true, false, false, true, true],
-    pageNames: ['Home', 'Truma', 'MaxxFan', 'Level', 'Temperatur', 'Batterie', 'Wetter', 'Sensoren', 'Warnungen', 'Licht', 'Schalter', 'Energie', 'Extra', 'Dachhaube', 'Klima', 'System'],
-    pageIcons: ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
-    navSel: 'heater,temp,actors,light,switch,warn', heaterSrc: 0,
+    builtin: [true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true],
+    pageNames: ['Home', 'Truma', 'MaxxFan', 'Level', 'Temperatur', 'Batterie', 'Wetter', 'Sensoren', 'Warnungen', 'Licht', 'Schalter', 'Energie', 'Extra', 'Dachhaube', 'Klima', 'Router', 'System'],
+    pageIcons: ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+    navSel: 'heater,temp,actors,light,switch,warn', heaterSrc: 0, rtOn: true, rtHost: '192.168.1.1', rtUser: 'vannode', rtPass: '********', rtLink: '192.168.36.1', rtLog: true, rtSms: false, rtSmsNo: '',
     ovTiles: 'water,gas,heater,lights,heki,switches,temp,bat1,status',
     devNames: {'camper/ble/rvtech': 'Heki vorne', 'camper/ble/rvtech2': 'Heki hinten'},
     webTiles: 'water,grey,gas,pump,heater,fan,heki,heki2,temp,fridge,bat,dev:camper/ble/govee,level,actors,lights,switches',
@@ -30,7 +31,7 @@ const M = {
           tiles: [{name: 'Licht innen', page: 0, type: 1, topic: 'zigbee2mqtt/licht', key: 'state', cmdTopic: 'zigbee2mqtt/licht/set', payloadOn: 'ON', payloadOff: 'OFF'},
                   {name: 'Helligkeit', page: 0, type: 3, topic: 'zigbee2mqtt/licht', key: 'brightness', cmdTopic: 'zigbee2mqtt/licht/set', min: 0, max: 254, step: 1},
                   {name: 'Landstrom', page: 0, type: 0, topic: 'zigbee2mqtt/steckdose', key: 'power', unit: 'W', decimals: 0}]},
-  H: {hvac: 'heat', set: 21, fan: 'eco', wmode: 'eco', room: 18.6, decoke: false, drem: 0},
+  H: {gas: 'ON', el: '1', hvac: 'heat', set: 21, fan: 'eco', wmode: 'eco', room: 18.6, decoke: false, drem: 0},
   AC: {mode: 'off', set: 22, temp: 26.4},
   T: {t0: 'ON', t1: '180', t2: '0'},
   awake: true, bri: 80, night: false, mqTest: 0, finderOn: false, awn: 0,
@@ -47,7 +48,7 @@ const M = {
   cfgMsg() {
     const c = M.cfg;
     return {t: 'cfg', fw: c.fw, host: c.hostname, name: c.displayName, links: c.links, ap: false, setup: false,
-            builtin: c.builtin, ovTiles: c.ovTiles, webTiles: c.webTiles, ovTempSel: c.ovTempSel, ovBatSel: c.ovBatSel, pageNames: c.pageNames, navSel: c.navSel, heaterSrc: c.heaterSrc, pageIcons: c.pageIcons, pages: M.pages.pages.map(p => p.name),
+            builtin: c.builtin, ovTiles: c.ovTiles, webTiles: c.webTiles, ovTempSel: c.ovTempSel, ovBatSel: c.ovBatSel, pageNames: c.pageNames, navSel: c.navSel, heaterSrc: c.heaterSrc, rtOn: true, rtHost: c.rtHost, rtLink: c.rtLink, rtLog: c.rtLog, pageIcons: c.pageIcons, pages: M.pages.pages.map(p => p.name),
             tiles: M.pages.tiles.map(t => Object.assign({n: t.name, p: t.page, y: t.type, u: t.unit || ''},
               t.type === 1 ? {son: t.stateOn || 'ON'} : {}, t.type === 3 ? {min: t.min, max: t.max, step: t.step} : {}))};
   },
@@ -120,6 +121,18 @@ const M = {
         {name: 'Starter', ok: true, soc: 82, v: 12.6, w: null, rt: null, st: 'Normal', p: false}]),
       t0: M.T.t0, t1: M.T.t1, t2: (charging ? 0 : 1650 + Math.round(Math.sin(t / 5) * 40)).toString()
     };
+    if (M.cfg.heaterSrc === 2) Object.assign(d, {heat_fan: '', heat_op: '', al_gas: H.gas, al_el: H.el, al_mains: 'ON', al_out: '4.3', al_msg: ''});
+    // router page: the signal history runs, faster after "Start"
+    M.sig.push(Math.round(-98 + 6 * Math.sin(t / 30) + 2 * Math.random()));
+    if (M.sig.length > 60) M.sig.shift();
+    const aim = Math.max(0, Math.round((M.aim - Date.now()) / 1000));
+    const rt = {on: true, ok: true, age: 4, model: 'RUTX50', fw: 'RUTX_R_00.07.26.4', inet: true, inetKnown: true, sig: M.sig,
+      mob: {id: '2-1', sim: 1, sims: 2, op: 'Telekom', mcc: '262', cc: 'DE', roam: false, net: 'LTE', band: 'B20', conn: 'Connected', rsrp: M.sig[M.sig.length - 1], sinr: 9},
+      ifs: [{id: 'ifWan', n: 'WLAN-Uplink', sim: 0, wan: true, en: true, fo: 'offline'}, {id: 'mob1s1a1', n: 'mob1s1a1', sim: 1, wan: true, en: true, fo: 'online'}],
+      portal: true, day: 412e6, month: 6.1e9, lim: [{n: 'SIM 1', used: 3.2e9, lim: 10e9}],
+      gps: {lat: 47.66, lon: 9.175, spd: 0, fix: 1, sats: 9, age: 4}, auto: {on: true, save: true, mode: 0, pref: 'ifWan', prefOk: false, need: true},
+      park: {lat: 47.66, lon: 9.175, t: Math.floor(Date.now() / 1000) - 7200, n: 'Beispielort'}};
+    if (aim) rt.aim = aim;
     const door = Math.floor(t / 20) % 3 === 0;
     const sen = [{n: 'Küche', k: 1, b: 0, t: 19.4, h: 54, bat: 87, age: 40, i: '', sh: 3},
       {n: 'Heki', k: 0, b: 0, o: door ? 1 : 0, bat: 92, age: 12, i: 'door', sh: 6},
@@ -127,7 +140,7 @@ const M = {
       {n: 'Govee Außen', k: 1, b: 1, t: 8.6, h: 81, bat: 100, age: 8, i: '', sh: 8},
       {n: 'LED Eingang', k: 2, b: 0, o: door ? 1 : 0, lv: 180, col: '#ff8000', age: 20, i: '', sh: 16},
       {n: 'Steckdose Kühlbox', k: 3, b: 0, o: 1, age: 30, i: '', sh: 32}];
-    return {t: 'v', d, s: {wifi: true, rssi: -52, mqtt: true, ip: '192.168.1.17', bri: M.bri, night: M.night, finder: M.finderOn, awake: M.awake, ind: [], open: door ? 2 : 1, sen, awn: M.awn, awnSw: true, dp: {drv: false, gps: true, spd: 0, it: [{n: 'Tür', s: 'zu', ok: 1}, {n: 'Markise', s: M.awn === 1 ? 'ausgefahren' : 'eingefahren', ok: M.awn === 1 ? 0 : 1}, {n: 'Heki', s: door ? 'offen' : 'zu', ok: door ? 0 : 1}]}, outd: {n: 'Außen', t: 6.4, h: 81, st: false}}};
+    return {t: 'v', d, s: {rt, wifi: true, rssi: -52, mqtt: true, ip: '192.168.1.17', bri: M.bri, night: M.night, finder: M.finderOn, awake: M.awake, ind: [], open: door ? 2 : 1, sen, awn: M.awn, awnSw: true, dp: {drv: false, gps: true, spd: 0, it: [{n: 'Tür', s: 'zu', ok: 1}, {n: 'Markise', s: M.awn === 1 ? 'ausgefahren' : 'eingefahren', ok: M.awn === 1 ? 0 : 1}, {n: 'Heki', s: door ? 'offen' : 'zu', ok: door ? 0 : 1}]}, outd: {n: 'Außen', t: 6.4, h: 81, st: false}}};
   },
   wsCmd(o) {
     const H = M.H;
@@ -136,9 +149,13 @@ const M = {
       else if (o.k === 'room_setpoint') H.set = +o.v;
       else if (o.k === 'fan_mode') H.fan = o.v;
       else if (o.k === 'water_mode') H.wmode = o.v;
+      else if (o.k === 'gas') H.gas = o.v;
+      else if (o.k === 'el_level') H.el = o.v;
       else if (o.k === 'decoke') { H.decoke = o.v === 'ON'; H.drem = H.decoke ? 30 : 0; }
       else if (o.k === 'aircon_mode') M.AC.mode = o.v;
       else if (o.k === 'aircon_setpoint') M.AC.set = +o.v;
+    } else if (o.c === 'rt') {
+      if (o.k === 'aim') M.aim = Date.now() + o.v * 60000;
     } else if (o.c === 'tile') {
       if (o.i === 0 && o.v === 'toggle') M.T.t0 = M.T.t0 === 'ON' ? 'OFF' : 'ON';
       else if (o.i === 1) M.T.t1 = String(o.v);
@@ -172,6 +189,8 @@ const M = {
     if (path === '/api/pages' && method === 'GET') return M.pages;
     if (path === '/api/sensors' && method === 'GET') return M.sensors;
     if (path === '/api/sensors') { M.sensors = body; return {ok: true, msg: 'Sensoren gespeichert'}; }
+    if (path === '/api/router/scan') return {st: 2, l: [{n: 'Campingplatz-Gast', b: '2.4 GHz', s: -61, c: 6}, {n: 'Seeblick-WLAN', b: '5 GHz', s: -70, c: 44, e: true}]};
+    if (path === '/api/router/stops') return 'Datum;Uhrzeit;Ort;Land;Breite;Länge;Karte\r\n2026-10-02;17:40;Beispielort;DE;47.66000;9.17500;\r\n2026-10-04;16:05;Musterdorf;AT;47.40000;9.74000;\r\n';
     if (path === '/api/mem') return {if: 121 * 1024, ib: 55 * 1024, im: 88 * 1024, it: 318 * 1024, pf: 5.1 * 1048576, pt: 8 * 1048576};
     if (path === '/api/devices') {
       const up = Math.floor((Date.now() - M.t0) / 1000);

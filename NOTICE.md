@@ -93,15 +93,15 @@ added here, under its node, and nowhere else.
 | `firmware/alde` – panel bus: classic checksum fallback, answer window | reference | [holdestmade/esphome-alde-3020](https://github.com/holdestmade/esphome-alde-3020) | MIT ([`firmware/alde/LICENSE-alde3020-MIT`](firmware/alde/LICENSE-alde3020-MIT)) |
 | `firmware/alde` – Truma iNet X over BLE (`inetx*.cpp`): GATT service, transport, frame layout, session order, Alde topic and parameter names | reference (own implementation, no code taken over) | [darenshaw/truma-inet-x-to-alde-3020](https://github.com/darenshaw/truma-inet-x-to-alde-3020), based on [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx) | GPL-3.0 |
 
-### EcoFlow-Node (`firmware/ecoflow`)
+### Powerstation-Node (`firmware/powerstation`)
 
 | Part | Used for | Source | License |
 | --- | --- | --- | --- |
-| `firmware/ecoflow` – `ecoflow_proto.*`: frame and packet layout, CRCs, Delta 2 / 2 Max value structures (field offsets), commands, login order | ported | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) | Apache-2.0 ([`firmware/ecoflow/LICENSE-Apache-2.0`](firmware/ecoflow/LICENSE-Apache-2.0)) |
-| `firmware/ecoflow` – `ecoflow_keydata.h`: static key table of the session key | data | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) (`keydata.py`) | Apache-2.0 ([`firmware/ecoflow/LICENSE-Apache-2.0`](firmware/ecoflow/LICENSE-Apache-2.0)) |
-| `firmware/ecoflow/tests/ef_vectors.h` – reference packets, frames and structures | test data, generated with the Python code of | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) | Apache-2.0 ([`firmware/ecoflow/LICENSE-Apache-2.0`](firmware/ecoflow/LICENSE-Apache-2.0)) |
-| `firmware/ecoflow` – `ecoflow_crypto.*`: ECDH on secp160r1 as a custom mbedTLS group, session encryption | ported | [lollokara/ESP32-Ecoflow-BLE](https://github.com/lollokara/ESP32-Ecoflow-BLE) | GPL-3.0 |
-| `firmware/ecoflow` – local binding (35:85) | reference | [arselzer/ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) | MIT |
+| `firmware/powerstation` – `ecoflow_proto.*`: frame and packet layout, CRCs, Delta 2 / 2 Max value structures (field offsets), commands, login order | ported | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) | Apache-2.0 ([`firmware/powerstation/LICENSE-Apache-2.0`](firmware/powerstation/LICENSE-Apache-2.0)) |
+| `firmware/powerstation` – `ecoflow_keydata.h`: static key table of the session key | data | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) (`keydata.py`) | Apache-2.0 ([`firmware/powerstation/LICENSE-Apache-2.0`](firmware/powerstation/LICENSE-Apache-2.0)) |
+| `firmware/powerstation/tests/ef_vectors.h` – reference packets, frames and structures | test data, generated with the Python code of | [rabits/ha-ef-ble](https://github.com/rabits/ha-ef-ble) | Apache-2.0 ([`firmware/powerstation/LICENSE-Apache-2.0`](firmware/powerstation/LICENSE-Apache-2.0)) |
+| `firmware/powerstation` – `ecoflow_crypto.*`: ECDH on secp160r1 as a custom mbedTLS group, session encryption | ported | [lollokara/ESP32-Ecoflow-BLE](https://github.com/lollokara/ESP32-Ecoflow-BLE) | GPL-3.0 |
+| `firmware/powerstation` – local binding (35:85) | reference | [arselzer/ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) | MIT |
 
 ### Battery-Node (`firmware/battery`)
 

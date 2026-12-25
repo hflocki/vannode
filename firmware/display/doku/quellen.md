@@ -52,6 +52,18 @@ Die Adresse darf die IEEE-Adresse (`0x00158d…`) oder die Short-ID (`9c68`) sei
 - Für Automationen mit einem Zigbee-Kontakt (SMLIGHT): *Wenn* Topic `camper/zigbee/data/<Adresse>/1/0006/0000`, Schlüssel `data.val`, = `1`.
 - Licht per Automation schalten (z. B. Eingangslicht): *Dann senden* an `camper/zigbee/cmd/<IEEE>/1/0006`, Payload `ON` bzw. `OFF`. Die Vorlage *Eingangslicht* trägt die IEEE des ersten angelegten Lichts schon ein, sofern die Sensorliste in dieser Sitzung geöffnet war.
 
+## Heizung über den alde-node
+
+Wer eine Alde statt einer Truma hat, wählt unter *Einstellungen → Sensoren & Topics → Heizung: Steuerung über* den Eintrag **Alde (alde-node)**. Kachel und Heizungsseite (Panel und Webseite) heißen dann *Alde* und zeigen und schalten:
+
+- Raumtemperatur, Warmwasser, Sollwert in 0,5-°C-Schritten, Heizung an/aus
+- Warmwasser *Aus / An / Boost*, Gas an/aus, Strom *Aus / 1 / 2 / 3 kW*
+- 230 V vorhanden, Außentemperatur (mit Fühler), Störung
+
+Am [alde-node](../../alde/README.md) muss der Bedienteil-Bus auf *Lesen und steuern* stehen. Höhere Strom-Stufen als dort erlaubt lehnt er ab, der Grund steht dann kurz auf der Heizungsseite. Den Zeitplan stellst du auf der Webseite des alde-node ein. Es gilt nur eine Heizung: Mit dieser Auswahl zeigt das Display keinen heater-node und keine Truma-Klimaanlage.
+
+> *Noch nicht an einer Alde getestet.*
+
 ## Heizung über CampMatic
 
 Statt der eigenen Firmware ([heater-node](../../heater)) kann das Display auch eine **CampMatic-Box** steuern: *Einstellungen → Sensoren & Topics → Topics der Nodes → Heizung: Steuerung über* auf **CampMatic-Box** stellen und als Basis-Topic `campmatic/<Gerätenummer>` eintragen (dreistellige Nummer aus der CampMatic-App, z. B. `campmatic/003`).

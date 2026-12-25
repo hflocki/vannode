@@ -60,7 +60,7 @@ Vorher `FW_VERSION` erhöhen und oben in `firmware/<gerät>/CHANGELOG.md` eine Z
 python3 tools/release/release.py temp
 ```
 
-Gebaut wird dann nur dieses Gerät. Bei temp, tanklevel, level, maxxfan, ble, battery und ecoflow liegt die Web-Oberfläche außerdem als `data/index.html.gz` im Sketch-Ordner; sie hängt als `<gerät>-node-web-v<version>.html.gz` (und `-web-en-`) mit am Release, dazu je Sprache eine Sprachdatei `<gerät>-node-lang-<xx>-v<version>.json.gz`.
+Gebaut wird dann nur dieses Gerät. Bei temp, tanklevel, level, maxxfan, ble, battery und powerstation liegt die Web-Oberfläche außerdem als `data/index.html.gz` im Sketch-Ordner; sie hängt als `<gerät>-node-web-v<version>.html.gz` (und `-web-en-`) mit am Release, dazu je Sprache eine Sprachdatei `<gerät>-node-lang-<xx>-v<version>.json.gz`.
 
 **Dateinamen:** Jedes Gerät heißt `<gerät>-node` – Hostname (`temp-node.local`), Setup-WLAN (`Temp-Node-XXXXXX`) und Release-Datei (`temp-node-esp32c3-v1.4.2.bin`, für die Erstinstallation `…-full.bin`). Die MQTT-Topics bleiben `camper/<gerät>/…`, die Home-Assistant-IDs bleiben gleich.
 
@@ -92,7 +92,7 @@ Die Seiten sind auf Deutsch geschrieben; übersetzt wird im Browser (`firmware/_
 | Sprache | Wörterbuch |
 | --- | --- |
 | Englisch | `vnI18nAdd('en', {...})`-Blöcke in `web/index.html` des Geräts und in den gemeinsamen Bausteinen (auch für die englische Seite und die eingebetteten Seiten von display und heater) |
-| weitere | `i18n/<xx>/common.json` (gemeinsame Karten) und `i18n/<xx>/<gerät>.json`, jeweils ein JSON-Objekt aus Texten; ble, battery und ecoflow teilen sich eine Seite und damit `ble.json` (vorhanden: `fr`, `nl`) |
+| weitere | `i18n/<xx>/common.json` (gemeinsame Karten) und `i18n/<xx>/<gerät>.json`, jeweils ein JSON-Objekt aus Texten; ble, battery und powerstation teilen sich eine Seite und damit `ble.json` (vorhanden: `fr`, `nl`) |
 
 Eine Sprachdatei bauen:
 

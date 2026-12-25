@@ -8,6 +8,7 @@
 #include "config.h"
 #include "depart.h"
 #include "evlog.h"
+#include "fwhub.h"
 #include "mqtt_client.h"
 #include "router.h"
 #include "settings.h"
@@ -21,6 +22,7 @@
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
+#include <algorithm>
 #include <map>
 #include <vector>
 
@@ -60,6 +62,14 @@ const uint32_t NOINET_GAP_MS    = 10UL * 60 * 1000;
 const uint32_t STOP_REMIND_MS   = 20UL * 60 * 1000;   // reminder after stopping
 const uint32_t OFFLINE_WARN_MS  = 5UL * 60 * 1000;    // router not reachable this long: warning
 const uint32_t GPS_FRESH_MS     = 2UL * 60 * 1000;
+const uint32_t AIM_EVERY_MS     = 2500;               // fast mode: only the modem values
+const uint32_t USAGE_EVERY_MS   = 10UL * 60 * 1000;   // data used today / this month
+const uint32_t STOP_LOG_S       = 3UL * 3600;         // parked this long = overnight stop (SD card)
+const uint32_t STOP_RETRY_MS    = 10UL * 60 * 1000;   // no card: try again
+const int      SMS_PER_DAY      = 5;
+const int      SIG_N            = 60;
+const char* const STOPS_FILE    = "stellplaetze.csv";
+const char* const STOPS_HEAD    = "\xEF\xBB\xBF" "Datum;Uhrzeit;Ort;Land;Breite;L\xC3\xA4nge;Karte";   // BOM: Excel reads UTF-8
 
 // ---- state ----------------------------------------------------------------------------------
 struct Iface {
@@ -95,6 +105,8 @@ struct State {
   String   pref;                    // id of the preferred WAN
   bool     prefOk = false;          // preferred WAN passes traffic
   bool     need = false;            // mobile data wanted right now
+  bool     portal = false;          // WiFi uplink connected, but no internet: probably a login page
+  double   day = -1, month = -1;    // bytes used today / this month, -1 = unknown
   bool     blk[2] = {false, false}; // SIM wanted but not allowed in this country
   String   note;                    // what the automation did last
 };
@@ -113,12 +125,35 @@ volatile bool held = false;          // no requests while somebody else needs th
 volatile bool working = false;       // requests running right now
 
 struct Action { char k[16]; char v[16]; };
+
+// Everything below: Lock
+struct Net { String ssid, band, sec; int sig = 0, ch = 0; };
+std::vector<Net> nets;
+uint8_t scanSt = 0;                  // see scanJson()
+String scanErr;
+String stopsText;                    // copy of the file for the web page, dropped after 2 minutes
+int8_t stopsSt = -1;
+uint32_t stopsAt = 0;
+String stopLine;                     // waiting for the SD card
+int8_t stopRes = 0;                  // 1 written, -1 failed
+std::vector<String> smsQ;
+int16_t sig[SIG_N];                  // RSRP history, ring
+int sigHead = 0, sigCount = 0;
+volatile uint32_t aimUntil = 0;      // millis, 0 = off
+bool aiming() { return aimUntil && (int32_t)(aimUntil - millis()) > 0; }
+void addSig(float rsrp) {            // with Lock
+  if (isnan(rsrp)) return;
+  sig[sigHead] = (int16_t)lroundf(rsrp);
+  sigHead = (sigHead + 1) % SIG_N;
+  if (sigCount < SIG_N) sigCount++;
+}
 QueueHandle_t actions = nullptr;
 
 // parking place (main loop only)
 Preferences prefs;
 float parkLat = NAN, parkLon = NAN;
-time_t parkAt = 0;
+time_t parkAt = 0, parkLogged = 0;   // parkLogged: the stop that is already on the card
+String parkName, parkCc;            // only in the RAM, looked up again after a restart
 bool lastDriving = false;
 uint32_t stoppedAt = 0;
 uint32_t lastPub = 0, pubSeq = 0, lastGpsSeq = 0;
@@ -366,6 +401,39 @@ void readGps(State& s) {
   s.gpsSeq++;
 }
 
+// Is this interface connected? 1 yes, 0 no, -1 unknown
+int ifaceUp(const String& id) {
+  JsonDocument f;
+  JsonObject i = f["data"].add<JsonObject>();
+  for (const char* k : {"id", "name", "up", "is_up"}) i[k] = true;
+  f["success"] = true;
+  f["errors"] = true;
+  JsonDocument d;
+  if (!api.call("GET", "/interfaces/status", "", d, &f)) return -1;
+  for (JsonVariantConst x : d["data"].as<JsonArrayConst>()) {
+    if (str(x["id"]) != id && str(x["name"]) != id) continue;
+    String u = str(x["up"].isNull() ? x["is_up"] : x["up"]);
+    return u == "1" || u == "true" ? 1 : u.length() ? 0 : -1;
+  }
+  return -1;
+}
+
+// Rows are [time, received, sent], hourly for the day and daily for the month
+double readUsage(const char* period) {
+  JsonDocument d;
+  if (!api.call("GET", String("/data_usage/") + period + "/status", "", d)) return -1;
+  JsonVariantConst v = d["data"];
+  JsonArrayConst a = v.is<JsonArrayConst>() ? v.as<JsonArrayConst>() : v["usage"].as<JsonArrayConst>();
+  if (a.isNull()) return -1;
+  double sum = 0;
+  for (JsonVariantConst r : a) {
+    float rx = num(r[1]), tx = num(r[2]);
+    if (!isnan(rx)) sum += rx;
+    if (!isnan(tx)) sum += tx;
+  }
+  return sum;
+}
+
 void readDevice(State& s) {
   JsonDocument f;
   f["data"]["static"]["device_name"] = true;
@@ -432,6 +500,8 @@ void automate(State& s) {
   if (s.prefOk) { prefDownAt = 0; if (!prefUpAt) prefUpAt = now; if (now - prefUpAt >= WAN_UP_MS) prefStable = true; }
   else          { prefUpAt = 0; if (!prefDownAt) prefDownAt = now; if (now - prefDownAt >= WAN_DOWN_MS) prefStable = false; }
   if (!p) prefStable = false;
+  // connected for a while, but the router's check finds no internet: login page of a hotspot
+  s.portal = p && p->enabled && p->fo == "offline" && prefDownAt && now - prefDownAt >= WAN_DOWN_MS && ifaceUp(p->id) == 1;
 
   uint8_t mode = settings.rtMode;
   bool boost = boostUntil && (int32_t)(boostUntil - now) > 0;
@@ -502,9 +572,78 @@ bool clearData(State& s) {
   return n > 0;
 }
 
+// List of WiFi networks (only listens; joining one stays in the router's own page, because a wrong
+// password there can take the router's own WiFi down with it)
+void scanWifi() {
+  { Lock l; scanSt = 1; scanErr = ""; }
+  std::vector<Net> found;
+  bool any = false;
+  for (const char* radio : {"radio0", "radio1"}) {
+    JsonDocument d;
+    if (!api.call("POST", "/wireless/actions/scan", String("{\"data\":{\"device\":\"") + radio + "\"}}", d)) continue;
+    any = true;
+    for (JsonVariantConst x : d["data"].as<JsonArrayConst>()) {
+      Net n;
+      n.ssid = str(x["ssid"]);
+      if (n.ssid.isEmpty()) continue;
+      n.band = str(x["band"]);
+      n.sig = inum(x["signal"], -100);
+      n.ch = inum(x["channel"], 0);
+      n.sec = x["encrypted"].isNull() ? str(x["security"]) : str(x["encrypted"]);
+      n.sec = n.sec == "0" || n.sec.isEmpty() || n.sec.equalsIgnoreCase("none") || n.sec == "false" ? "" : "1";
+      bool dup = false;
+      for (auto& o : found) if (o.ssid == n.ssid && o.band == n.band) { dup = true; if (n.sig > o.sig) o = n; }
+      if (!dup && found.size() < 40) found.push_back(n);
+    }
+  }
+  std::sort(found.begin(), found.end(), [](const Net& a, const Net& b) { return a.sig > b.sig; });
+  if (found.size() > 25) found.resize(25);
+  Lock l;
+  nets = found;
+  scanSt = any ? 2 : 3;
+  scanErr = any ? String("") : api.err;
+}
+
+bool sendSms(const State& s, const String& text) {
+  if (s.modem.isEmpty()) { api.err = "Kein Modem"; return false; }
+  JsonDocument b, d;
+  b["data"]["modem"] = s.modem;
+  b["data"]["number"] = settings.rtSmsNo;
+  b["data"]["message"] = text;
+  String body;
+  serializeJson(b, body);
+  return api.call("POST", "/messages/actions/send", body, d);
+}
+
+// SD card and SMS: independent of the polling, false = nothing to do
+bool sideJobs() {
+  String line, text;
+  bool load = false;
+  {
+    Lock l;
+    if (stopLine.length() && stopRes == 0) line = stopLine;
+    if (stopsSt == 0) load = true;
+    else if (stopsText.length() && millis() - stopsAt > 120000) { stopsText = ""; stopsSt = -1; }
+  }
+  if (line.length()) {
+    bool ok = fwhub::sdAppend(STOPS_FILE, STOPS_HEAD, line);
+    Lock l;
+    stopRes = ok ? 1 : -1;
+  }
+  if (load) {
+    bool ok = fwhub::sdRead(STOPS_FILE, text, 64 * 1024);
+    Lock l;
+    stopsText = text;
+    stopsSt = ok ? 1 : -1;
+    stopsAt = millis();
+  }
+  return line.length() || load;
+}
+
 void runAction(const Action& a, State& s) {
   String k = a.k, v = a.v;
   bool ok = true;
+  if (k == "scan") { scanWifi(); return; }
   if (k == "sim1" || k == "sim2") {
     const Iface* i = simIf(s, k == "sim1" ? 1 : 2);
     ok = i && setIface(i->id, v == "on");
@@ -533,8 +672,34 @@ void taskFn(void*) {
       continue;
     }
     wasOn = true;
-    if (held && !got) continue;
+    sideJobs();
+    if (held && !got) { api.release(); continue; }
     working = true;
+    {
+      String t;
+      { Lock l; if (smsQ.size()) { t = smsQ.front(); smsQ.erase(smsQ.begin()); } }
+      if (t.length()) {
+        State cur;
+        { Lock l; cur = st; }
+        bool ok = sendSms(cur, t);
+        setNote(ok ? String("SMS gesendet") : "SMS nicht gesendet (" + api.err + ")");
+        api.release();
+      }
+    }
+    // Fast mode for the antenna: only the modem, the connection stays open in between
+    static uint32_t lastAim = 0;
+    if (lastAim && !aiming()) { lastAim = 0; api.release(); }
+    if (aiming() && !got && millis() - lastAim >= AIM_EVERY_MS) {
+      lastAim = millis();
+      State q;
+      if (readModem(q)) {
+        Lock l;
+        st.rsrp = q.rsrp; st.rssi = q.rssi; st.sinr = q.sinr; st.sq = q.sq;
+        st.net = q.net; st.band = q.band;
+        st.seq++;
+        addSig(q.rsrp);
+      }
+    }
     State s;
     { Lock l; s = st; }
     if (got) { runAction(a, s); api.release(); }
@@ -551,6 +716,12 @@ void taskFn(void*) {
       if (got || polls % LIMIT_EVERY == 0) readLimits(s);   // after a button: show the new counters at once
       if (settings.rtGps) readGps(s);
       if (s.model.isEmpty()) readDevice(s);
+      static uint32_t lastUsage = 0;
+      if (s.modem.length() && (!lastUsage || millis() - lastUsage > USAGE_EVERY_MS)) {
+        lastUsage = millis() | 1;
+        s.day = readUsage("day");
+        s.month = readUsage("month");
+      }
       polls++;
       automate(s);
     }
@@ -563,7 +734,7 @@ void taskFn(void*) {
     st.note = note;
     st.ok = ok;
     st.err = ok ? "" : api.err;
-    if (ok) { st.okAt = millis(); st.seq++; }
+    if (ok) { st.okAt = millis(); st.seq++; if (!aiming()) addSig(s.rsrp); }
     if (!ok) Serial.println("[rutos] " + api.err);
   }
 }
@@ -617,6 +788,7 @@ void begin() {
   parkLat = prefs.getFloat("plat", NAN);
   parkLon = prefs.getFloat("plon", NAN);
   parkAt = (time_t)prefs.getULong64("pat", 0);
+  parkLogged = (time_t)prefs.getULong64("plog", 0);
 }
 
 bool hold(bool on, uint32_t waitMs) {
@@ -645,10 +817,20 @@ bool command(const String& key, const String& value) {
     return true;
   }
   if (k == "refresh") { pollNow = true; return true; }
+  if (k == "aim") {
+    long mins = constrain(v.toInt(), 0L, 15L);
+    if (mins && !aiming()) { Lock l; sigHead = sigCount = 0; }
+    uint32_t until = (millis() + (uint32_t)mins * 60000UL) | 1;
+    if (!mins) aimUntil = 0;
+    else if (!aiming() || (int32_t)(until - aimUntil) > 0) aimUntil = until;   // the pocket-node asks again and again: only longer
+    return enabled();
+  }
+  if (k == "stops") { Lock l; if (stopsSt != 0) { stopsSt = 0; stopsText = ""; } return enabled(); }
+  if (k == "sms_test") return sms("VanNode: Test-SMS vom Display");
   if (k == "sim1" || k == "sim2") {
     if (settings.rtAuto) return false;   // the automation would undo it
     if (v != "on" && v != "off") return false;
-  } else if (k != "switch_sim" && k != "restart" && k != "modem_reboot" && k != "clear_data") return false;
+  } else if (k != "switch_sim" && k != "restart" && k != "modem_reboot" && k != "clear_data" && k != "scan") return false;
   if (!enabled() || !actions) return false;
   Action a{};
   strlcpy(a.k, k.c_str(), sizeof(a.k));
@@ -678,6 +860,43 @@ void loop() {
   // mobile signal for the bars in the header
   if (s.ok && s.modem.length()) rt::feed(s.rsrp, s.rssi, s.net);
 
+  // place name of the last parking place
+  static bool asked = false;
+  if (!asked && parkAt && !isnan(parkLat)) { asked = true; wx::lookupPlace(parkLat, parkLon); }
+  if (wx::placeResult(parkName)) pubSeq = 0;
+  // overnight stop to the SD card once the camper has been standing long enough (the parking time is
+  // stored, so this also works after the display was switched off in between)
+  static uint32_t stopTry = 0;
+  if (settings.rtLog && parkAt && parkAt != parkLogged && !isnan(parkLat) && wifimgr::timeValid() && !depart::driving() &&
+      time(nullptr) - parkAt >= (time_t)STOP_LOG_S) {
+    int8_t res = 0;
+    bool waiting;
+    { Lock l; res = stopRes; waiting = stopLine.length() > 0; }
+    if (waiting && res) {
+      { Lock l; stopLine = ""; stopRes = 0; }
+      if (res > 0) {
+        parkLogged = parkAt;
+        prefs.putULong64("plog", (uint64_t)parkLogged);
+        evlog::add("Stellplatz auf SD-Karte gespeichert");
+      } else {
+        if (!stopTry) evlog::add("Stellplatz nicht gespeichert: SD-Karte nicht lesbar");
+        stopTry = now | 1;
+      }
+    } else if (!waiting && (!stopTry || now - stopTry > STOP_RETRY_MS)) {
+      struct tm t;
+      localtime_r(&parkAt, &t);
+      String n = parkName, cc = parkCc.length() ? parkCc : String(countryOf(s.mcc));
+      n.replace(";", ",");
+      char b[200];
+      snprintf(b, sizeof(b), "%04d-%02d-%02d;%02d:%02d;%s;%s;%.5f;%.5f;https://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=16/%.5f/%.5f",
+               t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, n.substring(0, 40).c_str(), cc.c_str(),
+               parkLat, parkLon, parkLat, parkLon, parkLat, parkLon);
+      Lock l;
+      stopLine = b;
+      stopRes = 0;
+    }
+  }
+
   // parking place: position when the driving detection ends
   bool drv = depart::driving();
   if (lastDriving && !drv) {
@@ -686,6 +905,11 @@ void loop() {
       parkLat = s.lat;
       parkLon = s.lon;
       parkAt = time(nullptr);
+      parkName = "";
+      parkCc = countryOf(s.mcc);
+      stopTry = 0;
+      { Lock l; stopLine = ""; stopRes = 0; }
+      wx::lookupPlace(parkLat, parkLon);
       prefs.putFloat("plat", parkLat);
       prefs.putFloat("plon", parkLon);
       prefs.putULong64("pat", (uint64_t)parkAt);
@@ -697,7 +921,7 @@ void loop() {
   lastDriving = drv;
 
   // MQTT: on every new poll (at most every 5 s) and every minute
-  if (mqttc::connected() && ((s.seq != pubSeq && now - lastPub > 5000) || now - lastPub > 60000)) {
+  if (mqttc::connected() && ((s.seq != pubSeq && now - lastPub > (aiming() ? 2000 : 5000)) || now - lastPub > 60000)) {
     pubSeq = s.seq;
     lastPub = now;
     mqttc::publishRetained(settings.prefixSelf + "/router", mqttJson());
@@ -732,11 +956,12 @@ String warnings() {
       }
     if (settings.rtSave && settings.rtStop && stoppedAt && now - stoppedAt < STOP_REMIND_MS && !s.prefOk)
       add("Angehalten ohne WLAN-Uplink: WLAN suchen?");
+    if (settings.rtSave && s.portal) add("WLAN-Uplink ohne Internet: vielleicht Anmeldeseite des WLANs");
   }
   return w;
 }
 
-void fillJson(JsonObject o) {
+void fillJson(JsonObject o, bool history) {
   State s;
   { Lock l; s = st; }
   uint32_t now = millis();
@@ -765,6 +990,15 @@ void fillJson(JsonObject o) {
     if (!isnan(s.rssi)) m["rssi"] = s.rssi;
     if (!isnan(s.sinr)) m["sinr"] = s.sinr;
     if (!isnan(s.sq)) m["sq"] = s.sq;
+  }
+  if (s.day >= 0) o["day"] = s.day;
+  if (s.month >= 0) o["month"] = s.month;
+  if (s.portal) o["portal"] = true;
+  if (aiming()) o["aim"] = (aimUntil - now) / 1000;
+  if (history) {
+    JsonArray h = o["sig"].to<JsonArray>();
+    Lock l;
+    for (int i = 0; i < sigCount; i++) h.add(sig[(sigHead - sigCount + i + SIG_N) % SIG_N]);
   }
   JsonArray ia = o["ifs"].to<JsonArray>();
   for (auto& i : s.ifs) {
@@ -808,6 +1042,7 @@ void fillJson(JsonObject o) {
     p["lat"] = parkLat;
     p["lon"] = parkLon;
     p["t"] = (uint32_t)parkAt;
+    if (parkName.length()) p["n"] = parkName;
   }
 }
 
@@ -847,6 +1082,16 @@ Brief brief() {
     if (!l.en || l.limit <= 0) continue;
     addInfo(limitName(s, l.iface) + ": " + fmtBytes(l.used) + " / " + fmtBytes(l.limit) + " (" + String((int)(l.used * 100.0 / l.limit)) + " %)");
   }
+  if (s.month >= 0) addInfo((s.day >= 0 ? "Heute " + fmtBytes(s.day) + ", Monat " : String("Monat ")) + fmtBytes(s.month));
+  if (s.portal) addInfo("WLAN verbunden, aber kein Internet: Anmeldeseite?");
+  {
+    Lock l;
+    b.n = sigCount;
+    for (int i = 0; i < sigCount; i++) b.sig[i] = sig[(sigHead - sigCount + i + SIG_N) % SIG_N];
+  }
+  for (int i = 0; i < b.n; i++) if (!i || b.sig[i] > b.best) b.best = b.sig[i];
+  if (b.n) b.rsrp = b.sig[b.n - 1];
+  if (aiming()) b.aim = (aimUntil - now) / 1000;
   if (settings.rtAuto) {
     String a = s.need ? "Mobile Daten gebraucht" : "Mobile Daten aus";
     if (s.blk[0] || s.blk[1]) a += " \xC2\xB7 SIM gesperrt (Land)";
@@ -858,9 +1103,65 @@ Brief brief() {
     localtime_r(&parkAt, &t);
     char buf[64];
     snprintf(buf, sizeof(buf), "Geparkt %02d.%02d. %02d:%02d \xC2\xB7 %.4f, %.4f", t.tm_mday, t.tm_mon + 1, t.tm_hour, t.tm_min, parkLat, parkLon);
-    addInfo(buf);
+    addInfo(parkName.length() ? String(buf).substring(0, String(buf).indexOf(" \xC2\xB7")) + " \xC2\xB7 " + parkName : String(buf));
   }
   return b;
+}
+
+bool noInternet() {
+  if (!enabled()) return false;
+  Lock l;
+  return st.ok && st.inetKnown && !st.inet;
+}
+
+// Only characters of the plain SMS alphabet, otherwise a message holds 70 instead of 160
+bool sms(const String& text) {
+  static uint32_t sentAt[SMS_PER_DAY] = {};
+  static int next = 0;
+  if (!enabled() || !settings.rtSms || settings.rtSmsNo.isEmpty()) return false;
+  uint32_t now = millis();
+  if (sentAt[next] && now - sentAt[next] < 24UL * 3600 * 1000) { Serial.println("[rutos] SMS limit reached"); return false; }
+  String t;
+  for (size_t i = 0; i < text.length() && t.length() < 150;) {
+    uint8_t c = text[i];
+    if (c < 0x80) { t += c == '\n' ? ' ' : (char)c; i++; continue; }
+    size_t n = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+    String u = text.substring(i, i + n);
+    if (strstr("\xC3\xA4 \xC3\xB6 \xC3\xBC \xC3\x84 \xC3\x96 \xC3\x9C \xC3\x9F", u.c_str())) t += u;
+    else if (u == "\xE2\x80\x93") t += '-';
+    i += n;
+  }
+  t.trim();
+  sentAt[next] = now | 1;
+  next = (next + 1) % SMS_PER_DAY;
+  Lock l;
+  smsQ.push_back(t);
+  return true;
+}
+
+String scanJson() {
+  JsonDocument d;
+  Lock l;
+  d["st"] = scanSt;
+  if (scanErr.length()) d["err"] = scanErr;
+  JsonArray a = d["l"].to<JsonArray>();
+  for (auto& n : nets) {
+    JsonObject o = a.add<JsonObject>();
+    o["n"] = n.ssid;
+    o["b"] = n.band;
+    o["s"] = n.sig;
+    o["c"] = n.ch;
+    if (n.sec.length()) o["e"] = true;
+  }
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
+int stopsCsv(String& out) {
+  Lock l;
+  if (stopsSt == 1) out = stopsText;
+  return stopsSt;
 }
 
 String mqttJson() {

@@ -59,6 +59,12 @@ const DpDef DEFS[DP_COUNT] = {
   {"heat_drem",   DEV_HEATER, "control_status/decoke_remaining"},
   {"heat_model",  DEV_HEATER, "control_status/heater_model"},   // fault code meaning per family
   {"heat_timer",  DEV_HEATER, "control_status/timer"},          // "22:00-06:30" or "off" (CP Plus timer)
+  {"heat_ttimes", DEV_HEATER, "control_status/timer_times"},    // stored window, also while the timer is off
+  {"al_gas",      DEV_HEATER, ""},                              // only with HEAT_SRC_ALDE, see aldeSub()
+  {"al_el",       DEV_HEATER, ""},
+  {"al_mains",    DEV_HEATER, ""},
+  {"al_out",      DEV_HEATER, ""},
+  {"al_msg",      DEV_HEATER, ""},
   {"ac_mode",     DEV_HEATER, "control_status/aircon_mode"},     // off / cool / heat / auto / fan_only
   {"ac_set",      DEV_HEATER, "control_status/aircon_setpoint"},
   {"ac_temp",     DEV_HEATER, "control_status/aircon_current_temp"},
@@ -135,6 +141,43 @@ const char* campmaticSub(int i) {
     default:               return "";
   }
 }
+// alde-node (panel bus topics below <alde prefix>) as the heater, settings.heaterSrc == HEAT_SRC_ALDE
+const char* aldeSub(int i) {
+  switch (i) {
+    case DP_HEAT_STATUS:    return "status";
+    case DP_HEAT_ALIVE:     return "ci_ok";        // the panel answers
+    case DP_HEAT_ROOM:      return "panel_room";
+    case DP_HEAT_SETPOINT:  return "target";
+    case DP_HEAT_HVAC:      return "panel_on";
+    case DP_HEAT_WATERMODE: return "water_mode";
+    case DP_HEAT_WATER:     return "water";
+    case DP_HEAT_ERROR:     return "error";
+    case DP_AL_GAS:         return "gas_enabled";
+    case DP_AL_EL:          return "el_level";
+    case DP_AL_MAINS:       return "ac_input";
+    case DP_AL_OUT:         return "outdoor";
+    case DP_AL_MSG:         return "cmd_result";
+    default:                return "";
+  }
+}
+// Same values as the heater-node, so tile, page, rules and warnings need no second version
+String aldeValue(int i, const String& v, const char* payload, unsigned int len) {
+  switch (i) {
+    case DP_HEAT_ALIVE: case DP_HEAT_ERROR: case DP_AL_GAS: case DP_AL_MAINS:
+      return v == "1" ? "ON" : v == "0" ? "OFF" : "";
+    case DP_HEAT_HVAC:      return v == "1" ? "heat" : v == "0" ? "off" : "";
+    case DP_HEAT_WATERMODE: return v == "0" ? "off" : v == "1" ? "eco" : v == "2" ? "boost" : "";
+    case DP_AL_MSG: {   // {"cmd":..,"result":..,"msg":..}: only what went wrong is shown
+      JsonDocument d;
+      if (deserializeJson(d, payload, len)) return "";
+      String r = d["result"] | "", m = d["msg"] | "";
+      if (r != "rejected" && r != "not_applied" && r != "dropped") return "";
+      return m.length() ? m : String(r == "not_applied" ? "Bedienteil hat den Wert nicht \xC3\xBC" "bernommen" : "Befehl nicht gesendet");
+    }
+    default: return v;
+  }
+}
+
 String cmWaterModeTopic, cmWaterSetTopic;   // full topics, empty unless CampMatic
 String cmWaterMode, cmWaterSet;             // last values ("heat"/"off", "40"/"60"/"nan")
 float lastHeatSet = NAN;                    // last real heater setpoint (CampMatic: "nan" while off)
@@ -191,7 +234,7 @@ const String& prefixOf(Dev d) {
   switch (d) {
     case DEV_TANK:   return settings.prefixTank;
     case DEV_LEVEL:  return settings.prefixLevel;
-    case DEV_HEATER: return settings.prefixHeater;
+    case DEV_HEATER: return settings.heaterSrc == HEAT_SRC_ALDE ? settings.prefixAlde : settings.prefixHeater;
     case DEV_TEMP:   return settings.prefixTemp;
     case DEV_BATTERY: return settings.prefixBattery;
     case DEV_BLE: return blePrefixNow();
@@ -256,10 +299,10 @@ void begin() {
 }
 
 void rebuildTopics() {
-  bool cm = settings.heaterSrc == HEAT_SRC_CAMPMATIC;
+  bool cm = settings.heaterSrc == HEAT_SRC_CAMPMATIC, al = settings.heaterSrc == HEAT_SRC_ALDE;
   for (int i = 0; i < DP_COUNT; i++) {
     const String& pre = prefixOf(DEFS[i].dev);
-    String sub = (cm && DEFS[i].dev == DEV_HEATER) ? campmaticSub(i) : DEFS[i].sub;
+    String sub = DEFS[i].dev != DEV_HEATER ? DEFS[i].sub : cm ? campmaticSub(i) : al ? aldeSub(i) : DEFS[i].sub;
     String t;
     if (pre.length() && sub.length()) {
       sub.replace("#", String(settings.fanPort));
@@ -337,6 +380,7 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
       String v = formatRaw(payload, len, -1);
       // "nan" = no value (CampMatic sends it as setpoint while heating or water is off)
       if (v.equalsIgnoreCase("nan") || v.equalsIgnoreCase("inf") || v.equalsIgnoreCase("-inf")) v = "";
+      if (settings.heaterSrc == HEAT_SRC_ALDE && DEFS[i].dev == DEV_HEATER) v = aldeValue(i, v, payload, len);
       setDp(i, v);
       if (i == DP_HEAT_SETPOINT && v.length() && v.toFloat() >= 5) lastHeatSet = v.toFloat();
       if ((i == DP_GAS_PCT || i == DP_GAS_L) && v.length() && !tankGas) {

@@ -12,6 +12,7 @@
 #include "safeguard.h"
 #include "fwcheck.h"
 #include "evlog.h"
+#include "sso.h"
 #include "mqttfb.h"
 
 // Note: config.h is not included here, it defines variables and may only be included once (pocket.ino).
@@ -312,6 +313,11 @@ button{min-height:44px;background:var(--accent);color:var(--acx);border:1px soli
 <label for="wuser">Benutzer</label><input type="text" id="wuser" maxlength="31">
 <label for="wpass">Passwort</label><input type="password" id="wpass" maxlength="63" placeholder="leer = bleibt">
 </div>
+<div class="card"><b>Einmal anmelden</b>
+<label for="sso">Gemeinsamer Schlüssel (16 bis 64 Zeichen)</label><input type="text" id="sso" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false">
+<div class="hint" id="ssohint">Mit demselben Schlüssel im Display öffnet es diese Seite ohne zweite Anmeldung.</div>
+<button onclick="saveSso()">Schlüssel speichern</button>
+</div>
 <button onclick="save()">Speichern und neu starten</button>
 <div id="msg" class="hint"></div>
 <p class="hint" id="back"><a href="/" style="color:var(--accent)">Zurück zur Update-Seite</a></p>
@@ -326,6 +332,19 @@ async function load(){
  if(!C.mpass_set)$('mpass').placeholder='';
  $('pages').innerHTML=(C.pages||[]).map(p=>'<label class="chk"><input type="checkbox" data-bit="'+p.bit+'"'+(p.on?' checked':'')+'> '+p.name+'</label>').join('');
  if(C.setup)$('back').hidden=true;
+}
+async function loadSso(){
+ const s=await (await fetch('/api/sso',{cache:'no-store'})).json();
+ $('sso').placeholder=s.set?'gesetzt – leer speichern entfernt ihn':'aus';
+}
+async function saveSso(){
+ const k=$('sso').value.trim();
+ if(!k&&!confirm('Schlüssel entfernen?'))return;
+ try{
+  const r=await fetch('/api/sso',{method:'POST',headers:{'X-VanNode':'1'},body:new URLSearchParams({key:k})});
+  $('ssohint').textContent=r.ok?(k?'Schlüssel gespeichert.':'Schlüssel entfernt.'):'Fehler: '+await r.text();
+  if(r.ok){$('sso').value='';loadSso()}
+ }catch(e){$('ssohint').textContent='Verbindung unterbrochen'}
 }
 async function save(){
  const o={};let pages=0;
@@ -343,18 +362,44 @@ async function save(){
  }catch(e){$('msg').textContent='Verbindung unterbrochen'}
 }
 load();
+loadSso();
 </script>
 </body></html>)HTML";
 
 // Login for the update page, always on (pocket.ino fills in the factory login if none is set)
 bool authOk() {
-  return server.authenticate(webUser.c_str(), webPass.c_str());
+  return server.authenticate(webUser.c_str(), webPass.c_str()) || sso::sessionOk(server.header("Cookie"), webUser, webPass);
 }
 
 bool auth() {
   if (authOk()) return true;
   server.requestAuthentication();
   return false;
+}
+
+void redirect(const String& url, const String& cookie = String()) {
+  server.sendHeader("Location", url);
+  server.sendHeader("Cache-Control", "no-store");
+  if (cookie.length()) server.sendHeader("Set-Cookie", cookie);
+  server.send(302, "text/plain", "");
+}
+
+// Opened from the display without a second login (sso.h)
+void handleSso() {
+  if (server.hasArg("s")) {
+    String sid = sso::redeem(server.client().localIP().toString(), server.arg("n"), server.arg("s"));
+    redirect("/", sid.length() ? sso::cookie(sid) : String());
+    return;
+  }
+  String url = sso::challengeUrl(server.arg("d"), server.arg("id"));
+  redirect(url.length() ? url : String("/"));
+}
+
+void handleSsoKey() {
+  if (!auth()) return;
+  // Only the own page can send this header, a foreign page in the same browser cannot
+  String err = !server.hasHeader("X-VanNode") || !server.hasArg("key") ? String("Ungültige Anfrage") : sso::setKey(server.arg("key"));
+  server.send(err.length() ? 400 : 200, "text/plain", err.length() ? err : String("OK"));
 }
 
 void handleRoot() {
@@ -428,6 +473,14 @@ void begin(const char* host, const char* version, const char* user, const char* 
   webPass = pass ? pass : "";
   statusFn = status;
   progressFn = progressCb;
+  static const char* HEADERS[] = {"Cookie", "X-VanNode"};
+  server.collectHeaders(HEADERS, 2);
+  server.on("/sso", HTTP_GET, handleSso);
+  server.on("/api/sso", HTTP_GET, []() {
+    if (!auth()) return;
+    server.send(200, "application/json", sso::enabled() ? "{\"set\":true}" : "{\"set\":false}");
+  });
+  server.on("/api/sso", HTTP_POST, handleSsoKey);
   server.on("/", HTTP_GET, handleRoot);
   server.on("/status", HTTP_GET, handleStatus);
   // Firmware info for the update check in the browser, and the event log

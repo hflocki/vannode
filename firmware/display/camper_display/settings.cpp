@@ -20,7 +20,8 @@ const char* const WARN_CAT_IDS[WC_COUNT] = {"temp", "heater", "bat", "water", "g
 
 String pageTitle(int idx) {
   if (idx < 0 || idx > BP_COUNT) return "";
-  return settings.pageName[idx].length() ? settings.pageName[idx] : String(DEFAULT_PAGE_NAMES[idx]);
+  if (settings.pageName[idx].length()) return settings.pageName[idx];
+  return idx == BP_HEATER && settings.heaterSrc == HEAT_SRC_ALDE ? String("Alde") : String(DEFAULT_PAGE_NAMES[idx]);
 }
 
 Settings settings;
@@ -90,6 +91,7 @@ void load() {
   settings.prefixAlde = prefs.getString("palde", DEFAULT_PREFIX_ALDE);
   settings.prefixIo   = prefs.getString("pio",   DEFAULT_PREFIX_IO);
   settings.prefixEcoflow = prefs.getString("peco", DEFAULT_PREFIX_ECOFLOW);
+  if (settings.prefixEcoflow == "camper/ecoflow") settings.prefixEcoflow = DEFAULT_PREFIX_ECOFLOW;   // renamed node
   // Old default topics of the BLE node move along with its firmware 2.5.1: Toolbox camper/toolbox and
   // "tool" (2.17.0 - 2.21.4) camper/tool, camper/tool2, camper/tool3 -> camper/ble, camper/ble2, camper/ble3
   if (settings.prefixBle == "camper/toolbox") settings.prefixBle = DEFAULT_PREFIX_BLE;
@@ -166,6 +168,10 @@ void load() {
   settings.rtWarnPct    = prefs.getUChar ("rtwpct", 80);
   settings.rtStop       = prefs.getBool  ("rtstop", true);
   settings.rtMode       = prefs.getUChar ("rtmode", 0);
+  settings.rtLink       = prefs.getString("rtlink", "");
+  settings.rtLog        = prefs.getBool  ("rtlog",  false);
+  settings.rtSms        = prefs.getBool  ("rtsms",  false);
+  settings.rtSmsNo      = prefs.getString("rtsmsno", "");
   settings.gpsSrc       = prefs.getUChar ("gpssrc", GPS_SRC_ROUTER);
   if (settings.gpsSrc > GPS_SRC_CERBO) settings.gpsSrc = GPS_SRC_ROUTER;
   settings.cerboId      = prefs.getString("cerbid", "");
@@ -230,7 +236,7 @@ void load() {
   settings.poRetry  = constrain(settings.poRetry, 30, 10800);
   settings.poExpire = constrain(settings.poExpire, 60, 10800);
   if (settings.wxEvery < 10 || settings.wxEvery > 180) settings.wxEvery = 60;
-  if (settings.heaterSrc > HEAT_SRC_CAMPMATIC) settings.heaterSrc = HEAT_SRC_OWN;
+  if (settings.heaterSrc > HEAT_SRC_ALDE) settings.heaterSrc = HEAT_SRC_OWN;
 
   String err;
   if (pagesJson.isEmpty() || !pagesFromJson(pagesJson, err)) {
@@ -337,6 +343,10 @@ void save() {
   prefs.putUChar ("rtwpct", settings.rtWarnPct);
   prefs.putBool  ("rtstop", settings.rtStop);
   prefs.putUChar ("rtmode", settings.rtMode);
+  prefs.putString("rtlink", settings.rtLink);
+  prefs.putBool  ("rtlog",  settings.rtLog);
+  prefs.putBool  ("rtsms",  settings.rtSms);
+  prefs.putString("rtsmsno", settings.rtSmsNo);
   prefs.putUChar ("gpssrc", settings.gpsSrc);
   prefs.putString("cerbid", settings.cerboId);
   {

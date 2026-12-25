@@ -8,6 +8,7 @@
 #include "settings.h"
 #include "ui.h"
 #include "datastore.h"
+#include "rutos.h"
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
@@ -248,7 +249,7 @@ void loop() {
   if (millis() - lastCheck < 2000) return;
   lastCheck = millis();
 
-  if (!settings.poOn) { active.clear(); return; }
+  if (!settings.poOn && !settings.rtSms) { active.clear(); return; }
 
   // Current warning lines and their kinds (one kind per line, empty lines included)
   std::vector<uint8_t> cats;
@@ -289,7 +290,7 @@ void loop() {
     if (!present) {
       // Warnings of offline devices are hidden on the display; that does not mean they are over
       bool tempOff = settings.prefixTemp.length() && !store::devOnline(DEV_TEMP);
-      bool heatOff = settings.prefixHeater.length() && !store::devOnline(DEV_HEATER);
+      bool heatOff = *store::devPrefix(DEV_HEATER) && !store::devOnline(DEV_HEATER);
       bool batOff  = settings.prefixBattery.length() && !store::devOnline(DEV_BATTERY);
       if (tempOff || heatOff || batOff) {
         if (!a.sent) { active.erase(active.begin() + i); continue; }
@@ -298,8 +299,8 @@ void loop() {
       }
       if (a.goneSince == 0) a.goneSince = now;
       if (now - a.goneSince < PUSHOVER_STABLE_MS) { i++; continue; }
-      if (a.sent && !a.quiet && a.prio == 2) enqueue("", "", 0, a.key, true);   // stop the repeats
-      if (a.sent && !a.quiet && settings.poClear) enqueue("\xE2\x9C\x85 " + a.key, "Wieder in Ordnung", -1);
+      if (settings.poOn && a.sent && !a.quiet && a.prio == 2) enqueue("", "", 0, a.key, true);   // stop the repeats
+      if (settings.poOn && a.sent && !a.quiet && settings.poClear) enqueue("\xE2\x9C\x85 " + a.key, "Wieder in Ordnung", -1);
       active.erase(active.begin() + i);
       continue;
     }
@@ -310,7 +311,9 @@ void loop() {
       if (prio == PRIO_OFF) a.quiet = true;   // this kind is not sent: no "done" message either
       if (!a.quiet) {
         a.prio = prio;
-        enqueue(String(emojiOf(a.cat, a.key)) + " " + a.key, bodyOf(a.text, a.cat), prio, a.key);
+        if (settings.poOn) enqueue(String(emojiOf(a.cat, a.key)) + " " + a.key, bodyOf(a.text, a.cat), prio, a.key);
+        // without internet no push: high and emergency warnings as SMS over the router
+        if (settings.rtSms && prio >= 1 && rutos::noInternet()) rutos::sms("Camper: " + a.text);
         lastSent[a.key] = now;
       }
       a.sent = true;

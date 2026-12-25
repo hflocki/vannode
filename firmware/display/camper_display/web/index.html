@@ -172,7 +172,7 @@ details.fixed>summary::-webkit-details-marker{display:none}
 .lvv{font:600 20px ui-monospace,SFMono-Regular,Menlo,monospace}
 .lvhint{font-size:17px;font-weight:600;margin-top:10px}
 .savebar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--hbg);border-top:1px solid var(--hline);color:var(--htx);z-index:7}
-.savebar[hidden]{display:none}
+.savebar[hidden],.row[hidden],.card[hidden]{display:none}#rt_m b,#rt_w b{overflow-wrap:anywhere;text-align:right;min-width:0}
 .savebar .btn.ghost{background:transparent;border-color:var(--hline);color:var(--htx)}
 @media (min-width:1000px){.savebar{left:248px}}
 .savebar #dirty{flex:1;display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mu)}
@@ -842,7 +842,7 @@ function renderDevices(){
   b.innerHTML=`<div class="card devl">${f.map(d=>{const st=devState(d),u=devUpd(d),r=devFw(d),col=st==='ok'?'var(--ok)':st==='off'?'var(--warn)':'var(--gas)';
     const ver=st==='off'?'<span class="err">offline</span>':d.v==null?'<span style="color:var(--gas)">keine Info</span>':`v${esc(d.v)}${d.hw?' · '+esc(HW_NAMES[d.hw]||d.hw):''}<br><span class="mu">${d.rssi?d.rssi+' dBm · ':''}${d.age!=null&&d.age<=180?upTxt(d.up):'keine Info'}</span>`;
     const fw=u?`<a href="${esc(u.u)}" target="_blank" rel="noopener" style="color:var(--gas)" onclick="event.stopPropagation()">Update ${esc(u.v)}</a>`:r&&d.v!=null?'<span class="mu">aktuell</span>':'<span class="mu">–</span>';
-    const act=st!=='ok'?`<button class="btn sm danger" type="button" data-del="${esc(d.id)}" data-n="${esc(d.n)}">Löschen</button>`:d.ip?`<a class="btn sm" href="http://${esc(d.ip)}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">Webseite ↗</a>`:'';
+    const act=st!=='ok'?`<button class="btn sm danger" type="button" data-del="${esc(d.id)}" data-n="${esc(d.n)}">Löschen</button>`:d.ip?`<a class="btn sm" href="http://${esc(d.ip)}/${d.sso?`sso?d=${encodeURIComponent(location.host)}&amp;id=${encodeURIComponent(d.id)}`:''}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Webseite ↗</a>`:'';
     return `<div class="devrow" data-dev="${esc(d.id)}"><span class="dot" style="background:${col}"></span><div style="min-width:0"><b>${esc(d.n)}</b><div class="mu" style="font-family:ui-monospace,monospace;font-size:12px">…/${esc(d.id)}</div></div><div class="dh" style="font-size:13px">${ver}</div><div class="dh" style="font-size:13px">${fw}</div><div>${act}</div></div>`+
       fhLine(d,u)+(devOpen===d.id?`<div class="devdet">${d.v!=null?`IP ${esc(d.ip||'?')} · letzter Neustart: ${esc(d.rst||'?')} · `:''}${d.hw?`Firmware-Datei: …-node-${esc(d.hw)}-v….bin · `:''}Topics …/${esc(d.id)}/status, …/${esc(d.id)}/info${r?` · neueste Version ${esc(r.v)}`:''}</div>`:'')}).join('')}</div>
     <p class="mu">Klick auf eine Zeile zeigt Details. „Löschen“ entfernt einen alten Eintrag (Status und Info) vom Broker, z. B. nach einem Wechsel des Topics; ein Node, der noch läuft, meldet sich danach von selbst wieder.${REL?'':' Neue Firmware lässt sich gerade nicht prüfen (GitHub nicht erreichbar).'}</p>`;
@@ -861,6 +861,7 @@ const WDAYS=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const n0=v=>v==null||isNaN(v)?'--':Math.round(v);
 const n1=v=>v==null||isNaN(v)?'--':cnum(v,1);
 // WAN choice for the automation: the router's non-mobile WAN interfaces (needs a first successful poll)
+function rtSmsTest(){if(confirm('Test-SMS an die gespeicherte Nummer senden?')){send({c:'rt',k:'sms_test',v:'1'});toast('Gesendet, Ergebnis auf der Router-Seite unter „Zuletzt“')}}
 function fillRtWan(){const e=$('#rtWan');if(!e)return;const r=S.rt||{},cur=(ST&&ST.rtWan)||'';
   const l=(r.ifs||[]).filter(i=>i.wan&&!i.sim);let h='<option value="">automatisch (erste WAN ohne SIM)</option>'+l.map(i=>`<option value="${esc(i.id)}">${esc(i.n)} (${esc(i.id)})</option>`).join('');
   if(cur&&!l.some(i=>i.id===cur))h+=`<option value="${esc(cur)}">${esc(cur)}</option>`;e.innerHTML=h;e.value=cur;
@@ -875,6 +876,9 @@ function pgRouter(){
   <div class="card wide"><div class="row"><div class="grow"><div class="big" id="rt_h">--</div><div class="mu" id="rt_s"></div></div><span style="color:var(--ac)">${svg('link')}</span></div></div>
   <div class="card"><h3>${svg('radio')} Mobilfunk</h3><div id="rt_m" class="mu">--</div></div>
   <div class="card"><h3>${svg('link')} Verbindungen</h3><div id="rt_w" class="mu">--</div></div>
+  <div class="card wide"><h3>${svg('radio')} Antenne ausrichten</h3><div class="row"><span class="big" id="rt_sv">--</span><span class="mu grow" id="rt_sb" style="margin-left:10px"></span><button class="btn" id="rt_aim">Start</button></div>
+   <svg id="rt_sc" viewBox="0 0 590 120" preserveAspectRatio="none" style="width:100%;height:120px;margin-top:8px;display:block"></svg>
+   <div class="mu" style="font-size:12px;margin-top:4px">Start misst 5 Minuten lang alle paar Sekunden. Antenne langsam drehen, kurz warten und den Bestwert suchen (näher an 0 ist besser).</div></div>
   <div class="card wide" id="rt_ac"><h3>${svg('power')} Automatik</h3>
    <div class="row" id="rt_mode_r"><span class="grow mu">Mobile Daten</span>${seg('rt_mode',[['mode','auto','Auto'],['mode','off','Aus'],['mode','on','An']])}</div>
    <div class="row" style="margin-top:8px" id="rt_boost_r"><span class="grow mu" id="rt_boost_t">Kurz freigeben</span>${seg('rt_boost',[['boost','15','15 min'],['boost','30','30 min'],['boost','60','1 h'],['boost','0','Ende']])}</div>
@@ -882,6 +886,8 @@ function pgRouter(){
    <div class="mu" id="rt_note" style="margin-top:8px"></div></div>
   <div class="card"><h3>${svg('chart')} Datenvolumen</h3><div id="rt_l" class="mu">--</div></div>
   <div class="card"><h3>${svg('pin')} GPS &amp; Parkplatz</h3><div id="rt_g" class="mu">--</div></div>
+  <div class="card wide" id="rt_stc" hidden><h3>${svg('pin')} Stellplätze (SD-Karte)</h3><div id="rt_stl" class="mu">Noch nicht geladen.</div><div class="row" style="margin-top:8px;gap:8px"><button class="btn" id="rt_stb">Anzeigen</button><button class="btn" id="rt_std" hidden>CSV herunterladen</button></div></div>
+  <div class="card wide"><h3>${svg('radio')} WLANs in der Nähe</h3><div id="rt_wl" class="mu">Der Router sucht mit seinem eigenen WLAN. Es kann dabei kurz stocken.</div><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn" id="rt_scan">Suchen</button><a class="btn" id="rt_web" target="_blank" rel="noopener" hidden>Router-Oberfläche ↗</a><a class="btn" id="rt_lnk" target="_blank" rel="noopener" hidden></a></div></div>
   <div class="card wide"><h3>${svg('sliders')} Aktionen</h3><div class="row" style="flex-wrap:wrap;gap:8px">
    <button class="btn" data-rt="switch_sim" data-rv="1">SIM wechseln</button><button class="btn" data-rt="restart" data-rv="1">Mobilverbindung neu</button>
    <button class="btn" data-rt="modem_reboot" data-rv="1" data-rq="Modem neu starten? Die mobile Verbindung ist dann etwa eine Minute weg.">Modem neu starten</button>
@@ -893,27 +899,55 @@ function updRouter(){
   if(!$('#rt_h'))return;
   const r=S.rt;
   if(!r){set('rt_h','Router');set('rt_s','Aus. Einschalten unter Einstellungen → Dienste → Router (Teltonika).');return}
-  if(!$('#rt_h').dataset.b){$('#rt_h').dataset.b=1;document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{if(b.dataset.rq&&!confirm(b.dataset.rq))return;send({c:'rt',k:b.dataset.rt,v:b.dataset.rv});toast('Gesendet')})}
-  const m=r.mob||{},a=r.auto||{},ifs=r.ifs||[];
+  if(!$('#rt_h').dataset.b){$('#rt_h').dataset.b=1;document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{if(b.dataset.rq&&!confirm(b.dataset.rq))return;send({c:'rt',k:b.dataset.rt,v:b.dataset.rv});toast('Gesendet')});
+    $('#rt_aim').onclick=()=>send({c:'rt',k:'aim',v:(S.rt||{}).aim?'0':'5'});$('#rt_scan').onclick=rtScan;$('#rt_stb').onclick=rtStops;$('#rt_std').onclick=rtCsv;rtLinks()}
+  const m=r.mob||{},a=r.auto||{},ifs=r.ifs||[];rtSignal(r);$('#rt_stc').hidden=!(cfg&&cfg.rtLog);
   set('rt_h',esc(r.model||'Router')+(r.fw?' <span class="mu" style="font-size:14px;font-weight:400">'+esc(r.fw)+'</span>':''));
   set('rt_s',(r.ok?'<span class="okc">verbunden</span>':'<span class="err">'+esc(r.err||'nicht erreichbar')+'</span>')+(r.age!=null?' · Stand vor '+r.age+' s':'')+' · Internet '+(r.inet?'<span class="okc">ja</span>':r.inetKnown===false?'unbekannt':'<span class="err">nein</span>'));
   const row=(n,v)=>`<div class="sysrow"><span>${n}</span><b style="font-weight:600">${v}</b></div>`;
   set('rt_m',m.id?row('Netz',esc(m.op||'--')+(m.cc?' · '+esc(m.cc):m.mcc?' · MCC '+esc(m.mcc):'')+(m.roam?' <span class="mu">(Roaming)</span>':''))+row('Aktive SIM',m.sim||'--')+row('Technik',esc((m.net||'--')+(m.band?' · '+m.band:'')))
     +row('Signal',(m.rsrp!=null?'RSRP '+m.rsrp+' dBm':m.rssi!=null?'RSSI '+m.rssi+' dBm':'--')+(m.sinr!=null?' · SINR '+m.sinr+' dB':''))+row('Datenverbindung',esc(m.conn||'--')):'Kein Modem gemeldet.');
   set('rt_w',ifs.length?ifs.map(i=>row(esc(i.n)+(i.sim?' <span class="mu">SIM '+i.sim+'</span>':'')+(a.save&&i.id===a.pref?' <span class="mu">bevorzugt</span>':''),
-    !i.en?'<span class="mu">aus</span>':i.fo==='online'?'<span class="okc">online</span>':esc(rtFo[i.fo]||i.fo||'an'))).join(''):'--');
+    !i.en?'<span class="mu">aus</span>':i.fo==='online'?'<span class="okc">online</span>':esc(rtFo[i.fo]||i.fo||'an'))).join('')+(r.portal?'<div style="color:var(--gas);margin-top:6px">Der WLAN-Uplink ist verbunden, hat aber kein Internet. Oft fehlt die Anmeldung auf der Startseite des WLANs: mit dem Handy über das Router-WLAN eine Webseite öffnen.</div>':''):'--');
   const auto=!!a.on;$('#rt_mode_r').hidden=!auto;$('#rt_man').hidden=auto;
   document.querySelectorAll('#rt_mode .btn').forEach(b=>b.classList.toggle('on',['auto','off','on'][a.mode||0]===b.dataset.rv));
   set('rt_boost_t',a.boost?'Freigegeben, noch '+a.boost+' min':'Kurz freigeben');
   const blk=[a.blk1&&'SIM 1',a.blk2&&'SIM 2'].filter(x=>x);
   set('rt_note',(auto?(a.need?'Mobile Daten gebraucht':'Mobile Daten nicht gebraucht')+(a.save?(a.prefOk?' · WLAN-Uplink hat Internet':' · WLAN-Uplink ohne Internet'):''):'Automatik aus (Einstellungen → Router).')
     +(blk.length?' · <span class="err">'+blk.join(', ')+' in diesem Land gesperrt</span>':'')+(a.note?'<br>Zuletzt: '+esc(a.note):''));
-  const l=r.lim||[];
-  set('rt_l',l.length?l.map(x=>{const p=x.lim?Math.min(100,Math.round(x.used*100/x.lim)):0;return `<div class="sysrow"><span>${esc(x.n)}</span><b style="font-weight:600" class="${p>=90?'err':''}">${rtBytes(x.used)} / ${rtBytes(x.lim)} · ${p} %</b></div><div class="bar"><i style="width:${p}%;background:${p>=90?'var(--warn)':'var(--ac)'}"></i></div>`}).join(''):'Kein Datenlimit im Router eingestellt (Netzwerk → Mobil → Datenlimit).');
+  const l=r.lim||[],us=(r.day!=null?row('Heute',rtBytes(r.day)):'')+(r.month!=null?row('Dieser Monat',rtBytes(r.month)):'');
+  set('rt_l',us+(l.length?l.map(x=>{const p=x.lim?Math.min(100,Math.round(x.used*100/x.lim)):0;return `<div class="sysrow"><span>${esc(x.n)}</span><b style="font-weight:600" class="${p>=90?'err':''}">${rtBytes(x.used)} / ${rtBytes(x.lim)} · ${p} %</b></div><div class="bar"><i style="width:${p}%;background:${p>=90?'var(--warn)':'var(--ac)'}"></i></div>`}).join(''):'Kein Datenlimit im Router eingestellt (Netzwerk → Mobil → Datenlimit).'));
   const g=r.gps,pk=r.park,osm=(la,lo)=>`<a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=16/${la}/${lo}" target="_blank" rel="noopener">${(+la).toFixed(5)}, ${(+lo).toFixed(5)}</a>`;
   set('rt_g',(g?row('Position',g.lat!=null?osm(g.lat,g.lon):'kein Fix')+row('Tempo',g.spd!=null?Math.round(g.spd)+' km/h':'--')+row('Satelliten',g.sats>=0?g.sats:'--'):'GPS vom Router aus oder nicht verfügbar.')
-    +(pk?row('Geparkt',new Date(pk.t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+row('Parkplatz',osm(pk.lat,pk.lon)):''));
+    +(pk?row('Geparkt',new Date(pk.t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+(pk.n?row('Ort',esc(pk.n)):'')+row('Parkplatz',osm(pk.lat,pk.lon)):''));
 }
+// signal history: one point per poll, every few seconds after "Start"
+function rtSignal(r){
+  const v=r.sig||[],n=v.length,Y=x=>Math.max(2,Math.min(118,(-65-x)/60*116+2));
+  $('#rt_aim').textContent=r.aim?'Stopp ('+Math.floor(r.aim/60)+':'+String(r.aim%60).padStart(2,'0')+')':'Start';$('#rt_aim').classList.toggle('on',!!r.aim);
+  set('rt_sv',n?v[n-1]+' dBm':'--');set('rt_sb',n?'RSRP · Bestwert '+Math.max(...v)+' dBm':'Noch keine Werte');
+  const g=[-80,-95,-110].map(x=>`<line x1="0" x2="590" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>`).join('');
+  $('#rt_sc').innerHTML=g+(n>1?`<polyline fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${v.map((x,i)=>(590-(n-1-i)*10)+','+Y(x).toFixed(1)).join(' ')}"/>`:'')}
+const rtUrl=h=>/^https?:\/\//.test(h)?h:'https://'+h;
+function rtLinks(){const w=$('#rt_web'),l=$('#rt_lnk'),h=cfg&&cfg.rtHost,k=cfg&&cfg.rtLink;
+  w.hidden=!h;if(h)w.href=rtUrl(h);l.hidden=!k;if(k){l.href=/^https?:\/\//.test(k)?k:'http://'+k;l.textContent=k.replace(/^https?:\/\//,'')+' ↗'}}
+const rtWait=ms=>new Promise(r=>setTimeout(r,ms));
+async function rtScan(){const b=$('#rt_scan');b.disabled=true;set('rt_wl','Suche läuft …');send({c:'rt',k:'scan',v:'1'});
+  try{let j={st:1};await rtWait(1500);
+    for(let i=0;i<30;i++){j=await(await fetch('/api/router/scan',{cache:'no-store'})).json();if(j.st>1)break;await rtWait(1500)}
+    if(!$('#rt_wl'))return;
+    set('rt_wl',j.st===2?((j.l||[]).map(x=>`<div class="sysrow"><span>${esc(x.n)} <span class="mu">${esc(x.b)}${x.e?'':' · offen'}</span></span><b style="font-weight:600">${x.s} dBm</b></div>`).join('')||'Keine Netze gefunden.')+'<div style="margin-top:6px">Verbinden geht in der Router-Oberfläche.</div>':'<span class="err">'+esc(j.err||'Keine Antwort vom Router')+'</span>')
+  }catch(e){set('rt_wl','<span class="err">Keine Verbindung zum Display</span>')}if($('#rt_scan'))$('#rt_scan').disabled=false}
+let RTCSV='';
+async function rtStops(){set('rt_stl','Lade …');send({c:'rt',k:'stops',v:'1'});
+  try{let r;for(let i=0;i<12;i++){await rtWait(1000);r=await fetch('/api/router/stops',{cache:'no-store'});if(r.status===200||r.status===404&&i>1)break}
+    if(!$('#rt_stl'))return;
+    if(r.status!==200){set('rt_stl','SD-Karte nicht lesbar oder noch keine Stellplätze.');return}
+    RTCSV=await r.text();const l=RTCSV.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>/^\d{4}-/.test(x)).map(x=>x.split(';')).reverse();
+    set('rt_stl',l.slice(0,15).map(x=>`<div class="sysrow"><span>${esc(x[0].split('-').reverse().join('.'))} ${esc(x[1])}</span><b style="font-weight:600"><a href="https://www.openstreetmap.org/?mlat=${+x[4]}&mlon=${+x[5]}#map=16/${+x[4]}/${+x[5]}" target="_blank" rel="noopener">${esc(x[2]||'ohne Ort')}${x[3]?' · '+esc(x[3]):''}</a></b></div>`).join('')+`<div style="margin-top:6px">${l.length} Stellplätze</div>`);
+    $('#rt_std').hidden=!l.length
+  }catch(e){set('rt_stl','<span class="err">Keine Verbindung zum Display</span>')}}
+function rtCsv(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([RTCSV.startsWith('\uFEFF')?RTCSV:'\uFEFF'+RTCSV],{type:'text/csv'}));a.download='stellplaetze.csv';document.body.append(a);a.click();a.remove()}
 function pgWeather(){
   const sm=(id,t)=>`<div class="card"><h3>${t}</h3><div class="row"><span class="big grow" style="white-space:nowrap" id="${id}_v">--</span><span class="mu" style="white-space:nowrap" id="${id}_s"></span></div></div>`;
   return `<div class="grid"><div class="card wide"><div class="row"><span style="font-size:56px;line-height:1" id="x_i"></span><span class="huge grow" id="x_t" style="margin-left:12px">--</span>
@@ -1092,10 +1126,11 @@ function warnings(){
 // aircon (Truma Aventa) via the heater-node: same wording as the panel (acSummary in ui.cpp)
 let pendingAc=null,acTimer=null,acHold=0;
 // values of the heater are current: node online and the CP Plus talks to it
+const isAlde=()=>!!cfg&&cfg.heaterSrc===2,hDec=()=>isAlde()?1:0,noPanel=()=>isAlde()?'Bedienteil getrennt':'CP Plus getrennt';   // alde-node as heater source
 function heatLive(){return online('heat')&&V.heat_alive!=='OFF'}
 function acText(){
   if(!online('heat'))return 'offline';
-  if(!heatLive())return 'CP Plus getrennt';
+  if(!heatLive())return noPanel();
   if(V.ac_online==='OFF')return 'kein Landstrom';
   const m=V.ac_mode,set=fmt(V.ac_set,0,'°C');
   if(m==='cool')return (V.ac_action==='cooling'?'Kühlt':'Kühlen')+', Soll '+set;
@@ -1105,14 +1140,15 @@ function acText(){
   return m?'Aus':'--';
 }
 function pgHeater(){
+  const al=isAlde(),hk=(k,l)=>l.map(x=>`<button class="btn" data-hk="${k}" data-hv="${x[0]}">${x[1]}</button>`).join('');
   return `<div class="grid">
   <div class="card wide"><div class="row"><div class="grow"><div class="huge" id="h_room">--</div><div class="mu" id="h_water"></div></div>
    <button class="btn" id="h_pow" data-h="power" style="padding:22px 26px;font-size:18px">Aus</button></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-set="-1">−</button><span class="big" id="h_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-set="1">+</button></div></div>
-  <div class="card wide"><div class="row"><span class="grow mu">Gebläse</span><span class="seg" id="h_fan"><button class="btn" data-hk="fan_mode" data-hv="eco">Eco</button><button class="btn" data-hk="fan_mode" data-hv="high">High</button></span></div></div>
-  <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm"><button class="btn" data-hk="water_mode" data-hv="off">Aus</button><button class="btn" data-hk="water_mode" data-hv="eco">Eco</button><button class="btn" data-hk="water_mode" data-hv="high">High</button></span></div></div>
-  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span><button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button></div></div>
-  ${cfg&&cfg.heaterSrc===1?'':`<div class="card wide"><h3>${svg('clock')} Timer (CP Plus)</h3><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow mu" id="h_tm">--</span>
+  <div class="card wide"><div class="row"><span class="grow mu">${al?'Strom':'Gebläse'}</span><span class="seg" id="h_fan">${al?hk('el_level',[['0','Aus'],['1','1 kW'],['2','2 kW'],['3','3 kW']]):hk('fan_mode',[['eco','Eco'],['high','High']])}</span></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm">${hk('water_mode',al?[['off','Aus'],['eco','An'],['boost','Boost']]:[['off','Aus'],['eco','Eco'],['high','High']])}</span></div></div>
+  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span>${al?'<button class="btn" id="h_gas">Gas</button>':`<button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button>`}</div></div>
+  ${al||cfg&&cfg.heaterSrc===1?'':`<div class="card wide"><h3>${svg('clock')} Timer (CP Plus)</h3><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow mu" id="h_tm">--</span>
    <input type="time" id="h_t1" value="06:30" style="width:auto"> – <input type="time" id="h_t2" value="08:00" style="width:auto">
    <button class="btn" id="h_tset">Setzen</button><button class="btn" id="h_toff">Aus</button></div>
    <div class="mu" style="font-size:12px;margin-top:6px">Heizt im Zeitfenster mit der eingestellten Solltemperatur; der Timer läuft im CP Plus.</div></div>`}
@@ -1212,14 +1248,15 @@ function bind(){
   const ts=$('#h_tset');if(ts)ts.onclick=()=>{const a=$('#h_t1').value,b=$('#h_t2').value;if(!a||!b)return;send({c:'heat',k:'timer',v:a+'-'+b+(V.heat_set?','+Math.round(+V.heat_set):'')});toast('Timer gesendet – der CP Plus übernimmt ihn bei der nächsten Abfrage')};
   const to=$('#h_toff');if(to)to.onclick=()=>{send({c:'heat',k:'timer',v:'off'});toast('Timer aus gesendet')};
   const pow=$('#h_pow');if(pow)pow.onclick=()=>{const v=V.heat_hvac==='heat'?'off':'heat';pow._want=v;pow._pt=Date.now();pow.classList.add('pend');send({c:'heat',k:'hvac_mode',v})};
+  const gas=$('#h_gas');if(gas)gas.onclick=()=>send({c:'heat',k:'gas',v:V.al_gas==='ON'?'OFF':'ON'});
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
   document.querySelectorAll('[data-acset]').forEach(e=>e.onclick=()=>{
     const au=V.ac_mode==='auto',base=pendingAc??Math.round(num(V.ac_set)??22);
     pendingAc=Math.max(au?18:16,Math.min(au?25:31,base+ +e.dataset.acset));set('ac_set',pendingAc+' °C');
     clearTimeout(acTimer);acTimer=setTimeout(()=>{send({c:'heat',k:'aircon_setpoint',v:String(pendingAc)});acHold=Date.now()+6000;acTimer=null},1000)});
   document.querySelectorAll('[data-set]').forEach(e=>e.onclick=()=>{
-    const base=pendingSet??Math.round(num(V.heat_set)??20);pendingSet=Math.max(5,Math.min(30,base+ +e.dataset.set));
-    $('#h_set').textContent=pendingSet+' °C';clearTimeout(setTimer);
+    const s=isAlde()?.5:1,base=pendingSet??Math.round((num(V.heat_set)??20)/s)*s;pendingSet=Math.max(5,Math.min(30,base+s*e.dataset.set));
+    $('#h_set').textContent=fmt(pendingSet,hDec(),'°C');clearTimeout(setTimer);
     setTimer=setTimeout(()=>{send({c:'heat',k:'room_setpoint',v:String(pendingSet)});setHold=Date.now()+6000;setTimer=null},1000)});
   document.querySelectorAll('[data-fan]').forEach(e=>e.onclick=()=>send({c:'fan',k:e.dataset.fan}));
   const hc=()=>hekiInst&&heki2()?'heki2':'heki';
@@ -1247,9 +1284,9 @@ function setTank(p,pk,lk,dev){
 function hkPend(e){const g=e.parentNode;if(!g||g.querySelectorAll('[data-hk]').length<2||e.classList.contains('on'))return;
   g.querySelectorAll('[data-hk]').forEach(x=>x.classList.remove('pend'));e.classList.add('pend');e._pt=Date.now()}
 function hkCheck(){const p=$('#h_pow');if(p&&p.classList.contains('pend')){if((V.heat_hvac==='heat')===(p._want==='heat'))p.classList.remove('pend');
-  else if(Date.now()-p._pt>45000){p.classList.remove('pend');toast('CP Plus hat den Wert nicht übernommen')}}
+  else if(Date.now()-p._pt>45000){p.classList.remove('pend');toast(isAlde()?'Bedienteil hat den Wert nicht übernommen':'CP Plus hat den Wert nicht übernommen')}}
   document.querySelectorAll('[data-hk].pend').forEach(e=>{if(e.classList.contains('on'))e.classList.remove('pend');
-  else if(Date.now()-e._pt>45000){e.classList.remove('pend');toast('CP Plus hat den Wert nicht übernommen')}})}
+  else if(Date.now()-e._pt>45000){e.classList.remove('pend');toast(isAlde()?'Bedienteil hat den Wert nicht übernommen':'CP Plus hat den Wert nicht übernommen')}})}
 function update(){
   updWeather();
   updRouter();
@@ -1264,7 +1301,7 @@ function update(){
   if(V.gas_n)set('gas_l',esc(V.gas_n.replace('/',' von ')+' Flaschen'));else if(V.gas_kg)set('gas_l',cnum(num(V.gas_kg),1)+' kg');
   if(bdOpen==='#gas')renderDevM();
   const heat=V.heat_hvac==='heat',grey=(ok,t)=>ok?t:`<span class="mu">${t}</span>`;   // old values of an offline node in grey
-  set('oh_v',grey(heatLive(),fmt(V.heat_room,1,'°C')));set('oh_s',!online('heat')?'offline':!heatLive()?'CP Plus getrennt':heat?'An, Soll '+fmt(V.heat_set,0,'°C'):'Aus');
+  set('oh_v',grey(heatLive(),fmt(V.heat_room,1,'°C')));set('oh_s',!online('heat')?'offline':!heatLive()?noPanel():heat?'An, Soll '+fmt(V.heat_set,hDec(),'°C'):'Aus');
   set('oac_v',grey(heatLive(),fmt(V.ac_temp,1,'°C')));set('oac_s',acText());
   const lvOk=V.lvl_ok==='ON';
   set('ol_v',V.lvl_ok?!online('lvl')?grey(0,lvOk?'Eben':'Schief'):(lvOk?'<span class="okc">Eben</span>':'<span class="err">Schief</span>'):'--');
@@ -1338,14 +1375,15 @@ function update(){
   // heater
   if($('#h_room')){
     set('h_room',fmt(V.heat_room,1,'°C'));$('#h_room').style.color=heatLive()?'':'var(--mu)';
-    set('h_water',!online('heat')?'Heizung offline':V.heat_alive==='OFF'?'CP Plus nicht verbunden':V.heat_water?'Wasser '+fmt(V.heat_water,0,'°C'):'');
+    set('h_water',!online('heat')?'Heizung offline':V.heat_alive==='OFF'?(isAlde()?'Bedienteil antwortet nicht':'CP Plus nicht verbunden'):V.heat_water?'Wasser '+fmt(V.heat_water,0,'°C'):'');
     const p=$('#h_pow');p.textContent=heat?'⏻ An':'⏻ Aus';p.classList.toggle('on',heat);
     if(pendingSet!==null&&!setTimer&&Date.now()>setHold)pendingSet=null;
-    if(pendingSet===null)set('h_set',fmt(V.heat_set,0,'°C'));
-    document.querySelectorAll('#h_fan .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_fan||(b.dataset.hv==='high'&&V.heat_fan==='boost')));
+    if(pendingSet===null)set('h_set',fmt(V.heat_set,hDec(),'°C'));
+    document.querySelectorAll('#h_fan .btn').forEach(b=>b.classList.toggle('on',isAlde()?b.dataset.hv===V.al_el:b.dataset.hv===V.heat_fan||(b.dataset.hv==='high'&&V.heat_fan==='boost')));
     document.querySelectorAll('#h_wm .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_wmode||(b.dataset.hv==='high'&&V.heat_wmode==='boost')));
-    const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
-    const dc=V.heat_decoke==='ON';const de=$('#h_dec');if(de)de.hidden=(cfg&&cfg.heaterSrc===1)||(!dc&&!!V.heat_model&&!String(V.heat_model).startsWith('combi_d'));de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc);
+    const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${isAlde()?esc(V.al_msg||[V.al_mains==='ON'?'230 V liegen an':V.al_mains==='OFF'?'Kein Landstrom':'',V.al_out?'Außen '+fmt(V.al_out,1,'°C'):''].filter(x=>x).join(' · ')):esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
+    const gb=$('#h_gas');if(gb){gb.textContent=V.al_gas==='ON'?'Gas an':'Gas aus';gb.classList.toggle('on',V.al_gas==='ON')}
+    const dc=V.heat_decoke==='ON';const de=$('#h_dec');if(de){de.hidden=(cfg&&cfg.heaterSrc===1)||(!dc&&!!V.heat_model&&!String(V.heat_model).startsWith('combi_d'));de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc)}
     if($('#h_tm'))set('h_tm',!V.heat_timer?'Timer: unbekannt':V.heat_timer==='off'?'Timer aus':'Timer an: '+esc(V.heat_timer));
   }
   hkCheck();
@@ -1472,8 +1510,8 @@ function pgSettings(){
   <details data-g="dev"><summary>Topics der Nodes</summary>
    <p class="mu">Basis-Topic je Gerät. Leer lassen, wenn das Gerät nicht vorhanden ist.</p>
    ${inp('prefixTank','Tanks (Wasser/Gas)')}${inp('prefixLevel','Ausrichtung (Levelsensor)')}
-   <div class="f2"><div><label>Heizung: Steuerung über</label><select id="heaterSrc"><option value="0">eigene Firmware (heater-node)</option><option value="1">CampMatic-Box</option></select></div>${inp('prefixHeater','Heizung: Basis-Topic','text','camper/heater')}</div>
-   <p class="mu" style="margin-top:-4px">CampMatic: Basis-Topic <code>campmatic/&lt;Gerätenummer&gt;</code>, z. B. <code>campmatic/003</code>. Die Box muss per Bridge auf deinem Broker ankommen (siehe README). Freibrennen gibt es dort nicht.</p>${inp('prefixFan','MaxxFan')}${inp('prefixTemp','Temperaturen (temp-node)')}${inp('prefixBattery','Battery-Node (Batterien)','text','camper/battery')}${inp('prefixBle','BLE-Node (Dachhaube …)','text','camper/ble')}${inp('prefixBle2','BLE-Node 2','text','camper/ble2')}${inp('prefixBle3','BLE-Node 3','text','camper/ble3')}${inp('prefixAlde','Alde-Heizung (alde-node)','text','camper/alde')}${inp('prefixIo','IO-Node (Relais, Eingänge)','text','camper/io')}${inp('prefixEcoflow','EcoFlow-Node (Powerstation)','text','camper/ecoflow')}
+   <div class="f2"><div><label>Heizung: Steuerung über</label><select id="heaterSrc"><option value="0">eigene Firmware (heater-node)</option><option value="1">CampMatic-Box</option><option value="2">Alde (alde-node)</option></select></div>${inp('prefixHeater','Heizung: Basis-Topic','text','camper/heater')}</div>
+   <p class="mu" style="margin-top:-4px">CampMatic: Basis-Topic <code>campmatic/&lt;Gerätenummer&gt;</code>, z. B. <code>campmatic/003</code>. Die Box muss per Bridge auf deinem Broker ankommen (siehe README). Freibrennen gibt es dort nicht. Alde: Der alde-node muss am Bedienteil-Bus auf „Lesen und steuern“ stehen, sein Basis-Topic steht weiter unten.</p>${inp('prefixFan','MaxxFan')}${inp('prefixTemp','Temperaturen (temp-node)')}${inp('prefixBattery','Battery-Node (Batterien)','text','camper/battery')}${inp('prefixBle','BLE-Node (Dachhaube …)','text','camper/ble')}${inp('prefixBle2','BLE-Node 2','text','camper/ble2')}${inp('prefixBle3','BLE-Node 3','text','camper/ble3')}${inp('prefixAlde','Alde-Heizung (alde-node)','text','camper/alde')}${inp('prefixIo','IO-Node (Relais, Eingänge)','text','camper/io')}${inp('prefixEcoflow','Powerstation-Node (Powerstation)','text','camper/powerstation')}
    <p class="mu" style="margin-top:-4px">Die Dachhaube wird auf jedem der BLE-Nodes 1, 2 und 3 gefunden. Leer = kein solcher Node.</p>
    <div class="f2"><div><label>MaxxFan-Port</label><select id="fanPort"><option value="0">0 (RJ11)</option><option value="1">1 (RJ45)</option></select></div>${inp('prefixSelf','Eigenes Topic (Display)')}</div></details>
   <details data-g="dev"><summary>Gerätenamen (BLE-Plugins)</summary>
@@ -1531,9 +1569,15 @@ function pgSettings(){
    <label class="chk"><input type="checkbox" id="rtSave"> WLAN zuerst (nur mit WLAN-Uplink wie Alfa Camp Pro): mobile Daten nur, wenn der Uplink kein Internet hat</label>
    <div class="f2"><div><label for="rtWan">WLAN-Uplink (bevorzugte Verbindung)</label><select id="rtWan"></select></div>${inp('rtWarnPct','Warnung ab Datenvolumen in % (0 = aus)','number','80')}</div>
    <div class="f2"><div><label for="rtAllow1">SIM 1 erlaubt in</label><select id="rtAllow1">${RT_ALLOW.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select></div><div><label for="rtAllow2">SIM 2 erlaubt in</label><select id="rtAllow2">${RT_ALLOW.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select></div></div>
+   ${inp('rtLink','Weiteres Gerät (z. B. Alfa Camp Pro), Adresse für einen Link auf der Router-Seite','text','192.168.36.1')}
    ${inp('rtMcc','Weitere erlaubte Länder (MCC, mit Komma)','text','z. B. 228,234')}
    <label class="chk"><input type="checkbox" id="rtStop"> Mit „WLAN zuerst“: nach dem Anhalten erinnern, wenn der Uplink kein Internet hat</label>
-   <p class="mu">Das Land kommt aus dem Ländercode (MCC) der Funkzelle, in die das Modem eingebucht ist. Ist es noch unbekannt, schaltet die Automatik nichts ein. Als Grundschutz zusätzlich im Router ein Datenlimit je SIM setzen.</p></details>
+   <p class="mu">Das Land kommt aus dem Ländercode (MCC) der Funkzelle, in die das Modem eingebucht ist. Ist es noch unbekannt, schaltet die Automatik nichts ein. Als Grundschutz zusätzlich im Router ein Datenlimit je SIM setzen.</p>
+   <label class="chk"><input type="checkbox" id="rtLog"> Stellplätze auf der micro-SD-Karte mitschreiben</label>
+   <p class="mu" style="margin-top:-4px">Steht der Camper nach einer Fahrt 3 Stunden, kommt eine Zeile mit Datum, Ort und Position in <code>/vannode/stellplaetze.csv</code> auf der Karte. Nur am 4″-Display und nur mit Karte, im Display selbst wird die Liste nicht gespeichert. Braucht GPS.</p>
+   <label class="chk"><input type="checkbox" id="rtSms"> Wichtige Warnungen als SMS, wenn der Router kein Internet hat</label>
+   <div class="f2">${inp('rtSmsNo','Handynummer für SMS (+49…)','password')}<div><label>&nbsp;</label><button class="btn" type="button" id="rtSmsT">Test-SMS senden</button></div></div>
+   <p class="mu" style="margin-top:-4px">Nur Warnungen mit Priorität Hoch oder Notfall (siehe Pushover), höchstens 5 SMS am Tag, auch die Test-SMS zählt mit. Jede SMS kostet nach dem Tarif der SIM. Vor dem Test speichern.</p></details>
   <details data-g="svc"><summary>Pushover</summary>
    <p class="mu">Schickt die Warnungen der Übersicht (Temperatur-Alarme, Heizungsfehler, Batterie, Tanks, Frost, Wetter) als Push-Nachricht aufs Handy. Token einer eigenen Pushover-Anwendung und User-Key von <a href="https://pushover.net" target="_blank" rel="noopener">pushover.net</a>. Eine Warnung wird gesendet, wenn sie 30 s besteht.</p>
    <label class="chk"><input type="checkbox" id="poOn"> Warnungen senden</label>
@@ -1580,6 +1624,7 @@ function pgSettings(){
    <p class="mu" id="sysinfo"></p>
    </details>
   <div data-g="sys" data-title="Update, Sicherung &amp; Uhrzeit" id="vn-system" data-log="0"></div>
+  <div data-g="sys" data-title="Einmal anmelden" id="vn-sso"></div>
   <section data-g="devs" data-title="Nodes" id="devsec">${pgDevices()}</section>
   </div>
   <button type="button" class="golink ablnk" data-to="about"><span><b>Über VanNode</b><br>Display-Node ${esc((cfg&&cfg.fw)||'')} · © 2026 hflocki · GPL-3.0 · ohne Gewähr</span><i>›</i></button>
@@ -1669,7 +1714,7 @@ function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',
   if(!fromSec){const e=document.querySelector(`#sets>[data-g="${g}"]`);if(e){showSec(e.dataset.sec);return}}
   if(el&&el.tagName==='SECTION'&&g==='rules'){if(!rulesLoaded){rulesLoaded=true;loadRules()}else ruleState()}
   const sd=$('#snd');if(g==='dev'&&sd&&!sd.open){sd.open=true}}
-const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
+const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtLink','rtSmsNo','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
 async function loadSettings(){
   rulesLoaded=false;
   try{
@@ -1678,7 +1723,7 @@ async function loadSettings(){
     $('#staticIp').checked=ST.staticIp;$('#fanPort').value=ST.fanPort;$('#brightness').value=ST.brightness;
     $('#heaterSrc').value=String(ST.heaterSrc||0);renderNavSel();
     $('#gpsSrc').value=String(ST.gpsSrc||0);gpsHint();renderDevNames();
-    $('#rtOn').checked=!!ST.rtOn;$('#rtGps').checked=ST.rtGps!==false;$('#rtAuto').checked=!!ST.rtAuto;$('#rtSave').checked=!!ST.rtSave;$('#rtStop').checked=ST.rtStop!==false;$('#rtAllow1').value=String(ST.rtAllow1??1);$('#rtAllow2').value=String(ST.rtAllow2??1);fillRtWan();
+    $('#rtOn').checked=!!ST.rtOn;$('#rtGps').checked=ST.rtGps!==false;$('#rtAuto').checked=!!ST.rtAuto;$('#rtSave').checked=!!ST.rtSave;$('#rtStop').checked=ST.rtStop!==false;$('#rtLog').checked=!!ST.rtLog;$('#rtSms').checked=!!ST.rtSms;$('#rtSmsT').onclick=rtSmsTest;$('#rtAllow1').value=String(ST.rtAllow1??1);$('#rtAllow2').value=String(ST.rtAllow2??1);fillRtWan();
     BUILTIN.forEach((b,i)=>$('#bp'+i).checked=ST.builtin[i]);
     for(let i=0;i<=BUILTIN.length;i++){const e=$('#pn'+i);if(e)e.value=(ST.pageNames||[])[i]||'';const ic=$('#pi'+i);if(ic)ic.value=(ST.pageIcons||[])[i]||''}
     {const l=(ST.ovTiles||OV_DEFAULT).split(',');for(let i=0;i<OVN();i++){const e=$('#ov'+i);if(e)e.value=(l[i]||'none').trim()}ovSel=-1;renderOvEd()}
@@ -1703,7 +1748,7 @@ async function loadSettings(){
   showSec(setSec);
   // every change marks its section; the bar below saves all of them together
   const NOMARK=['setq','ffilter','wxq','mqtest','potest','scan','tsout','wxsearch','fstart','fdisc'];
-  const mark=e=>{const t=e.target,sec=t.closest('#sets>[data-g]');if(!sec||NOMARK.includes(t.id)||t.closest('#vn-system,.about,#devsec'))return;
+  const mark=e=>{const t=e.target,sec=t.closest('#sets>[data-g]');if(!sec||NOMARK.includes(t.id)||t.closest('#vn-system,#vn-sso,.about,#devsec'))return;
     if(e.type==='click'){const b=t.closest('button');if(!b||NOMARK.includes(b.id)||b.closest('summary'))return}
     else if(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&t.type!=='checkbox'&&t.type!=='range')t.classList.add('chg');
     if(!DIRTY.has(sec.dataset.sec)){DIRTY.add(sec.dataset.sec);buildSetNav()}updSaveBar()};
@@ -1995,7 +2040,7 @@ function saveSettings(quiet){return post('/api/settings',settingsBody(),quiet)}
 function settingsBody(){
   const o={};FIELDS.forEach(f=>{const e=document.getElementById(f);if(e)o[f]=e.value});
   ['mqttPort','dimBrightness','screenTimeout','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpSpeed','dpSecs','nightFrom','nightTo','nightBri','rtPoll','rtWarnPct'].forEach(f=>o[f]=parseInt(o[f])||0);
-  o.rtOn=$('#rtOn').checked;o.rtGps=$('#rtGps').checked;o.rtAuto=$('#rtAuto').checked;o.rtSave=$('#rtSave').checked;o.rtStop=$('#rtStop').checked;o.rtAllow1=+$('#rtAllow1').value;o.rtAllow2=+$('#rtAllow2').value;o.rtWan=$('#rtWan').value;
+  o.rtOn=$('#rtOn').checked;o.rtGps=$('#rtGps').checked;o.rtAuto=$('#rtAuto').checked;o.rtSave=$('#rtSave').checked;o.rtStop=$('#rtStop').checked;o.rtLog=$('#rtLog').checked;o.rtSms=$('#rtSms').checked;o.rtAllow1=+$('#rtAllow1').value;o.rtAllow2=+$('#rtAllow2').value;o.rtWan=$('#rtWan').value;
   o.wnFrostOn=$('#wnFrostOn').checked;o.dpOn=$('#dpOn').checked;o.dpDoorInv=$('#dpDoorInv').checked;o.dpCont=$('#dpCont').checked;o.outName=$('#outName').value;o.fgName=$('#fgName').value;o.awnSrc=$('#awnSrc').value;o.wnHystT=parseFloat(String($('#wnHystT').value).replace(',','.'))||0;
   o.brkOn=$('#brkOn').checked;o.brkFb=$('#brkFb').checked;o.tsOn=$('#tsOn').checked;o.webAuthMode=+$('#webAuthMode').value;
   o.warnWake=$('#warnWake').checked;o.dimLogo=$('#dimLogo').checked;o.nightOn=$('#nightOn').checked;o.wxOn=$('#wxOn').checked;o.wxEvery=+$('#wxEvery').value;
@@ -2224,6 +2269,55 @@ vnI18nAdd('en', {
   "GPS & Parkplatz": "GPS & parking place",
   "Aktionen": "Actions",
   "SIM wechseln": "Switch SIM",
+  "Bedienteil getrennt": "Panel disconnected",
+  "Bedienteil antwortet nicht": "Panel does not answer",
+  "Bedienteil hat den Wert nicht übernommen": "The panel did not take over the value",
+  "Strom": "Electric",
+  "Boost": "Boost",
+  "Gas an": "Gas on",
+  "Gas aus": "Gas off",
+  "230 V liegen an": "230 V connected",
+  "Kein Landstrom": "No shore power",
+  "230 V liegen an · Außen *": "230 V connected · outside *",
+  "Kein Landstrom · Außen *": "No shore power · outside *",
+  "Alde (alde-node)": "Alde (alde-node)",
+  "Freibrennen gibt es dort nicht. Alde: Der alde-node muss am Bedienteil-Bus auf „Lesen und steuern“ stehen, sein Basis-Topic steht weiter unten.": "There is no decoking there. Alde: the alde-node must be set to read and control on the panel bus, its base topic is further down.",
+  "Antenne ausrichten": "Align the antenna",
+  "Start": "Start",
+  "Stopp (*)": "Stop (*)",
+  "Noch keine Werte": "No values yet",
+  "RSRP · Bestwert * dBm": "RSRP · best * dBm",
+  "Start misst 5 Minuten lang alle paar Sekunden. Antenne langsam drehen, kurz warten und den Bestwert suchen (näher an 0 ist besser).": "Start measures every few seconds for 5 minutes. Turn the antenna slowly, wait a moment and look for the best value (closer to 0 is better).",
+  "Stellplätze (SD-Karte)": "Overnight stops (SD card)",
+  "Noch nicht geladen.": "Not loaded yet.",
+  "Anzeigen": "Show",
+  "CSV herunterladen": "Download CSV",
+  "SD-Karte nicht lesbar oder noch keine Stellplätze.": "SD card not readable or no stops yet.",
+  "* Stellplätze": "* stops",
+  "ohne Ort": "no place",
+  "WLANs in der Nähe": "WiFi networks nearby",
+  "Der Router sucht mit seinem eigenen WLAN. Es kann dabei kurz stocken.": "The router searches with its own WiFi, which may stall for a moment.",
+  "Suchen": "Search",
+  "Router-Oberfläche ↗": "Router page ↗",
+  "Suche läuft …": "Searching …",
+  "Keine Netze gefunden.": "No networks found.",
+  "Verbinden geht in der Router-Oberfläche.": "Connect on the router page.",
+  "Keine Antwort vom Router": "No answer from the router",
+  "Keine Verbindung zum Display": "No connection to the display",
+  "* · offen": "* · open",
+  "Der WLAN-Uplink ist verbunden, hat aber kein Internet. Oft fehlt die Anmeldung auf der Startseite des WLANs: mit dem Handy über das Router-WLAN eine Webseite öffnen.": "The WiFi uplink is connected but has no internet. Often the login page of the WiFi is missing: open a web page with the phone through the router's WiFi.",
+  "Dieser Monat": "This month",
+  "Ort": "Place",
+  "Weiteres Gerät (z. B. Alfa Camp Pro), Adresse für einen Link auf der Router-Seite": "Another device (e.g. Alfa Camp Pro), address for a link on the router page",
+  "Stellplätze auf der micro-SD-Karte mitschreiben": "Write overnight stops to the micro SD card",
+  "Steht der Camper nach einer Fahrt 3 Stunden, kommt eine Zeile mit Datum, Ort und Position in": "When the camper has been standing for 3 hours after a drive, a line with date, place and position is added to",
+  "auf der Karte. Nur am 4″-Display und nur mit Karte, im Display selbst wird die Liste nicht gespeichert. Braucht GPS.": "on the card. Only on the 4″ display and only with a card, the list is not stored in the display itself. Needs GPS.",
+  "Wichtige Warnungen als SMS, wenn der Router kein Internet hat": "Important warnings as SMS while the router has no internet",
+  "Handynummer für SMS (+49…)": "Phone number for SMS (+49…)",
+  "Test-SMS senden": "Send test SMS",
+  "Nur Warnungen mit Priorität Hoch oder Notfall (siehe Pushover), höchstens 5 SMS am Tag, auch die Test-SMS zählt mit. Jede SMS kostet nach dem Tarif der SIM. Vor dem Test speichern.": "Only warnings with high or emergency priority (see Pushover), at most 5 SMS a day including test messages. Every SMS costs what the SIM's tariff says. Save before testing.",
+  "Test-SMS an die gespeicherte Nummer senden?": "Send a test SMS to the stored number?",
+  "Gesendet, Ergebnis auf der Router-Seite unter „Zuletzt“": "Sent, result on the router page",
   "Mobilverbindung neu": "Reconnect mobile",
   "Modem neu starten": "Restart modem",
   "Datenzähler löschen": "Clear data counters",
@@ -2665,7 +2759,7 @@ vnI18nAdd('en', {
   "Eigenes Topic (Display)": "Own topic (display)",
   "Alde-Heizung (alde-node)": "Alde heater (alde-node)",
   "IO-Node (Relais, Eingänge)": "IO node (relays, inputs)",
-  "EcoFlow-Node (Powerstation)": "EcoFlow node (power station)",
+  "Powerstation-Node (Powerstation)": "Powerstation node",
   "Buttons unter Einstellungen → Nodes, die die Web-Oberfläche des jeweiligen Nodes öffnen. Adresse z. B.": "Buttons under Settings → Nodes that open the web interface of each node. Address e.g.",
   "oder": "or",
   "und": "and",
@@ -2849,6 +2943,7 @@ vnI18nAdd('en', {
 // The page only puts <div id="vn-system"></div> where the cards belong (data-log="0": no event
 // card, the page shows the log elsewhere). The "Einstellungen sichern" card (vannode-backup.js)
 // goes right below the update card, "Über VanNode" (vannode-about.js) at the end.
+// "Einmal anmelden" (sso.h): shared key, first card here, or in <div id="vn-sso"> if the page has one.
 // The file checks (fwInspect) are the same rules as fwcheck.cpp on the devices: change both together.
 (function () {
   // Device differences, by firmware id (FW_DEVICE)
@@ -2859,6 +2954,7 @@ vnI18nAdd('en', {
     ble:     {factory: '/api/factory'},
     toolbox: {factory: '/api/factory'},
     battery: {factory: '/api/factory'},
+    powerstation: {factory: '/api/factory'},
   };
   const DEF = {upd: '/api/update', field: 'f', web: true, fs: false, restart: '/api/restart', factory: ''};
   const FW_CHIPS = {'-1': 'ESP8266', 0: 'ESP32', 2: 'ESP32-S2', 5: 'ESP32-C3', 9: 'ESP32-S3', 12: 'ESP32-C2', 13: 'ESP32-C6', 16: 'ESP32-H2'};
@@ -3137,6 +3233,50 @@ vnI18nAdd('en', {
     } catch (e) { out.textContent = 'Keine Verbindung zum Gerät'; }
   }
 
+  // Shared key of display and nodes. Firmware without /api/sso: no card
+  async function ssoCard(box) {
+    let set;
+    const get = async () => { set = (await (await fetch('/api/sso', {cache: 'no-store'})).json()).set; };
+    try { await get(); } catch (e) { return; }
+    if (set === undefined || $('vnc-sso')) return;
+    const disp = FWI && FWI.dev === 'display', own = $('vn-sso'), c = card('Einmal anmelden');
+    c.insertAdjacentHTML('beforeend',
+      '<div class="vnc-cur" id="vnc-sst"></div><div class="vnc-hint">' + (disp
+        ? 'Öffnet die Webseiten der Nodes von hier aus ohne zweite Anmeldung. Denselben Schlüssel im Display und in jedem Node eintragen. Er wird später nicht mehr angezeigt. Ist der Login am Display aus, fragen die Nodes wie gewohnt.'
+        : 'Mit demselben Schlüssel wie im Display öffnet es diese Seite ohne zweite Anmeldung. Direkt aufgerufen fragt sie weiter nach Benutzer und Passwort.') + '</div>' +
+      '<div class="vnc-row" style="margin-bottom:10px"><input type="text" class="vnc-in" id="vnc-sso" maxlength="64" placeholder="Schlüssel, 16 bis 64 Zeichen" autocomplete="off" autocapitalize="none" spellcheck="false"></div>' +
+      '<div class="vnc-row">' + (disp ? '<button type="button" class="vnc-b" id="vnc-sgen">Erzeugen</button>' : '') +
+      '<button type="button" class="vnc-b p" id="vnc-sset">Speichern</button>' +
+      '<button type="button" class="vnc-b d" id="vnc-sdel">Schlüssel entfernen</button></div><div class="vnc-msg" id="vnc-smsg"></div>');
+    if (own) own.append(c); else box.prepend(c);
+    const inp = $('vnc-sso'), say = (s) => { $('vnc-smsg').textContent = s; };
+    const show = () => { $('vnc-sst').innerHTML = set ? '<span class="ok">Schlüssel gesetzt</span>' : 'Aus'; $('vnc-sdel').style.display = set ? '' : 'none'; };
+    const save = async (key, text) => {
+      try {
+        const r = await fetch('/api/sso', {method: 'POST', headers: {'X-VanNode': '1'}, body: new URLSearchParams({key})});
+        if (!r.ok) throw new Error((await r.json()).error || 'HTTP ' + r.status);
+        await get();
+        show();
+        say(text);
+      } catch (e) { say('Nicht gespeichert: ' + e.message); }
+    };
+    if (disp) $('vnc-sgen').onclick = () => {
+      const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789-_';   // 58 characters, no 0/O, 1/l/I
+      let k = '';
+      while (k.length < 24) for (const b of crypto.getRandomValues(new Uint8Array(24))) if (b < 232 && k.length < 24) k += a[b % 58];
+      inp.value = k;
+      inp.select();
+      say('Jetzt kopieren und danach speichern.');
+    };
+    $('vnc-sset').onclick = () => {
+      const k = inp.value.trim();
+      if (k.length < 16) return say('Der Schlüssel braucht 16 bis 64 Zeichen');
+      save(k, disp ? 'Gespeichert. Jetzt denselben Schlüssel in jedem Node eintragen.' : 'Gespeichert. Das Display kennt die Änderung nach spätestens einer Minute.');
+    };
+    $('vnc-sdel').onclick = () => { if (confirm('Schlüssel entfernen?')) { inp.value = ''; save('', 'Schlüssel entfernt.'); } };
+    show();
+  }
+
   function card(title) {
     const c = document.createElement('div');
     c.className = 'card vnc';
@@ -3209,6 +3349,7 @@ vnI18nAdd('en', {
       'Zurückgesetzt – das Gerät startet neu und öffnet sein Setup-WLAN.'));
     load().then(() => {
       $('vnc-factory').style.display = cfg.factory ? '' : 'none';
+      ssoCard(box);
       chosen();
     });
   }
@@ -3251,7 +3392,7 @@ vnI18nAdd('en', {
     'mqtt_user', 'muser', 'mqtt_prefix', 'prefix', 'mqtt_base', 'mqtt_fb', 'mfb'];
   // Nodes whose /api/config takes form fields instead of JSON
   const FORM = {maxxfan: 1, heater: 1};
-  const BLE = {ble: 1, toolbox: 1, battery: 1};
+  const BLE = {ble: 1, toolbox: 1, battery: 1, powerstation: 1};
   // Display: settings, pages and tiles, automations and sensors (own API, camelCase keys)
   const D_SECRET = ['wifiPass', 'mqttPass', 'webPass', 'apPass', 'poToken', 'poUser'];
   const D_READONLY = ['fw', 'mac', 'poStatus'];
@@ -3381,6 +3522,7 @@ vnI18nAdd('en', {
       '<label class="vnc-file" id="vnbk-label">' + IC_FILE + '<span class="nm">Sicherung zum Einspielen wählen …</span>' +
       '<span class="pick">Durchsuchen</span><input type="file" id="vnbk-file" accept=".json,application/json"></label>' +
       '<label class="vnc-opt"><input type="checkbox" id="vnbk-net"> Auch WLAN, IP und Gerätename' + (disp ? '' : ' sowie MQTT-Server') + ' übernehmen</label>' +
+      '<div class="vnc-hint" id="vnbk-nw" style="display:none"><span class="warn">Das WLAN-Passwort steht nicht in der Sicherung. Gehört die Sicherung zu einem anderen WLAN oder passt die feste IP nicht zum Netz, ist das Gerät danach nur noch über sein Setup-WLAN erreichbar.</span></div>' +
       '<div class="vnc-row"><button type="button" class="vnc-b" id="vnbk-exp">' + IC_DOWN + 'Sichern</button>' +
       '<button type="button" class="vnc-b p" id="vnbk-imp" disabled>' + IC_UP + 'Einspielen</button></div>' +
       '<div class="vnc-msg" id="vnbk-msg"></div>');
@@ -3388,6 +3530,7 @@ vnI18nAdd('en', {
     (vu || upd).insertAdjacentElement('afterend', c);
     const msg = c.querySelector('#vnbk-msg');
     const say = (s) => { msg.textContent = s; };
+    c.querySelector('#vnbk-net').addEventListener('change', (e) => { c.querySelector('#vnbk-nw').style.display = e.target.checked ? '' : 'none'; });
     const file = c.querySelector('#vnbk-file');
     file.addEventListener('change', () => {
       const f = file.files[0];
@@ -3418,7 +3561,8 @@ vnI18nAdd('en', {
       // older display backups have their own type
       if (b && b.type === 'camper-display-backup') b = Object.assign({}, b, {type: 'vannode-backup', device: 'display'});
       if (!b || b.type !== 'vannode-backup') return say('Keine VanNode-Sicherung');
-      const same = b.device === fw.dev || (BLE[b.device] && BLE[fw.dev] && (b.device === 'battery') === (fw.dev === 'battery'));
+      const same = b.device === fw.dev || ['ble', 'toolbox'].indexOf(b.device) >= 0 && ['ble', 'toolbox'].indexOf(fw.dev) >= 0 ||
+        b.device === 'ecoflow' && fw.dev === 'powerstation';
       if (!same) return say('Die Sicherung gehört zu „' + b.device + '“, nicht zu diesem Gerät („' + fw.dev + '“)');
       const net = c.querySelector('#vnbk-net').checked;
       if (!confirm('Einstellungen aus der Sicherung vom ' + String(b.date || '').slice(0, 10) + ' übernehmen?' +
@@ -3697,6 +3841,21 @@ vnI18nAdd('en', {
   'Gerät': 'Device', 'Neustart': 'Restart', 'Werkseinstellungen': 'Factory reset', 'Gerät neu starten?': 'Restart the device?',
   'Alle Einstellungen löschen?\nDas Gerät startet danach mit den Werkseinstellungen und öffnet sein Setup-WLAN.': 'Delete all settings?\nThe device then starts with factory settings and opens its setup WiFi.',
   'Startet neu – die Seite lädt gleich neu …': 'Restarting – the page reloads in a moment …', 'Zurückgesetzt – das Gerät startet neu und öffnet sein Setup-WLAN.': 'Reset – the device restarts and opens its setup WiFi.',
+  "Einmal anmelden": "Single sign-on",
+  "Schlüssel gesetzt": "Key set",
+  "Schlüssel, 16 bis 64 Zeichen": "Key, 16 to 64 characters",
+  "Erzeugen": "Generate",
+  "Schlüssel entfernen": "Remove key",
+  "Schlüssel entfernen?": "Remove the key?",
+  "Schlüssel entfernt.": "Key removed.",
+  "Der Schlüssel braucht 16 bis 64 Zeichen": "The key needs 16 to 64 characters",
+  "Nur Buchstaben, Ziffern und Satzzeichen, keine Leerzeichen oder Umlaute": "Only letters, digits and punctuation, no spaces or umlauts",
+  "Jetzt kopieren und danach speichern.": "Copy it now, then save.",
+  "Gespeichert. Jetzt denselben Schlüssel in jedem Node eintragen.": "Saved. Now enter the same key in every node.",
+  "Gespeichert. Das Display kennt die Änderung nach spätestens einer Minute.": "Saved. The display knows about the change within a minute.",
+  "Öffnet die Webseiten der Nodes von hier aus ohne zweite Anmeldung. Denselben Schlüssel im Display und in jedem Node eintragen. Er wird später nicht mehr angezeigt. Ist der Login am Display aus, fragen die Nodes wie gewohnt.": "Opens the web pages of the nodes from here without a second login. Enter the same key in the display and in every node. It is not shown again later. If the login of the display is off, the nodes ask as usual.",
+  "Mit demselben Schlüssel wie im Display öffnet es diese Seite ohne zweite Anmeldung. Direkt aufgerufen fragt sie weiter nach Benutzer und Passwort.": "With the same key as in the display, the display opens this page without a second login. Opened directly, it still asks for user and password.",
+  "Das WLAN-Passwort steht nicht in der Sicherung. Gehört die Sicherung zu einem anderen WLAN oder passt die feste IP nicht zum Netz, ist das Gerät danach nur noch über sein Setup-WLAN erreichbar.": "The WiFi password is not in the backup. If the backup belongs to another WiFi or the fixed IP does not fit the network, the device can only be reached through its setup WiFi afterwards.",
   'Uhrzeit': 'Clock', 'Keine Uhrzeit gesetzt': 'No time set', 'Uhrzeit vom Browser übernehmen': 'Take time from the browser', 'Von Hand setzen': 'Set manually',
   'Erst Datum und Uhrzeit eintragen': 'Enter date and time first', 'Uhrzeit gesetzt.': 'Time set.', 'Uhrzeit vom Browser übernommen.': 'Time taken from the browser.',
   'Uhrzeit automatisch vom Browser übernommen (das Gerät hatte keine).': 'Time taken from the browser automatically (the device had none).',

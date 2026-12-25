@@ -33,6 +33,10 @@
     const r = M.route ? M.route(u.pathname, method, body, u.searchParams) : undefined;
     if (r !== undefined) return json(r);
     // firmware info and event log (fwcheck / evlog), the same example for every device
+    if (u.pathname === '/api/sso') {   // shared key of display and nodes
+      if (method === 'POST') { M.sso = !!body.key; return json({ok: true}); }
+      return json({set: !!M.sso});
+    }
     if (u.pathname === '/api/time' && method === 'POST') return json({ok: true});
     if (u.pathname === '/api/system' && method === 'GET') {
       const S3 = M.id === 'level' || M.id === 'display';

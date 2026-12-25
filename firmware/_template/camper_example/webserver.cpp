@@ -14,6 +14,7 @@
 #include "mqttfb.h"
 #include "wsauth.h"
 #include "langfile.h"
+#include "ssoweb.h"
 
 #include <WiFi.h>
 #include <ESPAsyncWebServer.h>
@@ -59,7 +60,7 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
 // Web UI login (HTTP basic auth), always on. Factory login: DEFAULT_WEB_USER / DEFAULT_WEB_PASSWORD
 // (admin / admin); devices without a stored login get it at the start (loadConfig).
 static bool authOk(AsyncWebServerRequest* request) {
-    return request->authenticate(config.web_user, config.web_pass);
+    return request->authenticate(config.web_user, config.web_pass) || ssoweb::ok(request, config.web_user, config.web_pass);
 }
 
 static bool auth(AsyncWebServerRequest* request) {
@@ -133,6 +134,9 @@ void webserverInit() {
 
     // Language file next to the German page (GET /lang.json, POST /api/lang_clear)
     langfile::routes(server, auth);
+
+    // Opened from the display without a second login (sso.h)
+    ssoweb::nodeRoutes(server, auth);
 
     // Serve ONLY index.html. Serving the whole filesystem would expose /config.json
     // (WiFi and MQTT credentials) to everybody in the network.

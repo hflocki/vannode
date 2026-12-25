@@ -18,7 +18,7 @@
     'mqtt_user', 'muser', 'mqtt_prefix', 'prefix', 'mqtt_base', 'mqtt_fb', 'mfb'];
   // Nodes whose /api/config takes form fields instead of JSON
   const FORM = {maxxfan: 1, heater: 1};
-  const BLE = {ble: 1, toolbox: 1, battery: 1};
+  const BLE = {ble: 1, toolbox: 1, battery: 1, powerstation: 1};
   // Display: settings, pages and tiles, automations and sensors (own API, camelCase keys)
   const D_SECRET = ['wifiPass', 'mqttPass', 'webPass', 'apPass', 'poToken', 'poUser'];
   const D_READONLY = ['fw', 'mac', 'poStatus'];
@@ -148,6 +148,7 @@
       '<label class="vnc-file" id="vnbk-label">' + IC_FILE + '<span class="nm">Sicherung zum Einspielen wählen …</span>' +
       '<span class="pick">Durchsuchen</span><input type="file" id="vnbk-file" accept=".json,application/json"></label>' +
       '<label class="vnc-opt"><input type="checkbox" id="vnbk-net"> Auch WLAN, IP und Gerätename' + (disp ? '' : ' sowie MQTT-Server') + ' übernehmen</label>' +
+      '<div class="vnc-hint" id="vnbk-nw" style="display:none"><span class="warn">Das WLAN-Passwort steht nicht in der Sicherung. Gehört die Sicherung zu einem anderen WLAN oder passt die feste IP nicht zum Netz, ist das Gerät danach nur noch über sein Setup-WLAN erreichbar.</span></div>' +
       '<div class="vnc-row"><button type="button" class="vnc-b" id="vnbk-exp">' + IC_DOWN + 'Sichern</button>' +
       '<button type="button" class="vnc-b p" id="vnbk-imp" disabled>' + IC_UP + 'Einspielen</button></div>' +
       '<div class="vnc-msg" id="vnbk-msg"></div>');
@@ -155,6 +156,7 @@
     (vu || upd).insertAdjacentElement('afterend', c);
     const msg = c.querySelector('#vnbk-msg');
     const say = (s) => { msg.textContent = s; };
+    c.querySelector('#vnbk-net').addEventListener('change', (e) => { c.querySelector('#vnbk-nw').style.display = e.target.checked ? '' : 'none'; });
     const file = c.querySelector('#vnbk-file');
     file.addEventListener('change', () => {
       const f = file.files[0];
@@ -185,7 +187,8 @@
       // older display backups have their own type
       if (b && b.type === 'camper-display-backup') b = Object.assign({}, b, {type: 'vannode-backup', device: 'display'});
       if (!b || b.type !== 'vannode-backup') return say('Keine VanNode-Sicherung');
-      const same = b.device === fw.dev || (BLE[b.device] && BLE[fw.dev] && (b.device === 'battery') === (fw.dev === 'battery'));
+      const same = b.device === fw.dev || ['ble', 'toolbox'].indexOf(b.device) >= 0 && ['ble', 'toolbox'].indexOf(fw.dev) >= 0 ||
+        b.device === 'ecoflow' && fw.dev === 'powerstation';
       if (!same) return say('Die Sicherung gehört zu „' + b.device + '“, nicht zu diesem Gerät („' + fw.dev + '“)');
       const net = c.querySelector('#vnbk-net').checked;
       if (!confirm('Einstellungen aus der Sicherung vom ' + String(b.date || '').slice(0, 10) + ' übernehmen?' +

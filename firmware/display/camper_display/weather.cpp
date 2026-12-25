@@ -143,7 +143,7 @@ float distKm(float la1, float lo1, float la2, float lo2) {
 
 // Place name for a GPS position from OpenStreetMap Nominatim (free, no key). Their usage policy asks for
 // an identifying User-Agent and at most one request per second; we ask only after moving more than 5 km.
-void reverseGeocode(float lat, float lon) {
+bool geocode(float lat, float lon, String& name) {
   char url[200];
   snprintf(url, sizeof(url),
            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=%.5f&lon=%.5f&zoom=12&accept-language=de",
@@ -154,14 +154,12 @@ void reverseGeocode(float lat, float lon) {
   http.setTimeout(10000);
   http.useHTTP10(true);
   http.setUserAgent(FW_NAME "/" FW_VERSION " (ESP32 camper display, weather place name)");
-  if (!http.begin(client, url)) return;
+  if (!http.begin(client, url)) return false;
   int code = http.GET();
   if (code != 200) {
     Serial.printf("[wx] place lookup failed: %d\n", code);
     http.end();
-    placeLat = lat;   // do not retry at once; next try after moving on
-    placeLon = lon;
-    return;
+    return false;
   }
   JsonDocument filter;
   filter["address"] = true;
@@ -169,26 +167,51 @@ void reverseGeocode(float lat, float lon) {
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
   http.end();
-  if (err) return;
+  if (err) return false;
   JsonObjectConst a = doc["address"];
   const char* keys[] = {"village", "town", "city", "municipality", "hamlet", "suburb", "county"};
-  String name;
+  name = "";
   for (const char* k : keys) {
     if (a[k].is<const char*>()) { name = a[k].as<const char*>(); break; }
   }
   if (name.isEmpty() && doc["name"].is<const char*>()) name = doc["name"].as<const char*>();
+  Serial.printf("[wx] place: %s\n", name.c_str());
+  return true;
+}
+
+void reverseGeocode(float lat, float lon) {
+  String name;
+  bool ok = geocode(lat, lon, name);
   take();
-  gpsPlace = name;
-  placeLat = lat;
+  if (ok) gpsPlace = name;
+  placeLat = lat;   // after an error too: do not retry at once, next try after moving on
   placeLon = lon;
   give();
-  Serial.printf("[wx] place: %s\n", name.c_str());
+}
+
+// lookupPlace(): 0 idle, 1 wanted, 2 result there
+volatile uint8_t lookState = 0;
+float lookLat = NAN, lookLon = NAN;
+String lookName;
+uint32_t lookNext = 0;
+void runLookup() {
+  if (lookState != 1 || !wifimgr::staConnected() || (int32_t)(millis() - lookNext) < 0) return;
+  take();
+  float la = lookLat, lo = lookLon;
+  give();
+  String name;
+  bool ok = geocode(la, lo, name);
+  lookNext = millis() + 5UL * 60 * 1000;   // no internet: again in 5 minutes
+  take();
+  if (ok && la == lookLat && lo == lookLon) { lookName = name; lookState = 2; }
+  give();
 }
 
 void run(void*) {
   uint32_t next = 0;
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(1000));
+    runLookup();
     if (!settings.wxOn) { next = 0; continue; }
     if (!wifimgr::staConnected()) continue;
     float lat, lon;
@@ -237,6 +260,24 @@ String status() {
 }
 
 void requestUpdate() { wakeUp = true; }
+
+void lookupPlace(float lat, float lon) {
+  take();
+  lookLat = lat;
+  lookLon = lon;
+  lookNext = millis();
+  lookState = 1;
+  give();
+}
+
+bool placeResult(String& name) {
+  if (lookState != 2) return false;
+  take();
+  name = lookName;
+  lookState = 0;
+  give();
+  return true;
+}
 
 String place() {
   take();

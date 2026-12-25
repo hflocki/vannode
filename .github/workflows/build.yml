@@ -63,7 +63,7 @@ jobs:
       - run: python3 tools/emulator/emulator.py --selftest
       - run: bash firmware/ble/tests/run.sh
       - run: bash firmware/battery/tests/run.sh
-      - run: bash firmware/ecoflow/tests/run.sh
+      - run: bash firmware/powerstation/tests/run.sh
       - run: bash firmware/heater/tests/run.sh
       - run: bash firmware/alde/tests/run.sh
       - run: bash firmware/tanklevel/tests/run.sh
@@ -185,11 +185,11 @@ jobs:
             sketch: firmware/battery/battery_node
             libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
             noweb: 1
-          # EcoFlow node (Delta 2 / 2 Max) on a plain ESP32-S3 board; shares the core with ble
-          - device: ecoflow
+          # Powerstation node (EcoFlow Delta 2 / 2 Max) on a plain ESP32-S3 board; shares the core with ble
+          - device: powerstation
             target: esp32s3
             fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
-            sketch: firmware/ecoflow/ecoflow_node
+            sketch: firmware/powerstation/powerstation_node
             libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
           # Template for new devices (firmware/_template/ANLEITUNG.md), built so it always compiles
           - device: template

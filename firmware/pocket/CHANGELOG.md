@@ -4,6 +4,7 @@ Neueste Version oben. Der Abschnitt einer Version erscheint beim Tag `pocket-v<v
 
 | Version | Änderungen |
 | --- | --- |
+| 1.10.0 | **Neue Seite *Router*:** Signal groß mit Verlauf und Bestwert zum Ausrichten der Antenne, Netz, Internet und Datenlimit. Sie erscheint, sobald das Display (ab 2.51.0) Router-Werte sendet. Wer die Seiten schon einmal ausgewählt hat, schaltet sie auf der Einstellungsseite ein. **Einmal anmelden:** Das Display öffnet die Webseite des Pocket-Node ohne zweite Anmeldung, solange er wach ist. Dafür im Display und hier auf der Einstellungsseite denselben Schlüssel eintragen (16 bis 64 Zeichen). |
 | 1.9.1 | **Einheitliche Oberfläche:** gemeinsame Karte *Über VanNode* aktualisiert (ohne Sprachauswahl); auf dem Pocket-Node keine sichtbare Änderung. |
 | 1.9.0 | **Update über das Display:** Das Gerät nimmt jetzt `…/cmd/update` an (Seite *Geräte* im Display: *Update holen* → *Update starten*), lädt Firmware vom Display, prüft sie wie beim Hochladen im Browser und startet neu; Stand auf `…/update`. Einmal von Hand auf diese Version bringen, danach geht es über das Display. Das manuelle Hochladen bleibt wie bisher. |
 | 1.8.1 | Gemeinsame Karte *Über VanNode* aktualisiert (Sprachauswahl für Sprachdateien); auf dem Pocket-Node keine sichtbare Änderung. |

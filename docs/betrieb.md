@@ -26,7 +26,7 @@ Am Laptop (ab 900 px Breite) stehen die Reiter als Menü links und die Karten in
 
 Display und Pocket-Node sind anders aufgebaut.
 
-Unter *Einstellungen* stehen auf allen Geräten dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse* und *Gerät* (Neustart, Werkseinstellungen). Darunter öffnet die Zeile *Über VanNode* die Seite mit Version, Links, Haftung und Lizenz; am Laptop steht sie als *Über* unten im Menü.
+Unter *Einstellungen* stehen auf allen Geräten dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Einmal anmelden*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse* und *Gerät* (Neustart, Werkseinstellungen). Darunter öffnet die Zeile *Über VanNode* die Seite mit Version, Links, Haftung und Lizenz; am Laptop steht sie als *Über* unten im Menü.
 
 Login ab Werk und Login vergessen: [Einrichten](einrichten.md#login-der-web-oberfläche).
 
@@ -74,7 +74,7 @@ Die Karte *Ereignisse* zeigt, was zuletzt passiert ist: Start mit Grund, WLAN un
 
 ## Einstellungen sichern und Werkseinstellungen
 
-*Einstellungen sichern* lädt eine JSON-Datei herunter, ohne Passwörter und Anmeldung; WLAN und MQTT-Server nur auf Wunsch. Beim Display sind Seiten, Kacheln, Automationen und Sensoren dabei. Mit *Einspielen* auf derselben Karte kommt eine Sicherung zurück aufs Gerät.
+*Einstellungen sichern* lädt eine JSON-Datei herunter, ohne Passwörter und Anmeldung; WLAN und MQTT-Server nur auf Wunsch. Beim Display sind Seiten, Kacheln, Automationen und Sensoren dabei. Mit *Einspielen* auf derselben Karte kommt eine Sicherung zurück aufs Gerät. *Auch WLAN, IP und Gerätename* nur für dasselbe Netz anhaken: Das WLAN-Passwort fehlt in der Sicherung, sonst ist das Gerät danach nur noch über sein Setup-WLAN erreichbar.
 
 *Gerät → Werkseinstellungen* löscht alle Einstellungen. Danach startet das Setup-WLAN wie beim ersten Mal ([Einrichten](einrichten.md)).
 

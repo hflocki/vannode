@@ -68,7 +68,9 @@ uint32_t lastAuto = 0;
 TaskHandle_t task = nullptr;
 enum Act { A_NONE, A_CHECK, A_FETCH, A_SELF };
 
-// ---- SD card (read only) ----
+// ---- SD card ----
+// Mounted only for one job at a time (update files in this task, stops in the router task)
+SemaphoreHandle_t sdMtx = nullptr;
 const char* const SD_DIR = "/vannode";
 struct SdFile { String fw, hw, ver; };
 std::vector<SdFile> sdFiles;      // <fw>-node-<hw>-v<ver>.bin found on the card (no -full.bin)
@@ -77,10 +79,12 @@ SPIClass* sdSpi = nullptr;
 
 bool sdMount() {
 #if SD_CS >= 0
+  if (sdMtx) xSemaphoreTake(sdMtx, portMAX_DELAY);
   if (!sdSpi) sdSpi = new SPIClass(FSPI);
   sdSpi->begin(SD_CLK, SD_MISO, SD_MOSI, SD_CS);
   if (SD.begin(SD_CS, *sdSpi, 20000000, "/sd", 5, false)) return true;
   sdSpi->end();
+  if (sdMtx) xSemaphoreGive(sdMtx);
 #endif
   return false;
 }
@@ -88,6 +92,7 @@ void sdUnmount() {
 #if SD_CS >= 0
   SD.end();
   if (sdSpi) sdSpi->end();
+  if (sdMtx) xSemaphoreGive(sdMtx);
 #endif
 }
 
@@ -567,7 +572,38 @@ bool ready() { return fsOk; }
 
 String fwName(const String& id) { return id == "roadbuddy" ? String("pocket") : id; }
 
+bool sdAppend(const char* name, const char* header, const String& line) {
+  if (!sdMount()) return false;
+  if (!SD.exists(SD_DIR)) SD.mkdir(SD_DIR);
+  String path = String(SD_DIR) + "/" + name;
+  bool fresh = !SD.exists(path);
+  File f = SD.open(path, FILE_APPEND);
+  bool ok = (bool)f;
+  if (ok && fresh) ok = f.println(header) > 0;
+  if (ok) ok = f.println(line) >= line.length();
+  if (f) f.close();
+  sdUnmount();
+  return ok;
+}
+
+bool sdRead(const char* name, String& out, size_t maxLen) {
+  out = "";
+  if (!sdMount()) return false;
+  File f = SD.open(String(SD_DIR) + "/" + name, FILE_READ);
+  bool ok = f && !f.isDirectory();
+  if (ok) {
+    if (f.size() > maxLen) { f.seek(f.size() - maxLen); f.readStringUntil('\n'); }   // start with a whole line
+    out.reserve(std::min((size_t)f.size(), maxLen) + 1);
+    char buf[513];
+    for (int n; (n = f.read((uint8_t*)buf, 512)) > 0;) { buf[n] = 0; out += buf; }
+  }
+  if (f) f.close();
+  sdUnmount();
+  return ok;
+}
+
 void begin() {
+  sdMtx = xSemaphoreCreateMutex();
   fsOk = FFat.begin(true);   // formats an empty partition on the first start (takes a few s)
   if (!fsOk) { Serial.println("[fwhub] FAT partition not available"); return; }
   if (!FFat.exists(DIR)) FFat.mkdir(DIR);

@@ -35,6 +35,10 @@ Data get();                     // copy of the latest data (thread safe)
 bool enabled();
 String status();                // "Stand 07:30", "Kein Standort", error text ...
 String place();                 // place name of the GPS position (OpenStreetMap), "" = unknown
+// Place name of any position (parking place, rutos.*), also with the weather switched off. Looked up
+// in the weather task as soon as there is internet; a new call replaces the waiting one.
+void lookupPlace(float lat, float lon);
+bool placeResult(String& name);   // true once when the name is there
 void requestUpdate();           // fetch as soon as possible (settings changed)
 // MQTT position topic, called by the MQTT client for every message
 bool onMessage(const char* topic, const char* payload, unsigned int len);

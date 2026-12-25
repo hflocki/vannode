@@ -34,7 +34,8 @@
 
 #define FW_NAME                 "display-node"
 
-// micro SD card, only read: update files in the folder /vannode on the card (fwhub.h).
+// micro SD card, folder /vannode: update files are read from it (fwhub.h), overnight stops are
+// written to stellplaetze.csv if switched on (rutos.h).
 // 4": SPI on GPIO 42 (CS), 47 (MOSI), 41 (MISO), 48 (CLK); MOSI/CLK are also the panel's init bus,
 // which is bit-banged once at the start and idle afterwards. 7": pins not checked yet, off.
 #ifndef SD_CS
@@ -53,7 +54,7 @@
 #ifndef UI_LANG
 #define UI_LANG                 "de"
 #endif
-#define FW_VERSION              "2.50.1"
+#define FW_VERSION              "2.51.0"
 #define FW_DEVICE               "display"   // device id in the firmware marker (fwcheck.h)
 #ifndef WIFI_TRIAL_MS
 #define WIFI_TRIAL_MS           50000   // a changed WiFi must connect this fast, else the old one returns
@@ -165,7 +166,7 @@
 #define DEFAULT_PREFIX_IO       "camper/io"
 #endif
 #ifndef DEFAULT_PREFIX_ECOFLOW
-#define DEFAULT_PREFIX_ECOFLOW  "camper/ecoflow"
+#define DEFAULT_PREFIX_ECOFLOW  "camper/powerstation"
 #endif
 #ifndef DEFAULT_PREFIX_BATTERY
 #define DEFAULT_PREFIX_BATTERY  "camper/battery"

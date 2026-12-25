@@ -45,7 +45,7 @@
 <circle cx="610" cy="205" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(598,193)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="2"/></g>
 <text x="610" y="249" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">io</text>
 <circle cx="610" cy="320" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(598,308)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></g>
-<text x="610" y="364" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">ecoflow</text>
+<text x="610" y="364" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">powerstation</text>
 <circle cx="380" cy="390" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(368,378)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></g>
 <text x="380" y="434" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">tanklevel</text>
 <circle cx="520" cy="390" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(508,378)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/></g>

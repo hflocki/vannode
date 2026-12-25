@@ -9,7 +9,13 @@
 - **Anzeigen** (Seite *Router* am Display, auf der Webseite unter *Ansehen* → *Router*): Modell und Firmware, Internet ja/nein, Netz und Land, Roaming, aktive SIM, Technik und Band, Signal (RSRP, SINR), alle WAN-Verbindungen mit ihrem Zustand (online, Bereitschaft …), Datenlimits des Routers mit Balken, GPS-Position und Tempo.
 - **Signalbalken** in der Kopfzeile direkt vom Router (ohne MQTT-Topic).
 - **GPS** des Routers für Wetter und Fahrterkennung (Abfahrtscheck), ohne „Data to Server“ einrichten zu müssen.
-- **Parkplatz:** Endet eine Fahrt, merkt sich das Display Position und Uhrzeit (bleibt über Neustarts erhalten) und zeigt sie mit Link zur Karte.
+- **Parkplatz:** Endet eine Fahrt, merkt sich das Display Position und Uhrzeit (bleibt über Neustarts erhalten) und zeigt sie mit Link zur Karte. Den Ortsnamen holt es von OpenStreetMap, sobald Internet da ist.
+- **Antenne ausrichten:** *Start* misst 5 Minuten lang alle paar Sekunden und zeigt den Verlauf mit Bestwert (RSRP, näher an 0 ist besser), auf der Webseite, am Display und auf der Router-Seite des [Pocket-Node](../../pocket/README.md). So lässt sich die Antenne draußen drehen und das Signal dabei ablesen.
+- **Datenverbrauch** heute und in diesem Monat, wie ihn der Router zählt.
+- **Hinweis auf die Anmeldeseite:** Ist der WLAN-Uplink verbunden, hat aber laut Failover-Prüfung seit einer Minute kein Internet, fehlt oft die Anmeldung beim Campingplatz-WLAN. Mit *WLAN zuerst* kommt der Hinweis auch als Warnung.
+- **WLANs in der Nähe:** Liste mit Signal, gesucht mit dem WLAN des Routers. Verbinden geht nur in der Oberfläche des Routers (Knopf daneben): Ein falsches Passwort kann dort auch das eigene WLAN des Routers abschalten, solange der Client keine Verbindung hat. Client und eigenes WLAN teilen sich je Funkmodul einen Kanal.
+- **Stellplätze auf der micro-SD-Karte** (ab Werk aus), siehe [unten](#stellplätze-auf-der-sd-karte).
+- **Warnung per SMS** (ab Werk aus), siehe [unten](#warnungen-per-sms).
 - **Knöpfe:** SIM wechseln, Mobilverbindung neu aufbauen, Modem neu starten, Datenzähler löschen. Ohne Automatik zusätzlich SIM 1 / SIM 2 an und aus.
 - **Automatik** (optional):
   - **WLAN zuerst** (optional, nur mit WLAN-Uplink): Mobile Daten sind nur an, solange der WLAN-Uplink (z. B. Alfa Camp Pro) kein Internet hat. Hat er wieder Internet, gehen die SIMs aus und verbrauchen nichts.
@@ -64,9 +70,34 @@ Webseite → *Einstellungen → Dienste → Router (Teltonika)*:
 | Warnung ab Datenvolumen | Anteil am Datenlimit des Routers, 0 = keine Warnung |
 | SIM 1 / SIM 2 erlaubt in | nie · EU/EWR · EU/EWR + Schweiz + UK · überall |
 | Weitere erlaubte Länder | MCC mit Komma, z. B. `228,234` (Schweiz, UK) oder `286` (Türkei) |
+| Weiteres Gerät | Adresse, z. B. der Alfa Camp Pro; ergibt einen Link auf der Router-Seite |
+| Stellplätze mitschreiben | siehe [Stellplätze auf der SD-Karte](#stellplätze-auf-der-sd-karte) |
+| Wichtige Warnungen als SMS | siehe [Warnungen per SMS](#warnungen-per-sms) |
 | Nach dem Anhalten erinnern | nur mit *WLAN zuerst*: Warnung „Angehalten ohne WLAN-Uplink: WLAN suchen?“ für 20 Minuten nach dem Ende einer Fahrt, solange der Uplink kein Internet hat |
 
 Die Push-Priorität der Router-Warnungen steht unter *Dienste → Pushover* (Art *Router / Mobilfunk*).
+
+## Stellplätze auf der SD-Karte
+
+Mit *Stellplätze auf der micro-SD-Karte mitschreiben* legt das Display eine Liste auf der Karte an, nie im eigenen Speicher:
+
+- Steht der Camper nach einer Fahrt **3 Stunden**, kommt eine Zeile in `/vannode/stellplaetze.csv`: Datum, Uhrzeit, Ort, Land, Breite, Länge und ein Link zur Karte. Kürzere Pausen zählen nicht. War das Display zwischendurch aus, holt es den Eintrag nach.
+- Voraussetzung sind GPS des Routers und Fahrterkennung ([Abfahrtscheck](warnungen.md)). Nur am 4″-Display (das 7″ hat noch keinen geprüften Kartenanschluss), Karte mit FAT32.
+- Ohne Karte versucht das Display es alle 10 Minuten wieder, bis zur nächsten Fahrt.
+- Auf der Router-Seite zeigt *Anzeigen* die letzten 15 Einträge, *CSV herunterladen* lädt die Datei (Trennzeichen Semikolon, öffnet sich direkt in Excel oder LibreOffice). Einträge löschen: Datei am Rechner bearbeiten.
+
+> *Noch nicht am Gerät getestet.*
+
+## Warnungen per SMS
+
+Hat der Router kein Internet, kommt auch keine Pushover-Nachricht durch. Mit *Wichtige Warnungen als SMS* sendet das Display sie dann über den Router an die eingetragene Nummer:
+
+- nur Warnungen mit Priorität *Hoch* oder *Notfall* (einstellbar je Art unter *Dienste → Pushover*, auch wenn Pushover selbst aus ist),
+- nur, wenn der Router selbst „kein Internet“ meldet, und höchstens **5 SMS in 24 Stunden** (die Test-SMS zählt mit). Jede SMS kostet nach dem Tarif der SIM; reine Daten-SIMs können oft keine senden.
+- Der API-Benutzer braucht dafür Schreibrechte für *Mobile Utilities / Messages*.
+- Die Nummer bleibt im Display und steht nicht in der Sicherung.
+
+> *Noch nicht mit einem echten Router getestet.*
 
 ## So entscheidet die Automatik
 
@@ -105,4 +136,4 @@ Die serielle Ausgabe des Displays zeigt jede Anfrage mit `[rutos]`.
 
 ## Danke
 
-Die Idee, die Abläufe aus der Praxis und der Hinweis auf die API kommen aus der Community; als Vorlage für die API-Aufrufe diente die Home-Assistant-Integration [tailgatelabs/ha-rutos-integration](https://github.com/tailgatelabs/ha-rutos-integration) (MIT).
+Die Idee, die Abläufe aus der Praxis und der Hinweis auf die API kommen aus der Community; als Vorlage für die API-Aufrufe diente die Home-Assistant-Integration [tailgatelabs/ha-rutos-integration](https://github.com/tailgatelabs/ha-rutos-integration) (MIT), für Datenverbrauch, WLAN-Suche und SMS auch [BetaHydri/teltonika-control-ha](https://github.com/BetaHydri/teltonika-control-ha) (MIT).

@@ -127,6 +127,7 @@ String warnings(std::vector<uint8_t>* cats) {
 
 String heaterFault() {
   if (!store::devOnline(DEV_HEATER) || store::get(DP_HEAT_ERROR) != "ON") return "";
+  if (settings.heaterSrc == HEAT_SRC_ALDE) return "St\xC3\xB6rung, siehe Bedienteil";   // the panel bus only has a fault bit
   int code = store::get(DP_HEAT_ERRCODE).toInt();
   // the model of the heater-node decides the meaning (Combi D: 121 = dosing pump ...);
   // older heater firmware sends no model: gas Combi

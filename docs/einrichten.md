@@ -26,7 +26,7 @@ Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. `XXXXXX` si
 | --- | --- | --- | --- | --- |
 | ble | `BLE-Node-XXXXXX` | `blenode1234` | `http://ble-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
 | battery | `Battery-Node-XXXXXX` | `battery1234` | `http://battery-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
-| ecoflow | `EcoFlow-Node-XXXXXX` | `ecoflow1234` | `http://ecoflow-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
+| powerstation | `Powerstation-Node-XXXXXX` | `powerstation1234` | `http://powerstation-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
 | tanklevel | `Tanklevel-Node-XXXXXX` | `tanklevel1234` | `http://tanklevel-node.local` | immer (abschaltbar) |
 | temp | `Temp-Node-XXXXXX` | `camptemp1234` | `http://temp-node.local` | immer (abschaltbar) |
 | level | `Level-Node-XXXXXX` | `level1234` | `http://level-node.local` | immer (abschaltbar) |
@@ -44,9 +44,23 @@ Alle Geräte-Webseiten verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benut
 - **Ändern:** in der Web-Oberfläche (Pocket-Node: auf seiner Einstellungsseite); leere Felder behalten den gespeicherten Wert.
 - **Ausschalten** geht nur am Display: *Immer*, *Nur im WLAN* (über Tailscale ohne Login) oder *Aus*.
 
+## Einmal anmelden
+
+Mit einem gemeinsamen Schlüssel öffnet das Display die Webseiten der Nodes ohne zweite Anmeldung:
+
+1. Am Display unter *Einstellungen → System → Einmal anmelden* einen Schlüssel **erzeugen** oder selbst festlegen (16 bis 64 Zeichen), kopieren und speichern. Er wird später nicht mehr angezeigt.
+2. Denselben Schlüssel in jedem Node unter *Einstellungen → Einmal anmelden* eintragen (Pocket-Node: auf seiner Einstellungsseite).
+3. Nach spätestens einer Minute öffnet *Webseite ↗* unter *Einstellungen → Nodes* den Node direkt.
+
+- Die eigenen Logins der Nodes bleiben. Direkt aufgerufen, ohne Schlüssel oder mit älterer Firmware fragt ein Node wie bisher.
+- Ist der Login am Display auf *Aus*, wird nichts durchgereicht. Bei *Nur im WLAN* fragt das Display über Tailscale beim ersten Öffnen eines Nodes einmal nach seinem Login.
+- Über Tailscale muss der Node selbst erreichbar sein (Subnet-Router), sonst öffnet sich seine Seite nicht.
+- Die Anmeldung am Node gilt 12 Stunden nach dem letzten Aufruf, höchstens bis zu seinem Neustart. Ein neuer Schlüssel oder Login beendet sie sofort.
+- Der Schlüssel steht nicht in der Sicherung und nicht auf MQTT. Übertragen wird im Netz unverschlüsselt (HTTP), wie beim Login auch.
+
 ## Login vergessen
 
-Über USB im seriellen Monitor (115200 Baud) `noauth` senden, dann gilt wieder der Werks-Login. Das geht bei ble, battery, ecoflow, tanklevel, temp, level, alde, io und display. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (die Einstellungen sind dann weg).
+Über USB im seriellen Monitor (115200 Baud) `noauth` senden, dann gilt wieder der Werks-Login. Das geht bei ble, battery, powerstation, tanklevel, temp, level, alde, io und display. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (die Einstellungen sind dann weg).
 
 ## Passwörter ändern
 

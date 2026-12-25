@@ -5,6 +5,7 @@
 // The page only puts <div id="vn-system"></div> where the cards belong (data-log="0": no event
 // card, the page shows the log elsewhere). The "Einstellungen sichern" card (vannode-backup.js)
 // goes right below the update card, "Über VanNode" (vannode-about.js) at the end.
+// "Einmal anmelden" (sso.h): shared key, first card here, or in <div id="vn-sso"> if the page has one.
 // The file checks (fwInspect) are the same rules as fwcheck.cpp on the devices: change both together.
 (function () {
   // Device differences, by firmware id (FW_DEVICE)
@@ -15,6 +16,7 @@
     ble:     {factory: '/api/factory'},
     toolbox: {factory: '/api/factory'},
     battery: {factory: '/api/factory'},
+    powerstation: {factory: '/api/factory'},
   };
   const DEF = {upd: '/api/update', field: 'f', web: true, fs: false, restart: '/api/restart', factory: ''};
   const FW_CHIPS = {'-1': 'ESP8266', 0: 'ESP32', 2: 'ESP32-S2', 5: 'ESP32-C3', 9: 'ESP32-S3', 12: 'ESP32-C2', 13: 'ESP32-C6', 16: 'ESP32-H2'};
@@ -293,6 +295,50 @@
     } catch (e) { out.textContent = 'Keine Verbindung zum Gerät'; }
   }
 
+  // Shared key of display and nodes. Firmware without /api/sso: no card
+  async function ssoCard(box) {
+    let set;
+    const get = async () => { set = (await (await fetch('/api/sso', {cache: 'no-store'})).json()).set; };
+    try { await get(); } catch (e) { return; }
+    if (set === undefined || $('vnc-sso')) return;
+    const disp = FWI && FWI.dev === 'display', own = $('vn-sso'), c = card('Einmal anmelden');
+    c.insertAdjacentHTML('beforeend',
+      '<div class="vnc-cur" id="vnc-sst"></div><div class="vnc-hint">' + (disp
+        ? 'Öffnet die Webseiten der Nodes von hier aus ohne zweite Anmeldung. Denselben Schlüssel im Display und in jedem Node eintragen. Er wird später nicht mehr angezeigt. Ist der Login am Display aus, fragen die Nodes wie gewohnt.'
+        : 'Mit demselben Schlüssel wie im Display öffnet es diese Seite ohne zweite Anmeldung. Direkt aufgerufen fragt sie weiter nach Benutzer und Passwort.') + '</div>' +
+      '<div class="vnc-row" style="margin-bottom:10px"><input type="text" class="vnc-in" id="vnc-sso" maxlength="64" placeholder="Schlüssel, 16 bis 64 Zeichen" autocomplete="off" autocapitalize="none" spellcheck="false"></div>' +
+      '<div class="vnc-row">' + (disp ? '<button type="button" class="vnc-b" id="vnc-sgen">Erzeugen</button>' : '') +
+      '<button type="button" class="vnc-b p" id="vnc-sset">Speichern</button>' +
+      '<button type="button" class="vnc-b d" id="vnc-sdel">Schlüssel entfernen</button></div><div class="vnc-msg" id="vnc-smsg"></div>');
+    if (own) own.append(c); else box.prepend(c);
+    const inp = $('vnc-sso'), say = (s) => { $('vnc-smsg').textContent = s; };
+    const show = () => { $('vnc-sst').innerHTML = set ? '<span class="ok">Schlüssel gesetzt</span>' : 'Aus'; $('vnc-sdel').style.display = set ? '' : 'none'; };
+    const save = async (key, text) => {
+      try {
+        const r = await fetch('/api/sso', {method: 'POST', headers: {'X-VanNode': '1'}, body: new URLSearchParams({key})});
+        if (!r.ok) throw new Error((await r.json()).error || 'HTTP ' + r.status);
+        await get();
+        show();
+        say(text);
+      } catch (e) { say('Nicht gespeichert: ' + e.message); }
+    };
+    if (disp) $('vnc-sgen').onclick = () => {
+      const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789-_';   // 58 characters, no 0/O, 1/l/I
+      let k = '';
+      while (k.length < 24) for (const b of crypto.getRandomValues(new Uint8Array(24))) if (b < 232 && k.length < 24) k += a[b % 58];
+      inp.value = k;
+      inp.select();
+      say('Jetzt kopieren und danach speichern.');
+    };
+    $('vnc-sset').onclick = () => {
+      const k = inp.value.trim();
+      if (k.length < 16) return say('Der Schlüssel braucht 16 bis 64 Zeichen');
+      save(k, disp ? 'Gespeichert. Jetzt denselben Schlüssel in jedem Node eintragen.' : 'Gespeichert. Das Display kennt die Änderung nach spätestens einer Minute.');
+    };
+    $('vnc-sdel').onclick = () => { if (confirm('Schlüssel entfernen?')) { inp.value = ''; save('', 'Schlüssel entfernt.'); } };
+    show();
+  }
+
   function card(title) {
     const c = document.createElement('div');
     c.className = 'card vnc';
@@ -365,6 +411,7 @@
       'Zurückgesetzt – das Gerät startet neu und öffnet sein Setup-WLAN.'));
     load().then(() => {
       $('vnc-factory').style.display = cfg.factory ? '' : 'none';
+      ssoCard(box);
       chosen();
     });
   }

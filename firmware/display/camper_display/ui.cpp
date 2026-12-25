@@ -146,10 +146,13 @@ const int BADGE = 36, VAL_Y = -2;
 const int LVL_RING = BADGE, LVL_DOT = 10;
 
 lv_obj_t *hRoom, *hWater, *hSet, *hPower, *hPowerLbl, *hFanBm, *hWaterBm, *hStatus, *hDecoke, *hDecokeLbl;
+lv_obj_t *hTimer, *hTimeLbl[2], *hTimerSet, *hTimerOff;   // CP Plus timer (heater-node only)
 // aircon (Truma Aventa via the heater-node): own page
 lv_obj_t *aTemp = nullptr, *aState = nullptr, *aModeBm = nullptr, *aSet = nullptr, *aFanBm = nullptr, *aLightBm = nullptr;
 // router page (RutOS API, rutos.*)
 lv_obj_t *rHead = nullptr, *rSub = nullptr, *rWans = nullptr, *rInfo = nullptr, *rModeBm = nullptr, *rBoostBm = nullptr, *rBoostLbl = nullptr, *rModeRow = nullptr;
+lv_obj_t *rChart = nullptr, *rSigLbl = nullptr, *rAimLbl = nullptr;   // signal history
+lv_chart_series_t* rSer = nullptr;
 String rSig;
 lv_obj_t *ovAcVal = nullptr, *ovAcSub = nullptr, *ovAcIcon = nullptr;
 lv_obj_t *fStatus, *fSpeed, *fSpeedLbl;
@@ -477,15 +480,20 @@ void onScreenOff(lv_event_t*) {
 void onAwning(lv_event_t*) { alerts::setAwning(alerts::awning() != 1); }
 void onOverviewCard(lv_event_t* e) { gotoTab(tabIndexOfBuiltin((int)(intptr_t)lv_event_get_user_data(e))); }
 
+bool isAlde() { return settings.heaterSrc == HEAT_SRC_ALDE; }
+int heatDec() { return isAlde() ? 1 : 0; }   // decimals of the setpoint
+const char* noPanel() { return isAlde() ? "Bedienteil getrennt" : "CP Plus getrennt"; }
+
 void onSetpoint(lv_event_t* e) {
   int delta = (int)(intptr_t)lv_event_get_user_data(e);
   float base = !isnan(pendingSet) ? pendingSet : store::getf(DP_HEAT_SETPOINT, NAN);
   if (isnan(base)) base = store::lastHeaterSetpoint();
   if (isnan(base)) base = 20;
-  pendingSet = constrain(roundf(base) + delta, 5.0f, 30.0f);
+  float step = isAlde() ? 0.5f : 1.0f;   // Alde: half degrees
+  pendingSet = constrain((roundf(base / step) + delta) * step, 5.0f, 30.0f);
   pendingAt = millis();
   pendingSentAt = 0;
-  lv_label_set_text_fmt(hSet, "%d \xC2\xB0""C", (int)pendingSet);
+  lv_label_set_text(hSet, fmt(String(pendingSet, 1), heatDec(), "\xC2\xB0""C").c_str());
 }
 
 // On/off pressed: the button blinks until the heater-node reports the new state (the CP Plus
@@ -493,6 +501,38 @@ void onSetpoint(lv_event_t* e) {
 static int8_t   powerPend = -1;   // wanted state 0/1, -1 = nothing pending
 static uint32_t powerPendAt = 0;
 static const uint32_t POWER_PEND_MS = 45000;
+
+// The same for the other heater / aircon buttons: the pressed one blinks until the value is reported.
+// The page may be left meanwhile, so only the wanted value is kept, no LVGL object.
+struct Pend {
+  int8_t want = -1;
+  uint32_t at = 0;
+  void set(int w) { want = (int8_t)w; at = millis(); }
+  // Still waiting? Ends with the reported value, after POWER_PEND_MS or when the Alde panel refused
+  bool waiting(int reported) {
+    if (want < 0) return false;
+    uint32_t t = millis() - at;
+    bool refused = isAlde() && t > 1500 && store::has(DP_AL_MSG);   // "accepted" clears an older text first
+    if (reported == want || t > POWER_PEND_MS || refused) want = -1;
+    return want >= 0;
+  }
+};
+static Pend fanPend, waterPend, decokePend, acModePend, acFanPend, acLightPend, timerPend;
+static bool blinkOn() { return (millis() / 500) % 2 == 0; }
+// A button is waiting: the page must be redrawn for the blinking although no new value came in
+static bool anyPending() {
+  uint32_t now = millis();
+  const uint32_t END = POWER_PEND_MS + 1000;   // one more round to show the reported value again
+  if (powerPend >= 0 && now - powerPendAt < END) return true;
+  for (const Pend* p : {&fanPend, &waterPend, &decokePend, &acModePend, &acFanPend, &acLightPend, &timerPend})
+    if (p->want >= 0 && now - p->at < END) return true;
+  return false;
+}
+void setMatrix(lv_obj_t* bm, int checked);
+static void setMatrixPend(lv_obj_t* bm, int reported, Pend& p) {
+  bool w = p.waiting(reported);
+  setMatrix(bm, w ? (blinkOn() ? p.want : -1) : reported);
+}
 
 void onPower(lv_event_t*) {
   bool on = store::get(DP_HEAT_HVAC) == "heat";
@@ -510,15 +550,19 @@ static bool heaterIsDiesel() {
 void onHeaterFan(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
+  if (isAlde()) {   // row "Strom": 0-3 kW; the node refuses more than its own limit
+    if (id < 4 && cmd::heater("el_level", String(id))) fanPend.set(id);
+    return;
+  }
   static const char* modes[] = {"eco", "high"};
-  if (id < 2) cmd::heater("fan_mode", modes[id]);
+  if (id < 2 && cmd::heater("fan_mode", modes[id])) fanPend.set(id);
 }
 
 void onHeaterWater(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
   static const char* modes[] = {"off", "eco", "high"};
-  if (id < 3) cmd::heater("water_mode", modes[id]);
+  if (id < 3 && cmd::heater("water_mode", modes[id])) waterPend.set(id);
 }
 
 // aircon: the five modes of the heater-node, setpoint 16-31 °C (auto 18-25), fan level and light
@@ -527,13 +571,13 @@ static const char* const AC_FANS[] = {"auto", "low", "medium", "high", "night"};
 void onAcMode(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
-  if (id < 5) cmd::heater("aircon_mode", AC_MODES[id]);
+  if (id < 5 && cmd::heater("aircon_mode", AC_MODES[id])) acModePend.set(id);
 }
 
 void onAcFan(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
-  if (id < 5) cmd::heater("aircon_fan", AC_FANS[id]);
+  if (id < 5 && cmd::heater("aircon_fan", AC_FANS[id])) acFanPend.set(id);
 }
 
 // router page: mobile data mode and short release
@@ -549,12 +593,13 @@ void onRtBoost(lv_event_t* e) {
   if (id < 4) rutos::command("boost", M[id]);
   rSig = "";
 }
+void onRtAim(lv_event_t*) { rutos::command("aim", rutos::brief().aim ? "0" : "5"); rSig = ""; }
 void onRtSwitch(lv_event_t*) { rutos::command("switch_sim", "1"); }
 
 void onAcLight(lv_event_t* e) {
   lv_obj_t* bm = (lv_obj_t*)lv_event_get_target(e);
   uint32_t id = lv_buttonmatrix_get_selected_button(bm);
-  if (id < 6) cmd::heater("aircon_light", String(id));
+  if (id < 6 && cmd::heater("aircon_light", String(id))) acLightPend.set(id);
 }
 
 void onAcSet(lv_event_t* e) {
@@ -567,9 +612,70 @@ void onAcSet(lv_event_t* e) {
   lv_label_set_text_fmt(aSet, "%d \xC2\xB0""C", (int)pendingAc);
 }
 
+void onAldeGas(lv_event_t*) {
+  bool on = store::get(DP_AL_GAS) == "ON";
+  if (cmd::heater("gas", on ? "OFF" : "ON")) decokePend.set(on ? 0 : 1);
+}
+
 void onDecoke(lv_event_t*) {
   bool on = store::get(DP_HEAT_DECOKE) == "ON";
-  cmd::heater("decoke", on ? "OFF" : "ON");
+  if (cmd::heater("decoke", on ? "OFF" : "ON")) decokePend.set(on ? 0 : 1);
+}
+
+// Timer of the CP Plus: start and end in steps of 15 minutes, sent with "Setzen" like on the web page
+static int  timerMin[2] = {6 * 60 + 30, 8 * 60};
+static bool redrawHeat = false;       // a button changed something that only refreshValues() draws
+static bool timerEdited = false;      // changed here: keep it until it is sent, else follow the CP Plus
+static uint32_t timerEditAt = 0;
+static String timerWant;              // sent text, "off" or "hh:mm-hh:mm"
+static const uint32_t TIMER_EDIT_MS = 120000;
+
+static String hhmm(int m) {
+  char b[8];
+  snprintf(b, sizeof(b), "%02d:%02d", m / 60, m % 60);
+  return b;
+}
+static bool parseTimer(const String& s, int out[2]) {
+  int a, b, c, d;
+  if (sscanf(s.c_str(), "%d:%d-%d:%d", &a, &b, &c, &d) != 4) return false;
+  if (a < 0 || a > 23 || c < 0 || c > 23 || b < 0 || b > 59 || d < 0 || d > 59) return false;
+  out[0] = a * 60 + b;
+  out[1] = c * 60 + d;
+  return true;
+}
+static void showTimerEdit() {
+  for (int i = 0; i < 2; i++) if (hTimeLbl[i]) lv_label_set_text(hTimeLbl[i], hhmm(timerMin[i]).c_str());
+}
+// user data: 0 start -, 1 start +, 2 end -, 3 end +
+void onTimerStep(lv_event_t* e) {
+  int k = (int)(intptr_t)lv_event_get_user_data(e);
+  int& m = timerMin[k / 2];
+  m = k % 2 ? (m / 15 + 1) * 15 : (m + 14) / 15 * 15 - 15;
+  m = (m + 1440) % 1440;
+  timerEdited = true;
+  timerEditAt = millis();
+  showTimerEdit();
+  redrawHeat = true;
+}
+void onTimerSet(lv_event_t*) {
+  if (timerMin[0] == timerMin[1]) return;
+  String t = hhmm(timerMin[0]) + "-" + hhmm(timerMin[1]), msg = t;
+  if (store::has(DP_HEAT_SETPOINT)) {
+    int s = (int)lroundf(store::getf(DP_HEAT_SETPOINT, 0));
+    if (s >= 5 && s <= 30) msg += "," + String(s);
+  }
+  if (!cmd::heater("timer", msg)) return;
+  timerWant = t;
+  timerPend.set(1);
+  timerEdited = false;
+  redrawHeat = true;
+}
+void onTimerOff(lv_event_t*) {
+  if (!cmd::heater("timer", "off")) return;
+  timerWant = "off";
+  timerPend.set(0);
+  timerEdited = false;
+  redrawHeat = true;
 }
 
 void onFanBtn(lv_event_t* e) { cmd::fan((const char*)lv_event_get_user_data(e)); }
@@ -1622,10 +1728,43 @@ lv_obj_t* rowCard(lv_obj_t* parent, const char* title, int h = 76) {
   return c;
 }
 
+// CP Plus timer: state and buttons on top, below start and end time with - / +
+static void buildTimer(lv_obj_t* parent) {
+  lv_obj_t* c = card(parent, gCW, 136);
+  hTimer = label(c, &font_de_18, C_MUTED, "Timer");
+  lv_obj_align(hTimer, LV_ALIGN_TOP_LEFT, 0, 0);
+  hTimerOff = button(c, "Aus", 76, 48, onTimerOff, nullptr, C_CARD_HI, &font_de_18);
+  lv_obj_align(hTimerOff, LV_ALIGN_TOP_RIGHT, 0, 0);
+  hTimerSet = button(c, "Setzen", 104, 48, onTimerSet, nullptr, C_CARD_HI, &font_de_18);
+  lv_obj_align(hTimerSet, LV_ALIGN_TOP_RIGHT, -84, 0);
+  const int gw = (gCW - 24 - 20) / 2;   // one group per time
+  for (int i = 0; i < 2; i++) {
+    lv_obj_t* g = lv_obj_create(c);
+    lv_obj_remove_style_all(g);
+    lv_obj_set_size(g, gw, 52);
+    lv_obj_align(g, i ? LV_ALIGN_BOTTOM_RIGHT : LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    lv_obj_t* m = button(g, LV_SYMBOL_MINUS, 56, 52, nullptr, nullptr);
+    lv_obj_align(m, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_t* p = button(g, LV_SYMBOL_PLUS, 56, 52, nullptr, nullptr);
+    lv_obj_align(p, LV_ALIGN_RIGHT_MID, 0, 0);
+    // short press: one step, held down: runs on (CLICKED would add a step after holding)
+    lv_obj_add_event_cb(m, onTimerStep, LV_EVENT_SHORT_CLICKED, (void*)(intptr_t)(i * 2));
+    lv_obj_add_event_cb(p, onTimerStep, LV_EVENT_SHORT_CLICKED, (void*)(intptr_t)(i * 2 + 1));
+    lv_obj_add_event_cb(m, onTimerStep, LV_EVENT_LONG_PRESSED_REPEAT, (void*)(intptr_t)(i * 2));
+    lv_obj_add_event_cb(p, onTimerStep, LV_EVENT_LONG_PRESSED_REPEAT, (void*)(intptr_t)(i * 2 + 1));
+    hTimeLbl[i] = label(g, &font_de_22, C_TEXT, "");
+    lv_obj_center(hTimeLbl[i]);
+  }
+  showTimerEdit();
+}
+
 void buildHeater(lv_obj_t* tab) {
   pageContainer(tab);
   static const char* fanMap[] = {"Eco", "High", ""};
   static const char* waterMap[] = {"Aus", "Eco", "High", ""};
+  static const char* aldeElMap[] = {"Aus", "1", "2", "3", ""};
+  static const char* aldeWaterMap[] = {"Aus", "An", "Boost", ""};
+  const bool al = isAlde();
 
   // 7": left temperatures, power and status, right setpoint, fan and hot water
   gCW = COL_W;
@@ -1650,12 +1789,12 @@ void buildHeater(lv_obj_t* tab) {
   lv_obj_t* plus = button(sp, LV_SYMBOL_PLUS, 70, 52, onSetpoint, (void*)(intptr_t)1);
   lv_obj_align(plus, LV_ALIGN_RIGHT_MID, 0, 0);
 
-  lv_obj_t* fr = rowCard(right, "Gebläse");
-  hFanBm = modeMatrix(fr, fanMap, onHeaterFan);
+  lv_obj_t* fr = rowCard(right, al ? "Strom (kW)" : "Gebläse");
+  hFanBm = modeMatrix(fr, al ? aldeElMap : fanMap, onHeaterFan);
   lv_obj_align(hFanBm, LV_ALIGN_RIGHT_MID, 0, 0);
 
   lv_obj_t* wr = rowCard(right, "Warmwasser");
-  hWaterBm = modeMatrix(wr, waterMap, onHeaterWater);
+  hWaterBm = modeMatrix(wr, al ? aldeWaterMap : waterMap, onHeaterWater);
   lv_obj_align(hWaterBm, LV_ALIGN_RIGHT_MID, 0, 0);
 
   lv_obj_t* st = card(left, gCW, 76);
@@ -1664,10 +1803,13 @@ void buildHeater(lv_obj_t* tab) {
   lv_label_set_long_mode(hStatus, LV_LABEL_LONG_WRAP);
   lv_obj_align(hStatus, LV_ALIGN_LEFT_MID, 0, 0);
   hDecoke = button(st, "Freibrennen", 170, 52, nullptr, nullptr, C_CARD_HI, &font_de_18);
-  lv_obj_add_event_cb(hDecoke, onDecoke, LV_EVENT_LONG_PRESSED, nullptr);
+  // Alde: the same place holds the gas switch
+  if (al) lv_obj_add_event_cb(hDecoke, onAldeGas, LV_EVENT_CLICKED, nullptr);
+  else    lv_obj_add_event_cb(hDecoke, onDecoke, LV_EVENT_LONG_PRESSED, nullptr);
   lv_obj_align(hDecoke, LV_ALIGN_RIGHT_MID, 0, 0);
   hDecokeLbl = lv_obj_get_child(hDecoke, 0);
   if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);   // not on the box
+  if (!al && settings.heaterSrc != HEAT_SRC_CAMPMATIC) buildTimer(right);
 
   gCW = PAGE_W - 20;
 }
@@ -1758,6 +1900,29 @@ void buildRouter(lv_obj_t* tab) {
   rInfo = label(ic, &font_de_18, C_TEXT, "");
   lv_obj_set_width(rInfo, gCW - 24);
   lv_label_set_long_mode(rInfo, LV_LABEL_LONG_WRAP);
+
+  // signal history with a fast mode, to turn the antenna
+  lv_obj_t* gc = card(right, gCW, 190);
+  rSigLbl = label(gc, &font_de_18, C_MUTED, "Signal");
+  lv_obj_align(rSigLbl, LV_ALIGN_TOP_LEFT, 0, 12);
+  lv_obj_t* ab = button(gc, "Ausrichten", 150, 44, onRtAim, nullptr, C_CARD_HI, &font_de_18);
+  lv_obj_align(ab, LV_ALIGN_TOP_RIGHT, 0, 0);
+  rAimLbl = lv_obj_get_child(ab, 0);
+  rChart = lv_chart_create(gc);
+  lv_obj_set_size(rChart, gCW - 24, 106);
+  lv_obj_align(rChart, LV_ALIGN_BOTTOM_MID, 0, 0);
+  lv_chart_set_type(rChart, LV_CHART_TYPE_LINE);
+  lv_chart_set_point_count(rChart, 60);
+  lv_chart_set_range(rChart, LV_CHART_AXIS_PRIMARY_Y, -125, -65);
+  lv_chart_set_div_line_count(rChart, 4, 0);
+  lv_obj_set_style_bg_opa(rChart, LV_OPA_TRANSP, 0);
+  lv_obj_set_style_border_width(rChart, 0, 0);
+  lv_obj_set_style_pad_all(rChart, 0, 0);
+  lv_obj_set_style_line_color(rChart, C_LINE, LV_PART_MAIN);
+  lv_obj_set_style_size(rChart, 0, 0, LV_PART_INDICATOR);   // no dots
+  lv_obj_set_style_line_width(rChart, 3, LV_PART_ITEMS);
+  lv_obj_remove_flag(rChart, LV_OBJ_FLAG_CLICKABLE);
+  rSer = lv_chart_add_series(rChart, C_ACCENT, LV_CHART_AXIS_PRIMARY_Y);
 
   lv_obj_t* sw = button(right, "SIM wechseln", gCW, 56, onRtSwitch, nullptr);
   (void)sw;
@@ -2745,7 +2910,7 @@ bool heaterLive() { return store::devOnline(DEV_HEATER) && store::get(DP_HEAT_AL
 
 String acSummary(bool heatOn) {
   if (!heatOn) return "offline";
-  if (!heaterLive()) return "CP Plus getrennt";
+  if (!heaterLive()) return noPanel();
   if (store::get(DP_AC_ONLINE) == "OFF") return "kein Landstrom";
   String m = store::get(DP_AC_MODE), a = store::get(DP_AC_ACTION);
   String set = fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C");
@@ -2772,8 +2937,8 @@ void refreshValues() {
     String rt = store::get(DP_HEAT_ROOM);
     lv_label_set_text(ovHeatVal, rt.length() ? (commaNum(rt.toFloat(), 1) + "\xC2\xB0").c_str() : "--");
     setBadge(ovHeatIcon, C_HEAT, heatLive && store::get(DP_HEAT_HVAC) == "heat");
-    String hs = !heatOn ? "offline" : !heatLive ? "CP Plus getrennt"
-              : (store::get(DP_HEAT_HVAC) == "heat" ? "An, Soll " + fmt(store::get(DP_HEAT_SETPOINT), 0, "\xC2\xB0""C") : "Aus");
+    String hs = !heatOn ? "offline" : !heatLive ? String(noPanel())
+              : (store::get(DP_HEAT_HVAC) == "heat" ? "An, Soll " + fmt(store::get(DP_HEAT_SETPOINT), heatDec(), "\xC2\xB0""C") : "Aus");
     lv_label_set_text(ovHeatSub, hs.c_str());
     lv_obj_set_style_text_color(ovHeatVal, !heatLive ? C_MUTED : (store::get(DP_HEAT_HVAC) == "heat" ? C_HEAT : C_TEXT), 0);
   }
@@ -3145,7 +3310,7 @@ void refreshValues() {
     setTextCol(hRoom, heatLive ? C_TEXT : C_MUTED);
     String w = store::has(DP_HEAT_WATER) ? "Wasser " + fmt(store::get(DP_HEAT_WATER), 0, "\xC2\xB0""C") : "";
     if (!heatOn) w = "Heizung offline";
-    else if (store::get(DP_HEAT_ALIVE) == "OFF") w = "CP Plus nicht verbunden";
+    else if (store::get(DP_HEAT_ALIVE) == "OFF") w = isAlde() ? "Bedienteil antwortet nicht" : "CP Plus nicht verbunden";
     lv_label_set_text(hWater, w.c_str());
 
     bool on = store::get(DP_HEAT_HVAC) == "heat";
@@ -3166,15 +3331,16 @@ void refreshValues() {
       // CampMatic sends no setpoint while off: show the last one, it is used when switching on
       float last = store::lastHeaterSetpoint();
       bool shown = store::has(DP_HEAT_SETPOINT) || isnan(last);
-      lv_label_set_text(hSet, shown ? fmt(store::get(DP_HEAT_SETPOINT), 0, "\xC2\xB0""C").c_str()
+      lv_label_set_text(hSet, shown ? fmt(store::get(DP_HEAT_SETPOINT), heatDec(), "\xC2\xB0""C").c_str()
                                     : (String((int)lroundf(last)) + " \xC2\xB0""C").c_str());
       lv_obj_set_style_text_color(hSet, shown ? C_TEXT : C_MUTED, 0);
     }
 
-    String fm = store::get(DP_HEAT_FANMODE);
-    setMatrix(hFanBm, fm == "eco" ? 0 : (fm == "high" || fm == "boost") ? 1 : -1);
+    String fm = store::get(isAlde() ? DP_AL_EL : DP_HEAT_FANMODE);
+    if (isAlde()) setMatrixPend(hFanBm, fm.length() ? constrain(fm.toInt(), 0, 3) : -1, fanPend);
+    else setMatrixPend(hFanBm, fm == "eco" ? 0 : (fm == "high" || fm == "boost") ? 1 : -1, fanPend);
     String wm = store::get(DP_HEAT_WATERMODE);
-    setMatrix(hWaterBm, wm == "off" ? 0 : wm == "eco" ? 1 : (wm == "high" || wm == "boost") ? 2 : -1);
+    setMatrixPend(hWaterBm, wm == "off" ? 0 : wm == "eco" ? 1 : (wm == "high" || wm == "boost") ? 2 : -1, waterPend);
 
     // operating status of the heater-node is English (truma_protocol.h)
     String st = store::get(DP_HEAT_OPSTATUS);
@@ -3182,11 +3348,23 @@ void refreshValues() {
     else if (st == "on") st = "In Betrieb";
     else if (st == "start/cool down") st = "Start / Nachlauf";
     else if (st == "warning") st = "Warnung";
+    if (isAlde()) {
+      String m = store::get(DP_AL_MAINS);
+      st = m == "ON" ? "230 V liegen an" : m == "OFF" ? "Kein Landstrom" : "";
+      if (store::has(DP_AL_OUT)) st += String(st.length() ? "\n" : "") + "Au\xC3\x9F" "en " + fmt(store::get(DP_AL_OUT), 1, "\xC2\xB0""C");
+      if (store::has(DP_AL_MSG)) st = store::get(DP_AL_MSG);
+    }
     String fault = alerts::heaterFault();
     bool err = fault.length() > 0;
     lv_label_set_text(hStatus, err ? (fault + "\n" + st).c_str() : st.c_str());
     lv_obj_set_style_text_color(hStatus, err ? C_WARN : C_MUTED, 0);
 
+    if (isAlde()) {
+      bool gas = store::get(DP_AL_GAS) == "ON";
+      lv_label_set_text(hDecokeLbl, gas ? "Gas an" : "Gas aus");
+      lv_obj_set_style_bg_color(hDecoke, gas && heatLive ? C_HEAT : C_CARD_HI, 0);
+      lv_obj_set_style_opa(hDecoke, decokePend.waiting(gas) && !blinkOn() ? LV_OPA_50 : LV_OPA_COVER, 0);
+    } else {
     bool dec = store::get(DP_HEAT_DECOKE) == "ON";
     if (dec) lv_label_set_text_fmt(hDecokeLbl, "Stop (%s min)", store::get(DP_HEAT_DECOKE_REM).c_str());
     else     lv_label_set_text(hDecokeLbl, "Freibrennen");
@@ -3194,12 +3372,29 @@ void refreshValues() {
     if (decShow) lv_obj_remove_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);
     else         lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_bg_color(hDecoke, dec ? C_HEAT : C_CARD_HI, 0);
+    lv_obj_set_style_opa(hDecoke, decokePend.waiting(dec) && !blinkOn() ? LV_OPA_50 : LV_OPA_COVER, 0);
+    }
+    if (hTimer) {
+      String t = store::get(DP_HEAT_TIMER);
+      bool tOn = t.length() && t != "off";
+      lv_label_set_text(hTimer, ("Timer\n" + String(!t.length() ? "unbekannt" : tOn ? t.c_str() : "aus")).c_str());
+      lv_obj_set_style_text_color(hTimer, tOn && heatLive ? C_TEXT : C_MUTED, 0);
+      bool wait = timerPend.waiting(t.length() && t == timerWant ? timerPend.want : -1);
+      lv_opa_t dim = wait && !blinkOn() ? LV_OPA_50 : LV_OPA_COVER;
+      lv_obj_set_style_opa(hTimerSet, timerPend.want == 1 ? dim : LV_OPA_COVER, 0);
+      lv_obj_set_style_opa(hTimerOff, timerPend.want == 0 ? dim : LV_OPA_COVER, 0);
+      lv_obj_set_style_bg_color(hTimerSet, timerEdited || timerPend.want == 1 ? C_HEAT : C_CARD_HI, 0);
+      // not being edited: show the window of the CP Plus (the stored one while the timer is off)
+      if (timerEdited && millis() - timerEditAt > TIMER_EDIT_MS) timerEdited = false;
+      if (!timerEdited && !wait && (parseTimer(t, timerMin) || parseTimer(store::get(DP_HEAT_TIMES), timerMin))) showTimerEdit();
+    }
   }
 
   // router page: texts change only with a new poll, so compare one signature first
   if (rHead) {
     rutos::Brief b = rutos::brief();
-    String sig = b.head + b.sub + b.wans + b.info + "|" + String(b.mode) + "|" + String(b.boost) + "|" + String(b.autoOn ? 1 : 0) + String(b.ok ? 1 : 0);
+    String sig = b.head + b.sub + b.wans + b.info + "|" + String(b.mode) + "|" + String(b.boost) + "|" + String(b.autoOn ? 1 : 0) + String(b.ok ? 1 : 0) + "|" + String(b.aim);
+    for (int i = 0; i < b.n; i++) sig += (char)(-b.sig[i]);
     if (sig != rSig) {
       rSig = sig;
       lv_label_set_text(rHead, dispText(b.head).c_str());
@@ -3211,6 +3406,13 @@ void refreshValues() {
       else          lv_obj_add_flag(rModeRow, LV_OBJ_FLAG_HIDDEN);
       setMatrix(rModeBm, b.autoOn ? b.mode : -1);
       setMatrix(rBoostBm, -1);
+      if (rChart) {
+        lv_label_set_text(rAimLbl, b.aim ? ("Stopp " + String(b.aim / 60) + ":" + (b.aim % 60 < 10 ? "0" : "") + String(b.aim % 60)).c_str() : "Ausrichten");
+        lv_label_set_text(rSigLbl, b.n ? ("RSRP " + String(b.rsrp) + "\nBestwert " + String(b.best)).c_str() : "Signal");
+        for (int i = 0; i < 60; i++)
+          lv_chart_set_value_by_id(rChart, rSer, i, i < 60 - b.n ? LV_CHART_POINT_NONE : constrain((int)b.sig[i - 60 + b.n], -125, -65));
+        lv_chart_refresh(rChart);
+      }
       if (rBoostLbl) lv_label_set_text(rBoostLbl, b.boost ? ("Frei " + String(b.boost) + "'").c_str() : "Freigabe");
     }
   }
@@ -3222,11 +3424,11 @@ void refreshValues() {
     lv_label_set_text(aState, (heatOn && !m.length()) ? "Keine Klimaanlage gemeldet" : acSummary(heatOn).c_str());
     int idx = -1;
     for (int i = 0; i < 5; i++) if (m == AC_MODES[i]) idx = i;
-    setMatrix(aModeBm, idx);
+    setMatrixPend(aModeBm, idx, acModePend);
     String f = store::get(DP_AC_FAN);
     int fi = -1;
     if (m != "off") for (int i = 0; i < 5; i++) if (f == AC_FANS[i]) fi = i;
-    setMatrix(aFanBm, fi);
+    setMatrixPend(aFanBm, fi, acFanPend);
     // fan levels the Aventa accepts per mode: heat low/high, cool all fixed, vent no night, auto only auto
     for (int i = 0; i < 5; i++) {
       bool ok = m == "off" || (m == "auto" ? i == 0 : i > 0 && (m == "cool" || (m == "heat" ? (i == 1 || i == 3) : i < 4)));
@@ -3234,7 +3436,7 @@ void refreshValues() {
       else lv_buttonmatrix_set_button_ctrl(aFanBm, i, LV_BUTTONMATRIX_CTRL_DISABLED);
     }
     String l = store::get(DP_AC_LIGHT);
-    setMatrix(aLightBm, l.length() ? constrain(l.toInt(), 0, 5) : -1);
+    setMatrixPend(aLightBm, l.length() ? constrain(l.toInt(), 0, 5) : -1, acLightPend);
     uint32_t now = millis();
     if (!isnan(pendingAc) && pendingAcSentAt && now - pendingAcSentAt > SETPOINT_HOLD_MS) pendingAc = NAN;
     if (isnan(pendingAc)) lv_label_set_text(aSet, fmt(store::get(DP_AC_SET), 0, "\xC2\xB0""C").c_str());
@@ -3566,8 +3768,9 @@ void clearHandles() {
   ovLvlRing = ovLvlDot = nullptr;
   ovHeatIcon = ovFanIcon = ovOkBadge = nullptr;
   hRoom = hWater = hSet = hPower = hPowerLbl = hFanBm = hWaterBm = hStatus = hDecoke = hDecokeLbl = nullptr;
+  hTimer = hTimeLbl[0] = hTimeLbl[1] = hTimerSet = hTimerOff = nullptr;
   aTemp = aState = aModeBm = aSet = aFanBm = aLightBm = nullptr;
-  rHead = rSub = rWans = rInfo = rModeBm = rBoostBm = rBoostLbl = rModeRow = nullptr;
+  rHead = rSub = rWans = rInfo = rModeBm = rBoostBm = rBoostLbl = rModeRow = rChart = rSigLbl = rAimLbl = nullptr;
   ovAcVal = ovAcSub = ovAcIcon = nullptr;
   fStatus = fSpeed = fSpeedLbl = nullptr;
   kState = kSub = kPos = kPosLbl = nullptr;
@@ -4013,7 +4216,7 @@ void loop() {
 
   // send the heater setpoint once the user stopped tapping
   if (!isnan(pendingSet) && !pendingSentAt && now - pendingAt > SETPOINT_DEBOUNCE_MS) {
-    cmd::heater("room_setpoint", String((int)pendingSet));
+    cmd::heater("room_setpoint", String(pendingSet, heatDec()));
     pendingSentAt = now;
   }
   if (!isnan(pendingAc) && !pendingAcSentAt && now - pendingAcAt > SETPOINT_DEBOUNCE_MS) {
@@ -4024,7 +4227,13 @@ void loop() {
   if (now - lastValues > 200) {
     lastValues = now;
     bool d, t;
-    if (store::takeDirty(store::C_UI, d, t)) {
+    static bool phase = false;
+    bool blink = (hRoom || aTemp) && phase != blinkOn() && anyPending();
+    phase = blinkOn();
+    // an edited timer that was not sent goes back to the CP Plus value
+    if (hTimer && timerEdited && now - timerEditAt > TIMER_EDIT_MS) blink = true;
+    if (store::takeDirty(store::C_UI, d, t) || blink || redrawHeat) {
+      redrawHeat = false;
       refreshValues();
       store::clearDirty(store::C_UI);
     }

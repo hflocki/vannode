@@ -26,6 +26,7 @@
 #include "mqttfb.h"
 #include "evlog.h"
 #include "clockset.h"
+#include "ssoweb.h"
 
 using namespace truma;
 
@@ -48,8 +49,13 @@ static uint32_t g_last_render = 0;
 static volatile uint32_t g_reboot_at = 0;
 
 // Web UI login (HTTP basic auth), always on; factory login admin / admin (config.h)
+static bool auth_ok(AsyncWebServerRequest *req) {
+  return req->authenticate(g_settings.web_user.c_str(), g_settings.web_pass.c_str()) ||
+         ssoweb::ok(req, g_settings.web_user, g_settings.web_pass);
+}
+
 static bool check_auth(AsyncWebServerRequest *req) {
-  if (req->authenticate(g_settings.web_user.c_str(), g_settings.web_pass.c_str())) return true;
+  if (auth_ok(req)) return true;
   req->requestAuthentication();
   return false;
 }
@@ -344,6 +350,9 @@ void begin() {
   g_cmd_queue = xQueueCreate(8, sizeof(WebCommand));
   g_json_mutex = xSemaphoreCreateMutex();
 
+  // Opened from the display without a second login (sso.h)
+  ssoweb::nodeRoutes(g_server, check_auth);
+
   g_server.on("/", HTTP_GET, [](AsyncWebServerRequest *req) {
     if (!check_auth(req)) return;
     // stored gzip-compressed (tools/embed_web.py); every browser unpacks it
@@ -440,7 +449,7 @@ void begin() {
         g_reboot_at = millis() + 1500;
       },
       [](AsyncWebServerRequest *req, const String &filename, size_t index, uint8_t *data, size_t len, bool final) {
-        if (!req->authenticate(g_settings.web_user.c_str(), g_settings.web_pass.c_str())) {
+        if (!auth_ok(req)) {
           return;
         }
         if (index == 0) {

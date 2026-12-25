@@ -18,6 +18,7 @@ struct Entry {
   bool     hasInfo = false;
   String   version, ip, reset;
   String   hw;               // hardware of the release file: "esp32c3", "atoms3" ... ("" = older firmware)
+  bool     sso = false;      // has a shared key: page opens without a second login (sso.h)
   int      rssi = 0;         // dBm, 0 = unknown
   uint32_t uptime = 0;       // s, as reported
   uint32_t infoAt = 0;       // millis() of the last info message

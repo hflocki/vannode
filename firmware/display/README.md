@@ -22,6 +22,7 @@ Passt zu den anderen Projekten:
 | Frischwasser, Grauwasser, Gas | [tanklevel-node](../tanklevel) | `camper/tanklevel` |
 | Ausrichtung (BNO085) | [level-node](../level) | `camper/level` ¹ |
 | Truma Combi Heizung | [heater-node](../heater) oder CampMatic-Box, siehe [Heizung über CampMatic](doku/quellen.md#heizung-über-campmatic) | `camper/heater` ² |
+| Alde-Heizung (statt Truma) | [alde-node](../alde) am Bedienteil-Bus, siehe [Heizung über den alde-node](doku/quellen.md#heizung-über-den-alde-node) | `camper/alde` |
 | MaxxFan (VanTurtle) | [maxxfan-node](../maxxfan) | `camper/maxxfan` |
 | Temperaturen (DS18B20) | [temp-node](../temp) | `camper/temp` |
 | Batterien (Daly, Ective, BM2 …) | [battery-node](../battery) | `camper/battery` |
@@ -61,7 +62,7 @@ Passt zu den anderen Projekten:
 - **Eigene Seiten und Kacheln** für beliebige MQTT-Topics: *Wert*, *Schalter*, *Taster*, *Regler* – erscheinen automatisch auf Display **und** Webseite
 - **Topic-Finder:** lauscht z. B. auf `zigbee2mqtt/#`, zeigt alle Geräte mit ihren JSON-Werten; ein Klick legt eine Kachel an (Temperatur, Luftfeuchte, Licht an/aus, Helligkeit …). Mit **Discovery** findet er Geräte, die sich für Home Assistant anmelden (ESPHome, Tasmota, Shelly, zigbee2mqtt …), und macht daraus fertige Wert-, Zustands- oder Schalter-Kacheln – ganz ohne Home Assistant
 - **Setup-WLAN** wie bei den anderen Projekten: ohne WLAN-Daten oder nach 1 Minute ohne Verbindung öffnet sich `Display-Node-XXXXXX`, Captive Portal unter `http://192.168.4.1`. Das Display zeigt dazu einen QR-Code zum Verbinden.
-- **Stromausfallsicher:** Webseite und Oberfläche stecken in der Firmware, Einstellungen im NVS. Das Dateisystem (FAT) dient nur als Zwischenablage für Updates, eine SD-Karte wird nur gelesen. Strom an → nach ca. 1–2 s läuft alles wieder.
+- **Stromausfallsicher:** Webseite und Oberfläche stecken in der Firmware, Einstellungen im NVS. Das Dateisystem (FAT) dient nur als Zwischenablage für Updates, eine SD-Karte wird nur gelesen (Ausnahme: die Stellplatz-Liste, wenn eingeschaltet). Strom an → nach ca. 1–2 s läuft alles wieder.
 - Bildschirm dimmt bzw. schaltet nach einstellbarer Zeit ab (Helligkeit gedimmt 0 = ganz aus), Berühren weckt (die erste Berührung löst nichts aus). Sofort ausschalten: **Kopfzeile lange drücken**, Knopf **Aus** auf der Systemseite oder *Schnell → Bildschirm aus* auf der Webseite. **Nachtmodus:** in einem Zeitfenster höchstens die Nachthelligkeit (*Einstellungen → Anzeige → Display*, sofort umschalten über *Schnell*)
 - **Ruhebild:** Gedimmt (nicht ganz aus) zeigt das Display statt der Seite das VanNode-Logo, groß Uhrzeit und Datum und darunter aktive Warnungen in Gelb auf Schwarz. Alles wandert jede Minute ein paar Pixel, damit nichts einbrennt. Abschalten unter *Einstellungen → Display* mit dem Haken **Gedimmt Ruhebild zeigen** (Standard an); dann bleibt wie bisher die Seite gedimmt stehen
 - **Info:** *Über* (am Laptop unten im Menü, am Handy am Ende der Einstellungen) zeigt Logo, Version, Urheber, Lizenz (GPL-3.0 mit Zusatzbedingungen) und die fremden Teile und verwendete Software. Auf dem Wandpanel steht der Vermerk auf der Logo-Karte der Systemseite
@@ -70,12 +71,12 @@ Passt zu den anderen Projekten:
 - **Gas:** Die Kachel zeigt eine Flasche (Tank-Node oder BLE-Sensor) oder die Summe aller Truma-LevelControl-Sensoren in % und kg. Antippen öffnet die Gas-Seite mit jeder Flasche einzeln.
 - **Updates der anderen Nodes über das Display:** *Einstellungen → Nodes* prüft die neuesten Versionen auf GitHub (Knopf oder stündlich), lädt die passende Firmware samt Webseite in den Speicher des Displays (*Update holen*) und gibt sie per *Update starten* an den Node (`camper/<gerät>/cmd/update`). Nie automatisch; braucht Internet am Display und im Node eine Firmware mit Update über das Display (alle Geräte außer Display und omg; alde und Heizung nicht, solange die Heizung läuft).
 - **Display aktualisiert sich selbst:** bei *Display* in der Liste der Nodes *Update holen* → *Display aktualisieren* (die passende Datei für 4″ oder 7″, geprüft wie beim Hochladen, Rückfall bei Startproblemen).
-- **SD-Karte (nur 4″, nur lesen) – *experimentell, noch nicht getestet*:** Release-Dateien (`<gerät>-node-<board>-v<version>.bin`, dazu `…-web-v….html.gz` und `…-lang-en-v….json.gz`) in den Ordner `vannode` auf der Karte legen; *Updates prüfen* findet sie auch ohne Internet, *Update holen* nimmt sie dann von der Karte. Beim 7″-Board sind die SD-Pins noch nicht geprüft, dort ist die Karte aus. Ganz optional: ohne Karte geht alles über GitHub wie bisher.
+- **SD-Karte für Updates (nur 4″) – *experimentell, noch nicht getestet*:** Release-Dateien (`<gerät>-node-<board>-v<version>.bin`, dazu `…-web-v….html.gz` und `…-lang-en-v….json.gz`) in den Ordner `vannode` auf der Karte legen; *Updates prüfen* findet sie auch ohne Internet, *Update holen* nimmt sie dann von der Karte. Beim 7″-Board sind die SD-Pins noch nicht geprüft, dort ist die Karte aus. Ganz optional: ohne Karte geht alles über GitHub wie bisher.
 - **Einstellungen sichern und wiederherstellen** als JSON-Datei (ohne Passwörter)
 - **Verlauf der letzten 24 h** als Kurven auf der Webseite: Temperaturen, Ladestand bzw. Spannung der Batterien
 - **Warnungen für eigene Kacheln**, z. B. Landstrom über eine Zigbee-Messzange: Wert unter/über einer Grenze oder keine Daten mehr
 - Eigene MQTT-Topics für Helligkeit, Bildschirm an/aus und Seitenwechsel (z. B. aus Home Assistant)
-- **📶 Router (Teltonika, RutOS ab 7.20):** Mobilfunk, Verbindungen, Datenvolumen und GPS direkt über die Web-API des Routers; auf Wunsch schaltet eine Automatik die SIMs nur ein, wenn der WLAN-Uplink kein Internet hat, und nur in freigegebenen Ländern. Merkt sich den Parkplatz. Siehe [Router](doku/router.md)
+- **📶 Router (Teltonika, RutOS ab 7.20):** Mobilfunk, Verbindungen, Datenvolumen und GPS direkt über die Web-API des Routers; auf Wunsch schaltet eine Automatik die SIMs nur ein, wenn der WLAN-Uplink kein Internet hat, und nur in freigegebenen Ländern. Merkt sich den Parkplatz mit Ortsnamen, hilft beim Ausrichten der Antenne, zeigt den Datenverbrauch und schreibt auf Wunsch die Stellplätze auf die SD-Karte. Siehe [Router](doku/router.md)
 - **Tailscale:** Das Display kann selbst ins Tailnet, Webseite und eigener Broker sind dann von unterwegs erreichbar, siehe [Fernzugriff mit Tailscale](doku/fernzugriff.md#fernzugriff-mit-tailscale)
 
 ## Hardware
@@ -116,7 +117,7 @@ Allgemein (Setup-WLAN, WLAN, MQTT, Login): [Einrichten](../../docs/einrichten.md
 1. Nach dem ersten Flashen zeigt das Display die Seite **System** mit einem QR-Code. Scannen (oder WLAN `Display-Node-XXXXXX`, Passwort `display1234` – in `config.h` ändern) → die Einstellungsseite öffnet sich.
 2. **WLAN** eintragen (Suchen-Knopf listet Netze), **MQTT-Broker** = IP des RUT956 → *Einstellungen speichern*. Das Display startet neu und verbindet sich.
 3. Danach ist die Webseite unter `http://display-node.local` bzw. der IP erreichbar; die System-Seite am Display zeigt die Adresse auch als QR-Code.
-4. Unter **Topics der Nodes** prüfen, ob die Basis-Topics zu deinen Geräten passen (Standard: `camper/tanklevel`, `camper/level`, `camper/heater`, `camper/maxxfan`, `camper/temp`, `camper/battery`, `camper/ble`, `camper/alde`, `camper/io`, `camper/ecoflow`; MaxxFan-Port 0/1). Leeres Feld = Gerät nicht vorhanden. Alde-Heizung und IO-Node erscheinen als Gerät mit Kachel und Geräteseite (siehe [Geräte aller Nodes](#geräte-aller-nodes-kachel-klassen)), haben aber keine eigene Seite wie die Truma-Heizung; ihre Home-Assistant-Anmeldungen blendet das Display im Topic-Finder aus.
+4. Unter **Topics der Nodes** prüfen, ob die Basis-Topics zu deinen Geräten passen (Standard: `camper/tanklevel`, `camper/level`, `camper/heater`, `camper/maxxfan`, `camper/temp`, `camper/battery`, `camper/ble`, `camper/alde`, `camper/io`, `camper/powerstation`; MaxxFan-Port 0/1). Leeres Feld = Gerät nicht vorhanden. Alde-Heizung und IO-Node erscheinen als Gerät mit Kachel und Geräteseite (siehe [Geräte aller Nodes](#geräte-aller-nodes-kachel-klassen)), haben aber keine eigene Seite wie die Truma-Heizung; ihre Home-Assistant-Anmeldungen blendet das Display im Topic-Finder aus.
 5. Optional unter **System** den Web-Login auf *Nur im WLAN* oder *Aus* stellen ([Einrichten](../../docs/einrichten.md#login-der-web-oberfläche)).
 
 ## Bedienung
@@ -154,7 +155,7 @@ Für einen Camper ohne Router mit MQTT-Broker oder zum Testen kann das Display s
 
 Jeder VanNode-Node meldet seine Werte per Discovery (`homeassistant/<typ>/<node>/<objekt>/config`, retained). Das Display liest diese Meldungen mit und kennt damit jedes Gerät mit allen Werten, Schaltern, Auswahlen und Tasten, auch neue Plugins und Nodes ohne neue Display-Firmware:
 
-- **BLE-Nodes, battery- und ecoflow-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`, `camper/ecoflow/ecoflow`).
+- **BLE-Nodes, battery- und powerstation-node:** jedes Plugin ist ein Gerät (z. B. `camper/ble/fridge`, `camper/ble/rvtech2`, `camper/powerstation/ecoflow`).
 - **Alle anderen Nodes** (tanklevel, level, heater, MaxxFan, temp, alde, io): der ganze Node ist ein Gerät (z. B. `camper/io`). Basis-Topics wie unter *Topics der Nodes*.
 
 Wie eine Kachel aussieht, entscheidet ihre **Klasse** (`tileview.*`):

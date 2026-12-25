@@ -33,6 +33,7 @@
 #include "evlog.h"
 #include "clockset.h"
 #include "wsauth.h"
+#include "ssoweb.h"
 #include "broker.h"
 #include "mqttfb.h"
 #include "tailscale.h"
@@ -182,6 +183,9 @@ void buildCfg(JsonDocument& d) {
   d["navSel"] = settings.navSel;
   d["heaterSrc"] = settings.heaterSrc;
   d["rtOn"] = settings.rtOn;   // router page (RutOS API)
+  d["rtHost"] = settings.rtHost;
+  d["rtLink"] = settings.rtLink;
+  d["rtLog"] = settings.rtLog;
   JsonArray pn = d["pageNames"].to<JsonArray>();      // titles incl. defaults, last = system page
   for (int i = 0; i <= BP_COUNT; i++) pn.add(pageTitle(i));
   JsonArray pi = d["pageIcons"].to<JsonArray>();      // chosen icon keys, "" = default, last = system page
@@ -219,7 +223,7 @@ void buildSys(JsonObject s) {
   s["open"] = sensors::openCount();                // open windows / doors on the actuator page
   s["awn"] = alerts::awning();                     // awning: -1 unknown, 0 in, 1 out
   s["awnSw"] = alerts::awningIsSwitch();           // switchable from the web page
-  if (settings.rtOn) rutos::fillJson(s["rt"].to<JsonObject>());   // router (RutOS API)
+  if (settings.rtOn) rutos::fillJson(s["rt"].to<JsonObject>(), true);   // router (RutOS API)
   if (settings.dpOn) {                             // departure check
     JsonObject dp = s["dp"].to<JsonObject>();
     dp["drv"] = depart::driving();
@@ -428,6 +432,10 @@ void getSettings(AsyncWebServerRequest* r) {
   d["rtMcc"] = settings.rtMcc;
   d["rtWarnPct"] = settings.rtWarnPct;
   d["rtStop"] = settings.rtStop;
+  d["rtLink"] = settings.rtLink;
+  d["rtLog"] = settings.rtLog;
+  d["rtSms"] = settings.rtSms;
+  d["rtSmsNo"] = settings.rtSmsNo.isEmpty() ? "" : MASK;
   d["gpsSrc"] = settings.gpsSrc;
   d["cerboId"] = settings.cerboId;
   {
@@ -656,6 +664,16 @@ bool applySettings(JsonObject o, bool apply) {
   }
   if (o["rtWarnPct"].is<int>() && apply) settings.rtWarnPct = constrain(o["rtWarnPct"].as<int>(), 0, 100);
   if (o["rtStop"].is<bool>() && apply) settings.rtStop = o["rtStop"];
+  str("rtLink", settings.rtLink, false);
+  if (o["rtLog"].is<bool>() && apply) settings.rtLog = o["rtLog"];
+  if (o["rtSms"].is<bool>() && apply) settings.rtSms = o["rtSms"];
+  if (o["rtSmsNo"].is<const char*>() && apply && strcmp(o["rtSmsNo"].as<const char*>(), MASK) != 0) {
+    // "+49 170 / 123" -> "+49170123", anything that is no phone number: none
+    String in = o["rtSmsNo"].as<const char*>(), out;
+    for (unsigned i = 0; i < in.length(); i++)
+      if (isdigit((unsigned char)in[i]) || (in[i] == '+' && out.isEmpty())) out += in[i];
+    settings.rtSmsNo = out.length() >= 7 && out.length() <= 16 ? out : String("");
+  }
   // GPS source: restart, so no position or speed of the old source is left over
   if (o["gpsSrc"].is<int>()) {
     uint8_t g = constrain(o["gpsSrc"].as<int>(), 0, (int)GPS_SRC_CERBO);
@@ -743,7 +761,7 @@ bool applySettings(JsonObject o, bool apply) {
     for (int i = 0; i < BP_COUNT && i < (int)b.size(); i++) settings.builtin[i] = b[i].as<bool>();
   }
   if (o["heaterSrc"].is<int>()) {
-    uint8_t hs = constrain(o["heaterSrc"].as<int>(), 0, (int)HEAT_SRC_CAMPMATIC);
+    uint8_t hs = constrain(o["heaterSrc"].as<int>(), 0, (int)HEAT_SRC_ALDE);
     if (apply) settings.heaterSrc = hs;   // topics are rebuilt after saving (reloadPrefix)
   }
   if (o["navSel"].is<const char*>()) {
@@ -1018,6 +1036,23 @@ void begin() {
     wsauth::send(r);
   });
 
+  // "Einmal anmelden" (sso.h), step 3: sign the one-time number of a node and send the browser back.
+  // Only to the address the node itself reported. Always with the real login, also where the page
+  // opens without one (over Tailscale); login switched off = no signature, the node asks itself.
+  ssoweb::keyRoutes(server, auth);
+  server.on("/sso", HTTP_GET, [](AsyncWebServerRequest* r) {
+    String id = ssoweb::arg(r, "id"), ip;
+    for (auto& e : netdev::list()) if (e.id == id) ip = e.ip;
+    IPAddress a;
+    if (!a.fromString(ip) || a.type() != IPv4) { ssoweb::go(r, "/"); return; }
+    if (settings.webAuthMode != WA_OFF && sso::enabled()) {
+      if (!r->authenticate(settings.webUser.c_str(), settings.webPass.c_str())) { r->requestAuthentication(); return; }
+      String n = ssoweb::arg(r, "n"), s = sso::sign(ip, n);
+      if (s.length()) { ssoweb::go(r, "http://" + ip + "/sso?n=" + n + "&s=" + s); return; }
+    }
+    ssoweb::go(r, "http://" + ip + "/");
+  });
+
   server.on("/", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
     // stored gzip-compressed (tools/embed_web.py); every browser unpacks it
@@ -1071,6 +1106,7 @@ void begin() {
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
     cfg::factoryReset();
+    sso::clear();
     sendResult(r, true, "Werkseinstellungen, Neustart ...", true);
     rebootAt = millis() + 1000;
   });
@@ -1144,6 +1180,19 @@ void begin() {
     d["pf"] = (unsigned)heap_caps_get_free_size(P);
     d["pt"] = (unsigned)heap_caps_get_total_size(P);
     sendJson(r, d);
+  });
+  // Router page (rutos.h): networks of the last WiFi scan, overnight stops on the SD card. Both are
+  // read by the router task after the commands "scan" / "stops"; here only the copy in the RAM is sent.
+  server.on("/api/router/scan", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!auth(r)) return;
+    r->send(200, "application/json", rutos::scanJson());
+  });
+  server.on("/api/router/stops", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!auth(r)) return;
+    String csv;
+    int st = rutos::stopsCsv(csv);
+    if (st == 1) r->send(200, "text/csv; charset=utf-8", csv);
+    else r->send(st == 0 ? 202 : 404, "text/plain", st == 0 ? "lädt" : "SD-Karte nicht lesbar oder noch keine Stellplätze");
   });
   server.on("/api/fwhub", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;

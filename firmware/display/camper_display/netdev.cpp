@@ -6,6 +6,7 @@
 #include "netdev.h"
 #include "settings.h"
 #include "mqtt_client.h"
+#include "sso.h"
 #include <ArduinoJson.h>
 #include <algorithm>
 #include <freertos/FreeRTOS.h>
@@ -90,6 +91,7 @@ bool onMessage(const char* topic, const char* payload, unsigned int len) {
   e.hw = doc["hw"] | "";
   e.ip = doc["ip"] | "";
   e.reset = doc["reset"] | "";
+  e.sso = doc["sso"] | false;
   e.rssi = doc["rssi"] | 0;
   e.uptime = doc["uptime"] | 0;
   e.infoAt = millis();
@@ -115,7 +117,7 @@ String name(const String& id) {
     {"display", "Display"}, {"pocket", "Pocket-Node"}, {"roadbuddy", "Road Buddy"}, {"tanklevel", "Tanks"}, {"level", "Level"},
     {"heater", "Heizung"}, {"truma", "Heizung"}, {"maxxfan", "Dachl\xC3\xBC" "fter"}, {"temp", "Temperatur"},
     {"battery", "Battery-Node"}, {"toolbox", "BLE-Node"}, {"zigbee", "Zigbee"}, {"ble", "BLE-Node"},
-    {"ble2", "BLE-Node 2"}, {"ble3", "BLE-Node 3"}, {"alde", "Alde-Heizung"}, {"io", "IO-Node"}, {"ecoflow", "EcoFlow"},
+    {"ble2", "BLE-Node 2"}, {"ble3", "BLE-Node 3"}, {"alde", "Alde-Heizung"}, {"io", "IO-Node"}, {"powerstation", "Powerstation"}, {"ecoflow", "Powerstation (alt: ecoflow)"},
     {"tool", "BLE-Node (alt: tool)"}, {"tool2", "BLE-Node 2 (alt: tool2)"}, {"tool3", "BLE-Node 3 (alt: tool3)"}, {"router", "Router"},
   };
   for (auto& m : MAP) if (id == m[0]) return m[1];
@@ -140,6 +142,9 @@ String json() {
   JsonArray a = doc.to<JsonArray>();
   uint32_t now = millis();
   std::vector<Entry> all = list();
+  // "Einmal anmelden": needs the key here as well and a login on the display (off = nobody is logged in)
+  const bool ssoOn = sso::enabled() && settings.webAuthMode != WA_OFF;
+  const String self = settings.prefixSelf.substring(settings.prefixSelf.indexOf('/') + 1);
   for (auto& e : all) {
     JsonObject o = a.add<JsonObject>();
     o["id"] = e.id;
@@ -149,6 +154,7 @@ String json() {
       o["v"] = e.version;
       if (e.hw.length()) o["hw"] = e.hw;
       o["ip"] = e.ip;
+      if (e.sso && ssoOn && e.id != self) o["sso"] = true;
       o["rssi"] = e.rssi;
       o["up"] = e.uptime + (now - e.infoAt) / 1000;   // estimated current uptime
       o["rst"] = e.reset;

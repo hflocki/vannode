@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de"><head>
 <script>
-const VERS = {"template": "1.8.0", "alde": "0.17.0", "battery": "2.13.0", "ble": "2.16.0", "display": "2.50.1", "ecoflow": "0.7.0", "heater": "1.17.0", "io": "1.5.0", "level": "2.12.0", "maxxfan": "1.15.0", "pocket": "1.9.1", "tanklevel": "1.21.0", "temp": "1.11.0"};   // versions of all nodes, from config.h
+const VERS = {"template": "1.9.0", "alde": "0.18.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.51.0", "heater": "1.18.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
 // pocket-node: M5Stack Core2. In the browser it only has the update page (webota.cpp);
 // the screens on the device itself are drawn by the firmware.
 const M = {
@@ -52,6 +52,10 @@ const M = {
     const r = M.route ? M.route(u.pathname, method, body, u.searchParams) : undefined;
     if (r !== undefined) return json(r);
     // firmware info and event log (fwcheck / evlog), the same example for every device
+    if (u.pathname === '/api/sso') {   // shared key of display and nodes
+      if (method === 'POST') { M.sso = !!body.key; return json({ok: true}); }
+      return json({set: !!M.sso});
+    }
     if (u.pathname === '/api/time' && method === 'POST') return json({ok: true});
     if (u.pathname === '/api/system' && method === 'GET') {
       const S3 = M.id === 'level' || M.id === 'display';

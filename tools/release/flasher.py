@@ -52,7 +52,7 @@ DEVICES = {
     "maxxfan": "MaxxFan",
     "ble": "BLE-Node",
     "battery": "Batterie",
-    "ecoflow": "EcoFlow",
+    "powerstation": "Powerstation (EcoFlow)",
     "display": "Display",
     "pocket": "Pocket-Node",
 }

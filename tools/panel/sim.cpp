@@ -71,7 +71,7 @@ bool publishTo(const String&, const String&) { return true; }
 bool publishRetained(const String&, const String&) { return true; }
 }
 namespace cmd {
-bool heater(const String&, const String&) { return true; }
+bool heater(const String& k, const String& v) { printf("heater %s = %s\n", k.c_str(), v.c_str()); return true; }
 bool fan(const String&, const String&) { return true; }
 bool heki(const String&, const String&, uint8_t) { return true; }
 bool level(const String&) { return true; }
@@ -110,8 +110,24 @@ bool online() { return false; }
 bool gpsActive() { return false; }
 String warnings() { return ""; }
 bool command(const String&, const String&) { return true; }
-Brief brief() { return Brief(); }
+bool sample = false;   // --set router=1: page with example values
+Brief brief() {
+    Brief b;
+    if (!sample) return b;
+    b.on = b.ok = true;
+    b.head = "Telekom \xC2\xB7 DE";
+    b.sub = "LTE B20 \xC2\xB7 RSRP -95 dBm \xC2\xB7 SIM 1 \xC2\xB7 Internet";
+    b.wans = "wan: offline\nmob1s1a1: online";
+    b.info = "SIM 1: 3.20 GB / 10.00 GB (32 %)\nHeute 410 MB, Monat 6.10 GB\nGeparkt 24.12. 18:05 \xC2\xB7 Beispielort";
+    b.aim = 252;
+    b.n = 48;
+    for (int i = 0; i < b.n; i++) b.sig[i] = -108 + (i < 30 ? i / 2 : 30 - i / 2) + (i * 7 % 3);
+    b.best = -90;
+    b.rsrp = b.sig[b.n - 1];
+    return b;
 }
+}
+namespace sso { bool enabled() { return false; } }
 namespace cerbo { bool active() { return false; } }
 namespace otaprog { int get() { return -1; } void set(int) {} }
 namespace mqttfb { bool active() { return false; } bool configured() { return false; } const char* host() { return ""; } }
@@ -143,6 +159,21 @@ static void flush(lv_display_t* d, const lv_area_t* a, uint8_t* px) {
     lv_display_flush_ready(d);
 }
 
+// --set scroll=<px>: lower part of a page that is higher than the screen
+static void scrollAll(lv_obj_t* o, int px) {
+    if (lv_obj_get_scroll_bottom(o) > 0 && lv_obj_is_visible(o)) lv_obj_scroll_by_bounded(o, 0, -px, LV_ANIM_OFF);
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) scrollAll(lv_obj_get_child(o, i), px);
+}
+
+// --set tap=<x>,<y>,<ms>[;...]: finger down at x/y for so long, after the scrolling
+static int tapX = 0, tapY = 0;
+static bool tapDown = false;
+static void touch(lv_indev_t*, lv_indev_data_t* d) {
+    d->point.x = tapX;
+    d->point.y = tapY;
+    d->state = tapDown ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
 int main(int argc, char** argv) {
     if (argc < 4) return 2;
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
@@ -159,12 +190,21 @@ int main(int argc, char** argv) {
         if (l.empty() || l[0] == '#' || e == std::string::npos) continue;
         v[l.substr(0, e)] = l.substr(e + 1);
     }
+    if (v.count("heater_src")) { settings.heaterSrc = atoi(v["heater_src"].c_str()); v.erase("heater_src"); }   // 2 = Alde
+    int scroll = v.count("scroll") ? atoi(v["scroll"].c_str()) : 0;
+    v.erase("scroll");
+    std::string taps = v.count("tap") ? v["tap"] : "";
+    v.erase("tap");
+    if (v.count("router")) { rutos::sample = settings.builtin[BP_ROUTER] = true; v.erase("router"); }
     if (v.count("home")) settings.ovTiles = v["home"].c_str();
     lv_init();
     lv_tick_set_cb([]() -> uint32_t { return now_; });
     lv_display_t* d = lv_display_create(LCD_WIDTH, LCD_HEIGHT);
     lv_display_set_flush_cb(d, flush);
     lv_display_set_buffers(d, buf, nullptr, sizeof(buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_indev_t* indev = lv_indev_create();
+    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(indev, touch);
     store::begin();
     store::rebuildTopics();
     wx::sample();
@@ -189,6 +229,14 @@ int main(int argc, char** argv) {
     if (strcmp(argv[2], "-") != 0) { ui::showPageByName(argv[2]); run(2500); }
     store::markAllDirty();
     run(1500);
+    if (scroll) { scrollAll(lv_screen_active(), scroll); run(300); }
+    for (const char* s = taps.c_str(); *s;) {
+        int x, y, ms, n = 0;
+        if (sscanf(s, "%d,%d,%d%n", &x, &y, &ms, &n) != 3) break;
+        tapX = x; tapY = y; tapDown = true; run(ms);
+        tapDown = false; run(200);
+        s += n + (s[n] == ';');
+    }
     FILE* f = fopen(argv[3], "wb");
     fprintf(f, "P6 %d %d 255\n", LCD_WIDTH, LCD_HEIGHT);
     for (uint16_t p : fb) {

@@ -4,9 +4,9 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 // Shared source of the BLE nodes – edit only in firmware/_common/ble, then run
-// tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/ecoflow).
+// tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/powerstation).
 //
-// Main program of every BLE-based node (ble-node, battery-node, ecoflow-node): setup() and loop().
+// Main program of every BLE-based node (ble-node, battery-node, powerstation-node): setup() and loop().
 // The sketch's .ino only carries the description; config.h of the sketch decides which
 // plugins are built in, the node name, title (NODE_TITLE) and the default topic.
 

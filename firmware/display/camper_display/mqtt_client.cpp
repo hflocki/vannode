@@ -410,7 +410,25 @@ bool campmaticHeater(const String& key, const String& v) {
   return false;   // decoke / timer: not available on the box
 }
 
+// alde-node: the panel checks every command itself and answers on <prefix>/cmd_result
+bool aldeHeater(const String& key, const String& v) {
+  String base = settings.prefixAlde + "/cmd/";
+  if (key == "hvac_mode")     return (v == "heat" || v == "off") && publish(base + "power", v == "heat" ? "1" : "0");
+  if (key == "room_setpoint") {
+    float t = roundf(v.toFloat() * 2) / 2;   // steps of 0.5 degrees
+    return t >= 5 && t <= 30 && publish(base + "target", String(t, 1));
+  }
+  if (key == "water_mode") {
+    const char* w = v == "off" ? "0" : v == "eco" ? "1" : v == "high" || v == "boost" ? "2" : nullptr;
+    return w && publish(base + "water", w);
+  }
+  if (key == "gas")      return (v == "ON" || v == "OFF") && publish(base + "gas", v == "ON" ? "1" : "0");
+  if (key == "el_level") return v.length() == 1 && v[0] >= '0' && v[0] <= '3' && publish(base + "el_level", v);
+  return false;   // fan, aircon, decoking, CP Plus timer: not on an Alde
+}
+
 bool heater(const String& key, const String& value) {
+  if (settings.heaterSrc == HEAT_SRC_ALDE) return settings.prefixAlde.length() && aldeHeater(key, value);
   if (settings.prefixHeater.isEmpty()) return false;
   String v = value;
   if (key == "hvac_mode") {

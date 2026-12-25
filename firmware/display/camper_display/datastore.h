@@ -24,7 +24,9 @@ enum DpId : uint8_t {
   // heater
   DP_HEAT_STATUS, DP_HEAT_ALIVE, DP_HEAT_ROOM, DP_HEAT_SETPOINT, DP_HEAT_HVAC, DP_HEAT_ACTION,
   DP_HEAT_FANMODE, DP_HEAT_WATERMODE, DP_HEAT_WATER, DP_HEAT_OPSTATUS, DP_HEAT_ERRCODE, DP_HEAT_ERROR,
-  DP_HEAT_DECOKE, DP_HEAT_DECOKE_REM, DP_HEAT_MODEL, DP_HEAT_TIMER,
+  DP_HEAT_DECOKE, DP_HEAT_DECOKE_REM, DP_HEAT_MODEL, DP_HEAT_TIMER, DP_HEAT_TIMES,
+  // Alde (alde-node) as the heater: gas release, electric level 0-3 kW, 230 V, outdoor, last refused command
+  DP_AL_GAS, DP_AL_EL, DP_AL_MAINS, DP_AL_OUT, DP_AL_MSG,
   // aircon (Truma Aventa) via the heater-node, only sent when the CP Plus lists an aircon
   DP_AC_MODE, DP_AC_SET, DP_AC_TEMP, DP_AC_ACTION, DP_AC_ONLINE, DP_AC_FAN, DP_AC_LIGHT,
   // maxxfan

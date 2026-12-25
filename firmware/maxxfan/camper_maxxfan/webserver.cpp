@@ -17,6 +17,7 @@
 #include "fwcheck.h"
 #include "evlog.h"
 #include "langfile.h"
+#include "ssoweb.h"
 #include <WiFi.h>
 #include <LittleFS.h>
 #include <ESPAsyncWebServer.h>
@@ -55,8 +56,12 @@ code{background:#1e2d3d;padding:2px 6px;border-radius:4px}button{padding:10px 16
 <input type="file" name="fw" accept=".bin,.gz"><br><button>Hochladen</button></form></body></html>)HTML";
 
 // Web UI login (HTTP basic auth), always on; factory login admin / admin (config.h)
+bool authOk(AsyncWebServerRequest* r) {
+  return r->authenticate(settings.webUser.c_str(), settings.webPass.c_str()) || ssoweb::ok(r, settings.webUser, settings.webPass);
+}
+
 bool auth(AsyncWebServerRequest* r) {
-  if (r->authenticate(settings.webUser.c_str(), settings.webPass.c_str())) return true;
+  if (authOk(r)) return true;
   r->requestAuthentication();
   return false;
 }
@@ -237,7 +242,7 @@ void handleUpdateDone(AsyncWebServerRequest* r) {
 void handleUpdateChunk(AsyncWebServerRequest* r, const String& filename, size_t index,
                        uint8_t* data, size_t len, bool final) {
   if (index == 0) {
-    updateAuthorized = r->authenticate(settings.webUser.c_str(), settings.webPass.c_str());
+    updateAuthorized = authOk(r);
     if (!updateAuthorized) return;
     String n = filename;
     n.toLowerCase();
@@ -310,6 +315,9 @@ void begin() {
   // Language file next to the German page (GET /lang.json, POST /api/lang_clear)
   langfile::routes(server, auth);
 
+  // Opened from the display without a second login (sso.h)
+  ssoweb::nodeRoutes(server, auth);
+
   // Serve ONLY the web page from the filesystem (stored gzip compressed)
   server.on("/", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
@@ -349,6 +357,7 @@ void begin() {
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;
     settingsFactoryReset();
+    sso::clear();
     sendOk(r);
     requestReboot();
   });

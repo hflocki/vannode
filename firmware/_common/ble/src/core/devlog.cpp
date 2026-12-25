@@ -4,7 +4,7 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 // Shared source of the BLE nodes – edit only in firmware/_common/ble, then run
-// tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/ecoflow).
+// tools/common/sync_common.py (copies it into firmware/ble, firmware/battery and firmware/powerstation).
 
 #include "devlog.h"
 

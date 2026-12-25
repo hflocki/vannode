@@ -44,7 +44,9 @@ struct AldeReadings {
     float gas;             // 0x85 @0    1 = on (0x04, older heaters 0x01), 0 = off (0x02 / 0x00), others ignored
     float mains;           // 0xD6 @1 bit 1  1 = 230 V present (seen on a Compact 3020)
     float ac_light;        // 0x97 @6    light level of the AC unit (%)
-    float ac_active;       // 1 = AC unit awake (0x08 answered recently), 0 = dormant - derived
+    float ac_active;       // 1 = AC unit awake (0x08 answered recently), 0 = dormant, NAN = no AC unit seen on the bus
+    float ac_target;       // 0x97 @2-3  target of the AC unit, only taken while it is awake
+    float ac_compressor;   // 0x97 @5    1 = compressor running (0x05), 0 = off (0x00), others ignored
 };
 
 struct AldeBusStats {
@@ -57,6 +59,8 @@ struct AldeBusStats {
     uint8_t bad_len[64];   // its real length in bytes (may exceed the 11 stored)
     uint32_t last_frame_ms;// time of the last valid frame (0 = never)
     uint32_t last_ac_ms;   // time of the last 0x08 response (0 = never)
+    uint32_t last_ac_bus_ms;   // last sign of an AC unit on this bus: 0x08, 0x97 or its identification (0 = never)
+    uint32_t last_ac_search_ms;// the panel last asked for an AC unit (0x3C, function 0x0Cxx; 0 = never)
 };
 
 // Raw frame table per LIN id (debug tab "heater bus frames"): used to decode unknown
@@ -68,6 +72,14 @@ struct AldeLinFrame {
     uint8_t mask;          // bit k set = byte k has changed at least once
     uint8_t data[8];       // last payload
     uint32_t last_ms;      // time of the last frame
+    uint32_t empty;        // headers without a response: the master asks, nobody answers
+};
+
+// Is there an air conditioning unit on the heater bus?
+enum AldeAcState : uint8_t {
+    ALDE_AC_UNKNOWN = 0,   // nothing seen
+    ALDE_AC_MISSING = 1,   // the panel looks for one, nobody answers
+    ALDE_AC_PRESENT = 2,
 };
 
 class AldeLin {
@@ -82,6 +94,7 @@ public:
 
     const AldeReadings& readings() const { return r_; }
     const AldeBusStats& stats() const { return s_; }
+    AldeAcState acState(uint32_t now_ms) const;
     const AldeLinFrame& frame(uint8_t fid) const { return f_[fid & 0x3F]; }
     void resetFrames();
 
@@ -102,6 +115,7 @@ public:
     void (*onDiagNew)(uint8_t pid, const uint8_t* d, int n);
 
     static const uint32_t BUS_TIMEOUT_MS = 5000;   // schedule repeats every 388 ms
+    static const uint32_t AC_BUS_TIMEOUT_MS = 60000;   // the panel repeats its search every few seconds
     static const uint32_t AC_TIMEOUT_MS  = 20000;  // 0x08 answers ~every 5 s while the AC unit is awake
 
 private:

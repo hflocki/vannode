@@ -93,7 +93,8 @@ const M = {
       ['mains_current', 'Landstrom', 'A', 2, p.el ? w(4.3 * p.el, 0.1, 20) : 0.12],
       ['el_power', 'Heizstab', 'W', 0, p.el * 1000], ['el_allowed', 'Heizstab erlaubt', 'W', 0, +M.cfg.el_max * 1000],
       ['burner_fan', 'Brennergebläse', 'rpm', 0, p.gas ? Math.round(w(2900, 80, 15)) : 0],
-      ['gas', 'Gas', '', 0, p.gas], ['ac_active', 'Klimaanlage aktiv', '', 0, 0],
+      ['gas', 'Gas', '', 0, p.gas], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
+      ['ac_target', 'Klimaanlage Sollwert', '°C', 1, 22], ['ac_compressor', 'Klimaanlage Kompressor', '', 0, 0],
       ['ac_light', 'Klimaanlage Licht', '%', 0, 0], ['bus_ok', 'LIN-Bus', '', 0, 1],
       ['target', 'Sollwert', '°C', 1, p.target], ['panel_room', 'Raum (Bedienteil)', '°C', 1, +room.toFixed(1)],
       ['outdoor', 'Außentemperatur', '°C', 1, w(4.5, 1, 200)], ['gas_enabled', 'Gasbetrieb', '', 0, p.gas],
@@ -101,7 +102,7 @@ const M = {
       ['pump', 'Umwälzpumpe', '', 0, 1], ['panel_on', 'Heizung an', '', 0, 1], ['error', 'Störung', '', 0, 0],
       ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1]];
     const lin = M.cfg.lin_active !== false && M.cfg.lin_active !== 'false';
-    return {values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
+    return {ac: 2, values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
             ok: lin || !!+M.cfg.link_active || +M.cfg.ci_mode === 1 || +M.cfg.ci_mode === 2, age: 0, reads: M.reads, errors: 2,
             wifi: 'Verbunden', rssi: -61, mqtt: true, uptime: M.up(), heap: 182000, wifi_drops: 0, wifi_reason: '--'};
   }
@@ -802,7 +803,7 @@ body{display:block!important}
             <div class="card-title accent">Heizbus – Frames</div>
             <div class="form-hint" id="lf-sum">--</div>
             <div style="overflow-x:auto"><table id="lf-table" style="width:100%;border-collapse:collapse;font-size:0.8rem">
-                <thead><tr style="text-align:left;white-space:nowrap"><th style="padding:4px 6px">ID</th><th style="padding:4px 6px">PID</th><th style="padding:4px 6px">Frames</th><th style="padding:4px 6px">Änderungen</th><th style="padding:4px 6px">Daten (zuletzt)</th><th style="padding:4px 6px">vor</th></tr></thead>
+                <thead><tr style="text-align:left;white-space:nowrap"><th style="padding:4px 6px">ID</th><th style="padding:4px 6px">PID</th><th style="padding:4px 6px">Frames</th><th style="padding:4px 6px">Änderungen</th><th style="padding:4px 6px">ohne Antwort</th><th style="padding:4px 6px">Daten (zuletzt)</th><th style="padding:4px 6px">vor</th></tr></thead>
                 <tbody></tbody></table></div>
             <div class="form-hint">Gelb = Byte hat sich seit dem Zurücksetzen geändert. Zum Entschlüsseln: zurücksetzen, dann am Bedienteil genau eine Sache ändern (Pumpe, Warmwasser, Gas, Sollwert …) und schauen, welche Bytes gelb werden. Jede Änderung steht mit Uhrzeit auch im Log unten. Bitte Bildschirmfoto oder Log-Download an die Entwicklung schicken.</div>
             <div class="card-title" style="margin-top:12px">Versuchswerte Compact 3030 (unbestätigt)</div>
@@ -864,7 +865,9 @@ function formatAge(s) {
     return 'vor ' + Math.floor(s / 3600) + ' h';
 }
 
-const BIN_KEYS = ['gas', 'ac_active', 'bus_ok', 'gas_enabled', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
+const AC_KEYS = ['ac_active', 'ac_target', 'ac_compressor', 'ac_light'];
+const AC_NAMES = {ac_active: 'Aktiv', ac_target: 'Sollwert', ac_compressor: 'Kompressor', ac_light: 'Licht'};   // short, the group says the rest
+const BIN_KEYS = ['gas', 'ac_active', 'ac_compressor', 'bus_ok', 'gas_enabled', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
 const CI_KEYS = ['target', 'panel_room', 'outdoor', 'gas_enabled', 'el_level', 'water_mode', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
 const WATER_TXT = ['Aus', 'An', 'Boost'];
 let ciMode = 0;
@@ -878,19 +881,24 @@ function updateLiveData(d) {
     // and heater bus values only while that bus runs
     const list = (d.values || []).filter(v => CI_KEYS.includes(v.key) ? (ciMode === 1 || ciMode === 2) && !(linkActive && INETX_NONE.includes(v.key)) : linActive);
     const box = $('live-values');
-    const sig = list.map(v => v.key).join('|');
+    // The air conditioning unit gets its own group; without one on the bus there is only a hint
+    const acOn = d.ac === 2 || list.some(v => v.key === 'ac_active' && v.v !== null && v.v !== undefined);
+    const sig = list.map(v => v.key).join('|') + '|' + acOn + d.ac;
     if (sig !== lastSig) {
         lastSig = sig;
         // Two framed groups: values from the heater bus and values from the control panel bus
         const tile = v => `
             <div class="temp-tile" style="--tile-color:var(--accent)">
-                <div class="temp-name">${esc(linkActive && v.key === 'ci_ok' ? 'iNet X' : v.name)}</div>
+                <div class="temp-name">${esc(linkActive && v.key === 'ci_ok' ? 'iNet X' : AC_NAMES[v.key] || v.name)}</div>
                 <div class="temp-value"><span id="val-${v.key}">--</span><small>${esc(v.unit)}</small></div>
             </div>`;
         const group = (title, vals) => vals.length ? `
             <div class="bus-group"><div class="bus-group-title">${esc(title)}</div>
                 <div class="temps">${vals.map(tile).join('')}</div></div>` : '';
-        box.innerHTML = group('Heizbus', list.filter(v => !CI_KEYS.includes(v.key)))
+        box.innerHTML = group('Heizbus', list.filter(v => !CI_KEYS.includes(v.key) && !AC_KEYS.includes(v.key)))
+                      + (acOn ? group('Klimaanlage', list.filter(v => AC_KEYS.includes(v.key))) : linActive && d.ac === 1 ? `
+            <div class="bus-group"><div class="bus-group-title">Klimaanlage</div>
+                <div class="form-hint">Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.</div></div>` : '')
                       + group(linkActive ? 'Truma iNet X' : 'Bedienteil-Bus', list.filter(v => CI_KEYS.includes(v.key)));
     }
     for (const v of list) {
@@ -1240,7 +1248,7 @@ async function lfLoad() {
         for (const e of ids) {
             const tr = document.createElement('tr');
             const bytes = (e.data || '').split(' ').filter(Boolean);
-            const cells = ['0x' + hex2(e.id), '0x' + hex2(e.pid), e.n, e.ch, null, e.age + ' s'];
+            const cells = ['0x' + hex2(e.id), '0x' + hex2(e.pid), e.n, e.ch, e.empty ?? 0, null, e.age < 0 ? '–' : e.age + ' s'];
             for (const c of cells) {
                 const td = document.createElement('td');
                 td.style.padding = '4px 6px';
@@ -1474,7 +1482,8 @@ vnI18nAdd('en', {
   // value names the node sends
   'Raumtemperatur': 'Room temperature', 'Sollwert (Heizbus)': 'Setpoint (heater bus)', 'Glykol': 'Glycol', 'Warmwasser Ziel': 'Hot water target', 'Platine': 'PCB',
   'Batterie': 'Battery', 'Landstrom': 'Mains current', 'Heizstab erlaubt': 'Heating element allowed', 'Brennergebläse': 'Burner fan', 'Gas': 'Gas',
-  'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
+  'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Kompressor': 'Air conditioning compressor', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Kompressor': 'Compressor', 'Licht': 'Light',
+  'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
   'Heizung an': 'Heating on', 'Störung': 'Fault',
   // Truma iNet X connection

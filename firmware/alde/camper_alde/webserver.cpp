@@ -537,6 +537,7 @@ void wsSendLiveData() {
         if (isnan(v)) o["v"] = nullptr; else o["v"] = v;
     }
     doc["ok"] = sensorData.ok;
+    doc["ac"] = sensorAcState();
     doc["age"] = sensorData.last_ok ? (long)((now - sensorData.last_ok) / 1000) : -1;
     doc["errors"] = sensorData.errors;
     doc["reads"] = sensorData.readCount;

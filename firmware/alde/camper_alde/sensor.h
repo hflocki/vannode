@@ -75,6 +75,7 @@ void sensorSniffReset();
 
 // Heater bus frame table for the debug tab (GET /api/linframes) and its reset
 void sensorLinFramesJson(JsonObject o);
+int sensorAcState();   // AldeAcState: 0 = nothing seen, 1 = the panel looks for an AC unit, no answer, 2 = present
 void sensorLinFramesReset();
 
 #endif // SENSOR_H

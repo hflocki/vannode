@@ -87,7 +87,8 @@ const M = {
       ['mains_current', 'Landstrom', 'A', 2, p.el ? w(4.3 * p.el, 0.1, 20) : 0.12],
       ['el_power', 'Heizstab', 'W', 0, p.el * 1000], ['el_allowed', 'Heizstab erlaubt', 'W', 0, +M.cfg.el_max * 1000],
       ['burner_fan', 'Brennergebläse', 'rpm', 0, p.gas ? Math.round(w(2900, 80, 15)) : 0],
-      ['gas', 'Gas', '', 0, p.gas], ['ac_active', 'Klimaanlage aktiv', '', 0, 0],
+      ['gas', 'Gas', '', 0, p.gas], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
+      ['ac_target', 'Klimaanlage Sollwert', '°C', 1, 22], ['ac_compressor', 'Klimaanlage Kompressor', '', 0, 0],
       ['ac_light', 'Klimaanlage Licht', '%', 0, 0], ['bus_ok', 'LIN-Bus', '', 0, 1],
       ['target', 'Sollwert', '°C', 1, p.target], ['panel_room', 'Raum (Bedienteil)', '°C', 1, +room.toFixed(1)],
       ['outdoor', 'Außentemperatur', '°C', 1, w(4.5, 1, 200)], ['gas_enabled', 'Gasbetrieb', '', 0, p.gas],
@@ -95,7 +96,7 @@ const M = {
       ['pump', 'Umwälzpumpe', '', 0, 1], ['panel_on', 'Heizung an', '', 0, 1], ['error', 'Störung', '', 0, 0],
       ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1]];
     const lin = M.cfg.lin_active !== false && M.cfg.lin_active !== 'false';
-    return {values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
+    return {ac: 2, values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
             ok: lin || !!+M.cfg.link_active || +M.cfg.ci_mode === 1 || +M.cfg.ci_mode === 2, age: 0, reads: M.reads, errors: 2,
             wifi: 'Verbunden', rssi: -61, mqtt: true, uptime: M.up(), heap: 182000, wifi_drops: 0, wifi_reason: '--'};
   }

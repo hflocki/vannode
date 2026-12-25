@@ -63,9 +63,21 @@ void AldeLin::resetFrames() {
     diagCount_ = diagNext_ = 0;
 }
 
+// Byte of the heater's status block (0x3D, 97 bytes, read every 10 s) that only counts the seconds
+// since power-up: parts 0x23 and 0x24. -1 = none
+static int diagCounterByte(uint8_t pid, const uint8_t* d, int n) {
+    if ((pid & 0x3F) != 0x3D || n != 8 || d[0] != 0x01) return -1;
+    return d[1] == 0x23 ? 7 : d[1] == 0x24 ? 2 : -1;
+}
+
 bool AldeLin::diagIsNew(uint8_t pid, const uint8_t* d, int n) {
-    for (int i = 0; i < diagCount_; i++)
-        if (diag_[i].pid == pid && diag_[i].len == n && memcmp(diag_[i].data, d, n) == 0) return false;
+    int skip = diagCounterByte(pid, d, n);
+    for (int i = 0; i < diagCount_; i++) {
+        if (diag_[i].pid != pid || diag_[i].len != n) continue;
+        bool same = true;
+        for (int k = 0; same && k < n; k++) same = k == skip || diag_[i].data[k] == d[k];
+        if (same) return false;
+    }
     DiagSeen& s = diag_[diagNext_];   // full: the oldest entry is replaced
     s.pid = pid;
     s.len = (uint8_t)n;
@@ -122,9 +134,16 @@ void AldeLin::tick(uint32_t now_ms) {
     // The AC unit answers 0x08 only while it is enabled (~7.7 % of the slots,
     // about every 5 s). While dormant the slot stays silent indefinitely.
     // Only meaningful while the bus runs at all.
-    if (!busOk(now_ms)) return;
+    // Without any AC unit on the bus the value stays unknown instead of claiming "off".
+    if (!busOk(now_ms) || s_.last_ac_bus_ms == 0) return;
     bool awake = s_.last_ac_ms != 0 && now_ms - s_.last_ac_ms < AC_TIMEOUT_MS;
     set(r_.ac_active, awake ? 1.0f : 0.0f);
+}
+
+AldeAcState AldeLin::acState(uint32_t now_ms) const {
+    if (s_.last_ac_bus_ms && now_ms - s_.last_ac_bus_ms < AC_BUS_TIMEOUT_MS) return ALDE_AC_PRESENT;
+    if (s_.last_ac_search_ms && now_ms - s_.last_ac_search_ms < AC_BUS_TIMEOUT_MS) return ALDE_AC_MISSING;
+    return ALDE_AC_UNKNOWN;
 }
 
 void AldeLin::feed(const uint8_t* data, size_t n, uint32_t now_ms) {
@@ -165,6 +184,7 @@ void AldeLin::parse(uint32_t now_ms) {
         int raw = nxt - (h + 3);
         if (raw == 0) {
             s_.headers_empty++;
+            f_[pid & 0x3F].empty++;
         } else {
             int dlen = raw - 1;
             const uint8_t* d = &buf_[h + 3];
@@ -205,7 +225,13 @@ void AldeLin::parse(uint32_t now_ms) {
 void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms) {
     uint8_t fid = pid & 0x3F;
     recordFrame(pid, d, n, now_ms);
+    const uint32_t stamp = now_ms ? now_ms : 1;
     if (fid == 0x3C || fid == 0x3D) {         // diagnostics: not needed for the readings
+        // "Read by identifier", supplier 0x4617, function 0x0Cxx = air conditioning unit
+        if (n == 8 && fid == 0x3C && d[1] == 0x06 && d[2] == 0xB2 && d[4] == 0x17 && d[5] == 0x46 && d[7] == 0x0C)
+            s_.last_ac_search_ms = stamp;
+        if (n == 8 && fid == 0x3D && d[1] == 0x06 && d[2] == 0xF2 && d[3] == 0x17 && d[4] == 0x46 && d[6] == 0x0C)
+            s_.last_ac_bus_ms = stamp;
         if (onDiagNew && diagIsNew(pid, d, n)) onDiagNew(pid, d, n);
         return;
     }
@@ -265,11 +291,17 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
         // newer heaters: 0x04 on / 0x02 off, older ones (3010/3020): 0x01 on / 0x00 off
         if (n >= 1 && d[0] <= 0x04 && d[0] != 0x03) set(r_.gas, (d[0] == 0x04 || d[0] == 0x01) ? 1.0f : 0.0f);
         break;
-    case 0x97:   // AC unit: @6 light level in percent
-        if (n > 6 && d[6] <= 100) set(r_.ac_light, (float)d[6]);
+    case 0x97: { // AC unit: @2-3 target, @5 compressor, @6 light level in percent
+        s_.last_ac_bus_ms = stamp;
+        if (d[6] <= 100) set(r_.ac_light, (float)d[6]);
+        if (d[5] == 0x05 || d[5] == 0x00) set(r_.ac_compressor, d[5] ? 1.0f : 0.0f);
+        // While dormant the unit reports its default of 22.0, not a target
+        bool awake = s_.last_ac_ms != 0 && now_ms - s_.last_ac_ms < AC_TIMEOUT_MS;
+        if (awake && dk(d, n, 2, &t) && t > 4.0f && t < 40.0f) set(r_.ac_target, t);
         break;
+    }
     case 0x08:   // AC unit heartbeat: its presence says "awake", the content is not used
-        s_.last_ac_ms = now_ms ? now_ms : 1;
+        s_.last_ac_ms = s_.last_ac_bus_ms = stamp;
         break;
     default:
         break;

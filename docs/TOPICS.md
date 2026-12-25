@@ -184,7 +184,9 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/el_allowed` | erlaubte Heizstab-Leistung W – ein Zustand, sinkt bei Lastabwurf von selbst | `0x06` @0–1 |
 | `…/burner_fan` | Brennergebläse U/min (0 = Brenner aus) | `0x5B` @6 |
 | `…/gas` | `1` = Gas an, `0` = aus | `0x85` @0 |
-| `…/ac_active` | `1` = Klimaanlage wach (abgeleitet: `0x08` antwortet in den letzten 20 s) | `0x08` |
+| `…/ac_active` | `1` = Klimaanlage wach (abgeleitet: `0x08` antwortet in den letzten 20 s), `0` = aus; fehlt, solange keine Klimaanlage am Heizbus antwortet | `0x08` |
+| `…/ac_target` | Sollwert der Klimaanlage °C, nur solange sie wach ist aktualisiert | `0x97` @2–3 |
+| `…/ac_compressor` | `1` = Kompressor läuft, `0` = aus | `0x97` @5 |
 | `…/ac_light` | Licht der Klimaanlage % | `0x97` @6 |
 | `…/bus_ok` | `1` = gültige LIN-Frames in den letzten 5 s | – |
 | `…/status` | `online` / `offline` (Last Will) | |

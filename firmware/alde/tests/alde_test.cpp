@@ -146,6 +146,63 @@ int main() {
         CHECK(near(lin.readings().ac_active, 1.0f), "ac_active %.0f", lin.readings().ac_active);
         CHECK(!lin.busOk(2000 + AldeLin::BUS_TIMEOUT_MS + 1), "bus still ok after timeout");
     }
+    // 2b. AC unit: dormant (0x97 only) = off, awake = target, compressor
+    {
+        AldeLin lin;
+        std::vector<uint8_t> b;
+        frame(b, 0x97, {0xFF, 0xFF, 0x8A, 0x0B, 0, 0x00, 0, 0});    // dormant, default 22.0
+        header(b, 0x08);
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 1000);
+        lin.tick(1000);
+        CHECK(near(lin.readings().ac_active, 0.0f), "dormant %.0f", lin.readings().ac_active);
+        CHECK(std::isnan(lin.readings().ac_target), "default taken as target");
+        CHECK(lin.acState(1000) == ALDE_AC_PRESENT, "present");
+        CHECK(lin.frame(0x08).empty == 1 && lin.frame(0x08).count == 0, "empty header counted");
+        b.clear();
+        frame(b, 0x08, {0xA4, 0x0B, 0, 0, 0, 0, 0, 0});
+        frame(b, 0x97, {0xFF, 0xFF, 0xA4, 0x0B, 0, 0x05, 100, 0});  // 25.0, compressor on, light on
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 2000);
+        lin.tick(2000);
+        CHECK(near(lin.readings().ac_active, 1.0f), "awake %.0f", lin.readings().ac_active);
+        CHECK(near(lin.readings().ac_target, 25.0f), "target %.1f", lin.readings().ac_target);
+        CHECK(near(lin.readings().ac_compressor, 1.0f), "compressor %.0f", lin.readings().ac_compressor);
+        CHECK(near(lin.readings().ac_light, 100.0f), "light %.0f", lin.readings().ac_light);
+    }
+    // 2c. The panel looks for an AC unit and nobody answers (recorded on a Compact 3020)
+    {
+        AldeLin lin;
+        std::vector<uint8_t> b;
+        frame(b, 0x03, {0x68, 0x0B, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF});
+        frame(b, 0x3C, {0x7F, 0x06, 0xB2, 0x00, 0x17, 0x46, 0x00, 0x0C});
+        header(b, 0x7D);
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 1000);
+        lin.tick(1000);
+        CHECK(std::isnan(lin.readings().ac_active), "AC state without an AC unit");
+        CHECK(lin.acState(1000) == ALDE_AC_MISSING, "missing %d", lin.acState(1000));
+        CHECK(lin.frame(0x3D).empty == 1, "3D without answer");
+        b.clear();
+        frame(b, 0x7D, {0x02, 0x06, 0xF2, 0x17, 0x46, 0x00, 0x0C, 0x00});   // identification of an AC unit
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 2000);
+        CHECK(lin.acState(2000) == ALDE_AC_PRESENT, "identified %d", lin.acState(2000));
+        CHECK(lin.acState(2000 + AldeLin::AC_BUS_TIMEOUT_MS) == ALDE_AC_UNKNOWN, "stale");
+    }
+    // 2d. The seconds counter in the heater's status block is not a new diagnostic frame
+    {
+        static int seen;
+        seen = 0;
+        AldeLin lin;
+        lin.onDiagNew = [](uint8_t, const uint8_t*, int) { seen++; };
+        std::vector<uint8_t> b;
+        for (uint8_t k = 0; k < 5; k++) frame(b, 0x7D, {0x01, 0x23, 0x6C, 0x6C, 0x6E, 0x6E, 0x6E, k});
+        frame(b, 0x7D, {0x01, 0x23, 0x6C, 0x6D, 0x6E, 0x6E, 0x6E, 9});
+        header(b, 0x03);
+        lin.feed(b.data(), b.size(), 1000);
+        CHECK(seen == 2, "new diagnostic frames %d", seen);
+    }
     // 3. Garbage without headers must not grow the buffer or crash
     {
         AldeLin lin;

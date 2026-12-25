@@ -42,6 +42,8 @@ const ValueDef VALUES[] = {
     {"burner_fan",      "Brennergebläse",       "rpm", nullptr,       "mdi:fan",                    0, false},
     {"gas",             "Gas",                  "",    nullptr,       "mdi:fire",                   0, false},
     {"ac_active",       "Klimaanlage aktiv",    "",    nullptr,       "mdi:snowflake",              0, false},
+    {"ac_target",       "Klimaanlage Sollwert", "°C",  "temperature", "mdi:thermostat",             1, false},
+    {"ac_compressor",   "Klimaanlage Kompressor", "",  nullptr,       "mdi:engine",                 0, false},
     {"ac_light",        "Klimaanlage Licht",    "%",   nullptr,       "mdi:lightbulb",              0, false},
     {"bus_ok",          "LIN-Bus",              "",    nullptr,       "mdi:lan-connect",            0, false},
     // ---- external panel bus (ci_mode > 0) ----
@@ -688,7 +690,7 @@ static void copyReadings(unsigned long now) {
         bool v = inetxSnapshot(ix) && inetxReady();   // like the LIN panel bus: no values while disconnected
         int wm = inetxWaterMode(ix);
         const float isrc[] = {
-            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
             v ? ix.target : N, v ? ix.room : N, v ? ix.outdoor : N,
             v ? ix.gas : N, v ? ix.el_level : N, (v && wm >= 0) ? (float)wm : N,
             N,                                                      // circulation pump: not reported
@@ -705,7 +707,7 @@ static void copyReadings(unsigned long now) {
         h ? r.room : N, h ? r.setpoint : N, h ? r.glycol : N, h ? r.water : N,
         h ? r.hotwater_target : N, h ? r.pcb : N, h ? r.battery : N, h ? r.mains_current : N,
         h ? r.el_power : N, h ? r.el_allowed : N, h ? r.burner_fan : N, h ? r.gas : N,
-        h ? r.ac_active : N, h ? r.ac_light : N,
+        h ? r.ac_active : N, h ? r.ac_target : N, h ? r.ac_compressor : N, h ? r.ac_light : N,
         h ? (lin.busOk(now) ? 1.0f : 0.0f) : N,
         ci ? c.setpoint : N, ci ? c.room : N, ci ? c.outdoor : N,
         ci ? (float)c.gas : N, ci ? (float)c.el_level : N,
@@ -792,6 +794,13 @@ void sensorPrint() {
                 o += snprintf(b + o, sizeof(b) - o, " %02X:%u", id | (p0 << 6) | (p1 << 7), (unsigned)s.bad_by_id[id]);
             }
         if (o) dbglogf("[LIN] rejected per id:%s\n", b);
+        o = 0;
+        for (int id = 0; id < 64 && o < (int)sizeof(b) - 16; id++)
+            if (lin.frame(id).empty)
+                o += snprintf(b + o, sizeof(b) - o, " %02X:%u", aldeLinPid(id), (unsigned)lin.frame(id).empty);
+        if (o) dbglogf("[LIN] headers without answer:%s\n", b);
+        static const char* const AC_TXT[] = {"nothing seen", "the panel looks for one, no answer", "on the bus"};
+        if (linActive) dbglogf("[LIN] air conditioning: %s\n", AC_TXT[lin.acState(millis())]);
     }
     // Last rejected response per id, raw, with both computed checksums: shows whether
     // length or checksum is off (unknown frame layout of a heater generation)
@@ -878,7 +887,7 @@ void sensorLinFramesJson(JsonObject o) {
     JsonArray a = o["ids"].to<JsonArray>();
     for (uint8_t id = 0; id < 64; id++) {
         const AldeLinFrame& f = lin.frame(id);
-        if (!f.count) continue;
+        if (!f.count && !f.empty) continue;
         JsonObject e = a.add<JsonObject>();
         e["id"] = id;
         e["pid"] = aldeLinPid(id);
@@ -888,8 +897,13 @@ void sensorLinFramesJson(JsonObject o) {
         char hex[3 * 8 + 1];
         hexLine(hex, sizeof(hex), f.data, f.len);
         e["data"] = hex;
-        e["age"] = (long)((now - f.last_ms) / 1000);
+        e["age"] = f.count ? (long)((now - f.last_ms) / 1000) : -1;
+        e["empty"] = f.empty;
     }
+}
+
+int sensorAcState() {
+    return linActive ? (int)lin.acState(millis()) : 0;
 }
 
 void sensorLinFramesReset() {

@@ -270,6 +270,7 @@ static const char* const BINARY_KEYS[][2] = {
     // key          device_class
     {"gas",         nullptr},
     {"ac_active",   "running"},
+    {"ac_compressor", "running"},
     {"bus_ok",      "connectivity"},
     {"gas_enabled", nullptr},
     {"pump",        "running"},

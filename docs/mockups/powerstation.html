@@ -1254,6 +1254,12 @@ body{display:block!important}
         if (a && g.contains(a) && ["text", "email", "password"].includes(a.type)) return;
         g.replaceChildren(...LIVE.plugins.filter((p) => p.enabled).map(card));
       }
+      const foldOpen = {}; // opened lists of the live cards, kept over live redraws
+      function fold(key, label, ...rows) {
+        const d = el("details", { open: !!foldOpen[key] }, el("summary", {}, label), ...rows);
+        d.addEventListener("toggle", () => (foldOpen[key] = d.open));
+        return d;
+      }
       function card(p) {
         const c = el("div", { className: "card dev-card" + (p.enabled && p.ok ? " ok" : "") });
         c.append(
@@ -1358,10 +1364,9 @@ body{display:block!important}
         // Short history, e.g. the last errors of the fridge
         if (p.list && p.list.items && p.list.items.length)
           c.append(
-            el(
-              "details",
-              {},
-              el("summary", {}, p.list.l + " (" + p.list.items.length + ")"),
+            fold(
+              p.id + "/list",
+              p.list.l + " (" + p.list.items.length + ")",
               ...p.list.items.map((t) => el("div", { className: "raw" }, t)),
             ),
           );
@@ -1372,10 +1377,9 @@ body{display:block!important}
         }
         if (p.raw)
           c.append(
-            el(
-              "details",
-              {},
-              el("summary", {}, "Rohdaten"),
+            fold(
+              p.id + "/raw",
+              "Rohdaten",
               el("div", { className: "raw" }, p.raw),
             ),
           );

@@ -11,6 +11,7 @@
 <path d="M590 95Q544 128 499 186" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M165 200Q260 204 356 231" stroke="#E5A23B" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M165 320Q260 282 356 268" stroke="#E5A23B" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M232 262Q294 245 356 252" stroke="#E5A23B" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M300 205Q328 201 356 221" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M300 320Q328 293 356 290" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M610 205Q567 203 524 225" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
@@ -38,6 +39,8 @@
 <text x="165" y="244" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">heater</text>
 <circle cx="165" cy="320" r="26" fill="#151B21" stroke="#E5A23B" stroke-width="2.5"/><g transform="translate(153,308)" stroke="#E5A23B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6v12M9 6v12M13 6v12M17 6v12M3 18h18M3 6h18"/></g>
 <text x="165" y="364" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">alde</text>
+<circle cx="232" cy="262" r="26" fill="#151B21" stroke="#E5A23B" stroke-width="2.5"/><g transform="translate(220,250)" stroke="#E5A23B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 1-5 0-8z"/></g>
+<text x="232" y="306" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">inetx</text>
 <circle cx="300" cy="205" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(288,193)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></g>
 <text x="300" y="249" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">temp</text>
 <circle cx="300" cy="320" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(288,308)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12v9M8 21h8"/><circle cx="12" cy="10" r="2"/><path d="M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10"/></g>

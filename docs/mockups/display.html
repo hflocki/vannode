@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <script>
-const VERS = {"template": "1.9.0", "alde": "0.18.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.51.0", "heater": "1.18.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
+const VERS = {"template": "1.9.0", "alde": "0.19.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.51.0", "heater": "1.18.0", "inetx": "0.1.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
 // display-node: wall panel; the web page mirrors it over a WebSocket (t: cfg / v / f / err)
 const M = {
   sig: Array.from({length: 40}, (_, i) => Math.round(-108 + i / 4)), aim: 0,
@@ -547,7 +547,7 @@ details.fixed>summary::-webkit-details-marker{display:none}
 .lvv{font:600 20px ui-monospace,SFMono-Regular,Menlo,monospace}
 .lvhint{font-size:17px;font-weight:600;margin-top:10px}
 .savebar{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--hbg);border-top:1px solid var(--hline);color:var(--htx);z-index:7}
-.savebar[hidden],.row[hidden],.card[hidden]{display:none}#rt_m b,#rt_w b{overflow-wrap:anywhere;text-align:right;min-width:0}
+.btn[hidden],.savebar[hidden],.row[hidden],.card[hidden]{display:none}#rt_m b,#rt_w b{overflow-wrap:anywhere;text-align:right;min-width:0}
 .savebar .btn.ghost{background:transparent;border-color:var(--hline);color:var(--htx)}
 @media (min-width:1000px){.savebar{left:248px}}
 .savebar #dirty{flex:1;display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mu)}
@@ -1501,7 +1501,7 @@ function warnings(){
 // aircon (Truma Aventa) via the heater-node: same wording as the panel (acSummary in ui.cpp)
 let pendingAc=null,acTimer=null,acHold=0;
 // values of the heater are current: node online and the CP Plus talks to it
-const isAlde=()=>!!cfg&&cfg.heaterSrc===2,hDec=()=>isAlde()?1:0,noPanel=()=>isAlde()?'Bedienteil getrennt':'CP Plus getrennt';   // alde-node as heater source
+const isAlde=()=>!!cfg&&cfg.heaterSrc===2,hDec=()=>isAlde()?1:0,isInx=()=>!!cfg&&cfg.heaterSrc===3,noPanel=()=>isAlde()?'Bedienteil getrennt':isInx()?'iNet X getrennt':'CP Plus getrennt';   // alde-node / inetx-node (shows values only) as heater source
 function heatLive(){return online('heat')&&V.heat_alive!=='OFF'}
 function acText(){
   if(!online('heat'))return 'offline';
@@ -1519,11 +1519,11 @@ function pgHeater(){
   return `<div class="grid">
   <div class="card wide"><div class="row"><div class="grow"><div class="huge" id="h_room">--</div><div class="mu" id="h_water"></div></div>
    <button class="btn" id="h_pow" data-h="power" style="padding:22px 26px;font-size:18px">Aus</button></div></div>
-  <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-set="-1">−</button><span class="big" id="h_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-set="1">+</button></div></div>
+  <div class="card wide"><div class="row"><span class="grow mu">Solltemperatur</span><button class="btn" data-set="-1"${isInx()?' hidden':''}>−</button><span class="big" id="h_set" style="min-width:90px;text-align:center">--</span><button class="btn" data-set="1"${isInx()?' hidden':''}>+</button></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">${al?'Strom':'Gebläse'}</span><span class="seg" id="h_fan">${al?hk('el_level',[['0','Aus'],['1','1 kW'],['2','2 kW'],['3','3 kW']]):hk('fan_mode',[['eco','Eco'],['high','High']])}</span></div></div>
   <div class="card wide"><div class="row"><span class="grow mu">Warmwasser</span><span class="seg" id="h_wm">${hk('water_mode',al?[['off','Aus'],['eco','An'],['boost','Boost']]:[['off','Aus'],['eco','Eco'],['high','High']])}</span></div></div>
-  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span>${al?'<button class="btn" id="h_gas">Gas</button>':`<button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1?' hidden':''}>Freibrennen</button>`}</div></div>
-  ${al||cfg&&cfg.heaterSrc===1?'':`<div class="card wide"><h3>${svg('clock')} Timer (CP Plus)</h3><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow mu" id="h_tm">--</span>
+  <div class="card wide"><div class="row"><span class="grow" id="h_st"></span>${al?'<button class="btn" id="h_gas">Gas</button>':`<button class="btn" id="h_dec" data-h="decoke"${cfg&&cfg.heaterSrc===1||isInx()?' hidden':''}>Freibrennen</button>`}</div></div>
+  ${al||isInx()||cfg&&cfg.heaterSrc===1?'':`<div class="card wide"><h3>${svg('clock')} Timer (CP Plus)</h3><div class="row" style="flex-wrap:wrap;gap:8px"><span class="grow mu" id="h_tm">--</span>
    <input type="time" id="h_t1" value="06:30" style="width:auto"> – <input type="time" id="h_t2" value="08:00" style="width:auto">
    <button class="btn" id="h_tset">Setzen</button><button class="btn" id="h_toff">Aus</button></div>
    <div class="mu" style="font-size:12px;margin-top:6px">Heizt im Zeitfenster mit der eingestellten Solltemperatur; der Timer läuft im CP Plus.</div></div>`}
@@ -1622,7 +1622,8 @@ function bind(){
   document.querySelectorAll('[data-hk]').forEach(e=>e.onclick=()=>{hkPend(e);send({c:'heat',k:e.dataset.hk,v:e.dataset.hv})});
   const ts=$('#h_tset');if(ts)ts.onclick=()=>{const a=$('#h_t1').value,b=$('#h_t2').value;if(!a||!b)return;send({c:'heat',k:'timer',v:a+'-'+b+(V.heat_set?','+Math.round(+V.heat_set):'')});toast('Timer gesendet – der CP Plus übernimmt ihn bei der nächsten Abfrage')};
   const to=$('#h_toff');if(to)to.onclick=()=>{send({c:'heat',k:'timer',v:'off'});toast('Timer aus gesendet')};
-  const pow=$('#h_pow');if(pow)pow.onclick=()=>{const v=V.heat_hvac==='heat'?'off':'heat';pow._want=v;pow._pt=Date.now();pow.classList.add('pend');send({c:'heat',k:'hvac_mode',v})};
+  const pow=$('#h_pow');if(isInx()&&$('#h_room'))document.querySelectorAll('#h_pow,#h_fan .btn,#h_wm .btn').forEach(b=>{b.disabled=true;b.onclick=null});
+  if(pow&&!isInx())pow.onclick=()=>{const v=V.heat_hvac==='heat'?'off':'heat';pow._want=v;pow._pt=Date.now();pow.classList.add('pend');send({c:'heat',k:'hvac_mode',v})};
   const gas=$('#h_gas');if(gas)gas.onclick=()=>send({c:'heat',k:'gas',v:V.al_gas==='ON'?'OFF':'ON'});
   const dec=$('#h_dec');if(dec)dec.onclick=()=>{const on=V.heat_decoke==='ON';if(on||confirm('Freibrennen starten?'))send({c:'heat',k:'decoke',v:on?'OFF':'ON'})};
   document.querySelectorAll('[data-acset]').forEach(e=>e.onclick=()=>{
@@ -1750,15 +1751,15 @@ function update(){
   // heater
   if($('#h_room')){
     set('h_room',fmt(V.heat_room,1,'°C'));$('#h_room').style.color=heatLive()?'':'var(--mu)';
-    set('h_water',!online('heat')?'Heizung offline':V.heat_alive==='OFF'?(isAlde()?'Bedienteil antwortet nicht':'CP Plus nicht verbunden'):V.heat_water?'Wasser '+fmt(V.heat_water,0,'°C'):'');
+    set('h_water',!online('heat')?'Heizung offline':V.heat_alive==='OFF'?(isAlde()?'Bedienteil antwortet nicht':isInx()?'iNet-X-Panel nicht verbunden':'CP Plus nicht verbunden'):V.heat_water?'Wasser '+fmt(V.heat_water,0,'°C'):'');
     const p=$('#h_pow');p.textContent=heat?'⏻ An':'⏻ Aus';p.classList.toggle('on',heat);
     if(pendingSet!==null&&!setTimer&&Date.now()>setHold)pendingSet=null;
     if(pendingSet===null)set('h_set',fmt(V.heat_set,hDec(),'°C'));
     document.querySelectorAll('#h_fan .btn').forEach(b=>b.classList.toggle('on',isAlde()?b.dataset.hv===V.al_el:b.dataset.hv===V.heat_fan||(b.dataset.hv==='high'&&V.heat_fan==='boost')));
     document.querySelectorAll('#h_wm .btn').forEach(b=>b.classList.toggle('on',b.dataset.hv===V.heat_wmode||(b.dataset.hv==='high'&&V.heat_wmode==='boost')));
-    const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${isAlde()?esc(V.al_msg||[V.al_mains==='ON'?'230 V liegen an':V.al_mains==='OFF'?'Kein Landstrom':'',V.al_out?'Außen '+fmt(V.al_out,1,'°C'):''].filter(x=>x).join(' · ')):esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
+    const err=V.heat_errflag==='ON';set('h_st',(err?`<span class="err">${esc(S.hfault||('Fehler '+V.heat_err))}</span><br>`:'')+`<span class="mu">${isAlde()?esc(V.al_msg||[V.al_mains==='ON'?'230 V liegen an':V.al_mains==='OFF'?'Kein Landstrom':'',V.al_out?'Außen '+fmt(V.al_out,1,'°C'):''].filter(x=>x).join(' · ')):isInx()?'Nur Anzeige, bedient wird am iNet-X-Panel':esc(HEAT_OP[V.heat_op]||V.heat_op||'')}</span>`);
     const gb=$('#h_gas');if(gb){gb.textContent=V.al_gas==='ON'?'Gas an':'Gas aus';gb.classList.toggle('on',V.al_gas==='ON')}
-    const dc=V.heat_decoke==='ON';const de=$('#h_dec');if(de){de.hidden=(cfg&&cfg.heaterSrc===1)||(!dc&&!!V.heat_model&&!String(V.heat_model).startsWith('combi_d'));de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc)}
+    const dc=V.heat_decoke==='ON';const de=$('#h_dec');if(de){de.hidden=(cfg&&cfg.heaterSrc===1)||isInx()||(!dc&&!!V.heat_model&&!String(V.heat_model).startsWith('combi_d'));de.textContent=dc?`Stop (${V.heat_drem||'?'} min)`:'Freibrennen';de.classList.toggle('on',dc)}
     if($('#h_tm'))set('h_tm',!V.heat_timer?'Timer: unbekannt':V.heat_timer==='off'?'Timer aus':'Timer an: '+esc(V.heat_timer));
   }
   hkCheck();
@@ -1885,8 +1886,8 @@ function pgSettings(){
   <details data-g="dev"><summary>Topics der Nodes</summary>
    <p class="mu">Basis-Topic je Gerät. Leer lassen, wenn das Gerät nicht vorhanden ist.</p>
    ${inp('prefixTank','Tanks (Wasser/Gas)')}${inp('prefixLevel','Ausrichtung (Levelsensor)')}
-   <div class="f2"><div><label>Heizung: Steuerung über</label><select id="heaterSrc"><option value="0">eigene Firmware (heater-node)</option><option value="1">CampMatic-Box</option><option value="2">Alde (alde-node)</option></select></div>${inp('prefixHeater','Heizung: Basis-Topic','text','camper/heater')}</div>
-   <p class="mu" style="margin-top:-4px">CampMatic: Basis-Topic <code>campmatic/&lt;Gerätenummer&gt;</code>, z. B. <code>campmatic/003</code>. Die Box muss per Bridge auf deinem Broker ankommen (siehe README). Freibrennen gibt es dort nicht. Alde: Der alde-node muss am Bedienteil-Bus auf „Lesen und steuern“ stehen, sein Basis-Topic steht weiter unten.</p>${inp('prefixFan','MaxxFan')}${inp('prefixTemp','Temperaturen (temp-node)')}${inp('prefixBattery','Battery-Node (Batterien)','text','camper/battery')}${inp('prefixBle','BLE-Node (Dachhaube …)','text','camper/ble')}${inp('prefixBle2','BLE-Node 2','text','camper/ble2')}${inp('prefixBle3','BLE-Node 3','text','camper/ble3')}${inp('prefixAlde','Alde-Heizung (alde-node)','text','camper/alde')}${inp('prefixIo','IO-Node (Relais, Eingänge)','text','camper/io')}${inp('prefixEcoflow','Powerstation-Node (Powerstation)','text','camper/powerstation')}
+   <div class="f2"><div><label>Heizung: Steuerung über</label><select id="heaterSrc"><option value="0">eigene Firmware (heater-node)</option><option value="1">CampMatic-Box</option><option value="2">Alde (alde-node)</option><option value="3">Truma iNet X (inetx-node)</option></select></div>${inp('prefixHeater','Heizung: Basis-Topic','text','camper/heater')}</div>
+   <p class="mu" style="margin-top:-4px">CampMatic: Basis-Topic <code>campmatic/&lt;Gerätenummer&gt;</code>, z. B. <code>campmatic/003</code>. Die Box muss per Bridge auf deinem Broker ankommen (siehe README). Freibrennen gibt es dort nicht. Alde: Der alde-node muss am Bedienteil-Bus auf „Lesen und steuern“ stehen, sein Basis-Topic steht weiter unten. iNet X: Der inetx-node zeigt bisher nur an, die Werte kommen unter dem Basis-Topic der Heizung.</p>${inp('prefixFan','MaxxFan')}${inp('prefixTemp','Temperaturen (temp-node)')}${inp('prefixBattery','Battery-Node (Batterien)','text','camper/battery')}${inp('prefixBle','BLE-Node (Dachhaube …)','text','camper/ble')}${inp('prefixBle2','BLE-Node 2','text','camper/ble2')}${inp('prefixBle3','BLE-Node 3','text','camper/ble3')}${inp('prefixAlde','Alde-Heizung (alde-node)','text','camper/alde')}${inp('prefixInetx','iNet-X-Node (Truma-Panel)','text','camper/inetx')}${inp('prefixIo','IO-Node (Relais, Eingänge)','text','camper/io')}${inp('prefixEcoflow','Powerstation-Node (Powerstation)','text','camper/powerstation')}
    <p class="mu" style="margin-top:-4px">Die Dachhaube wird auf jedem der BLE-Nodes 1, 2 und 3 gefunden. Leer = kein solcher Node.</p>
    <div class="f2"><div><label>MaxxFan-Port</label><select id="fanPort"><option value="0">0 (RJ11)</option><option value="1">1 (RJ45)</option></select></div>${inp('prefixSelf','Eigenes Topic (Display)')}</div></details>
   <details data-g="dev"><summary>Gerätenamen (BLE-Plugins)</summary>
@@ -2089,7 +2090,7 @@ function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',
   if(!fromSec){const e=document.querySelector(`#sets>[data-g="${g}"]`);if(e){showSec(e.dataset.sec);return}}
   if(el&&el.tagName==='SECTION'&&g==='rules'){if(!rulesLoaded){rulesLoaded=true;loadRules()}else ruleState()}
   const sd=$('#snd');if(g==='dev'&&sd&&!sd.open){sd.open=true}}
-const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtLink','rtSmsNo','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
+const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixInetx','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtLink','rtSmsNo','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
 async function loadSettings(){
   rulesLoaded=false;
   try{
@@ -2656,7 +2657,13 @@ vnI18nAdd('en', {
   "230 V liegen an · Außen *": "230 V connected · outside *",
   "Kein Landstrom · Außen *": "No shore power · outside *",
   "Alde (alde-node)": "Alde (alde-node)",
-  "Freibrennen gibt es dort nicht. Alde: Der alde-node muss am Bedienteil-Bus auf „Lesen und steuern“ stehen, sein Basis-Topic steht weiter unten.": "There is no decoking there. Alde: the alde-node must be set to read and control on the panel bus, its base topic is further down.",
+  "Truma iNet X (inetx-node)": "Truma iNet X (inetx-node)",
+  "iNet-X-Node (Truma-Panel)": "iNet X node (Truma panel)",
+  "iNet X getrennt": "iNet X disconnected",
+  "iNet-X-Panel nicht verbunden": "iNet X panel not connected",
+  "Nur Anzeige, bedient wird am iNet-X-Panel": "Display only, operate the heater at the iNet X panel",
+  "Fehler *, siehe iNet-X-Panel": "Fault *, see iNet X panel",
+  "Freibrennen gibt es dort nicht. Alde: Der alde-node muss am Bedienteil-Bus auf „Lesen und steuern“ stehen, sein Basis-Topic steht weiter unten. iNet X: Der inetx-node zeigt bisher nur an, die Werte kommen unter dem Basis-Topic der Heizung.": "There is no decoking there. iNet X: the inetx-node only shows values so far, they arrive below the base topic of the heater. Alde: the alde-node must be set to read and control on the panel bus, its base topic is further down.",
   "Antenne ausrichten": "Align the antenna",
   "Start": "Start",
   "Stopp (*)": "Stop (*)",

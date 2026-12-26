@@ -482,7 +482,9 @@ void onOverviewCard(lv_event_t* e) { gotoTab(tabIndexOfBuiltin((int)(intptr_t)lv
 
 bool isAlde() { return settings.heaterSrc == HEAT_SRC_ALDE; }
 int heatDec() { return isAlde() ? 1 : 0; }   // decimals of the setpoint
-const char* noPanel() { return isAlde() ? "Bedienteil getrennt" : "CP Plus getrennt"; }
+// inetx-node: shows values only, the heater is operated at the panel
+bool heatReadOnly() { return settings.heaterSrc == HEAT_SRC_INETX; }
+const char* noPanel() { return isAlde() ? "Bedienteil getrennt" : heatReadOnly() ? "iNet X getrennt" : "CP Plus getrennt"; }
 
 void onSetpoint(lv_event_t* e) {
   int delta = (int)(intptr_t)lv_event_get_user_data(e);
@@ -536,7 +538,7 @@ static void setMatrixPend(lv_obj_t* bm, int reported, Pend& p) {
 
 void onPower(lv_event_t*) {
   bool on = store::get(DP_HEAT_HVAC) == "heat";
-  cmd::heater("hvac_mode", on ? "off" : "heat");
+  if (!cmd::heater("hvac_mode", on ? "off" : "heat")) return;
   powerPend = on ? 0 : 1;
   powerPendAt = millis();
 }
@@ -1808,8 +1810,14 @@ void buildHeater(lv_obj_t* tab) {
   else    lv_obj_add_event_cb(hDecoke, onDecoke, LV_EVENT_LONG_PRESSED, nullptr);
   lv_obj_align(hDecoke, LV_ALIGN_RIGHT_MID, 0, 0);
   hDecokeLbl = lv_obj_get_child(hDecoke, 0);
-  if (settings.heaterSrc == HEAT_SRC_CAMPMATIC) lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);   // not on the box
-  if (!al && settings.heaterSrc != HEAT_SRC_CAMPMATIC) buildTimer(right);
+  if (settings.heaterSrc == HEAT_SRC_CAMPMATIC || heatReadOnly()) lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);   // not on the box
+  if (!al && !heatReadOnly() && settings.heaterSrc != HEAT_SRC_CAMPMATIC) buildTimer(right);
+  if (heatReadOnly()) {
+    lv_obj_set_width(hStatus, gCW - 24);
+    lv_obj_add_flag(minus, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(plus, LV_OBJ_FLAG_HIDDEN);
+    for (lv_obj_t* o : {hPower, hFanBm, hWaterBm}) lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  }
 
   gCW = PAGE_W - 20;
 }
@@ -3310,7 +3318,7 @@ void refreshValues() {
     setTextCol(hRoom, heatLive ? C_TEXT : C_MUTED);
     String w = store::has(DP_HEAT_WATER) ? "Wasser " + fmt(store::get(DP_HEAT_WATER), 0, "\xC2\xB0""C") : "";
     if (!heatOn) w = "Heizung offline";
-    else if (store::get(DP_HEAT_ALIVE) == "OFF") w = isAlde() ? "Bedienteil antwortet nicht" : "CP Plus nicht verbunden";
+    else if (store::get(DP_HEAT_ALIVE) == "OFF") w = isAlde() ? "Bedienteil antwortet nicht" : heatReadOnly() ? "iNet-X-Panel nicht verbunden" : "CP Plus nicht verbunden";
     lv_label_set_text(hWater, w.c_str());
 
     bool on = store::get(DP_HEAT_HVAC) == "heat";
@@ -3354,6 +3362,7 @@ void refreshValues() {
       if (store::has(DP_AL_OUT)) st += String(st.length() ? "\n" : "") + "Au\xC3\x9F" "en " + fmt(store::get(DP_AL_OUT), 1, "\xC2\xB0""C");
       if (store::has(DP_AL_MSG)) st = store::get(DP_AL_MSG);
     }
+    if (heatReadOnly()) st = "Nur Anzeige, bedient wird am iNet-X-Panel";
     String fault = alerts::heaterFault();
     bool err = fault.length() > 0;
     lv_label_set_text(hStatus, err ? (fault + "\n" + st).c_str() : st.c_str());
@@ -3368,7 +3377,7 @@ void refreshValues() {
     bool dec = store::get(DP_HEAT_DECOKE) == "ON";
     if (dec) lv_label_set_text_fmt(hDecokeLbl, "Stop (%s min)", store::get(DP_HEAT_DECOKE_REM).c_str());
     else     lv_label_set_text(hDecokeLbl, "Freibrennen");
-    bool decShow = settings.heaterSrc != HEAT_SRC_CAMPMATIC && (heaterIsDiesel() || dec);
+    bool decShow = settings.heaterSrc != HEAT_SRC_CAMPMATIC && !heatReadOnly() && (heaterIsDiesel() || dec);
     if (decShow) lv_obj_remove_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);
     else         lv_obj_add_flag(hDecoke, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_bg_color(hDecoke, dec ? C_HEAT : C_CARD_HI, 0);

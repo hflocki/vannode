@@ -89,6 +89,7 @@ void load() {
   settings.prefixBle2 = prefs.getString("pbl2", "");
   settings.prefixBle3 = prefs.getString("pbl3", "");
   settings.prefixAlde = prefs.getString("palde", DEFAULT_PREFIX_ALDE);
+  settings.prefixInetx = prefs.getString("pinetx", DEFAULT_PREFIX_INETX);
   settings.prefixIo   = prefs.getString("pio",   DEFAULT_PREFIX_IO);
   settings.prefixEcoflow = prefs.getString("peco", DEFAULT_PREFIX_ECOFLOW);
   if (settings.prefixEcoflow == "camper/ecoflow") settings.prefixEcoflow = DEFAULT_PREFIX_ECOFLOW;   // renamed node
@@ -236,7 +237,7 @@ void load() {
   settings.poRetry  = constrain(settings.poRetry, 30, 10800);
   settings.poExpire = constrain(settings.poExpire, 60, 10800);
   if (settings.wxEvery < 10 || settings.wxEvery > 180) settings.wxEvery = 60;
-  if (settings.heaterSrc > HEAT_SRC_ALDE) settings.heaterSrc = HEAT_SRC_OWN;
+  if (settings.heaterSrc > HEAT_SRC_INETX) settings.heaterSrc = HEAT_SRC_OWN;
 
   String err;
   if (pagesJson.isEmpty() || !pagesFromJson(pagesJson, err)) {
@@ -289,6 +290,7 @@ void save() {
   prefs.putString("pbl2",   settings.prefixBle2);
   prefs.putString("pbl3",   settings.prefixBle3);
   prefs.putString("palde",  settings.prefixAlde);
+  prefs.putString("pinetx", settings.prefixInetx);
   prefs.putString("pio",    settings.prefixIo);
   prefs.putString("peco",   settings.prefixEcoflow);
   prefs.putUChar ("fport",  settings.fanPort);

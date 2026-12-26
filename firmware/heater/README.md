@@ -29,7 +29,7 @@ Protokoll-Logik portiert aus [skrebber/esphome-truma_inetbox](https://github.com
 ### Voraussetzungen
 
 - CP Plus **ab Version C4.xx** (ältere C3 können nur lesen, nicht schalten)
-- **Keine echte iNet Box** am Bus, **kein iNet X** Bedienteil
+- **Keine echte iNet Box** am Bus, **kein iNet X** Bedienteil (dafür gibt es den [inetx-node](../inetx/README.md))
 - ESP32 mit LIN-Transceiver (TJA1020/TJA1021 o. ä.)
 
 ### Unterstützte Boards

@@ -639,6 +639,65 @@ const char* sensorControl(const AldeCiCommand& cmd) {
 }
 
 // ============================================================
+// Common heater format (camper/heater/...)
+// ============================================================
+static float valueOf(const char* key) {
+    for (uint8_t i = 0; i < VALUE_COUNT; i++)
+        if (!strcmp(VALUES[i].key, key)) return sensorData.values[i];
+    return NAN;
+}
+
+static int8_t flagOf(const char* key) {
+    float v = valueOf(key);
+    return isnan(v) ? -1 : v != 0 ? 1 : 0;
+}
+
+void sensorHeaterState(HeaterState& s) {
+    heaterStateClear(s);
+    s.source = "alde";
+    // With the panel bus (or iNet X) its answers count, without it the heater bus
+    const uint8_t cm = sensorCiMode();
+    const bool panel = (cm == 1 || cm == 2) && sensorCiPossible();
+    s.alive = panel ? (sensorCiOk() ? 1 : 0) : (sensorData.ok ? 1 : 0);
+    s.room = valueOf("panel_room");
+    if (isnan(s.room)) s.room = valueOf("room");
+    // Only the setpoint of the panel: the one on the heater bus moves with the air conditioner
+    s.target = valueOf("target");
+    s.on = flagOf("panel_on");
+    s.water = valueOf("water");
+    const float wm = valueOf("water_mode");
+    if (!isnan(wm)) s.waterStep = wm == 0 ? HW_OFF : wm == 1 ? HW_ECO : HW_BOOST;
+    s.waterTarget = valueOf("hotwater_target");
+    if (s.waterTarget == 0) s.waterTarget = NAN;
+    s.gas = flagOf("gas_enabled");
+    const float el = valueOf("el_level");
+    if (!isnan(el)) s.elWatt = (int32_t)el * 1000;
+    s.error = flagOf("error");
+    if (s.error == 0) s.errorCode = 0;                    // the panel bus only has a fault bit, no number
+    s.outdoor = valueOf("outdoor");
+    s.glycol = valueOf("glycol");
+    s.mains = flagOf("ac_input");
+}
+
+const char* sensorHeaterCommand(const char* key, const char* value) {
+    HeaterCommand h;
+    if (const char* err = heaterCommandParse(key, value, h)) return err;
+    AldeCiCommand c;
+    aldeCiCommandClear(c);
+    c.hasTarget = h.hasTarget;
+    c.target = h.target;
+    c.power = h.power;
+    c.gas = h.gas;
+    // No temperature steps on an Alde: eco = on, high and boost = boost (as on the display)
+    if (h.waterStep >= 0) c.water = h.waterStep == HW_OFF ? 0 : h.waterStep == HW_ECO ? 1 : 2;
+    if (h.elWatt >= 0) {
+        if (h.elWatt % 1000) return "Heizstab: 0, 1000, 2000 oder 3000 W";
+        c.el_level = (int8_t)(h.elWatt / 1000);
+    }
+    return sensorControl(c);
+}
+
+// ============================================================
 // Setup / loop
 // ============================================================
 void sensorInit() {

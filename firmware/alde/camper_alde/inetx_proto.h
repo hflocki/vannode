@@ -3,14 +3,18 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
-// Truma iNet X panel over Bluetooth LE: message format and the Alde values on its bus.
+// Truma iNet X panel over Bluetooth LE: message format and the heater values on its bus
+// (Truma Combi or Alde behind the panel).
 // No Arduino or BLE code here, so the host tests can run it (tests/inetx_test.cpp).
+//
+// Shared by the alde-node (connection "BLE") and the inetx-node, edit only in firmware/_common.
 //
 // Behind an iNet X panel the heater is one device on a bus that the panel relays over BLE.
 // Every message is a frame with a 16 byte header and a CBOR body:
 //
 //   [0-1]   destination address (LE)        0xFFFF broadcast, 0x0000 message broker,
-//   [2-3]   source address (LE)              0x0101 panel, 0x0404 Alde (as measured), ...
+//   [2-3]   source address (LE)              0x0101 panel, 0x0201 Truma heater,
+//                                        0x0404 Alde (as measured), ...
 //   [4-5]   size = body length + 9 (LE)
 //   [6]     control type                     0x01 registration, 0x03 message bus
 //   [7-15]  segmentation header, all zero
@@ -35,6 +39,7 @@ static const uint16_t INETX_BROADCAST = 0xFFFF;
 static const uint16_t INETX_BROKER    = 0x0000;
 static const uint16_t INETX_PANEL     = 0x0101;
 static const uint16_t INETX_HEATER    = 0x0404;   // Alde Compact as measured; learned at runtime
+static const uint16_t INETX_TRUMA     = 0x0201;   // Truma heater (Combi)
 static const uint16_t INETX_BLE_MGMT  = 0x0601;   // the panel's own BLE management (keep-alive)
 static const uint16_t INETX_APP       = 0x0500;   // our address until the panel assigns one
 
@@ -120,10 +125,20 @@ struct InetxHeader {
 bool inetxParseHeader(const uint8_t* d, size_t len, InetxHeader& h);
 
 // ============================================================
-// Alde values on the bus
+// Heater values on the bus
 // ============================================================
 
-// What the panel relays from the Alde (and the panel's own room mode). NAN = not reported yet.
+// RoomClimate.Mode of the panel
+enum InetxRoomMode { IRM_OFF = 0, IRM_AUTO = 1, IRM_COOL = 2, IRM_HEAT = 3, IRM_HEAT_AUTO = 4, IRM_VENT = 5, IRM_DRY = 6 };
+
+// Name and maker of a device on the bus (Identify.*)
+struct InetxDevice {
+    uint16_t addr;      // 0 = free entry
+    char name[24];
+    char supplier[16];
+};
+
+// What the panel relays from the heater (and the panel's own room mode). NAN = not reported yet.
 struct InetxModel {
     float target;        // AirHeating.TgtTemp / 10 (the setpoint the Alde regulates to)
     float room;          // AirHeating.Temp / 10
@@ -135,6 +150,16 @@ struct InetxModel {
     float heating;       // AirHeating.Active == 1 (heating right now, not idle)
     float room_mode;     // RoomClimate.Mode (0 off, 3 heat, ...)
     float error;         // ErrorReset.ErrCode list not empty (any device)
+    float error_code;    // code of the first entry of that list, 0 = none
+    // Truma Combi (an Alde does not report these, or means something else)
+    float water;         // WaterHeating.Temp / 10
+    float water_step;    // WaterHeating.Mode: 0 = 40, 1 = 60, 2 = 70 degrees (selected step, also while off)
+    float water_fast;    // WaterHeating.FasterHeatingMode != 0
+    float air_mode;      // AirHeating.Mode: 0 fast, 1 comfort
+    float air_active;    // AirHeating.Active as sent: 0 off, 1 running, 2 on but idle
+    float fan_level;     // AirCirculation.FanLevel 0..10 of the heater
+    float diesel;        // EnergySrc.DieselLevel != 0
+    float mains;         // System.Plugged / LinePower.Plugged of any device: 230 V present
     uint16_t heaterAddr; // who publishes AirHeating.TgtTemp (0 = not seen)
     uint16_t panelAddr;  // who publishes RoomClimate.Mode
     uint16_t energyAddr; // who publishes EnergySrc.*
@@ -142,14 +167,30 @@ struct InetxModel {
     bool outdoorFromHeater; // the heater's own outdoor sensor wins over the panel's copy
     uint16_t assigned;   // our address, from the registration answer (0 = none yet)
     char supplier[16];   // Identify.Supplier of the heater ("Alde"), if reported
+    char name[24];       // Identify.Name of the heater ("Combi 4"), if reported
+    InetxDevice dev[8];  // devices that told their name or maker
     uint32_t updates;    // values taken over
 };
 
 void inetxModelClear(InetxModel& m);
 
+// Called for every value in a received frame, also the ones the model does not use (log). nullptr = off
+typedef void (*InetxParamHook)(uint16_t src, const char* topic, const char* param, const CborValue& v);
+extern InetxParamHook inetxOnParam;
+
 // Takes one received frame. Returns the number of values that changed (0 = nothing for us).
 // A registration answer sets m.assigned. *sender (optional) = the frame's source address.
 int inetxModelFeed(InetxModel& m, const uint8_t* frame, size_t len, uint16_t* sender = nullptr);
+
+// True if the heater behind the panel is an Alde (its maker, before that is known its address class)
+bool inetxIsAlde(const InetxModel& m);
+
+// Room heating switched on (room mode heat or automatic): 1 / 0, -1 unknown
+int inetxRoomOn(const InetxModel& m);
+
+// The model in the common heater format (heater_topics.h). ready = session with the panel is up.
+struct HeaterState;
+void inetxToHeater(const InetxModel& m, bool ready, HeaterState& s);
 
 // Water mode as the panel bus reports it: 0 off, 1 on, 2 boost, -1 unknown
 int inetxWaterMode(const InetxModel& m);

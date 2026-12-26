@@ -55,7 +55,7 @@ String self(const char* sub) { return settings.prefixSelf + "/" + sub; }
 std::vector<String> ownPrefixes() {
   return {settings.prefixTank, settings.prefixLevel, settings.prefixHeater, settings.prefixFan, settings.prefixTemp,
           settings.prefixBattery, settings.prefixBle, settings.prefixBle2, settings.prefixBle3, settings.prefixAlde,
-          settings.prefixIo, settings.prefixEcoflow, settings.prefixSelf};
+          settings.prefixInetx, settings.prefixIo, settings.prefixEcoflow, settings.prefixSelf};
 }
 
 bool publish(const String& topic, const String& payload, bool retain = false) {
@@ -167,7 +167,7 @@ void subscribeAll() {
   const String* prefixes[] = {&settings.prefixTank, &settings.prefixLevel,
                               &settings.prefixHeater, &settings.prefixFan, &settings.prefixTemp,
                               &settings.prefixBattery, &settings.prefixBle, &settings.prefixBle2, &settings.prefixBle3,
-                              &settings.prefixAlde, &settings.prefixIo, &settings.prefixEcoflow};
+                              &settings.prefixAlde, &settings.prefixInetx, &settings.prefixIo, &settings.prefixEcoflow};
   for (auto p : prefixes) {
     if (p->isEmpty()) continue;
     mqtt.subscribe((*p + "/#").c_str());
@@ -429,6 +429,7 @@ bool aldeHeater(const String& key, const String& v) {
 
 bool heater(const String& key, const String& value) {
   if (settings.heaterSrc == HEAT_SRC_ALDE) return settings.prefixAlde.length() && aldeHeater(key, value);
+  if (settings.heaterSrc == HEAT_SRC_INETX) return false;   // the inetx-node only shows values so far
   if (settings.prefixHeater.isEmpty()) return false;
   String v = value;
   if (key == "hvac_mode") {

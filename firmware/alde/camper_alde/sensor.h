@@ -9,6 +9,7 @@
 #include <Arduino.h>
 #include "config.h"
 #include "alde_ci.h"
+#include "heater_topics.h"
 #include <ArduinoJson.h>
 
 // One published value. The list VALUES[] in sensor.cpp drives everything else:
@@ -45,6 +46,10 @@ void sensorDebugJson(JsonObject o);
 // Queue a command for the external panel bus. Safe to call from the web / MQTT task.
 // Returns nullptr if accepted, otherwise a German error text for the user.
 const char* sensorControl(const AldeCiCommand& cmd);
+
+// The published values in the common heater format (heater_topics.h), and a command in that format
+void sensorHeaterState(HeaterState& s);
+const char* sensorHeaterCommand(const char* key, const char* value);
 
 // Outcome of a panel command after sending: "applied", "not_applied" or "dropped".
 // Returns true once per new result (called by the MQTT task).

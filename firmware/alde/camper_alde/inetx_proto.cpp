@@ -3,8 +3,9 @@
 // GNU GPL v3 with additional terms (section 7); third-party parts keep their own license.
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
-// Message format of the Truma iNet X panel and the Alde values on its bus, see inetx_proto.h.
+// Message format of the Truma iNet X panel and the heater values on its bus, see inetx_proto.h.
 #include "inetx_proto.h"
+#include "heater_topics.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -271,13 +272,15 @@ bool inetxParseHeader(const uint8_t* d, size_t len, InetxHeader& h) {
 }
 
 // ============================================================
-// Alde values
+// Heater values
 // ============================================================
 
 void inetxModelClear(InetxModel& m) {
     memset(&m, 0, sizeof(m));
     m.target = m.room = m.outdoor = m.gas = m.el_level = NAN;
-    m.water_on = m.water_boost = m.heating = m.room_mode = m.error = NAN;
+    m.water_on = m.water_boost = m.heating = m.room_mode = m.error = m.error_code = NAN;
+    m.water = m.water_step = m.water_fast = m.air_mode = m.air_active = NAN;
+    m.fan_level = m.diesel = m.mains = NAN;
 }
 
 // Returns 1 if *dst changed
@@ -293,36 +296,105 @@ static double num(const CborValue& v) {
     return v.kind == CBK_NUM ? v.num : NAN;
 }
 
-// One topic.parameter = value from device src
-static int takeParam(InetxModel& m, uint16_t src, const char* tn, const char* pn, const CborValue& v) {
+InetxParamHook inetxOnParam = nullptr;
+
+// Text value into a fixed buffer, returns 1 if it changed
+static int setText(char* dst, size_t size, const CborValue& v) {
+    char b[24];
+    size_t k = v.count < size - 1 ? v.count : size - 1;
+    if (k > sizeof(b) - 1) k = sizeof(b) - 1;
+    memcpy(b, v.text, k);
+    b[k] = 0;
+    if (!strcmp(b, dst)) return 0;
+    memcpy(dst, b, k + 1);
+    return 1;
+}
+
+// Entry of device addr, a new one if there is room
+static InetxDevice* device(InetxModel& m, uint16_t addr) {
+    for (auto& d : m.dev) if (d.addr == addr) return &d;
+    for (auto& d : m.dev) if (d.addr == 0) { d.addr = addr; return &d; }
+    return nullptr;
+}
+
+// The heater is known by its setpoint, its name can arrive before or after that
+static void heaterNames(InetxModel& m) {
+    for (auto& d : m.dev) {
+        if (d.addr == 0 || d.addr != m.heaterAddr) continue;
+        memcpy(m.supplier, d.supplier, sizeof(m.supplier));
+        memcpy(m.name, d.name, sizeof(m.name));
+    }
+}
+
+// ErrorReset.ErrCode: [{"sev": 2, "code": 517, "resettable": 1}, ...], at = start of that array.
+// Returns the code of the first entry, 0 = empty list, NAN = other layout.
+static double firstErrorCode(const uint8_t* at, const uint8_t* end) {
+    CborIn r = {at, end, true};
+    uint8_t major, info;
+    uint64_t n, entries;
+    if (!cborHead(r, major, n, info) || major != 4) return NAN;
+    if (n == 0) return 0;
+    if (!cborHead(r, major, entries, info)) return NAN;
+    if (major == 0) return (double)entries;            // plain number
+    if (major != 5) return NAN;
+    for (uint64_t k = 0; k < entries && r.ok; k++) {
+        char key[16];
+        if (!cborReadText(r, key, sizeof(key))) { cborSkip(r); cborSkip(r); continue; }
+        CborValue v;
+        if (!cborReadValue(r, v)) return NAN;
+        if (!strcmp(key, "code") && v.kind == CBK_NUM) return v.num;
+    }
+    return NAN;
+}
+
+// One topic.parameter = value from device src. at .. end = the encoded value itself
+static int takeParam(InetxModel& m, uint16_t src, const char* tn, const char* pn, const CborValue& v,
+                     const uint8_t* at, const uint8_t* end) {
     int ch = 0;
     double n = num(v);
     if (!strcmp(tn, "AirHeating")) {
-        if (!strcmp(pn, "TgtTemp")) { ch += setVal(m.target, n / 10.0); if (!isnan(n)) m.heaterAddr = src; }
+        if (!strcmp(pn, "TgtTemp")) { ch += setVal(m.target, n / 10.0); if (!isnan(n)) { m.heaterAddr = src; heaterNames(m); } }
         else if (!strcmp(pn, "Temp")) ch += setVal(m.room, n / 10.0);
         else if (!strcmp(pn, "ExtTemp")) { ch += setVal(m.outdoor, n / 10.0); if (!isnan(n)) m.outdoorFromHeater = true; }
-        else if (!strcmp(pn, "Active")) ch += setVal(m.heating, isnan(n) ? NAN : (n == 1 ? 1.0 : 0.0));
+        else if (!strcmp(pn, "Active")) {
+            ch += setVal(m.heating, isnan(n) ? NAN : (n == 1 ? 1.0 : 0.0));
+            ch += setVal(m.air_active, n);
+        } else if (!strcmp(pn, "Mode")) ch += setVal(m.air_mode, n);
     } else if (!strcmp(tn, "Temperature")) {
         // The panel's copy of the outdoor sensor: only if the heater has not sent its own
-        if (!strcmp(pn, "External") && !m.outdoorFromHeater) ch += setVal(m.outdoor, n / 10.0);
+        // -29.9 = no sensor fitted
+        if (!strncmp(pn, "External", 8) && (!pn[8] || !strcmp(pn + 8, "Raw")) && !m.outdoorFromHeater && n > -299)
+            ch += setVal(m.outdoor, n / 10.0);
     } else if (!strcmp(tn, "EnergySrc")) {
         if (!strcmp(pn, "GasLevel")) { ch += setVal(m.gas, isnan(n) ? NAN : (n != 0 ? 1.0 : 0.0)); if (!isnan(n)) m.energyAddr = src; }
         else if (!strcmp(pn, "ElectricLevel")) { ch += setVal(m.el_level, n); if (!isnan(n)) m.energyAddr = src; }
+        else if (!strcmp(pn, "DieselLevel")) ch += setVal(m.diesel, isnan(n) ? NAN : (n != 0 ? 1.0 : 0.0));
     } else if (!strcmp(tn, "WaterHeating")) {
         if (!strcmp(pn, "Active")) { ch += setVal(m.water_on, isnan(n) ? NAN : (n != 0 ? 1.0 : 0.0)); if (!isnan(n)) m.waterAddr = src; }
         else if (!strcmp(pn, "BoostMode")) { ch += setVal(m.water_boost, isnan(n) ? NAN : (n != 0 ? 1.0 : 0.0)); if (!isnan(n)) m.waterAddr = src; }
+        else if (!strcmp(pn, "Temp")) ch += setVal(m.water, n / 10.0);
+        else if (!strcmp(pn, "Mode")) ch += setVal(m.water_step, n);
+        else if (!strcmp(pn, "FasterHeatingMode")) ch += setVal(m.water_fast, isnan(n) ? NAN : (n != 0 ? 1.0 : 0.0));
+    } else if (!strcmp(tn, "AirCirculation")) {
+        // A roof air conditioner reports its own fan here: only the heater counts
+        if (!strcmp(pn, "FanLevel") && (src == INETX_TRUMA || src == m.heaterAddr)) ch += setVal(m.fan_level, n);
+    } else if ((!strcmp(tn, "System") && src == INETX_PANEL) || !strcmp(tn, "LinePower")) {
+        if (!strcmp(pn, "Plugged")) ch += setVal(m.mains, isnan(n) ? NAN : (n != 0 ? 1.0 : 0.0));
     } else if (!strcmp(tn, "RoomClimate")) {
         if (!strcmp(pn, "Mode")) { ch += setVal(m.room_mode, n); if (!isnan(n)) m.panelAddr = src; }
     } else if (!strcmp(tn, "ErrorReset")) {
         // List of the codes currently raised; empty = no fault. Only the heater's list counts
         // once the heater is known, so a panel fault does not hide a healthy heater.
-        if (!strcmp(pn, "ErrCode") && v.kind == CBK_ARRAY && (m.heaterAddr == 0 || src == m.heaterAddr))
+        if (!strcmp(pn, "ErrCode") && v.kind == CBK_ARRAY && (m.heaterAddr == 0 || src == m.heaterAddr)) {
             ch += setVal(m.error, v.count ? 1.0 : 0.0);
+            ch += setVal(m.error_code, firstErrorCode(at, end));
+        }
     } else if (!strcmp(tn, "Identify")) {
-        if (!strcmp(pn, "Supplier") && v.kind == CBK_TEXT && src != INETX_PANEL) {
-            size_t k = v.count < sizeof(m.supplier) - 1 ? v.count : sizeof(m.supplier) - 1;
-            memcpy(m.supplier, v.text, k);
-            m.supplier[k] = 0;
+        if (v.kind == CBK_TEXT && src != INETX_PANEL && (!strcmp(pn, "Supplier") || !strcmp(pn, "Name"))) {
+            if (InetxDevice* d = device(m, src)) {
+                ch += pn[0] == 'S' ? setText(d->supplier, sizeof(d->supplier), v) : setText(d->name, sizeof(d->name), v);
+                heaterNames(m);
+            }
         }
     }
     m.updates += ch;
@@ -337,15 +409,18 @@ static int readParamMap(CborIn& r, InetxModel& m, uint16_t src, uint32_t entries
     pn[0] = 0;
     CborValue val;
     val.kind = CBK_NONE;
+    const uint8_t* valAt = nullptr;
+    const uint8_t* valEnd = nullptr;
     for (uint32_t k = 0; k < entries && r.ok; k++) {
         if (!cborReadText(r, key, sizeof(key))) { if (!cborSkip(r)) return 0; cborSkip(r); continue; }
         if (!strcmp(key, "tn") && !topicIn) { if (!cborReadText(r, tn, sizeof(tn))) cborSkip(r); }
         else if (!strcmp(key, "pn")) { if (!cborReadText(r, pn, sizeof(pn))) cborSkip(r); }
-        else if (!strcmp(key, "v")) cborReadValue(r, val);
+        else if (!strcmp(key, "v")) { valAt = r.p; cborReadValue(r, val); valEnd = r.p; }
         else cborSkip(r);
     }
     if (!r.ok || !tn[0] || !pn[0] || val.kind == CBK_NONE || val.kind == CBK_NULL) return 0;
-    return takeParam(m, src, tn, pn, val);
+    if (inetxOnParam) inetxOnParam(src, tn, pn, val);
+    return takeParam(m, src, tn, pn, val, valAt, valEnd);
 }
 
 // Discovery answer: {"topics": [{"tn": ..., "parameters": [{"pn": ..., "v": ...}, ...]}, ...]}
@@ -417,6 +492,55 @@ int inetxModelFeed(InetxModel& m, const uint8_t* frame, size_t len, uint16_t* se
         return ch;
     }
     return 0;
+}
+
+bool inetxIsAlde(const InetxModel& m) {
+    if (m.supplier[0]) return !strncasecmp(m.supplier, "Alde", 4);
+    return (m.heaterAddr >> 8) == (INETX_HEATER >> 8);
+}
+
+int inetxRoomOn(const InetxModel& m) {
+    if (isnan(m.room_mode)) return -1;
+    int r = (int)m.room_mode;
+    return r == IRM_HEAT || r == IRM_AUTO || r == IRM_HEAT_AUTO;
+}
+
+static int8_t flagOf(float v) {
+    return isnan(v) ? -1 : v != 0 ? 1 : 0;
+}
+
+void inetxToHeater(const InetxModel& m, bool ready, HeaterState& s) {
+    heaterStateClear(s);
+    const bool alde = inetxIsAlde(m);
+    s.source = "inetx";
+    s.alive = ready && m.heaterAddr ? 1 : 0;
+    s.room = m.room;
+    s.target = m.target;
+    s.on = (int8_t)inetxRoomOn(m);
+    s.heating = flagOf(m.heating);
+    s.venting = isnan(m.room_mode) ? -1 : (int)m.room_mode == IRM_VENT ? 1 : 0;
+    s.error = flagOf(m.error);
+    s.errorCode = isnan(m.error_code) ? -1 : (int32_t)m.error_code;
+    s.outdoor = m.outdoor;
+    s.mains = flagOf(m.mains);
+    s.gas = !isnan(m.gas) ? flagOf(m.gas) : flagOf(m.diesel);     // diesel counts as "gas", like the heater-node
+    if (!isnan(m.el_level) && m.el_level >= 0 && m.el_level <= 3)
+        s.elWatt = (int32_t)m.el_level * (alde ? 1000 : 900);
+    s.water = m.water;
+    if (alde) {
+        // On / off and a boost, no temperature steps
+        int w = inetxWaterMode(m);
+        if (w >= 0) s.waterStep = w == 0 ? HW_OFF : w == 1 ? HW_ECO : HW_BOOST;
+        return;
+    }
+    if (!isnan(m.air_mode)) s.fan = m.air_mode == 0 ? "high" : "eco";
+    if (!isnan(m.water_on)) {
+        // The selected step stays reported while the water heating is off
+        if (m.water_on == 0) s.waterStep = HW_OFF;
+        else if (m.water_step == 0) { s.waterStep = HW_ECO; s.waterTarget = 40; }
+        else if (m.water_step == 1) { s.waterStep = HW_HIGH; s.waterTarget = 60; }
+        else if (m.water_step == 2) { s.waterStep = HW_BOOST; s.waterTarget = 70; }
+    }
 }
 
 int inetxWaterMode(const InetxModel& m) {

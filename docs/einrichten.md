@@ -33,6 +33,7 @@ Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. `XXXXXX` si
 | maxxfan | `MaxxFan-Node-XXXXXX` | `maxxfan1234` | `http://maxxfan-node.local` | ohne WLAN |
 | heater | `heater-node-XXXX` | `truma1234` | `http://heater-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | alde | `Alde-Node-XXXXXX` | `alde1234` | `http://alde-node.local` | ohne WLAN oder 60 s ohne Verbindung |
+| inetx | `iNetX-Node-XXXXXX` | `inetx1234` | `http://inetx-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | io | `IO-Node-XXXXXX` | `ionode1234` | `http://io-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | display | `Display-Node-XXXXXX` | `display1234` | `http://display-node.local` | ohne WLAN oder 1 min ohne Verbindung |
 | pocket | `Pocket-Node-XXXXXX` | `pocket1234` | `http://pocket-node.local` (nur wach) | ohne WLAN, oder System-Seite: mittlere Taste 3 s |
@@ -60,7 +61,7 @@ Mit einem gemeinsamen Schlüssel öffnet das Display die Webseiten der Nodes ohn
 
 ## Login vergessen
 
-Über USB im seriellen Monitor (115200 Baud) `noauth` senden, dann gilt wieder der Werks-Login. Das geht bei ble, battery, powerstation, tanklevel, temp, level, alde, io und display. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (die Einstellungen sind dann weg).
+Über USB im seriellen Monitor (115200 Baud) `noauth` senden, dann gilt wieder der Werks-Login. Das geht bei ble, battery, powerstation, tanklevel, temp, level, alde, inetx, io und display. Heizung und MaxxFan haben keine serielle Konsole: dort mit **Erase All Flash** neu flashen (die Einstellungen sind dann weg).
 
 ## Passwörter ändern
 

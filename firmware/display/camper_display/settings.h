@@ -58,7 +58,9 @@ struct Tile {
 };
 enum TileWarn : uint8_t { WARN_NONE = 0, WARN_BELOW = 1, WARN_ABOVE = 2, WARN_EQUAL = 3 };
 
-enum HeaterSrc : uint8_t { HEAT_SRC_OWN = 0, HEAT_SRC_CAMPMATIC = 1, HEAT_SRC_ALDE = 2 };   // ALDE: alde-node (prefixAlde)
+enum HeaterSrc : uint8_t { HEAT_SRC_OWN = 0, HEAT_SRC_CAMPMATIC = 1, HEAT_SRC_ALDE = 2, HEAT_SRC_INETX = 3 };
+// ALDE: alde-node (prefixAlde). INETX: inetx-node, heater values below prefixHeater in the format of the
+// heater-node, only online / offline comes from prefixInetx
 enum GpsSrc : uint8_t { GPS_SRC_ROUTER = 0, GPS_SRC_CERBO = 1 };
 const int NAV_FREE = 6;
 
@@ -90,6 +92,7 @@ struct Settings {
   String prefixSelf, prefixTank, prefixLevel, prefixHeater, prefixFan, prefixTemp, prefixBattery, prefixBle;
   String prefixBle2, prefixBle3;   // further BLE nodes (ble2, ble3), "" = none; the roof hatch may be on any of them
   String prefixAlde, prefixIo;     // Alde heater node and IO node, "" = none (kept out of the topic finder discovery)
+  String prefixInetx;              // inetx-node (Truma iNet X panel over Bluetooth), "" = none
   String prefixEcoflow;            // powerstation-node (plugin node like battery), "" = none
   uint8_t fanPort = 1;
   // time

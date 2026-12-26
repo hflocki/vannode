@@ -30,6 +30,10 @@
 //   <prefix>/cmd_result      JSON {"cmd","result","msg"}, not retained: "accepted" / "rejected"
 //                            right after a command, later "applied" / "not_applied" / "dropped"
 //
+// The same values once more in the common format of all heaters (heater_topics.h), as long as
+// config.heater_prefix (default "camper/heater") is set:
+//   <heater>/control_status/<key>, commands <heater>/set/<key>, answers <heater>/cmd_result
+//
 // Home Assistant: one device DEVICE_NAME, one sensor entity per value (keys in
 // BINARY_KEYS become binary sensors), plus WiFi signal, status and a "send now" button.
 // Values of the heater bus only with lin_enabled, values of the external panel bus only
@@ -52,6 +56,17 @@ static String topic(const String& sub) {
 
 static void publishStates();
 
+// Common heater topics: on, unless empty or the same as our own prefix
+static bool heaterTopicsOn() {
+    return config.heater_prefix[0] && strcmp(config.heater_prefix, config.mqtt_prefix) != 0;
+}
+
+static String heaterTopic(const String& sub) {
+    return String(config.heater_prefix) + "/" + sub;
+}
+
+static bool cmdFromHeater = false;   // the last command came over the common topics: answer there as well
+
 // Result of a command: {"cmd":"target=21.5","result":"accepted","msg":""}, not retained
 static void publishResult(const char* cmd, const char* result, const char* msg) {
     if (!mqtt.connected()) return;
@@ -62,12 +77,22 @@ static void publishResult(const char* cmd, const char* result, const char* msg) 
     String out;
     serializeJson(doc, out);
     mqtt.publish(topic("cmd_result").c_str(), out.c_str(), false);
+    if (cmdFromHeater && heaterTopicsOn()) mqtt.publish(heaterTopic("cmd_result").c_str(), out.c_str(), false);
 }
 
 // Commands from MQTT (runs in loop(), so it may call everything)
 static void onMessage(char* t, byte* payload, unsigned int len) {
     String tp(t);
     if (tp == topic("cmd/update")) { fwpull::request((const char*)payload, len); return; }   // update from the display
+    if (heaterTopicsOn() && tp.startsWith(heaterTopic("set/"))) {
+        String key = tp.substring(heaterTopic("set/").length()), v;
+        for (unsigned int i = 0; i < len && i < 32; i++) v += (char)payload[i];
+        v.trim();
+        const char* err = sensorHeaterCommand(key.c_str(), v.c_str());
+        cmdFromHeater = true;
+        publishResult((key + "=" + v).c_str(), err ? "rejected" : "accepted", err);
+        return;
+    }
     String cmdBase = topic("cmd/");
     if (!tp.startsWith(cmdBase)) return;
     String cmd = tp.substring(cmdBase.length());
@@ -114,6 +139,7 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
         return;
     }
     const char* err = sensorControl(c);
+    cmdFromHeater = false;
     String what = cmd + "=" + msg;
     if (err) Serial.printf("[MQTT] Command rejected: %s\n", err);
     publishResult(what.c_str(), err ? "rejected" : "accepted", err);
@@ -158,6 +184,7 @@ void mqttLoop() {
                 Serial.println("[MQTT] Connected!");
                 mqtt.publish(willTopic.c_str(), "online", true);
                 mqtt.subscribe(topic("cmd/#").c_str());
+                if (heaterTopicsOn()) mqtt.subscribe(heaterTopic("set/#").c_str());
                 discoveryPublished = false;   // Always re-announce after (re)connect
                 lastPublish = 0;              // Publish all states right away
             } else {
@@ -219,6 +246,13 @@ static void publishStates() {
         char buf[24];
         dtostrf(v, 1, VALUES[i].decimals, buf);
         mqtt.publish(topic(VALUES[i].key).c_str(), buf, true);
+    }
+    if (heaterTopicsOn()) {
+        HeaterState s;
+        sensorHeaterState(s);
+        heaterTopicsEach(s, [](const char* key, const char* value) {
+            mqtt.publish(heaterTopic(String("control_status/") + key).c_str(), value, true);
+        });
     }
     mqtt.publish(topic("rssi").c_str(), String(sensorData.rssi).c_str(), true);
     mqtt.publish(topic("status").c_str(), "online", true);

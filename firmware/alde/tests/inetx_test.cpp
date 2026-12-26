@@ -98,7 +98,7 @@ int main() {
         });
         CHECK(n > 0, "discovery frame built");
         int ch = inetxModelFeed(m, f, n);
-        CHECK(ch == 8, "8 values changed (%d)", ch);
+        CHECK(ch == 9, "9 values changed (%d)", ch);
         CHECK(feq(m.target, 20.5f) && feq(m.room, 15.6f) && feq(m.outdoor, -3.5f), "temperatures %.1f %.1f %.1f", m.target, m.room, m.outdoor);
         CHECK(m.heating == 0, "Active 2 (idle) is not heating");
         CHECK(m.gas == 1 && m.el_level == 2, "energy %.0f %.0f", m.gas, m.el_level);

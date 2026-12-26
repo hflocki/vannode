@@ -255,7 +255,7 @@ Das Panel wechselt seine Bluetooth-Adresse regelmäßig. Der ESP benutzt deshalb
 
 Den Stand der Verbindung zeigen der Reiter **Alde** und der Reiter **Debug** (Zustand, Kopplung, Nachrichten, Bus-Adressen). Mit **Debug** an steht jede Nachricht als Hex im Log – bei Problemen bitte das Log herunterladen und schicken.
 
-Grundlage ist die Beschreibung des Protokolls im Home-Assistant-Projekt [truma-inet-x-to-alde-3020](https://github.com/darenshaw/truma-inet-x-to-alde-3020) (GPL-3.0); die Umsetzung hier ist eigener Code (`inetx_proto.*`, `inetx.*`, Host-Test `tests/inetx_test.cpp`).
+Grundlage ist die Beschreibung des Protokolls im Home-Assistant-Projekt [Truma-INET-X-HA](https://github.com/darenshaw/Truma-INET-X-HA) (GPL-3.0); die Umsetzung hier ist eigener Code (`inetx_proto.*`, `inetx.*`, Host-Test `tests/inetx_test.cpp`), gemeinsam mit dem [inetx-node](../inetx/README.md).
 
 #### Wer ist Master auf dem Bedienteil-Bus? (Mithören)
 
@@ -273,6 +273,8 @@ Erst „Nur lesen“ ausprobieren: Kommen plausible Werte (Sollwert und Raum wie
 ## MQTT
 
 Basis-Topic `camper/alde`: Werte vom Heizbus (Raum, Glykol, Warmwasser, Gas, Heizstab …), mit Bedienteil-Bus zusätzlich Sollwert, Außentemperatur und Status, Befehle unter `…/cmd/…` (nur im Modus „Lesen und steuern“). Alle Topics mit Quelle (LIN-Frame und Byte): **[docs/TOPICS.md](../../docs/TOPICS.md#alde-heizung-camperalde)**.
+
+**Gemeinsame Heizungs-Topics:** Die wichtigsten Werte gehen zusätzlich unter `camper/heater/control_status/…` raus, in derselben Form wie beim heater-node, Befehle nimmt der Node auch unter `camper/heater/set/…` an ([Liste](../../docs/TOPICS.md#gemeinsame-heizungs-topics)). Regeln und Anzeigen müssen so nicht wissen, welche Heizung eingebaut ist. Basis-Topic im Reiter *Alde* (leer = aus). Läuft im selben Netz ein heater-node oder inetx-node, das Feld leeren: Nur einer darf die Heizung melden.
 
 Unbekannte Werte werden verworfen (sie werden nie zu „aus“). Home Assistant bekommt für die Steuerung eine Zahl (Sollwert), zwei Schalter (Heizung an/aus, Gas) und zwei Auswahlen (Heizstab, Warmwasser); sie verschwinden wieder, wenn die Steuerung ausgeschaltet wird. Alle Werte retained.
 

@@ -114,6 +114,7 @@ static void setDefaults() {
     config.el_max = DEFAULT_EL_MAX;
     config.debug = false;
     config.link = DEFAULT_LINK;
+    strlcpy(config.heater_prefix, DEFAULT_HEATER_PREFIX, sizeof(config.heater_prefix));
     pinsDefault();
 }
 
@@ -589,6 +590,7 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
 
     // Device settings
     doc["interval"] = config.interval_s;
+    doc["heater_prefix"] = (const char*)config.heater_prefix;
     doc["ci_mode"] = config.ci_mode;
     doc["ci_function"] = config.ci_function;
     doc["ci_ok"] = sensorCiOk();
@@ -645,6 +647,13 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
         }
     }
 
+    if (doc["heater_prefix"].is<const char*>()) {
+        const char* p = doc["heater_prefix"].as<const char*>();     // empty = common heater topics off
+        if (p[0] && (strlen(p) >= sizeof(config.heater_prefix) || strchr(p, '#') || strchr(p, '+') || p[strlen(p) - 1] == '/')) {
+            sendError(request, "Invalid heater topic"); return;
+        }
+    }
+
     // Device settings
     bool hasInterval = isNumber(doc["interval"]);
     int newInterval = hasInterval ? doc["interval"].as<int>() : 0;
@@ -692,6 +701,7 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
     copyIfPresent(doc, "mqtt_user",   config.mqtt_user,   sizeof(config.mqtt_user),   false);
     copyIfPresent(doc, "mqtt_pass",   config.mqtt_pass,   sizeof(config.mqtt_pass),   true);
     copyIfPresent(doc, "mqtt_prefix", config.mqtt_prefix, sizeof(config.mqtt_prefix), true);
+    copyIfPresent(doc, "heater_prefix", config.heater_prefix, sizeof(config.heater_prefix), false);
     copyIfPresent(doc, "web_user",    config.web_user,    sizeof(config.web_user),    true);
     copyIfPresent(doc, "web_pass",    config.web_pass,    sizeof(config.web_pass),    true);
 
@@ -797,6 +807,7 @@ void loadConfig() {
         strlcpy(config.web_pass, DEFAULT_WEB_PASSWORD, sizeof(config.web_pass));
     }
 
+    strlcpy(config.heater_prefix, doc["heater_prefix"] | DEFAULT_HEATER_PREFIX, sizeof(config.heater_prefix));
     // Device settings (always with a range check, the file could be old or edited)
     int iv = doc["interval"] | DEFAULT_INTERVAL_S;
     config.interval_s = (iv >= 1 && iv <= 600) ? (uint16_t)iv : DEFAULT_INTERVAL_S;
@@ -838,6 +849,7 @@ void saveConfig() {
 
     // Device settings
     doc["interval"] = config.interval_s;
+    doc["heater_prefix"] = (const char*)config.heater_prefix;
     doc["ci_mode"] = config.ci_mode;
     doc["ci_function"] = config.ci_function;
     doc["lin_enabled"] = config.lin_enabled;

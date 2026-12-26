@@ -394,6 +394,7 @@ void getSettings(AsyncWebServerRequest* r) {
   d["prefixBle2"] = settings.prefixBle2;
   d["prefixBle3"] = settings.prefixBle3;
   d["prefixAlde"] = settings.prefixAlde;
+  d["prefixInetx"] = settings.prefixInetx;
   d["prefixIo"] = settings.prefixIo;
   d["prefixEcoflow"] = settings.prefixEcoflow;
   d["fanPort"] = settings.fanPort;
@@ -601,6 +602,7 @@ bool applySettings(JsonObject o, bool apply) {
   str("prefixBle2", settings.prefixBle2, false);
   str("prefixBle3", settings.prefixBle3, false);
   str("prefixAlde", settings.prefixAlde, false);
+  str("prefixInetx", settings.prefixInetx, false);
   str("prefixIo", settings.prefixIo, false);
   str("prefixEcoflow", settings.prefixEcoflow, false);
   str("poToken", settings.poToken, false, true);
@@ -743,6 +745,7 @@ bool applySettings(JsonObject o, bool apply) {
   settings.prefixBle2 = cleanPrefix(settings.prefixBle2);
   settings.prefixBle3 = cleanPrefix(settings.prefixBle3);
   settings.prefixAlde = cleanPrefix(settings.prefixAlde);
+  settings.prefixInetx = cleanPrefix(settings.prefixInetx);
   settings.prefixIo = cleanPrefix(settings.prefixIo);
   settings.prefixEcoflow = cleanPrefix(settings.prefixEcoflow);
   if (o["fanPort"].is<int>()) settings.fanPort = constrain(o["fanPort"].as<int>(), 0, 1);
@@ -761,7 +764,7 @@ bool applySettings(JsonObject o, bool apply) {
     for (int i = 0; i < BP_COUNT && i < (int)b.size(); i++) settings.builtin[i] = b[i].as<bool>();
   }
   if (o["heaterSrc"].is<int>()) {
-    uint8_t hs = constrain(o["heaterSrc"].as<int>(), 0, (int)HEAT_SRC_ALDE);
+    uint8_t hs = constrain(o["heaterSrc"].as<int>(), 0, (int)HEAT_SRC_INETX);
     if (apply) settings.heaterSrc = hs;   // topics are rebuilt after saving (reloadPrefix)
   }
   if (o["navSel"].is<const char*>()) {

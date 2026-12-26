@@ -307,6 +307,9 @@ void rebuildTopics() {
     if (pre.length() && sub.length()) {
       sub.replace("#", String(settings.fanPort));
       t = pre + "/" + sub;
+      // inetx-node: values below the heater topic, the node itself is online / offline on its own
+      if (i == DP_HEAT_STATUS && settings.heaterSrc == HEAT_SRC_INETX)
+        t = settings.prefixInetx.length() ? settings.prefixInetx + "/status" : String("");
     }
     if (t != topics[i]) setDp(i, "");   // value of a topic that is no longer read
     topics[i] = t;

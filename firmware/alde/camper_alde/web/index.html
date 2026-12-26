@@ -420,6 +420,12 @@ body{display:block!important}
             </div>
             <div class="btn-row"><button class="btn btn-primary" onclick="saveLink()">Speichern</button></div>
         </div>
+        <div class="card">
+            <div class="card-title accent">Gemeinsame Heizungs-Topics</div>
+            <div class="form-group"><label>Basis-Topic</label><input type="text" id="cfg-heater-prefix" maxlength="31" placeholder="leer = aus"></div>
+            <div class="form-hint">Dieselben Werte gehen zusätzlich im einheitlichen Format aller VanNode-Heizungen raus (ab Werk camper/heater). Regeln und Automationen passen dann zu jeder Heizung. Die bisherigen Topics bleiben. Leer lassen, wenn schon ein anderer Node die Heizung meldet.</div>
+            <div class="btn-row"><button class="btn btn-primary" onclick="saveHeaterPrefix()">Speichern</button></div>
+        </div>
         <div class="card" id="lin-card">
             <div class="card-title accent">Heizbus</div>
             <div class="enable-row">
@@ -716,6 +722,7 @@ async function loadSetup() {
         vnNetLoad(cfg);
         // Device settings
         $('cfg-interval').value = cfg.interval ?? 5;
+        $('cfg-heater-prefix').value = cfg.heater_prefix ?? '';
         ciMode = cfg.ci_eff ?? cfg.ci_mode ?? 0;
         $('cfg-ci-mode').value = String(cfg.ci_mode ?? 0);
         linkActive = cfg.link_active ?? 0;
@@ -751,6 +758,17 @@ async function loadSetup() {
     } catch (e) {
         showToast('Fehler beim Laden der Einstellungen', true);
     }
+}
+
+// Common heater topics (heater_topics.h): used after the MQTT connection is made again, so restart
+async function saveHeaterPrefix() {
+    const heater_prefix = $('cfg-heater-prefix').value.trim().replace(/\/+$/, '');
+    if (/[#+]/.test(heater_prefix)) { showToast('Topic ohne # und +', true); return; }
+    try {
+        await postConfig({heater_prefix});
+        showToast('Gespeichert');
+        restartDevice();
+    } catch (e) { showToast('Fehler: ' + e.message, true); }
 }
 
 // Connection LIN / Truma iNet X (restarts the device)
@@ -1241,6 +1259,10 @@ vnI18nAdd('en', {
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
   'Heizung an': 'Heating on', 'Störung': 'Fault',
+  // Common heater topics
+  'Gemeinsame Heizungs-Topics': 'Common heater topics', 'Basis-Topic': 'Base topic', 'leer = aus': 'empty = off', 'Topic ohne # und +': 'Topic without # and +',
+  'Dieselben Werte gehen zusätzlich im einheitlichen Format aller VanNode-Heizungen raus (ab Werk camper/heater). Regeln und Automationen passen dann zu jeder Heizung. Die bisherigen Topics bleiben. Leer lassen, wenn schon ein anderer Node die Heizung meldet.':
+    'The same values also go out in the common format of all VanNode heaters (factory default camper/heater). Rules and automations then fit every heater. The previous topics stay. Leave empty if another node already reports the heater.',
   // Truma iNet X connection
   'Anschluss': 'Connection', 'Steuerung': 'Control', 'Verbindung zur Heizung': 'Connection to the heater', 'BLE (Truma iNet X)': 'BLE (Truma iNet X)',
   'LIN-Bus: Heizbus und / oder Bedienteil-Bus über LIN-Transceiver (Einstellungen unten). BLE (Truma iNet X): keine Verkabelung – das Gerät verbindet sich per Bluetooth mit einem Truma-iNet-X-Panel, an dem die Alde hängt, und liest und steuert sie darüber (experimentell, noch nicht im Fahrzeug getestet). Speichern startet das Gerät neu.':

@@ -162,6 +162,9 @@
 #ifndef DEFAULT_PREFIX_ALDE
 #define DEFAULT_PREFIX_ALDE     "camper/alde"
 #endif
+#ifndef DEFAULT_PREFIX_INETX
+#define DEFAULT_PREFIX_INETX    "camper/inetx"
+#endif
 #ifndef DEFAULT_PREFIX_IO
 #define DEFAULT_PREFIX_IO       "camper/io"
 #endif

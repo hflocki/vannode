@@ -64,6 +64,14 @@ Am [alde-node](../../alde/README.md) muss der Bedienteil-Bus auf *Lesen und steu
 
 > *Noch nicht an einer Alde getestet.*
 
+## Heizung am Truma-iNet-X-Panel
+
+Hängt die Heizung (Truma Combi oder Alde) an einem iNet-X-Panel, liest der [inetx-node](../../inetx/README.md) sie per Bluetooth aus. Dafür unter *Heizung: Steuerung über* den Eintrag **Truma iNet X (inetx-node)** wählen. Das *Basis-Topic* der Heizung bleibt `camper/heater`.
+
+Kachel und Heizungsseite zeigen Raum, Sollwert, Heizstufe, Warmwasser und Störungen. Die Knöpfe sind gesperrt, bedient wird am Panel. Timer und Freibrennen gibt es dort nicht.
+
+> *Noch nicht an einem echten Panel getestet.*
+
 ## Heizung über CampMatic
 
 Statt der eigenen Firmware ([heater-node](../../heater)) kann das Display auch eine **CampMatic-Box** steuern: *Einstellungen → Sensoren & Topics → Topics der Nodes → Heizung: Steuerung über* auf **CampMatic-Box** stellen und als Basis-Topic `campmatic/<Gerätenummer>` eintragen (dreistellige Nummer aus der CampMatic-App, z. B. `campmatic/003`).

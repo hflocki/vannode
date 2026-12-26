@@ -45,6 +45,7 @@ TARGETS = {
 DEVICES = {
     "heater": "Heizung (Truma)",
     "alde": "Heizung (Alde)",
+    "inetx": "Heizung am Truma iNet X",
     "temp": "Temperatur",
     "tanklevel": "Tankfüllstand",
     "level": "Wasserwaage",

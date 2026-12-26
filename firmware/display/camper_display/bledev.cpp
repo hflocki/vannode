@@ -40,13 +40,13 @@ uint32_t ver = 1, metaVer = 1;
 // Plugin nodes first (BLE core: <prefix>/<plugin>/<key>), then the nodes that are one device
 const size_t N_PLUGIN = 5;
 const String* const* prefixes() {
-  static const String* all[13];
+  static const String* all[14];
   size_t n = 0;
   all[n++] = &settings.prefixBle; all[n++] = &settings.prefixBle2; all[n++] = &settings.prefixBle3;
   all[n++] = &settings.prefixBattery; all[n++] = &settings.prefixEcoflow;
   all[n++] = &settings.prefixTank; all[n++] = &settings.prefixLevel; all[n++] = &settings.prefixHeater;
   all[n++] = &settings.prefixFan; all[n++] = &settings.prefixTemp; all[n++] = &settings.prefixAlde;
-  all[n++] = &settings.prefixIo;
+  all[n++] = &settings.prefixIo; all[n++] = &settings.prefixInetx;
   all[n] = nullptr;
   return all;
 }

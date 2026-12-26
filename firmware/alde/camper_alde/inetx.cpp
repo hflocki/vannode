@@ -16,8 +16,8 @@
 //
 // Session: register (answer = our bus address), subscribe to the topics, send an identity,
 // ask every device for its parameters, then keep the link alive and send commands.
+#include "config.h"            // first: INETX_* settings of the node
 #include "inetx.h"
-#include "config.h"
 #include "dbglog.h"
 #include "evlog.h"
 #include <mutex>
@@ -37,6 +37,7 @@ static const char* DATA_R_UUID = "fc314003-f3b2-11e8-8eb2-f2801f1b9fd1";
 
 // Topics we read (the panel relays only subscribed topics)
 static const char* const TOPICS[] = {"AirHeating", "EnergySrc", "WaterHeating", "RoomClimate", "ErrorReset",
+                                     "AirCirculation", "LinePower",
                                      "Identify", "Temperature", "System", "MobileIdentity", "PowerMgmt"};
 
 static const unsigned long PAIR_WINDOW_MS   = 180000;   // bonding allowed after the web button
@@ -118,6 +119,15 @@ static void hexDump(const char* what, const uint8_t* d, size_t n) {
     if (k < n) snprintf(hex + p, sizeof(hex) - p, "... (%u)", (unsigned)n);
     else if (p) hex[p - 1] = 0;
     dbglogf("[INETX] %s %s", what, hex);
+}
+
+// Debug log: every value in plain text. Serial numbers, certificates and phone identities stay out.
+static void logParam(uint16_t src, const char* tn, const char* pn, const CborValue& v) {
+    if (!config.debug || !strcmp(tn, "MobileIdentity") || strstr(pn, "Serial") || strstr(pn, "Unique") ||
+        strstr(pn, "Cert") || strstr(pn, "Addr") || strstr(pn, "Uuid")) return;
+    if (v.kind == CBK_NUM) dbglogf("[INETX] %04X %s.%s = %g", src, tn, pn, v.num);
+    else if (v.kind == CBK_TEXT) dbglogf("[INETX] %04X %s.%s = \"%.*s\"", src, tn, pn, (int)(v.count < 40 ? v.count : 40), (const char*)v.text);
+    else dbglogf("[INETX] %04X %s.%s = (%lu entries)", src, tn, pn, (unsigned long)v.count);
 }
 
 static bool cmdWrite(const uint8_t* d, size_t n) {
@@ -287,7 +297,7 @@ static bool startSession() {
 
     // Identity: the panel's clock only with a real time (no NTP = leave the clock alone)
     time_t now = time(nullptr);
-    if (now > 1700000000) {
+    if (!INETX_READ_ONLY && now > 1700000000) {
         sendFrame(frameBuf, inetxWriteIntFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_PANEL, "SystemTime", "Time", (int64_t)now));
         pump(300);
         sendFrame(frameBuf, inetxWriteIntFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_PANEL, "SystemTime", "Lot", 0));
@@ -295,7 +305,7 @@ static bool startSession() {
     }
     char muid[40], uuid[40];
     identity(muid, uuid);
-    sendFrame(frameBuf, inetxWriteTextFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_PANEL, "MobileIdentity", "UserName", "VanNode Alde"));
+    sendFrame(frameBuf, inetxWriteTextFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_PANEL, "MobileIdentity", "UserName", INETX_USER_NAME));
     pump(300);
     sendFrame(frameBuf, inetxWriteTextFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_PANEL, "MobileIdentity", "Muid", muid));
     pump(300);
@@ -491,6 +501,7 @@ void inetxBegin() {
     begun = true;
     inetxModelClear(model);
     inetxCommandClear(pending);
+    inetxOnParam = logParam;
     evq = xQueueCreate(24, sizeof(Ev));
     NimBLEDevice::init("");
 #if INETX_PRIVACY
@@ -525,6 +536,7 @@ bool inetxTakeChanged() {
 
 const char* inetxControl(const InetxCommand& c) {
     if (!begun) return "iNet X ist nicht aktiv";
+    if (INETX_READ_ONLY) return "Diese Version zeigt nur an";
     if (!ready) return "Keine Verbindung zum iNet-X-Panel";
     std::lock_guard<std::mutex> g(mtx);
     if (c.hasTarget) { pending.hasTarget = true; pending.target = c.target; }
@@ -566,5 +578,6 @@ void inetxStatusJson(JsonObject o) {
     snprintf(a, sizeof(a), "%04X", model.heaterAddr);
     o["heater"] = a;
     o["supplier"] = (const char*)model.supplier;
+    o["name"] = (const char*)model.name;
     o["dropped"] = evDropped;
 }

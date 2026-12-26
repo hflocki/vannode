@@ -25,6 +25,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Liste der Nodes
 | Levelsensor | `camper/level` | level | [firmware/level](../firmware/level/README.md) |
 | Heizung (Truma) | `camper/heater` | heater | [firmware/heater](../firmware/heater/README.md) |
 | Heizung (Alde) | `camper/alde` | alde | [firmware/alde](../firmware/alde/README.md) |
+| Heizung am Truma-iNet-X-Panel | `camper/inetx`, Werte unter `camper/heater` | inetx | [firmware/inetx](../firmware/inetx/README.md) |
 | Dachlüfter (MaxxFan) | `camper/maxxfan` | maxxfan | [firmware/maxxfan](../firmware/maxxfan/README.md) |
 | Temperaturen (Kühlschrank …) | `camper/temp` | temp | [firmware/temp](../firmware/temp/README.md) |
 | Battery-Node (Batterien: Daly, Ective, BM2, JBD, JK-BMS, LiTime, Victron) | `camper/battery` | battery | [firmware/battery](../firmware/battery/README.md) |
@@ -166,7 +167,45 @@ Anders als bei inetbox2mqtt muss Temperatur und Lüfterstufe nicht gemeinsam ges
 
 Nur gemerkte Werte (z. B. Solltemperatur bei ausgeschalteter Heizung) sowie `decoke_minutes`, `sniffer`, `heater_model` und `reboot` bekommen nur `accepted`/`rejected`.
 
+### Gemeinsame Heizungs-Topics
+
+Die Heizung steht immer unter `camper/heater`, egal welcher Node sie ausliest: heater-node (Truma am CP Plus), alde-node (Alde) oder inetx-node (Truma iNet X). Nur **einer** darf sie melden. Zustand und Verbindung des Nodes selbst (`status`, `info`, `rssi`, `update`) bleiben unter seinem eigenen Basis-Topic.
+
+Diese Keys unter `…/control_status/` haben überall dieselbe Bedeutung. Gesendet wird nur, was die Heizung meldet:
+
+| Key | Werte | heater | alde | inetx |
+|---|---|---|---|---|
+| `alive` | ON / OFF: Bedienteil antwortet | ja | ja | ja |
+| `source` | `alde` / `inetx`: wer die Heizung ausliest | – | ja | ja |
+| `current_temp_room`, `room_setpoint`, `target_temp_room` | °C, `target_temp_room` 0 = aus | ja | ja | ja |
+| `hvac_mode` | heat / off | ja | ja | ja |
+| `hvac_action` | heating / idle / fan / off | ja | teilweise | ja |
+| `fan_mode` | eco / high | ja | – | Combi |
+| `current_temp_water`, `target_temp_water` | °C, Ziel 0 = aus | ja | teilweise | ja |
+| `water_mode` | off / eco / high / boost | ja | ja | ja |
+| `energy_mix`, `el_power_level` | gas / mix / electricity, W | ja | ja | ja |
+| `heater_error` | ON / OFF | ja | ja | ja |
+| `error_code` | Zahl, 0 = keiner; beim inetx-node andere Nummern als am CP Plus | ja | – | ja |
+| `gas_enabled` | ON / OFF | – | ja | ja |
+| `mains` | ON / OFF: 230 V liegen an | – | ja | wenn gemeldet |
+| `outdoor_temp` | °C | – | ja | mit Fühler |
+| `glycol_temp` | °C | – | mit Heizbus | – |
+
+**Befehle** `…/set/<key>`: Der heater-node nimmt alle oben genannten an. Der alde-node nimmt `target_temp_room` (0 = aus, 5–30), `room_setpoint` (5–30), `hvac_mode` (heat / off), `water_mode` (off / eco / high / boost), `target_temp_water` (0 / 40 / 60 / 200), `gas_enabled` (ON / OFF) und `el_power_level` (W) an. Der inetx-node zeigt nur an und lehnt Befehle ab. Alle antworten unter `camper/heater/cmd_result`.
+
+## iNet-X-Panel `camper/inetx`
+
+Unter diesem Topic steht nur der Node selbst. Die Werte der Heizung liegen unter `camper/heater/control_status/…` ([gemeinsame Heizungs-Topics](#gemeinsame-heizungs-topics)), dazu `fan_level` (Lüfterstufe), `water_fast` (ON / OFF, Warmwasser schnell) und `heater_name` (Name der Heizung am Panel).
+
+| Topic | Inhalt |
+|---|---|
+| `…/status` | `online` / `offline` (Last Will) |
+| `…/info` | Diagnose (retained): JSON mit `version`, `ip`, `mac`, `rssi`, `uptime`, `reset`, `heap`, `hw` |
+| `…/rssi` | WLAN-Empfang dBm |
+
 ## Alde-Heizung `camper/alde`
+
+Die wichtigsten Werte stehen zusätzlich unter den [gemeinsamen Heizungs-Topics](#gemeinsame-heizungs-topics).
 
 Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen an ist), Spalte *Quelle* = LIN-Frame und Byte. Alle Werte retained. Ist der Heizbus aus (nur Bedienteil-Bus verdrahtet), fehlen diese Topics.
 

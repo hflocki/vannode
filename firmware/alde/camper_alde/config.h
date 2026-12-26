@@ -22,7 +22,7 @@
 // ============================================================
 // GENERAL CONSTANTS
 // ============================================================
-#define FW_VERSION            "0.18.0"
+#define FW_VERSION            "0.19.0"
 #define FW_DEVICE            "alde"   // device id in the firmware marker (fwcheck.h)
 #define DEVICE_NAME           "Alde Node"   // web UI title, HA device name, serial banner
 
@@ -66,6 +66,12 @@
 #endif
 #ifndef DEFAULT_MQTT_PREFIX
 #define DEFAULT_MQTT_PREFIX   "camper/alde"   // Topics: <prefix>/<value key>, <prefix>/status, <prefix>/rssi
+#endif
+
+// Common heater topics next to the own ones: <heater prefix>/control_status/<key>, commands
+// <heater prefix>/set/<key>, same keys as the heater-node (heater_topics.h). "" = off
+#ifndef DEFAULT_HEATER_PREFIX
+#define DEFAULT_HEATER_PREFIX "camper/heater"
 #endif
 
 // WiFi TX power in 0.25 dBm steps: 70 = 17.5 dBm (factory default, selectable in the web UI)
@@ -181,6 +187,7 @@
 // ============================================================
 #define LINK_LIN    0
 #define LINK_INETX  1
+#define INETX_USER_NAME       "VanNode Alde"   // name in the device list of the panel (inetx.cpp)
 #ifndef DEFAULT_LINK
 #define DEFAULT_LINK          LINK_LIN
 #endif
@@ -254,6 +261,7 @@ struct AppConfig {
     uint8_t link;          // LINK_LIN or LINK_INETX (change needs a restart)
     // Bus pins (web UI, defaults LIN_RX_PIN ... CI_SLP_PIN; change needs a restart), -1 = not wired
     int8_t lin_rx, lin_slp, ci_rx, ci_tx, ci_slp;
+    char heater_prefix[32]; // base topic of the common heater values (heater_topics.h), empty = off
 };
 
 // ============================================================

@@ -14,7 +14,9 @@ ${CXX:-g++} -std=gnu++17 -Wall -Wextra -I "$SRC" -o build/alde_test alde_test.cp
 ${CXX:-g++} -std=gnu++17 -Wall -Wextra -I "$SRC" -o build/ci_test ci_test.cpp "$SRC/alde_ci.cpp"
 ${CXX:-g++} -std=gnu++17 -Wall -Wextra -I "$SRC" -o build/sniff_test sniff_test.cpp "$SRC/alde_ci_sniff.cpp" "$SRC/alde_ci.cpp"
 ${CXX:-g++} -std=gnu++17 -Wall -Wextra -I "$SRC" -o build/inetx_test inetx_test.cpp "$SRC/inetx_proto.cpp"
+${CXX:-g++} -std=gnu++17 -Wall -Wextra -I "$SRC" -o build/heater_test ../../_common/tests/heater_topics_test.cpp
 ./build/alde_test
 ./build/ci_test
 ./build/sniff_test
 ./build/inetx_test
+./build/heater_test

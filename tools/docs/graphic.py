@@ -33,7 +33,7 @@ def icon(kind, x, y, c):
 
 NODES = [  # name, x, y, icon, colour
  ("maxxfan", 290, 95, "fan", WARN), ("ble", 590, 95, "bt", ACC),
- ("heater", 165, 200, "flame", WARN), ("alde", 165, 320, "radiator", WARN),
+ ("heater", 165, 200, "flame", WARN), ("alde", 165, 320, "radiator", WARN), ("inetx", 232, 262, "flame", WARN),
  ("temp", 300, 205, "thermo", OK), ("omg", 300, 320, "antenna", ACC),
  ("io", 610, 205, "switch", OK), ("powerstation", 610, 320, "bolt", ACC),
  ("tanklevel", 380, 390, "drop", OK), ("battery", 520, 390, "battery", ACC),

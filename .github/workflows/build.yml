@@ -66,6 +66,7 @@ jobs:
       - run: bash firmware/powerstation/tests/run.sh
       - run: bash firmware/heater/tests/run.sh
       - run: bash firmware/alde/tests/run.sh
+      - run: bash firmware/inetx/tests/run.sh
       - run: bash firmware/tanklevel/tests/run.sh
 
   build:
@@ -105,6 +106,17 @@ jobs:
             target: esp32s3
             fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
             sketch: firmware/alde/camper_alde
+            libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
+            noweb: 1
+          - device: inetx
+            target: esp32
+            fqbn: esp32:esp32:esp32:PartitionScheme=min_spiffs
+            sketch: firmware/inetx/camper_inetx
+            libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
+          - device: inetx
+            target: esp32s3
+            fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
+            sketch: firmware/inetx/camper_inetx
             libs: https://github.com/h2zero/NimBLE-Arduino.git#2.5.1
             noweb: 1
           - device: io

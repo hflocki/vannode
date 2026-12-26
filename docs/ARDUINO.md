@@ -33,7 +33,7 @@ Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vanno
 
 | Bibliothek | Autor | Version | Quelle | Gerät |
 | --- | --- | --- | --- | --- |
-| NimBLE-Arduino | h2zero | 2.5.1 | `h2zero/NimBLE-Arduino` | ble, tanklevel, alde |
+| NimBLE-Arduino | h2zero | 2.5.1 | `h2zero/NimBLE-Arduino` | ble, tanklevel, alde, inetx |
 | OneWire | Paul Stoffregen | 2.3.8 | `PaulStoffregen/OneWire` | temp, io |
 | DallasTemperature | Miles Burton | 4.0.6 | `milesburton/Arduino-Temperature-Control-Library` | temp, io |
 | SparkFun BNO08x Cortex Based IMU | SparkFun | 1.0.6 | `sparkfun/SparkFun_BNO08x_Arduino_Library` | level |

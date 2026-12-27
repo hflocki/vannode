@@ -1280,6 +1280,8 @@ void begin() {
   Serial.println("[web] server started");
 }
 
+void restartSoon() { rebootAt = millis() + 1500; }
+
 void configChanged() { cfgDirty = true; }
 
 void loop() {

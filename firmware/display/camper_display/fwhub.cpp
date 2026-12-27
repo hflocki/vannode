@@ -12,6 +12,7 @@
 #include "evlog.h"
 #include "fwcheck.h"
 #include "safeguard.h"
+#include "web.h"
 #include "config.h"
 #include <SD.h>
 #include <SPI.h>
@@ -524,9 +525,7 @@ void doSelf(const String& id) {
   guard::otaDone();
   evlog::add("Eigenes Update %s ok, Neustart", bin.c_str());
   setJob(id, "ok");
-  delay(1500);
-  guard::plannedRestart();
-  ESP.restart();
+  web::restartSoon();   // restart from the main loop like after an upload, not from this task
 }
 
 void run(void*) {
@@ -721,11 +720,11 @@ String fetch(const String& id, const String& ver) {
   {
     Lock l;
     if (nodeBusy()) return "Es läuft schon ein Update";
-    // not checked since the start (versions are kept in RAM only): take the version the page found
-    if (rel.find(fwName(id)) == rel.end()) {
-      if (!validVer(ver.c_str())) return "Keine Version bekannt – erst „Updates prüfen“";
-      rel[fwName(id)] = ver;
-    }
+    // The page may know a newer version than the last check of the display (it asks GitHub itself):
+    // the newer one counts, else the display would fetch the old release again
+    auto it = rel.find(fwName(id));
+    if (validVer(ver.c_str()) && (it == rel.end() || vcmp(ver, it->second) > 0)) rel[fwName(id)] = ver;
+    else if (it == rel.end()) return "Keine Version bekannt – erst „Updates prüfen“";
   }
   setJob(id, "loading");
   String r = kick(A_FETCH, id);

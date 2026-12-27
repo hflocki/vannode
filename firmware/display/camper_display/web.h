@@ -11,5 +11,6 @@
 namespace web {
   void begin();
   void loop();                 // dispatch queued commands, push value changes
+  void restartSoon();          // planned restart in 1.5 s, done by loop()
   void configChanged();        // tell connected browsers to reload the page layout
 }

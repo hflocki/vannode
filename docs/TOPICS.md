@@ -1,6 +1,6 @@
 # MQTT-Topics
 
-Alle Topics der VanNode-Geräte auf einen Blick. Die Tabellen nennen die Vorgaben ab Werk; das Basis-Topic jedes Geräts (`<prefix>`) lässt sich in seiner Web-Oberfläche ändern. Diese Datei ist die vollständige Liste; die README eines Geräts nennt nur das Basis-Topic und verweist hierher. Wer Topics in der Firmware ändert, trägt sie hier ein.
+Alle Topics der Nodes auf einen Blick. Die Tabellen nennen die Vorgaben ab Werk; das Basis-Topic jedes Geräts (`<prefix>`) lässt sich in seiner Web-Oberfläche ändern. Diese Datei ist die vollständige Liste; die README eines Geräts nennt nur das Basis-Topic und verweist hierher. Wer Topics in der Firmware ändert, trägt sie hier ein.
 
 ## Gemeinsames Schema
 
@@ -19,7 +19,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Liste der Nodes
 
 ## Übersicht
 
-| Gerät | Basis-Topic | Firmware | README |
+| Node | Basis-Topic | Firmware | README |
 | --- | --- | --- | --- |
 | Tanks (Frischwasser, Grauwasser, Gas) | `camper/tanklevel` | tanklevel | [firmware/tanklevel](../firmware/tanklevel/README.md) |
 | Levelsensor | `camper/level` | level | [firmware/level](../firmware/level/README.md) |

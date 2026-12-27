@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" role="img" aria-label="VanNode im Camper: das Display in der Mitte, die Geräte drumherum, alle über MQTT verbunden" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" role="img" aria-label="VanNode im Camper: das Display in der Mitte, die Nodes drumherum, alle über MQTT verbunden" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <rect width="1000" height="600" rx="22" fill="#0D1115"/>
 <defs><radialGradient id="glow"><stop offset="0" stop-color="#4DA3F0" stop-opacity=".35"/><stop offset="1" stop-color="#4DA3F0" stop-opacity="0"/></radialGradient></defs>
 <path d="M30 452H970" stroke="#2F3A45" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
@@ -58,8 +58,8 @@
 <rect x="905" y="270" width="52" height="64" rx="9" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><rect x="913" y="279" width="36" height="34" rx="4" fill="#1C242C"/><circle cx="931" cy="296" r="6" fill="none" stroke="#46B97C" stroke-width="2"/><circle cx="931" cy="323" r="3" fill="#46B97C"/>
 <text x="931" y="356" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">pocket</text>
 <rect x="406" y="153" width="68" height="22" rx="11" fill="#1C242C" stroke="#2F3A45"/><text x="440" y="168" text-anchor="middle" font-size="12" font-weight="600" fill="#4DA3F0">MQTT</text>
-<text x="500.0" y="525" text-anchor="middle" font-size="24" font-weight="650" fill="#E7ECF0">Du brauchst nicht alle. Fang mit einem an – jedes funktioniert auch allein.</text>
-<text x="500.0" y="556" text-anchor="middle" font-size="15" fill="#8B98A5">Jedes Gerät hat seine eigene Webseite. Über MQTT spielen sie zusammen – lokal, ohne Cloud.</text>
+<text x="500.0" y="525" text-anchor="middle" font-size="24" font-weight="650" fill="#E7ECF0">Du brauchst nicht alle. Fang mit einem an – jeder funktioniert auch allein.</text>
+<text x="500.0" y="556" text-anchor="middle" font-size="15" fill="#8B98A5">Jeder Node hat seine eigene Webseite. Über MQTT spielen sie zusammen – lokal, ohne Cloud.</text>
 <circle cx="40" cy="40" r="6" fill="#46B97C"/><text x="54" y="45" font-size="13" fill="#8B98A5">Sensoren &amp; Schalten</text>
 <circle cx="200" cy="40" r="6" fill="#E5A23B"/><text x="214" y="45" font-size="13" fill="#8B98A5">Klima</text>
 <circle cx="290" cy="40" r="6" fill="#4DA3F0"/><text x="304" y="45" font-size="13" fill="#8B98A5">Bluetooth &amp; Energie</text>

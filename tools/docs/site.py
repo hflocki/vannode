@@ -59,7 +59,7 @@ def rewrite(text, src_dir, top):
                 return f"{bang}[{label}]({top}geraete/{dev}.html{anchor})"
         if parts[0] == "firmware" and len(parts) == 4 and parts[2] == "doku" and rel.endswith(".md"):
             return f"{bang}[{label}]({top}geraete/{parts[1]}/{parts[3][:-3]}.html{anchor})"
-        if rel == "README.md" and anchor == "#geräte":
+        if rel == "README.md" and anchor == "#nodes":
             return f"{bang}[{label}]({top}geraete/index.html)"
         site = rel[len("docs/"):] if rel.startswith("docs/") else None
         if site and site not in skip and site.endswith(".md"):
@@ -95,7 +95,7 @@ def main():
                 md.write_text(rewrite(md.read_text(encoding="utf-8"), md.parent, ""), encoding="utf-8")
     out.mkdir(parents=True, exist_ok=True)
 
-    rows = []
+    rows = {True: [], False: []}   # displays, all other nodes
     for d in devices.load():
         src = ROOT / "firmware" / d["id"]
         body = rewrite((src / "README.md").read_text(encoding="utf-8"), src, "../")
@@ -105,7 +105,7 @@ def main():
             img = f'\n<img class="shot" src="../{d["shot"]}" alt="Web-Oberfläche von {d["name"]} (Mockup)">\n'
             body = body[:m.end()] + img + body[m.end():] if m else body
         (out / f"{d['id']}.md").write_text(
-            page(d["name"], '<a class="back" href="index.html">← Alle Geräte</a>', body,
+            page(d["name"], '<a class="back" href="index.html">← Alle Nodes</a>', body,
                  f"firmware/{d['id']}/README.md"), encoding="utf-8")
         for sub in sorted((src / "doku").glob("*.md")):
             (out / d["id"]).mkdir(exist_ok=True)
@@ -114,15 +114,15 @@ def main():
             (out / d["id"] / f"{sub.stem}.md").write_text(
                 page(title, f'<a class="back" href="../{d["id"]}.html">← {d["name"]}</a>',
                      rewrite(text, sub.parent, "../../"), f"firmware/{d['id']}/doku/{sub.name}"), encoding="utf-8")
-        rows.append(f"| [{d['name']}]({d['id']}.html) | {d['task']} | {d['hardware']} | {d['status']} |")
+        rows[d["screen"]].append(f"| [{d['name']}]({d['id']}.html) | {d['task']} | {d['hardware']} | {d['status']} |")
 
-    index = ("---\ntitle: Geräte\n---\n\n# Geräte\n\n"
-             "Du brauchst nicht alle – jedes Gerät funktioniert auch allein. "
-             "Die Tabelle nennt die Hauptbauteile; Teile, Pins und Verdrahtung stehen auf der Seite des Geräts.\n\n"
-             "| Gerät | Aufgabe | Hardware | Status |\n| --- | --- | --- | --- |\n"
-             + "\n".join(rows) + "\n")
+    index = ("---\ntitle: Nodes\n---\n\n# Nodes\n\n"
+             "Du brauchst nicht alle – jeder Node funktioniert auch allein. "
+             "Die Tabellen nennen die Hauptbauteile; Teile, Pins und Verdrahtung stehen auf der Seite des Nodes.\n"
+             + "".join(f"\n## {title}\n\n| Node | Aufgabe | Hardware | Status |\n| --- | --- | --- | --- |\n"
+                       + "\n".join(rows[screen]) + "\n" for screen, title in devices.GROUPS))
     (out / "index.md").write_text(index, encoding="utf-8")
-    print(f"{len(rows)} device pages in {out}")
+    print(f"{sum(map(len, rows.values()))} node pages in {out}")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ title: Selbst bauen
 
 # Selbst bauen (Arduino IDE)
 
-Gilt für alle VanNode-Geräte. Was nur ein Gerät betrifft (Board, zusätzliche Bibliotheken, Besonderheiten), steht auf seiner Seite unter **Selbst bauen**. Die Versionen hier sind die, mit denen GitHub Actions baut (`.github/workflows/build.yml`); `tools/docs/check_arduino.py` prüft, dass beide übereinstimmen.
+Gilt für alle Nodes. Was nur einen Node betrifft (Board, zusätzliche Bibliotheken, Besonderheiten), steht auf seiner Seite unter **Selbst bauen**. Die Versionen hier sind die, mit denen GitHub Actions baut (`.github/workflows/build.yml`); `tools/docs/check_arduino.py` prüft, dass beide übereinstimmen.
 
 Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vannode/releases) – selbst bauen ist nur nötig, wenn du etwas ändern willst. Die Erstinstallation ohne Arduino IDE (`-full.bin`, Web-Flasher, esptool) steht unter [Flashen](flasher.md).
 
@@ -20,7 +20,7 @@ Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vanno
 
 Über den Bibliotheksverwalter installieren. Die Spalte *Quelle* ist das GitHub-Repo, aus dem die CI die Version holt.
 
-**Alle Geräte**
+**Alle Nodes**
 
 | Bibliothek | Autor | Version | Quelle |
 | --- | --- | --- | --- |
@@ -29,9 +29,9 @@ Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vanno
 | ESP Async WebServer | ESP32Async | 3.12.1 | `ESP32Async/ESPAsyncWebServer` |
 | Async TCP (ESP32) | ESP32Async | 3.5.0 | `ESP32Async/AsyncTCP` |
 
-**Zusätzlich je Gerät**
+**Zusätzlich je Node**
 
-| Bibliothek | Autor | Version | Quelle | Gerät |
+| Bibliothek | Autor | Version | Quelle | Node |
 | --- | --- | --- | --- | --- |
 | NimBLE-Arduino | h2zero | 2.5.1 | `h2zero/NimBLE-Arduino` | ble, tanklevel, alde, inetx |
 | OneWire | Paul Stoffregen | 2.3.8 | `PaulStoffregen/OneWire` | temp, io |
@@ -42,7 +42,7 @@ Fertige `.bin`-Dateien gibt es unter [Releases](https://github.com/hflocki/vanno
 | M5GFX | M5Stack | 0.2.34 | `m5stack/M5GFX` | pocket |
 | M5Unified | M5Stack | 0.2.27 | `m5stack/M5Unified` | pocket |
 
-**Versionsprüfung:** Jedes Gerät prüft beim Kompilieren Board-Paket und Bibliotheken (`libcheck.cpp`, Display zusätzlich lvgl). Passt eine Version nicht, bricht der Build gleich am Anfang mit einer klaren Meldung ab, z. B. `ArduinoJson 7.x needed …`, und nennt die installierte Version. Geprüft wird nur, was das jeweilige Gerät nutzt.
+**Versionsprüfung:** Jeder Node prüft beim Kompilieren Board-Paket und Bibliotheken (`libcheck.cpp`, Display zusätzlich lvgl). Passt eine Version nicht, bricht der Build gleich am Anfang mit einer klaren Meldung ab, z. B. `ArduinoJson 7.x needed …`, und nennt die installierte Version. Geprüft wird nur, was das jeweilige Gerät nutzt.
 
 Typische falsche Versionen: AsyncWebServer/AsyncTCP von *me-no-dev* statt *ESP32Async*, NimBLE-Arduino 1.x statt 2.x, ArduinoJson 6.x statt 7.x, lvgl 9.3 oder neuer statt 9.2.2 (die Bibliotheksverwaltung nimmt sonst die neueste; das Display bricht dann mit „lvgl 9.2.2 needed“ ab), Board-Paket esp32 2.x statt 3.x (siehe *Probleme beim Hochladen*).
 
@@ -65,7 +65,7 @@ Die Release-Dateien heißen `<gerät>-node-<board>-v<version>.bin` (z. B. `ble-n
 
 ## Eigene Einstellungen (`config_local.h`)
 
-Passwörter, WLAN und Broker gehören nicht ins Repo. Jedes Gerät hat dafür neben seiner `config.h` eine Vorlage `config_local.h.example`:
+Passwörter, WLAN und Broker gehören nicht ins Repo. Jeder Node hat dafür neben seiner `config.h` eine Vorlage `config_local.h.example`:
 
 ```bash
 cd firmware/temp/camper_temp

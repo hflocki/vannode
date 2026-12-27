@@ -6,27 +6,27 @@ title: Betrieb
 
 # Betrieb
 
-Was alle VanNode-Geräte gemeinsam haben. Die Seiten der einzelnen Geräte verweisen hierher und nennen nur Abweichungen.
+Was alle Nodes gemeinsam haben. Die Seiten der einzelnen Nodes verweisen hierher und nennen nur Abweichungen.
 
 ## Web-Oberfläche
 
-Jedes Gerät hat eine eigene Webseite unter `http://<gerät>-node.local`, in derselben Optik auf allen Geräten. Sie zeigt die Live-Werte und enthält alle Einstellungen: Pins, Sensoren, WLAN, MQTT, Login. Selbst kompilieren ist dafür nicht nötig.
+Jeder Node hat eine eigene Webseite unter `http://<gerät>-node.local`, in derselben Optik auf allen Nodes. Sie zeigt die Live-Werte und enthält alle Einstellungen: Pins, Sensoren, WLAN, MQTT, Login. Selbst kompilieren ist dafür nicht nötig.
 
 Die Reiter heißen überall gleich und stehen in derselben Reihenfolge:
 
 | Reiter | Inhalt |
 | --- | --- |
 | **Live** | aktuelle Werte, Bedienung |
-| eigene Reiter | je nach Gerät, z. B. *Sensoren*, *Tanks*, *Geräte*, *Alde* |
+| eigene Reiter | je nach Node, z. B. *Sensoren*, *Tanks*, *Geräte*, *Alde* |
 | **Verbindung** | Verbindungsstatus, WLAN, MQTT-Broker (auch Ersatz-Broker und Basis-Topic), Access Point; ein Knopf speichert alles, danach startet das Gerät neu |
 | **Einstellungen** | Karten des Geräts, dann die gemeinsamen |
-| **Debug** | nur bei einigen Geräten, unter *Einstellungen* einschalten |
+| **Debug** | nur bei einigen Nodes, unter *Einstellungen* einschalten |
 
 Am Laptop (ab 900 px Breite) stehen die Reiter als Menü links und die Karten in zwei Spalten. Oben rechts öffnet **Schnell** ein Menü mit *Firmware-Update* und *Neu starten*.
 
 Display und Pocket-Node sind anders aufgebaut.
 
-Unter *Einstellungen* stehen auf allen Geräten dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Einmal anmelden*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse* und *Gerät* (Neustart, Werkseinstellungen). Darunter öffnet die Zeile *Über VanNode* die Seite mit Version, Links, Haftung und Lizenz; am Laptop steht sie als *Über* unten im Menü.
+Unter *Einstellungen* stehen auf allen Nodes dieselben gemeinsamen Karten in derselben Reihenfolge: *Status* (Version, Laufzeit, Speicher, letzter Neustart), *Web-Login*, *Einmal anmelden*, *Firmware- & Web-Update*, *Einstellungen sichern*, *Ereignisse* und *Gerät* (Neustart, Werkseinstellungen). Darunter öffnet die Zeile *Über VanNode* die Seite mit Version, Links, Haftung und Lizenz; am Laptop steht sie als *Über* unten im Menü.
 
 Login ab Werk und Login vergessen: [Einrichten](einrichten.md#login-der-web-oberfläche).
 
@@ -40,7 +40,7 @@ Die deutsche Seite enthält kein Wörterbuch und ist dadurch kleiner: Der Speich
 
 Es gibt Englisch (`en`), Französisch (`fr`) und Niederländisch (`nl`). Französisch und Niederländisch sind noch nicht von Muttersprachlern gegengelesen; Korrekturen gern als Issue. Display und Heizung haben nur Deutsch und Englisch. Weitere Sprachen kommen als Wörterbuch nach `i18n/<xx>/` im Repository ([Entwickeln](entwickeln.md#sprachdateien)).
 
-| Gerät | Abweichung |
+| Node | Abweichung |
 | --- | --- |
 | display, heater | Seite ist in die Firmware eingebettet und hat beide Sprachen, Auswahl im Browser (`UI_LANG` ist nur die Werkseinstellung) |
 | pocket | nur Update-Seite |
@@ -80,17 +80,17 @@ Die Karte *Ereignisse* zeigt, was zuletzt passiert ist: Start mit Grund, WLAN un
 
 ## Uhrzeit
 
-Geräte mit Uhr (Display, Heizung, ble, battery) fragen NTP und den Router. Ohne Internet übernimmt die Webseite die Zeit vom Browser (Handy, Tablet oder Rechner; Karte *Uhrzeit*, auch von Hand setzbar).
+Nodes mit Uhr (Display, Heizung, ble, battery) fragen NTP und den Router. Ohne Internet übernimmt die Webseite die Zeit vom Browser (Handy, Tablet oder Rechner; Karte *Uhrzeit*, auch von Hand setzbar).
 
 ## MQTT und Ersatz-Broker
 
-Alle Geräte melden sich unter `camper/<gerät>/…` am Broker, Werte retained, `…/status` = `online`/`offline` als Last Will, Diagnose unter `…/info`. Das ganze Schema und alle Topics: [MQTT-Topics](TOPICS.md).
+Alle Nodes melden sich unter `camper/<gerät>/…` am Broker, Werte retained, `…/status` = `online`/`offline` als Last Will, Diagnose unter `…/info`. Das ganze Schema und alle Topics: [MQTT-Topics](TOPICS.md).
 
 **Ersatz-Broker:** In den MQTT-Einstellungen lässt sich ein *Ersatz-Broker (optional)* eintragen. Ist der Broker 2 Minuten nicht erreichbar, verbindet sich das Gerät mit dem Ersatz-Broker und wechselt zurück, sobald der Broker wieder da ist; die Web-Oberfläche zeigt das an. Als Ersatz-Broker eignet sich das Display mit eingeschaltetem Notfall-Broker ([Display](../firmware/display/README.md#eigener-broker-notfall)).
 
 ## Home Assistant
 
-Home Assistant ist eine Option, keine Voraussetzung. Jedes Gerät meldet sich per MQTT-Discovery unter `homeassistant/…` als ein Gerät mit allen Werten. Die IDs bleiben über Updates gleich.
+Home Assistant ist eine Option, keine Voraussetzung. Jeder Node meldet sich per MQTT-Discovery unter `homeassistant/…` als ein Gerät mit allen Werten. Die IDs bleiben über Updates gleich.
 
 ## Warnungen
 

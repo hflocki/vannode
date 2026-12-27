@@ -15,58 +15,67 @@
 
 # VanNode
 
-Elektronik für den Camper, die über **MQTT** zusammenspielt: Tanks, Temperaturen, Batterien, Heizung, Dachlüfter, Dachhaube, Ausrichtung und zwei Displays. Jedes Gerät ist ein ESP8266/ESP32 mit eigener **Arduino**-Firmware, eigener Web-Oberfläche und Home-Assistant-Discovery. Die Geräte und Displays reden direkt über den Broker miteinander, z. B. den MQTT-Broker des LTE-Routers. Home Assistant kann mitlesen, muss aber nicht laufen.
+Elektronik für den Camper, die über **MQTT** zusammenspielt: Tanks, Temperaturen, Batterien, Heizung, Dachlüfter, Dachhaube, Ausrichtung und zwei Displays. Jeder Node ist ein ESP8266/ESP32 mit eigener **Arduino**-Firmware, eigener Web-Oberfläche und Home-Assistant-Discovery. Die Nodes und Displays reden direkt über den Broker miteinander, z. B. den MQTT-Broker des LTE-Routers. Home Assistant kann mitlesen, muss aber nicht laufen.
 
 > **Nutzung auf eigene Gefahr.** VanNode ist ein unentgeltliches Hobbyprojekt ohne Gewähr und ohne Haftung und keine Sicherheitseinrichtung. Lies den [Haftungsausschluss](#haftungsausschluss--nutzung-auf-eigene-gefahr), bevor du etwas nachbaust oder einbaust.
 
-**📖 Doku, Anleitungen und Web-Flasher: [hflocki.github.io/vannode](https://hflocki.github.io/vannode/)** · [Erstes Gerät](docs/start.md) · [Alle Geräte](#geräte) · [Häufige Fragen](docs/fragen.md)
+**📖 Doku, Anleitungen und Web-Flasher: [hflocki.github.io/vannode](https://hflocki.github.io/vannode/)** · [Erster Node](docs/start.md) · [Alle Nodes](#nodes) · [Häufige Fragen](docs/fragen.md)
 
 ## Warum?
 
 Angefangen hat alles mit Home Assistant und ESPHome. Für den Camper wurde mir das mit der Zeit zu viel: ein Server, der immer laufen muss, damit irgendetwas angezeigt wird, eine YAML-Konfiguration pro Gerät, Updates, die nebenbei etwas verändern, und viele Teile, die alle zusammenpassen müssen. Ein Fahrzeug ist oft tagelang ohne Netz und nur mit Batterie unterwegs, da wollte ich etwas Einfacheres und Robusteres.
 
-Die Grundidee gibt es seit 2023. Lange lief alles nur bei mir im Camper, lokal und nicht öffentlich, und es ist Stück für Stück gewachsen: Jedes Gerät war ein eigenes kleines Projekt mit eigener Firmware – Tanks, Temperaturen, Heizung, Dachlüfter, Display. Ab Mitte 2026 habe ich alles nach und nach in ein gemeinsames Projekt zusammengezogen, mit gleicher Web-Oberfläche, gleichem MQTT-Schema und gleichen Updates. Daraus ist **VanNode** geworden, in dem jetzt alles vereint läuft.
+Die Grundidee gibt es seit 2023. Lange lief alles nur bei mir im Camper, lokal und nicht öffentlich, und es ist Stück für Stück gewachsen: Jeder Node war ein eigenes kleines Projekt mit eigener Firmware – Tanks, Temperaturen, Heizung, Dachlüfter, Display. Ab Mitte 2026 habe ich alles nach und nach in ein gemeinsames Projekt zusammengezogen, mit gleicher Web-Oberfläche, gleichem MQTT-Schema und gleichen Updates. Daraus ist **VanNode** geworden, in dem jetzt alles vereint läuft.
 
 Deshalb gilt hier:
 
-- **Jedes Gerät funktioniert für sich allein** – mit eigener Web-Oberfläche zum Einstellen und Anschauen, auch ohne Display und ohne Server.
+- **Jeder Node funktioniert für sich allein** – mit eigener Web-Oberfläche zum Einstellen und Anschauen, auch ohne Display und ohne Server.
 - **MQTT ist die einzige Verbindung.** Der Broker läuft meist ohnehin auf dem Router. Hat der Router keinen, kann das [Display selbst der Broker sein](firmware/display/README.md#eigener-broker-notfall). Displays lesen direkt vom Broker.
-- **Home Assistant ist eine Option, keine Voraussetzung.** Discovery ist eingebaut, wer HA nutzt, bekommt alle Geräte automatisch.
+- **Home Assistant ist eine Option, keine Voraussetzung.** Discovery ist eingebaut, wer HA nutzt, bekommt alle Nodes automatisch.
 - **Updates über den Browser**, mit Prüfung der Datei und Rückfall auf die alte Firmware, wenn etwas schiefgeht.
 - **Web-Oberfläche auf Deutsch, andere Sprachen per [Sprachdatei](docs/betrieb.md#sprache)** – einfach dazu hochladen, ohne neue Firmware.
 
 Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. Für dieses eine Fahrzeug passte ein schlankerer Aufbau einfach besser.
 
-<p align="center"><img src="docs/bilder/vannode-camper.svg" alt="VanNode im Camper: das Display in der Mitte, die Geräte drumherum, alle über MQTT verbunden" width="900"></p>
+<p align="center"><img src="docs/bilder/vannode-camper.svg" alt="VanNode im Camper: das Display in der Mitte, die Nodes drumherum, alle über MQTT verbunden" width="900"></p>
 
-## Geräte
+## Nodes
 
 <!-- devices:start -->
-| Gerät | Aufgabe | Hardware | Status | Basis-Topic |
+
+### Displays
+
+| Node | Aufgabe | Hardware | Status | Basis-Topic |
+| --- | --- | --- | --- | --- |
+| [Display-Node](firmware/display/README.md) | 4″- oder 7″-Wandpanel und Webseite | Guition ESP32-4848S040 (4″) oder ESP32-8048S070C (7″) | im Test | `camper/display` |
+| [Pocket-Node](firmware/pocket/README.md) | kleines mobiles Display (M5Stack Core2) | M5Stack Core2 | stabil | `camper/pocket` |
+
+### Sensoren und Steuerung
+
+| Node | Aufgabe | Hardware | Status | Basis-Topic |
 | --- | --- | --- | --- | --- |
 | [Tanklevel-Node](firmware/tanklevel/README.md) | Frischwasser, Grauwasser und Gas | ESP32-C3 Super Mini (oder klassischer ESP32) | stabil | `camper/tanklevel` |
 | [Temp-Node](firmware/temp/README.md) | bis zu 8 Temperaturfühler mit Alarm-Grenzwerten | ESP32-C3 Super Mini + DS18B20 | stabil | `camper/temp` |
 | [MaxxFan-Node](firmware/maxxfan/README.md) | Dachlüfter über das VanTurtle-Board | ESP32-C3 + VanTurtle-Board | stabil | `camper/maxxfan` |
 | [Level-Node](firmware/level/README.md) | Neigung und Keilhöhe für jedes Rad | ESP32 (S3, C3 oder klassisch) + BNO085 oder MPU-6050 | stabil | `camper/level` |
-| [Pocket-Node](firmware/pocket/README.md) | kleines mobiles Display (M5Stack Core2) | M5Stack Core2 | stabil | `camper/pocket` |
 | [IO-Node](firmware/io/README.md) | Relais, Eingänge und Messwerte frei belegt | ESP32-C3 Super Mini | im Test | `camper/io` |
 | [BLE-Node](firmware/ble/README.md) | Bluetooth-Geräte im Camper als Plugins | ESP32-C3 oder ESP32-S3 | im Test | `camper/ble` |
 | [Battery-Node](firmware/battery/README.md) | Batterien per Bluetooth | M5Stack AtomS3 Lite, ESP32, ESP32-C3 oder ESP32-S3 | im Test | `camper/battery` |
 | [Powerstation-Node](firmware/powerstation/README.md) | Powerstation per Bluetooth, ohne Cloud | ESP32-S3 | im Test | `camper/powerstation` |
 | [Heater-Node](firmware/heater/README.md) | Truma-Heizung und -Klimaanlage am LIN-Bus | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | im Test | `camper/heater` |
-| [Display-Node](firmware/display/README.md) | 4″- oder 7″-Wandpanel und Webseite | Guition ESP32-4848S040 (4″) oder ESP32-8048S070C (7″) | im Test | `camper/display` |
 | [Alde-Node](firmware/alde/README.md) | Alde-Heizung auslesen und steuern | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | experimentell | `camper/alde` |
 | [iNetX-Node](firmware/inetx/README.md) | Heizung am Truma-iNet-X-Panel per Bluetooth anzeigen | ESP32 (DevKit oder S3), keine Verkabelung | experimentell | `camper/inetx` |
 | [OMG-Node](firmware/omg/README.md) | Bluetooth-Thermometer über OpenMQTTGateway | ESP32 DevKit oder ESP32-C3 | experimentell | `camper/OMG` |
+
 <!-- devices:end -->
 
 Nicht in diesem Repo: **Router-Daten (GPS, Mobilfunk)** sendet der RUT956 selbst per MQTT, siehe [Router-Daten im Display-README](firmware/display/doku/quellen.md#router-daten-rut956).
 
-Jedes Gerät hat seine eigene Seite mit Hardware, Einrichtung und Bedienung – im Ordner des Geräts oder auf der [Website](https://hflocki.github.io/vannode/geraete/). Wie die Web-Oberflächen aussehen, zeigen die [klickbaren Mockups](https://hflocki.github.io/vannode/mockups/index.html).
+Jeder Node hat seine eigene Seite mit Hardware, Einrichtung und Bedienung – im Ordner des Nodes oder auf der [Website](https://hflocki.github.io/vannode/geraete/). Wie die Web-Oberflächen aussehen, zeigen die [klickbaren Mockups](https://hflocki.github.io/vannode/mockups/index.html).
 
 ## Loslegen
 
-1. **[Erstes Gerät](docs/start.md)** – Schritt für Schritt, ohne Vorwissen
+1. **[Erster Node](docs/start.md)** – Schritt für Schritt, ohne Vorwissen
 2. **[Flashen](docs/flasher.md)** – einmal per USB, am einfachsten mit dem [Web-Flasher](https://hflocki.github.io/vannode/flasher.html) im Browser
 3. **[Einrichten](docs/einrichten.md)** – Setup-WLAN, WLAN und Broker, Passwörter ab Werk
 
@@ -76,11 +85,11 @@ Die ganze Doku gibt es auch als Website: **[hflocki.github.io/vannode](https://h
 
 | Du willst … | Seite |
 | --- | --- |
-| ein Gerät kennenlernen, anschließen und bedienen | `firmware/<gerät>/README.md` (Tabelle oben) |
-| wissen, was alle Geräte gemeinsam haben: Update, Rückfall, Sicherung, Ereignisse, Ersatz-Broker, Sprache, Home Assistant | [Betrieb](docs/betrieb.md) |
+| einen Node kennenlernen, anschließen und bedienen | `firmware/<node>/README.md` (Tabellen oben) |
+| wissen, was alle Nodes gemeinsam haben: Update, Rückfall, Sicherung, Ereignisse, Ersatz-Broker, Sprache, Home Assistant | [Betrieb](docs/betrieb.md) |
 | selbst kompilieren, mit eigenen Passwörtern in `config_local.h` | [Selbst bauen](docs/ARDUINO.md) |
 | ein Topic nachschlagen | [MQTT-Topics](docs/TOPICS.md) |
-| ein neues Gerät bauen, ein Release machen, Mockups erzeugen | [Entwickeln](docs/entwickeln.md) |
+| einen neuen Node bauen, ein Release machen, Mockups erzeugen | [Entwickeln](docs/entwickeln.md) |
 | eine schnelle Antwort | [Häufige Fragen](docs/fragen.md) |
 
 ## Hilfe und Austausch
@@ -91,7 +100,7 @@ Fragen zu Aufbau, Einrichtung und Betrieb: **[Telegram-Gruppe](https://t.me/+8d_
 
 Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie kommen, ist offen. Wer eins der Geräte hat und es braucht (und beim Testen hilft), meldet sich bitte über ein [Issue](https://github.com/hflocki/vannode/issues).
 
-| Gerät | Erweiterung |
+| Node | Erweiterung |
 | --- | --- |
 | inetx-node | Heizung am **Truma-iNet-X-Panel** auch **schalten**, sobald das Anzeigen an echten Panels bestätigt ist |
 | alde-node | ältere **Alde 3010 / 3020** mit dem alten Bedienteil direkt am Bus; dafür ist zuerst ein Mitschnitt vom Bus nötig |

@@ -40,7 +40,7 @@ NODES = [  # name, x, y, icon, colour
  ("level", 780, 330, "level", OK),
 ]
 
-o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="VanNode im Camper: das Display in der Mitte, die Geräte drumherum, alle über MQTT verbunden" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">',
+o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="VanNode im Camper: das Display in der Mitte, die Nodes drumherum, alle über MQTT verbunden" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">',
      f'<rect width="{W}" height="{H}" rx="22" fill="{BG}"/>',
      '<defs><radialGradient id="glow"><stop offset="0" stop-color="#4DA3F0" stop-opacity=".35"/><stop offset="1" stop-color="#4DA3F0" stop-opacity="0"/></radialGradient></defs>']
 # ground and van
@@ -83,8 +83,8 @@ o.append(f'<text x="931" y="356" text-anchor="middle" font-size="14" font-weight
 # MQTT label
 o.append(f'<rect x="{DX-34}" y="{DY-92}" width="68" height="22" rx="11" fill="#1C242C" stroke="{LINE}"/><text x="{DX}" y="{DY-77}" text-anchor="middle" font-size="12" font-weight="600" fill="{ACC}">MQTT</text>')
 # claim
-o.append(f'<text x="{W/2}" y="525" text-anchor="middle" font-size="24" font-weight="650" fill="{INK}">Du brauchst nicht alle. Fang mit einem an – jedes funktioniert auch allein.</text>')
-o.append(f'<text x="{W/2}" y="556" text-anchor="middle" font-size="15" fill="{MUTE}">Jedes Gerät hat seine eigene Webseite. Über MQTT spielen sie zusammen – lokal, ohne Cloud.</text>')
+o.append(f'<text x="{W/2}" y="525" text-anchor="middle" font-size="24" font-weight="650" fill="{INK}">Du brauchst nicht alle. Fang mit einem an – jeder funktioniert auch allein.</text>')
+o.append(f'<text x="{W/2}" y="556" text-anchor="middle" font-size="15" fill="{MUTE}">Jeder Node hat seine eigene Webseite. Über MQTT spielen sie zusammen – lokal, ohne Cloud.</text>')
 # legend
 for i, (c, t) in enumerate([(OK, "Sensoren &amp; Schalten"), (WARN, "Klima"), (ACC, "Bluetooth &amp; Energie")]):
     lx = (40, 200, 290)[i]

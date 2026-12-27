@@ -7,7 +7,8 @@
 
 Builds firmware/display/camper_display/ui.cpp and the files it needs with g++, the string class of
 the Arduino core, LVGL and ArduinoJson, runs sim.cpp once per page and puts the pages together:
-firmware/display/docs/display-seiten.png and display-warnung.png.
+firmware/display/docs/display-seiten.png and display-warnung.png, and the picture for the website,
+docs/bilder/geraete/display-panel.png.
 
 Usage (Linux or macOS with g++/clang, in a venv with Pillow):
     python3 tools/panel/panel.py --libs ~/Arduino/libraries --core <folder of the ESP32 core>
@@ -103,11 +104,11 @@ def draw(sim, tmp, page, extra):
     return Image.open(ppm).copy()
 
 
-def sheet(images, columns, out):
+def sheet(images, columns, out, gap_color="white"):
     w, h = images[0].size
     gap = 10
     rows = -(-len(images) // columns)
-    pic = Image.new("RGB", (columns * w + (columns - 1) * gap, rows * h + (rows - 1) * gap), "white")
+    pic = Image.new("RGB", (columns * w + (columns - 1) * gap, rows * h + (rows - 1) * gap), gap_color)
     for i, im in enumerate(images):
         pic.paste(im, (i % columns * (w + gap), i // columns * (h + gap)))
     pic.save(out)
@@ -129,7 +130,9 @@ def main():
         if a.page:
             draw(sim, tmp, a.page, dict(s.split("=", 1) for s in a.set)).save(a.out)
             return
-        sheet([draw(sim, tmp, p, x) for p, x in PAGES], 4, DOCS / "display-seiten.png")
+        pages = [draw(sim, tmp, p, x) for p, x in PAGES]
+        sheet(pages, 4, DOCS / "display-seiten.png")
+        sheet(pages[:2], 2, ROOT / "docs" / "bilder" / "geraete" / "display-panel.png", (47, 58, 69))   # card on the website
         sheet([draw(sim, tmp, "Home", STORM), draw(sim, tmp, "Wetter", STORM)], 2, DOCS / "display-warnung.png")
 
 

@@ -8,9 +8,9 @@
 Usage: devices.py [--check]
 
 The fact sheet of every firmware/<device>/README.md is the only source for name, task,
-hardware, status and base topic. This writes the device table in README.md and the
-device cards in docs/index.md between their "<!-- devices:start -->" and
-"<!-- devices:end -->" markers, sorted by status (stable first). --check only reports
+hardware, status and base topic. This writes the node tables in README.md and the
+node cards in docs/index.md between their "<!-- devices:start -->" and
+"<!-- devices:end -->" markers, displays first, then by status (stable first). --check only reports
 whether both are up to date (CI). Also used by site.py. Standard library only.
 """
 import re
@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ORDER = ["tanklevel", "temp", "io", "ble", "battery", "powerstation", "heater", "alde", "inetx",
          "maxxfan", "level", "omg", "display", "pocket"]
 RANK = {"stabil": 0, "im Test": 1, "experimentell": 2}
+SCREENS = ("display", "pocket")   # listed first, in a group of their own
+GROUPS = ((True, "Displays"), (False, "Sensoren und Steuerung"))
 START, END = "<!-- devices:start -->", "<!-- devices:end -->"
 
 
@@ -41,28 +43,38 @@ def load():
             continue
         title, f = facts(readme.read_text(encoding="utf-8"))
         name, _, task = title.partition(" – ")
+        pics = [f"bilder/geraete/{d.name}{x}.png" for x in ("-panel", "")]   # own screen, web page
+        panel, shot = [p if (ROOT / "docs" / p).exists() else "" for p in pics]
         topic = re.search(r"`([^`]+)`", f.get("Basis-Topic", ""))
         out.append({
             "id": d.name, "name": name, "task": task, "hardware": f.get("Hardware", ""),
             "status": f.get("Status", ""), "topic": topic.group(1) if topic else "",
             "mockup": "mockups/" + d.name + ".html" if "](" in f.get("Mockup", "") else "",
-            "shot": "bilder/geraete/" + d.name + ".png" if (ROOT / "docs/bilder/geraete" / (d.name + ".png")).exists() else "",
+            "screen": d.name in SCREENS, "panel": panel, "shot": shot,
         })
-    out.sort(key=lambda x: (RANK.get(x["status"], 3), ORDER.index(x["id"]) if x["id"] in ORDER else 99, x["id"]))
+    out.sort(key=lambda x: (0 if x["screen"] else RANK.get(x["status"], 3), ORDER.index(x["id"]) if x["id"] in ORDER else 99, x["id"]))
     return out
 
 
 def readme_table(devs):
-    rows = ["| Gerät | Aufgabe | Hardware | Status | Basis-Topic |", "| --- | --- | --- | --- | --- |"]
-    for d in devs:
-        rows.append(f"| [{d['name']}](firmware/{d['id']}/README.md) | {d['task']} | {d['hardware']} | {d['status']} | `{d['topic']}` |")
-    return "\n".join(rows)
+    rows = []
+    for screen, title in GROUPS:
+        rows += ["", f"### {title}", "", "| Node | Aufgabe | Hardware | Status | Basis-Topic |", "| --- | --- | --- | --- | --- |"]
+        rows += [f"| [{d['name']}](firmware/{d['id']}/README.md) | {d['task']} | {d['hardware']} | {d['status']} | `{d['topic']}` |"
+                 for d in devs if d["screen"] == screen]
+    return "\n".join(rows) + "\n"
 
 
 def cards(devs):
-    out = ['<div class="nodes">']
+    return "\n\n".join(f"### {title}\n\n" + grid([d for d in devs if d["screen"] == screen], screen)
+                       for screen, title in GROUPS)
+
+
+def grid(devs, screen):
+    out = ['<div class="nodes screens">' if screen else '<div class="nodes">']
     for d in devs:
-        img = f'<img src="{d["shot"]}" alt="" loading="lazy">' if d["shot"] else ""
+        pic = d["panel"] or d["shot"]
+        img = f'<img src="{pic}" alt="" loading="lazy">' if pic else ""
         mock = f'<a href="{d["mockup"]}">Mockup</a>' if d["mockup"] else ""
         out.append(f'<div class="node">{img}<h3>{d["name"]}</h3><div class="hw">{d["hardware"]}</div>'
                    f'<p>{d["task"]}</p><div class="links"><span class="st st-{RANK.get(d["status"], 3)}">{d["status"]}</span>'

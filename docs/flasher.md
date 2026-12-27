@@ -6,11 +6,11 @@ title: Flashen
 
 # Flashen
 
-Board per USB anstecken, Gerät und Board wählen, **Installieren** – fertig. Geflasht wird die `-full.bin` des neuesten Releases, genau die Datei, die GitHub Actions aus dem Quellcode des jeweiligen Tags gebaut hat ([Releases](https://github.com/hflocki/vannode/releases), [Build-Workflow](https://github.com/hflocki/vannode/blob/main/.github/workflows/build.yml)).
+Board per USB anstecken, Node und Board wählen, **Installieren** – fertig. Geflasht wird die `-full.bin` des neuesten Releases, genau die Datei, die GitHub Actions aus dem Quellcode des jeweiligen Tags gebaut hat ([Releases](https://github.com/hflocki/vannode/releases), [Build-Workflow](https://github.com/hflocki/vannode/blob/main/.github/workflows/build.yml)).
 
 <div class="flasher">
   <p>
-    <label for="fl-device">Gerät</label><br>
+    <label for="fl-device">Node</label><br>
     <select id="fl-device"></select>
   </p>
   <p>
@@ -85,7 +85,7 @@ Alle neuesten Update-Dateien in einem ZIP, für die SD-Karte des Displays (4″,
 
 ## Welche Datei?
 
-Jedes Release enthält je Gerät zwei Dateien:
+Jedes Release enthält je Node zwei Dateien:
 
 | Datei | Wofür | Wie |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ title: Einrichten
 
 # Einrichten
 
-Gilt für alle Geräte. Was bei einem Gerät dazukommt, steht auf seiner Seite unter *Einrichten*.
+Gilt für alle Nodes. Was bei einem Node dazukommt, steht auf seiner Seite unter *Einrichten*.
 
 ## In fünf Schritten
 
@@ -20,9 +20,9 @@ Danach ist das Gerät unter `http://<gerät>-node.local` erreichbar und meldet s
 
 ## Setup-WLAN und Passwörter ab Werk
 
-Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. `XXXXXX` sind die letzten Stellen der MAC-Adresse, so lassen sich mehrere Geräte auseinanderhalten.
+Ohne eingetragenes WLAN öffnet jeder Node ein eigenes Setup-WLAN. `XXXXXX` sind die letzten Stellen der MAC-Adresse, so lassen sich mehrere Nodes auseinanderhalten.
 
-| Gerät | Setup-WLAN | Passwort ab Werk | Danach erreichbar unter | Setup-WLAN aktiv |
+| Node | Setup-WLAN | Passwort ab Werk | Danach erreichbar unter | Setup-WLAN aktiv |
 | --- | --- | --- | --- | --- |
 | ble | `BLE-Node-XXXXXX` | `blenode1234` | `http://ble-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
 | battery | `Battery-Node-XXXXXX` | `battery1234` | `http://battery-node.local` (Name im Web-UI änderbar) | immer (abschaltbar) |
@@ -40,7 +40,7 @@ Ohne eingetragenes WLAN öffnet jedes Gerät ein eigenes Setup-WLAN. `XXXXXX` si
 
 ## Login der Web-Oberfläche
 
-Alle Geräte-Webseiten verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Geräte, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert.
+Die Webseiten aller Nodes verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Nodes, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert.
 
 - **Ändern:** in der Web-Oberfläche (Pocket-Node: auf seiner Einstellungsseite); leere Felder behalten den gespeicherten Wert.
 - **Ausschalten** geht nur am Display: *Immer*, *Nur im WLAN* (über Tailscale ohne Login) oder *Aus*.
@@ -67,4 +67,4 @@ Mit einem gemeinsamen Schlüssel öffnet das Display die Webseiten der Nodes ohn
 
 Die Passwörter oben und der Werks-Login sind öffentlich. Spätestens nach dem ersten Einrichten in der Web-Oberfläche eigene setzen. Wer selbst baut, setzt sie schon vor dem ersten Flashen in `config_local.h` (`DEFAULT_AP_PASSWORD`, `DEFAULT_OTA_PASSWORD`, `DEFAULT_WEB_PASSWORD`, siehe [Selbst bauen](ARDUINO.md#eigene-einstellungen-config_localh)). Das OTA-Passwort gilt für den Netzwerk-Port der Arduino IDE.
 
-**Weiter:** [Betrieb](betrieb.md) – was alle Geräte gemeinsam haben (Update, Sicherung, Ereignisse …).
+**Weiter:** [Betrieb](betrieb.md) – was alle Nodes gemeinsam haben (Update, Sicherung, Ereignisse …).

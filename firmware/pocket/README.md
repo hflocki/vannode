@@ -15,6 +15,8 @@
 
 Kleines Touch-Display mit Akku für das Wohnmobil auf Basis des **M5Stack Core2**, zum Mitnehmen: mit Magnet hängt es im Cockpit, am Küchenschrank am Eingang oder beim Wasserfüllen am Einfüllstutzen, damit man sieht, wie viel schon im Tank ist. Gedacht für den schnellen Blick: Stehe ich gerade, reichen Wasser und Gas? Dazu zeigt es per MQTT Neigung (Wasserwaage), Frischwassertank, Gasflasche, Temperaturen und Batterien. Zum Akku-Sparen schaltet sich das Display automatisch aus, danach geht das Gerät in den Deep Sleep, WLAN und MQTT sind dann komplett aus.
 
+![Seiten Frischwasser und Neigung auf dem Pocket-Node, mit Beispieldaten](../../docs/bilder/geraete/pocket-panel.png)
+
 Optik und Farben entsprechen dem großen Wandpanel [display-node](../display): dunkle Karten mit dünnem Rand, farbiger Kreis mit Symbol, Dezimalkomma, gleiche Zustandsfarben und dieselbe Segmentanzeige für Batterien.
 
 ## Funktionen

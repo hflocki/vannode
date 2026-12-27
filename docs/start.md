@@ -1,18 +1,18 @@
 ---
-title: Von Null zum ersten Gerät
+title: Von Null zum ersten Node
 ---
 
 <a class="back" href="index.html">← Startseite</a>
 
-# Von Null zum ersten Gerät
+# Von Null zum ersten Node
 
 ## 1. So hängt alles zusammen
 
-- **Gerät (Node):** ein kleiner Mikrocontroller (ESP32) mit VanNode-Software. Jedes Gerät hat eine Aufgabe, z. B. Temperaturen messen.
+- **Node:** ein kleiner Mikrocontroller (ESP32) mit VanNode-Software. Jeder Node hat eine Aufgabe, z. B. Temperaturen messen.
 - **WLAN:** kommt von deinem Router im Camper.
-- **MQTT-Broker:** die „Poststelle“. Geräte schicken ihre Werte dorthin, Displays holen sie dort ab. Manche Router bringen einen mit (z. B. Teltonika RUT956).
+- **MQTT-Broker:** die „Poststelle“. Nodes schicken ihre Werte dorthin, Displays holen sie dort ab. Manche Router bringen einen mit (z. B. Teltonika RUT956).
 
-Du brauchst **nicht alle Geräte**. Fang mit einem an. Jedes hat eine eigene Webseite und funktioniert auch ohne Display.
+Du brauchst **nicht alle Nodes**. Fang mit einem an. Jeder hat eine eigene Webseite und funktioniert auch ohne Display.
 
 ## 2. Was du brauchst
 
@@ -25,7 +25,7 @@ Als erstes Projekt eignet sich der **Temperatur-Node**:
 - Computer mit Chrome oder Edge
 - WLAN, für die Werteübertragung zusätzlich ein MQTT-Broker
 
-Andere Geräte: [Übersicht mit Hardware](../README.md#geräte).
+Andere Nodes: [Übersicht mit Hardware](../README.md#nodes).
 
 ## 3. Anschließen
 
@@ -45,7 +45,7 @@ Unter [Releases](https://github.com/hflocki/vannode/releases) beim Temperatur-No
 
 1. Board per USB an den Computer stecken.
 2. Den [Web-Flasher](flasher.md) in Chrome oder Edge öffnen.
-3. Gerät *Temperatur* und dein Board wählen, **Installieren** anklicken, Anschluss wählen, Löschen bestätigen.
+3. Node *Temperatur* und dein Board wählen, **Installieren** anklicken, Anschluss wählen, Löschen bestätigen.
 4. Kurz die Taste **RST** drücken.
 
 Den Download aus Schritt 4 brauchst du dafür nicht – der Web-Flasher holt die Datei selbst. Ohne Web-Flasher geht es auch mit [web.esphome.io](https://web.esphome.io): **Connect**, **Install**, die `-full.bin` wählen.
@@ -66,4 +66,4 @@ Handy wieder ins normale WLAN, dann `http://temp-node.local` öffnen. Siehst du 
 
 Weitere Einstellungen: [Temp-Node im Detail](../firmware/temp/README.md).
 
-**Weiter:** [Betrieb](betrieb.md) – Updates, Sicherung und was alle Geräte gemeinsam haben.
+**Weiter:** [Betrieb](betrieb.md) – Updates, Sicherung und was alle Nodes gemeinsam haben.

@@ -82,5 +82,11 @@ details p{margin:10px 0 0}
 .st-0{color:var(--ok);border-color:rgba(70,185,124,.45)}
 .st-1{color:var(--warn);border-color:rgba(229,162,59,.45)}
 .st-2{color:var(--mute)}
+/* displays: larger cards that show the whole screen */
+.screens{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.screens .node>img{height:auto;aspect-ratio:2/1;object-fit:contain;object-position:center;background:var(--bg)}
 img.shot{float:right;width:240px;margin:0 0 16px 24px;border:1px solid var(--line);border-radius:18px}
-@media (max-width:700px){img.shot{float:none;display:block;margin:0 auto 16px;width:70%}}
+@media (max-width:700px){/* displays: larger cards that show the whole screen */
+.screens{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.screens .node>img{height:auto;aspect-ratio:2/1;object-fit:contain;object-position:center;background:var(--bg)}
+img.shot{float:none;display:block;margin:0 auto 16px;width:70%}}

@@ -59,7 +59,7 @@ Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. F
 | [MaxxFan-Node](firmware/maxxfan/README.md) | Dachlüfter über das VanTurtle-Board | ESP32-C3 + VanTurtle-Board | stabil | `camper/maxxfan` |
 | [Level-Node](firmware/level/README.md) | Neigung und Keilhöhe für jedes Rad | ESP32 (S3, C3 oder klassisch) + BNO085 oder MPU-6050 | stabil | `camper/level` |
 | [IO-Node](firmware/io/README.md) | Relais, Eingänge und Messwerte frei belegt | ESP32-C3 Super Mini | im Test | `camper/io` |
-| [BLE-Node](firmware/ble/README.md) | Bluetooth-Geräte im Camper als Plugins | ESP32-C3 oder ESP32-S3 | im Test | `camper/ble` |
+| [BLE-Node](firmware/ble/README.md) | Bluetooth-Geräte im Camper als Plugins | ESP32-S3 (empfohlen) oder ESP32-C3 | im Test | `camper/ble` |
 | [Battery-Node](firmware/battery/README.md) | Batterien per Bluetooth | M5Stack AtomS3 Lite, ESP32, ESP32-C3 oder ESP32-S3 | im Test | `camper/battery` |
 | [Powerstation-Node](firmware/powerstation/README.md) | Powerstation per Bluetooth, ohne Cloud | ESP32-S3 | im Test | `camper/powerstation` |
 | [Heater-Node](firmware/heater/README.md) | Truma-Heizung und -Klimaanlage am LIN-Bus | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | im Test | `camper/heater` |

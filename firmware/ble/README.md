@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| **Hardware** | ESP32-C3 oder ESP32-S3 |
+| **Hardware** | ESP32-S3 (empfohlen) oder ESP32-C3 |
 | **Status** | im Test |
 | **Basis-Topic** | `camper/ble` |
 | **Setup-WLAN** | `BLE-Node-XXXXXX` (Passwort: [Einrichten](../../docs/einrichten.md#setup-wlan-und-passwörter-ab-werk)) |
@@ -149,7 +149,9 @@ Liest Werte des Basisfahrzeugs über einen OBD2-Adapter mit **Bluetooth LE** und
 
 ## Hardware
 
-**ESP32-C3 Super Mini** oder **ESP32-S3** (z. B. DevKitC-1) – beide baut die CI: `ble-node-esp32c3-v<version>.bin`, `ble-node-esp32s3-v<version>.bin`. Der S3 hat mehr Arbeitsspeicher als der C3 und ist die bessere Wahl, wenn viele Bluetooth-Geräte gleichzeitig verbunden sind. Den M5Stack AtomS3 Lite gibt es nur als [battery-node](../battery/README.md). Klassischer ESP32 geht ebenso (selbst bauen). Es wird nichts angeschlossen. Der ESP sollte in Bluetooth-Reichweite der Geräte sitzen, für die Dachhaube also oben im Fahrzeug.
+Empfohlen: **ESP32-S3-DevKitC-1** mit Modul WROOM-1 (z. B. N16R8), Datei `ble-node-esp32s3-v<version>.bin`. Der S3 hat zwei Kerne und mehr Arbeitsspeicher, das hilft bei mehreren verbundenen Bluetooth-Geräten. Die Antenne auf der Platine reicht im Fahrzeug meist aus, sie sollte frei liegen und nicht direkt an Blech. Bei Boards mit zusätzlicher Antennenbuchse ist die Buchse oft erst nach dem Umlöten eines Widerstands aktiv.
+
+Der **ESP32-C3 Super Mini** wird weiter unterstützt (`ble-node-esp32c3-v<version>.bin`), wer ihn schon nutzt, muss nicht tauschen. Den M5Stack AtomS3 Lite gibt es nur als [battery-node](../battery/README.md). Klassischer ESP32 geht ebenso (selbst bauen). Es wird nichts angeschlossen. Der ESP sollte in Bluetooth-Reichweite der Geräte sitzen, für die Dachhaube also oben im Fahrzeug.
 
 ## Einrichten
 
@@ -236,8 +238,8 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 
 | Einstellung | Wert |
 | --- | --- |
-| Boards | ESP32-C3 Super Mini, ESP32-S3 (mehr Speicher für mehrere Bluetooth-Geräte) |
-| Release-Dateien | `ble-node-esp32c3-…`, `ble-node-esp32s3-…` – passend zum Board nehmen |
+| Boards | ESP32-S3 (empfohlen, *ESP32S3 Dev Module*), ESP32-C3 Super Mini |
+| Release-Dateien | `ble-node-esp32s3-…`, `ble-node-esp32c3-…` – passend zum Board nehmen |
 | Zusätzliche Bibliothek | NimBLE-Arduino 2.5.1 |
 | Sketch | `ble_node/ble_node.ino` |
 | Web-Oberfläche | einmalig über das Upload-Formular (`http://<ip>/` → `data/index.html.gz`), danach Updates unter **Einstellungen → Firmware- & Web-Update** |

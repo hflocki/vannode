@@ -41,6 +41,8 @@ TARGETS = {
     "atoms3": ("ESP32-S3", "M5Stack AtomS3 Lite"),
     "core2": ("ESP32", "M5Stack Core2"),
 }
+# Recommended board, listed first; the other boards follow by name
+PREFERRED = {"ble": "esp32s3"}
 
 DEVICES = {
     "heater": "Heizung (Truma)",
@@ -165,7 +167,8 @@ def build(src, out):
         })
 
     order = list(DEVICES)
-    entries.sort(key=lambda e: (order.index(e["device"]) if e["device"] in order else 99, e["target"]))
+    entries.sort(key=lambda e: (order.index(e["device"]) if e["device"] in order else 99,
+                                e["target"] != PREFERRED.get(e["device"]), e["target"]))
     (out / "devices.json").write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n")
     print(f"{len(entries)} firmware files for the web flasher")
     return entries

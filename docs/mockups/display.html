@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <script>
-const VERS = {"template": "1.9.0", "alde": "0.19.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.51.1", "heater": "1.18.0", "inetx": "0.1.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
+const VERS = {"template": "1.9.0", "alde": "0.19.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.52.0", "heater": "1.18.0", "inetx": "0.1.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
 // display-node: wall panel; the web page mirrors it over a WebSocket (t: cfg / v / f / err)
 const M = {
   sig: Array.from({length: 40}, (_, i) => Math.round(-108 + i / 4)), aim: 0,
@@ -2022,9 +2022,12 @@ function buildSetNav(){
   const l=els.filter(e=>(q?true:e.dataset.g===cg)&&hit(e));
   const gn=g=>(SET_GROUPS.find(x=>x[0]===g)||['',''])[1];
   $('#setl').innerHTML=l.map(e=>`<button type="button" data-sec="${e.dataset.sec}" class="${e.dataset.sec===setSec?'on':''}"><span>${q?`<span class="mu">${esc(gn(e.dataset.g))} › </span>`:''}${hl(secTitle(e))}</span>${dot(DIRTY.has(e.dataset.sec))}</button>`).join('');
+  // System: extra tab that leads to the event log (Nodes -> Ereignisse)
+  if(!q&&cg==='sys')$('#setl').insertAdjacentHTML('beforeend','<button type="button" id="setlog"><span>Ereignisse</span></button>');
   $('#setg').classList.toggle('q',!!q);   // narrow screens: groups are in the sheet, the row only shows hits
   $('#setl').hidden=!l.length||(!q&&l.length<2);
   $('#setl').querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
+  if($('#setlog'))$('#setlog').onclick=()=>{showSec('devsec');const t=document.querySelector('[data-dt="log"]');t.click();t.scrollIntoView({block:'nearest',inline:'nearest'});window.scrollTo(0,0)};
   $('#setg').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const e=els.find(x=>x.dataset.g===b.dataset.g&&hit(x));if(e)showSec(e.dataset.sec)});
   const best=()=>{const b=[...$('#setl').querySelectorAll('[data-sec]')],q2=$('#setq').value.trim().toLowerCase();return b.find(x=>secTitle(els.find(e=>e.dataset.sec===x.dataset.sec)).toLowerCase().includes(q2))||b[0]};
   $('#setq').oninput=()=>{buildSetNav();const f=best();if($('#setq').value.trim()&&f)showSec(f.dataset.sec,true)};

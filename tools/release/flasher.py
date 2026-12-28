@@ -60,7 +60,8 @@ DEVICES = {
     "pocket": "Pocket-Node",
 }
 
-SKIP = {"template", "bundle", "emulator"}
+# Not offered: no device firmware, or renamed (ecoflow -> powerstation; its old releases stay on GitHub)
+SKIP = {"template", "bundle", "emulator", "ecoflow"}
 FULL_RE = re.compile(r"^(?P<device>[a-z0-9]+)-node-(?P<target>[a-z0-9-]+)-v(?P<ver>[0-9][0-9.]*)-full\.bin$")
 TAG_RE = re.compile(r"^(?P<device>[a-z0-9]+)-v(?P<ver>[0-9][0-9.]*)$")
 

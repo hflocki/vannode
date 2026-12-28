@@ -93,7 +93,7 @@ const M = {
       ['mains_current', 'Landstrom', 'A', 2, p.el ? w(4.3 * p.el, 0.1, 20) : 0.12],
       ['el_power', 'Heizstab', 'W', 0, p.el * 1000], ['el_allowed', 'Heizstab erlaubt', 'W', 0, +M.cfg.el_max * 1000],
       ['burner_fan', 'Brennergebläse', 'rpm', 0, p.gas ? Math.round(w(2900, 80, 15)) : 0],
-      ['gas', 'Gas', '', 0, p.gas], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
+      ['gas', 'Gas', '', 0, p.gas], ['error_code', 'Störungscode', '', 0, 0], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
       ['ac_target', 'Klimaanlage Sollwert', '°C', 1, 22], ['ac_mode', 'Klimaanlage Betrieb', '', 0, 5], ['ac_fan', 'Klimaanlage Lüfter', '', 0, 2],
       ['ac_light', 'Klimaanlage Licht', '%', 0, 0], ['bus_ok', 'LIN-Bus', '', 0, 1],
       ['target', 'Sollwert', '°C', 1, p.target], ['panel_room', 'Raum (Bedienteil)', '°C', 1, +room.toFixed(1)],
@@ -916,6 +916,7 @@ function updateLiveData(d) {
         if (BIN_KEYS.includes(v.key)) el.textContent = (v.v === null || v.v === undefined) ? '--' : (v.v ? 'An' : 'Aus');
         else if (v.key === 'hotwater_target' && v.v === 0) el.textContent = 'Aus';
         else if (v.key === 'water_mode' && v.v !== null && v.v !== undefined) el.textContent = WATER_TXT[v.v] ?? v.v;
+        else if (v.key === 'error_code' && v.v) el.textContent = v.v + ' (0x' + v.v.toString(16).toUpperCase().padStart(2, '0') + ')';
         else if (AC_TXT[v.key] && v.v !== null && v.v !== undefined) el.textContent = AC_TXT[v.key][v.v] ?? v.v;
         else el.textContent = fmt(v.v, v.dec);
     }
@@ -1506,7 +1507,7 @@ vnI18nAdd('en', {
   'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Betrieb': 'Air conditioning mode', 'Klimaanlage Lüfter': 'Air conditioning fan', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Betrieb': 'Mode', 'Lüfter': 'Fan', 'Lüften': 'Ventilation', 'Kühlen': 'Cooling', 'Heizen': 'Heating', 'Auto': 'Auto', 'Niedrig': 'Low', 'Mittel': 'Medium', 'Hoch': 'High', 'Nacht': 'Night', 'Licht': 'Light',
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
-  'Heizung an': 'Heating on', 'Störung': 'Fault',
+  'Heizung an': 'Heating on', 'Störung': 'Fault', 'Störungscode': 'Fault code',
   // Common heater topics
   'Gemeinsame Heizungs-Topics': 'Common heater topics', 'Basis-Topic': 'Base topic', 'leer = aus': 'empty = off', 'Topic ohne # und +': 'Topic without # and +',
   'Dieselben Werte gehen zusätzlich im einheitlichen Format aller VanNode-Heizungen raus (ab Werk camper/heater). Regeln und Automationen passen dann zu jeder Heizung. Die bisherigen Topics bleiben. Leer lassen, wenn schon ein anderer Node die Heizung meldet.':

@@ -40,7 +40,8 @@ struct AldeCiState {
     uint8_t panel_on;
     uint8_t busy;
     uint8_t error;
-    uint8_t ac_input;  // 230 V present
+    uint8_t ac_input;  // 230 V present (3030; useless on a Compact 3020, see aldeMains())
+    uint8_t ac_on;     // air conditioning unit switched on (recorded on a Compact 3020 only)
     uint8_t pump;
     uint8_t raw[8];    // info payload, used to build control frames
     uint8_t classic;   // 1 = the panel answered with the classic checksum (data only);
@@ -87,6 +88,15 @@ bool aldeCiParseInfo(const uint8_t* buf, int n, AldeCiState* out);
 
 // True if the panel must not get a command right now (busy or error bit set)
 bool aldeCiBlocked(const AldeCiState& s);
+
+// Waiting for a busy panel: true while a command should keep waiting. since = first call that
+// found the panel busy, 0 = not waiting (set here, reset by the caller).
+bool aldeCiBusyWait(uint32_t& since, uint32_t now_ms, uint32_t max_ms);
+
+// 230 V present (1/0, NAN = unknown). The panel of a Compact 3020 reports a fixed bit, on some
+// always 0, on others always 1. There the heater bus decides (heaterBus = its value, NAN while
+// it is silent). Without a connected heater bus and on other models the panel bit is all there is.
+float aldeMains(bool compact3020, bool heaterBusUsed, float heaterBus, uint8_t panelBit);
 
 // Drop every requested change that the panel already reports (setpoint compared in
 // 0.5 degree steps). Returns true if something is left to send.

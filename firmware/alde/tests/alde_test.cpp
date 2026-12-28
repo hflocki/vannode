@@ -126,6 +126,8 @@ int main() {
         AldeLin lin;
         std::vector<uint8_t> bus;
         cycle(bus, true);
+        cycle(bus, true);
+        cycle(bus, true);                                         // 0x08 keeps coming: AC unit enabled
         frame(bus, 0x47, {0xFF, 0xFF, 0, 0, 0, 0, 0, 0});         // sentinel: room keeps 22.0
         frame(bus, 0x85, {0x07, 0, 0, 0, 0, 0, 0, 0});            // unknown: gas stays on
         frame(bus, 0x03, {0x59, 0x0B, 0, 0, 0, 0, 0, 0}, true);   // 17.5 C but bad checksum: ignored
@@ -194,6 +196,49 @@ int main() {
         step({0x8F, 0x0B, 0x90, 0x0B, 0x73, 0x00, 0x00, 0x00}, 4000);
         CHECK(near(lin.readings().ac_active, 0.0f), "off again %.0f", lin.readings().ac_active);
         CHECK(near(lin.readings().ac_fan, 0.0f), "fan off %.0f", lin.readings().ac_fan);
+    }
+    // 2b3. Compact 3020 with an AC unit (recorded): 0x97 @6 stays 0, the light level is in 0x08
+    {
+        AldeLin lin;
+        auto step = [&](std::vector<uint8_t> cmd, std::vector<uint8_t> d, uint32_t ms) {
+            std::vector<uint8_t> b;
+            if (cmd.empty()) header(b, 0x08); else frame(b, 0x08, cmd);
+            frame(b, 0x97, d);
+            header(b, 0x03);
+            lin.feed(b.data(), b.size(), ms);
+            lin.tick(ms);
+        };
+        const AldeReadings& r = lin.readings();
+        const std::vector<uint8_t> off = {0x65, 0x0B, 0x86, 0x0B, 0x71, 0x00, 0x00, 0x00};
+        const std::vector<uint8_t> on = {0x66, 0x0B, 0x86, 0x0B, 0x73, 0x00, 0x00, 0x00};
+        step({}, off, 1000);
+        CHECK(std::isnan(r.ac_light), "light known from 0x97 = 0");
+        for (uint32_t t : {2000, 2400}) step({0x86, 0x0B, 0x71, 0x00, 0x00, 0x00, 0x64, 0xFF}, off, t);
+        CHECK(near(r.ac_light, 100.0f) && near(r.ac_active, 0.0f), "light on %.0f active %.0f", r.ac_light, r.ac_active);
+        for (uint32_t t : {4000, 4400}) step({0x86, 0x0B, 0x71, 0x00, 0x00, 0x00, 0x00, 0xFF}, off, t);
+        CHECK(near(r.ac_active, 0.0f), "light off switches the AC unit on");
+        step({}, off, 7100);
+        CHECK(near(r.ac_light, 0.0f), "light off %.0f", r.ac_light);
+        step({0x86, 0x0B, 0x71, 0x00, 0x00, 0x00, 0x64, 0xFF}, off, 8000);
+        // Switched on, the unit still waits (no mode), then a new target: 0x00 for 1.5 s
+        step({0x86, 0x0B, 0x73, 0x00, 0x00, 0x00, 0x7B, 0xFF}, on, 10000);
+        CHECK(near(r.ac_active, 1.0f) && near(r.ac_mode, 0.0f), "enabled %.0f", r.ac_active);
+        step({0x86, 0x0B, 0x73, 0x00, 0x00, 0x00, 0x00, 0xFF}, on, 12000);
+        step({0x4A, 0x0B, 0x73, 0x05, 0x00, 0x00, 0x7B, 0xFF}, {0x66, 0x0B, 0x4A, 0x0B, 0x73, 0x05, 0x00, 0x00}, 13500);
+        step({}, {0x66, 0x0B, 0x4A, 0x0B, 0x73, 0x05, 0x00, 0x00}, 20000);
+        CHECK(near(r.ac_light, 100.0f), "light after a new target %.0f", r.ac_light);
+        CHECK(near(r.ac_target, 16.0f) && near(r.ac_mode, 5.0f), "target %.1f", r.ac_target);
+    }
+    // 2b4. Fault code in 0x5B @7 (recorded during a fault and after it)
+    {
+        AldeLin lin;
+        for (uint8_t code : {0x14, 0x00}) {
+            std::vector<uint8_t> b;
+            frame(b, 0x5B, {0x26, 0x0C, 0xFF, 0x7F, 0xFF, 0x7F, 0x00, code});
+            header(b, 0x03);
+            lin.feed(b.data(), b.size(), 1000);
+            CHECK(near(lin.readings().fault, code), "fault %.0f", lin.readings().fault);
+        }
     }
     // 2c. The panel looks for an AC unit and nobody answers (recorded on a Compact 3020)
     {

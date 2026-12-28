@@ -40,14 +40,14 @@ Teil des Verbunds [VanNode](../../README.md): eigene **Web-Oberfläche**, Home-A
 
 ## Funktionen
 
-- 16 Werte vom Bus plus „Klimaanlage aktiv“ und „LIN-Bus“ unter `camper/alde/<key>`, Home Assistant legt die Entitäten automatisch an (Gas, Klimaanlage aktiv und LIN-Bus als Binärsensoren)
+- 17 Werte vom Bus plus „Klimaanlage aktiv“ und „LIN-Bus“ unter `camper/alde/<key>`, Home Assistant legt die Entitäten automatisch an (Gas, Klimaanlage aktiv und LIN-Bus als Binärsensoren)
 - Werte gehen bei Änderung raus, höchstens alle *Sendeabstand* Sekunden (Standard 5 s), unverändert spätestens jede Minute
 - Ungültige Werte (Platzhalter `0xFFFF`/`0x7FFF`, unbekannte Gas-Codes, falsche Prüfsumme) werden verworfen, der letzte gültige Wert bleibt stehen
 - Bedienteil-Bus erkennt die Prüfsumme des Bedienteils selbst (erweitert oder klassisch, wie in [esphome-alde-3020](https://github.com/holdestmade/esphome-alde-3020)) und sendet Befehle mit derselben
 - Optional Bedienteil-Bus: 11 weitere Werte und – nur im Modus „Lesen und steuern“ – Heizung an/aus, Sollwert (5–30 °C), Gas, Heizstab (bis zur eingestellten Höchststufe) und Warmwasser (aus/an/Boost) per MQTT, Web-UI und Home Assistant
 - Vor jedem Befehl meldet sich der Node neu am Bedienteil an und liest den aktuellen Stand. Gesendet wird nur, was sich wirklich ändert; am Bedienteil gemachte Einstellungen werden nicht überschrieben
 - **Schutz vor einem zweiten Master:** Vor dem ersten Senden und nach einem Verbindungsverlust hört der Node 1,5 s nur zu. Kommt dabei etwas auf den Bus, hängt schon ein anderer LIN-Master dran (z. B. Truma CP Plus oder ein zweiter Controller) – dann sendet der Node nichts und prüft alle 10 s erneut (Ereignis-Log, Reiter Debug)
-- Kein Befehl, solange das Bedienteil „beschäftigt“ oder eine Störung meldet: Der Node versucht es bis zu fünfmal im Abstand von 0,3 s und verwirft den Befehl dann (Ereignis-Log)
+- Kein Befehl, solange das Bedienteil „beschäftigt“ oder eine Störung meldet: Ist es beschäftigt, wartet der Node bis zu 10 s. Bei einer Störung versucht er es bis zu fünfmal im Abstand von 0,3 s. Danach verwirft er den Befehl (Ereignis-Log)
 - **Am Display bedienen:** Mit der Heizungsquelle *Alde (alde-node)* zeigt und schaltet die Heizungsseite des [Displays](../display/doku/quellen.md#heizung-über-den-alde-node) die Alde (ab Display 2.51.0).
 - **Heizstab-Höchststufe** (Werkseinstellung 1 kW): Höhere Stufen lehnt der Node ab, damit eine schwache Landstrom-Absicherung nicht auslöst. Am Bedienteil selbst bleibt alles einstellbar
 - **Zeitplan** (Wochentage, bis zu 3 Schaltzeiten pro Tag, je Heizung an/aus, Sollwert und Warmwasser): läuft im Node selbst, auch ohne Display; braucht „Lesen und steuern“ und die Uhrzeit (NTP über Router/Internet oder Karte *Uhrzeit*). Ein/aus und Plan auch per MQTT ([Topics](../../docs/TOPICS.md#alde-heizung-camperalde))

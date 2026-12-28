@@ -102,6 +102,7 @@ bool aldeCiParseInfo(const uint8_t* buf, int n, AldeCiState* out) {
         s.busy = (d[5] >> 1) & 1;
         s.error = (d[5] >> 2) & 1;
         s.ac_input = (d[5] >> 5) & 1;
+        s.ac_on = (d[5] >> 6) & 1;
         s.pump = (d[5] >> 7) & 1;
         s.valid = true;
         *out = s;
@@ -112,6 +113,19 @@ bool aldeCiParseInfo(const uint8_t* buf, int n, AldeCiState* out) {
 
 bool aldeCiBlocked(const AldeCiState& s) {
     return !s.valid || s.busy || s.error;
+}
+
+bool aldeCiBusyWait(uint32_t& since, uint32_t now_ms, uint32_t max_ms) {
+    if (since == 0) {
+        since = now_ms ? now_ms : 1;
+        return true;
+    }
+    return now_ms - since < max_ms;
+}
+
+float aldeMains(bool compact3020, bool heaterBusUsed, float heaterBus, uint8_t panelBit) {
+    if (compact3020 && heaterBusUsed) return heaterBus;
+    return panelBit ? 1.0f : 0.0f;
 }
 
 static uint8_t setpointRaw(float sp) {

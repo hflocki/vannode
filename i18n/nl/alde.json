@@ -167,6 +167,7 @@
  "Steuerung einschalten? Der ESP sendet dann Befehle an das Alde-Bedienteil (Gas, Heizstab, Warmwasser). Bisher nur an der 3030 Plus geprüft – nur, wenn du die Heizung dabei im Blick hast.": "Besturing inschakelen? De ESP stuurt dan commando's naar het Alde-bedieningspaneel (gas, elektrisch element, warm water). Tot nu toe alleen aan de 3030 Plus getest – alleen als je de verwarming daarbij in het oog houdt.",
  "Steuerung ist aus (Einstellungen → Bedienteil-Bus)": "Besturing is uit (Instellingen → Paneelbus)",
  "Störung": "Storing",
+ "Störungscode": "Storingscode",
  "Suche Panel": "Paneel zoeken",
  "Topic ohne # und +": "Topic zonder # en +",
  "Truma iNet X verbunden · * Updates": "Truma iNet X verbonden · * updates",

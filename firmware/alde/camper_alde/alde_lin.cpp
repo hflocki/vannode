@@ -49,7 +49,8 @@ uint8_t aldeLinChecksum(uint8_t pid, const uint8_t* d, int n, bool classic) {
 }
 
 AldeLin::AldeLin() : onSignalChange(nullptr), onDiagNew(nullptr), len_(0), changed_(false),
-                     diagCount_(0), diagNext_(0) {
+                     diagCount_(0), diagNext_(0), lightOffMs_(0), lightIn97_(false),
+                     acIdleCount_(0), acIdleLight_(0) {
     float* f = (float*)&r_;
     for (size_t i = 0; i < sizeof(r_) / sizeof(float); i++) f[i] = NAN;
     memset(&s_, 0, sizeof(s_));
@@ -133,12 +134,16 @@ bool AldeLin::busOk(uint32_t now_ms) const {
 
 bool AldeLin::acOn(uint32_t now_ms) const {
     return (s_.last_ac_on_ms && now_ms - s_.last_ac_on_ms < AC_TIMEOUT_MS)
-        || (s_.last_ac_ms && now_ms - s_.last_ac_ms < AC_TIMEOUT_MS);
+        || (s_.last_ac_enabled_ms && now_ms - s_.last_ac_enabled_ms < AC_TIMEOUT_MS);
 }
 
 void AldeLin::tick(uint32_t now_ms) {
-    // Two signs of a running AC unit: a mode in 0x97 @5, or an answer in 0x08 (on some units
-    // about every 5 s while enabled; a Compact 3020 with an Aventa in auto mode never answers it).
+    if (lightOffMs_ && now_ms - lightOffMs_ >= AC_LIGHT_OFF_MS) {
+        lightOffMs_ = 0;
+        set(r_.ac_light, 0.0f);
+    }
+    // Two signs of a running AC unit: a mode in 0x97 @5, or repeated commands in 0x08 (on some units
+    // every 3-5 s while enabled; one Compact 3020 with an Aventa in auto mode never sends it).
     // Only meaningful while the bus runs at all.
     // Without any AC unit on the bus the value stays unknown instead of claiming "off".
     if (!busOk(now_ms) || s_.last_ac_bus_ms == 0) return;
@@ -227,6 +232,33 @@ void AldeLin::parse(uint32_t now_ms) {
     }
 }
 
+// 0x08: command of the panel to the AC unit, 0x97 follows about 0.1 s later (recorded on a
+// Compact 3020). @0-1 target, @2 fan, @3 mode, @6 light level in percent, 0x7B = no light command.
+void AldeLin::handleAcCommand(const uint8_t* d, uint32_t now_ms) {
+    const uint32_t stamp = now_ms ? now_ms : 1;
+    // Switching the light sends two frames as well, also while the AC unit is off. So a frame
+    // without a mode counts as "enabled" only with 0x7B or when it keeps being repeated.
+    if (d[3] != 0x00 || d[6] == 0x7B) {
+        acIdleCount_ = 0;
+        s_.last_ac_enabled_ms = stamp;
+    } else {
+        if (acIdleCount_ == 0 || d[6] != acIdleLight_ || now_ms - s_.last_ac_ms >= AC_TIMEOUT_MS) acIdleCount_ = 0;
+        acIdleLight_ = d[6];
+        if (acIdleCount_ < 3) acIdleCount_++;
+        if (acIdleCount_ >= 3) s_.last_ac_enabled_ms = stamp;
+    }
+    s_.last_ac_ms = stamp;
+
+    if (lightIn97_) return;
+    if (d[6] == 0x00) {
+        // Every new target sends 0x00 for about 1.5 s before 0x7B returns: that is not "light off"
+        if (!lightOffMs_) lightOffMs_ = stamp;
+    } else {
+        lightOffMs_ = 0;
+        if (d[6] <= 100) set(r_.ac_light, (float)d[6]);
+    }
+}
+
 void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms) {
     uint8_t fid = pid & 0x3F;
     recordFrame(pid, d, n, now_ms);
@@ -265,10 +297,11 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
     case 0x47:   // room temperature
         if (dk(d, n, 0, &t) && t > -20.0f && t < 60.0f) set(r_.room, t);
         break;
-    case 0x5B:   // glycol (decikelvin), mains current (bit 15), burner fan (byte * 32)
+    case 0x5B:   // glycol (decikelvin), mains current (bit 15), burner fan (byte * 32), fault code
         if (dk(d, n, 0, &t) && t > -30.0f && t < 130.0f) set(r_.glycol, t);
         if (b15(d, n, 2, &t) && t >= 0.0f && t < 100.0f) set(r_.mains_current, t);
         if (n > 6) set(r_.burner_fan, d[6] * 32.0f);   // 0 = burner off, a valid reading
+        if (d[7] != 0xFF) set(r_.fault, (float)d[7]);
         break;
     case 0xD6:   // 230 V (byte 1 bit 1), water temperature (decikelvin), battery (bit 15)
         // Compact 3020: 0x05/0x0D without, 0x0F with mains; bit 3 follows the circulation pump
@@ -298,7 +331,9 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
         break;
     case 0x97: { // AC unit: @2-3 target, @4 fan, @5 mode, @6 light level in percent
         s_.last_ac_bus_ms = stamp;
-        if (d[6] <= 100) set(r_.ac_light, (float)d[6]);
+        // Some units always report 0 here although the light is on: then 0x08 has the level
+        if (d[6] >= 1 && d[6] <= 100) { lightIn97_ = true; lightOffMs_ = 0; }
+        if (lightIn97_ && d[6] <= 100) set(r_.ac_light, (float)d[6]);
         // Mode and fan use the codes the Truma CP Plus uses for the Aventa; unknown ones are ignored
         if (d[5] == 0x00) {
             s_.last_ac_on_ms = 0;
@@ -314,8 +349,9 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
         if (acOn(now_ms) && dk(d, n, 2, &t) && t > 4.0f && t < 40.0f) set(r_.ac_target, t);
         break;
     }
-    case 0x08:   // AC unit heartbeat: its presence says "enabled", the content is not used
-        s_.last_ac_ms = s_.last_ac_bus_ms = stamp;
+    case 0x08:   // command of the panel to the AC unit
+        s_.last_ac_bus_ms = stamp;
+        handleAcCommand(d, now_ms);
         break;
     default:
         break;

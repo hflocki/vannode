@@ -148,6 +148,25 @@ int main() {
         CHECK(aldeCiParseInfo(e.data(), (int)e.size(), &t) && t.classic == 0, "enhanced not preferred");
         CHECK(aldeCiControlChecksum(t, d, 8) == aldeCiChecksum(ALDE_CI_ID_CONTROL, d, 8), "control checksum not enhanced");
     }
+    // 10b. Air conditioning bit, 230 V of a Compact 3020 and the wait for a busy panel
+    {
+        const uint8_t acOn[8] = {0x84, 0xFC, 0xFC, 0x62, 0x3C, 0x61, 0, 0};    // recorded: AC unit on, then off
+        const uint8_t acOff[8] = {0x84, 0xFC, 0xFC, 0x61, 0x3C, 0x21, 0, 0};
+        AldeCiState t;
+        std::vector<uint8_t> b = infoBytes(acOn);
+        CHECK(aldeCiParseInfo(b.data(), (int)b.size(), &t) && t.ac_on == 1 && t.ac_input == 1, "ac on");
+        b = infoBytes(acOff);
+        CHECK(aldeCiParseInfo(b.data(), (int)b.size(), &t) && t.ac_on == 0 && t.ac_input == 1, "ac off");
+        CHECK(aldeMains(true, true, 0.0f, 1) == 0.0f, "3020: panel bit wins over the heater bus");
+        CHECK(aldeMains(true, true, 1.0f, 0) == 1.0f && std::isnan(aldeMains(true, true, NAN, 1)), "3020 heater bus");
+        CHECK(aldeMains(true, false, NAN, 1) == 1.0f && aldeMains(false, true, 0.0f, 1) == 1.0f, "panel bit");
+        for (uint32_t start : {5000u, 5001u, 0u}) {
+            uint32_t since = 0;
+            CHECK(aldeCiBusyWait(since, start, 10000), "dropped at once (%u)", (unsigned)start);
+            CHECK(aldeCiBusyWait(since, start + 9999, 10000), "dropped early (%u)", (unsigned)start);
+            CHECK(!aldeCiBusyWait(since, start + 10001, 10000), "waits forever (%u)", (unsigned)start);
+        }
+    }
     // 11. Sync byte lost after the break: "00 5B" + answer is still found
     {
         std::vector<uint8_t> b = infoBytes(info);

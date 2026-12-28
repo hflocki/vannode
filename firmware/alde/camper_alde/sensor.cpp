@@ -41,6 +41,7 @@ const ValueDef VALUES[] = {
     {"el_allowed",      "Heizstab erlaubt",     "W",   "power",       "mdi:flash-outline",          0, false},
     {"burner_fan",      "Brennergebläse",       "rpm", nullptr,       "mdi:fan",                    0, false},
     {"gas",             "Gas",                  "",    nullptr,       "mdi:fire",                   0, false},
+    {"error_code",      "Störungscode",         "",    nullptr,       "mdi:alert-circle-outline",   0, false},
     {"ac_active",       "Klimaanlage aktiv",    "",    nullptr,       "mdi:snowflake",              0, false},
     {"ac_target",       "Klimaanlage Sollwert", "°C",  "temperature", "mdi:thermostat",             1, false},
     {"ac_mode",         "Klimaanlage Betrieb",  "",    nullptr,       "mdi:air-conditioner",        0, false},
@@ -104,7 +105,7 @@ static AldeSniffer sniffer;               // ci_mode 3: passive listener
 static volatile bool sniffResetReq = false;
 static volatile bool dumpReq = false;
 static uint8_t cmdTries = 0;
-static unsigned long cmdBusySince = 0;   // first poll that found the panel busy (0 = not waiting)
+static uint32_t cmdBusySince = 0;          // first poll that found the panel busy (0 = not waiting)
 static bool cmdRegistered = false;
 // Check after sending: the panel must report the new values, otherwise the frame is sent again
 static AldeCiCommand verifyCmd;           // fields sent last; empty = nothing to check
@@ -499,8 +500,7 @@ static void ciLoop(unsigned long now) {
             // the heater). Wait for it instead of dropping the command after a few polls.
             bool onlyBusy = ok && ciState.busy && !ciState.error;
             if (onlyBusy) {
-                if (cmdBusySince == 0) cmdBusySince = millis() | 1;
-                if (millis() - cmdBusySince < CI_BUSY_WAIT_MS) {
+                if (aldeCiBusyWait(cmdBusySince, millis(), CI_BUSY_WAIT_MS)) {
                     ciNextPoll = millis() + 300;
                     return;
                 }
@@ -750,7 +750,7 @@ static void copyReadings(unsigned long now) {
         bool v = inetxSnapshot(ix) && inetxReady();   // like the LIN panel bus: no values while disconnected
         int wm = inetxWaterMode(ix);
         const float isrc[] = {
-            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
             v ? ix.target : N, v ? ix.room : N, v ? ix.outdoor : N,
             v ? ix.gas : N, v ? ix.el_level : N, (v && wm >= 0) ? (float)wm : N,
             N,                                                      // circulation pump: not reported
@@ -763,19 +763,22 @@ static void copyReadings(unsigned long now) {
         for (uint8_t i = 0; i < VALUE_COUNT; i++) sensorData.values[i] = isrc[i];
         return;
     }
+    const bool c3020 = config.ci_function == 1;
+    // The panel bus says directly whether the AC unit is switched on, also while it only waits.
+    // Bit recorded on a Compact 3020 only, and only used if there is an AC unit on the heater bus.
+    float acActive = r.ac_active;
+    if (ci && c3020 && !isnan(acActive)) acActive = (c.ac_on || (!isnan(r.ac_mode) && r.ac_mode != 0)) ? 1.0f : 0.0f;
     const float src[] = {
         h ? r.room : N, h ? r.setpoint : N, h ? r.glycol : N, h ? r.water : N,
         h ? r.hotwater_target : N, h ? r.pcb : N, h ? r.battery : N, h ? r.mains_current : N,
         h ? r.el_power : N, h ? r.el_allowed : N, h ? r.burner_fan : N, h ? r.gas : N,
-        h ? r.ac_active : N, h ? r.ac_target : N, h ? r.ac_mode : N, h ? r.ac_fan : N, h ? r.ac_light : N,
+        h ? r.fault : N, h ? acActive : N, h ? r.ac_target : N, h ? r.ac_mode : N, h ? r.ac_fan : N, h ? r.ac_light : N,
         h ? (lin.busOk(now) ? 1.0f : 0.0f) : N,
         ci ? c.setpoint : N, ci ? c.room : N, ci ? c.outdoor : N,
         ci ? (float)c.gas : N, ci ? (float)c.el_level : N,
         (ci && c.water <= 2) ? (float)c.water : N,   // mode 3 is unknown, never published
         ci ? (float)c.pump : N, ci ? (float)c.panel_on : N, ci ? (float)c.error : N,
-        // The Compact 3020 panel never sets its 230 V bit, the heater reports it on the heater bus.
-        // Only used for function id 1: the bit is not confirmed on other models.
-        ci ? ((c.ac_input || (h && config.ci_function == 1 && lin.busOk(now) && r.mains == 1.0f)) ? 1.0f : 0.0f) : N,
+        ci ? aldeMains(c3020, h, lin.busOk(now) ? r.mains : N, c.ac_input) : N,
         (ciActiveMode > 0 && ciActiveMode != 3) ? (sensorCiOk() ? 1.0f : 0.0f) : N,
     };
     static_assert(sizeof(src) / sizeof(src[0]) == sizeof(VALUES) / sizeof(VALUES[0]), "VALUES[] and src[] differ");

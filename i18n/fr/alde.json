@@ -167,6 +167,7 @@
  "Steuerung einschalten? Der ESP sendet dann Befehle an das Alde-Bedienteil (Gas, Heizstab, Warmwasser). Bisher nur an der 3030 Plus geprüft – nur, wenn du die Heizung dabei im Blick hast.": "Activer la commande ? L'ESP envoie alors des commandes au panneau Alde (gaz, résistance électrique, eau chaude). Vérifié jusqu'ici uniquement sur la 3030 Plus – seulement si vous surveillez le chauffage.",
  "Steuerung ist aus (Einstellungen → Bedienteil-Bus)": "Le pilotage est désactivé (Réglages → Bus panneau)",
  "Störung": "Défaut",
+ "Störungscode": "Code de défaut",
  "Suche Panel": "Recherche du panneau",
  "Topic ohne # und +": "Topic sans # ni +",
  "Truma iNet X verbunden · * Updates": "Truma iNet X connecté · * mises à jour",

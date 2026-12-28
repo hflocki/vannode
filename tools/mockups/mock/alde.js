@@ -87,7 +87,7 @@ const M = {
       ['mains_current', 'Landstrom', 'A', 2, p.el ? w(4.3 * p.el, 0.1, 20) : 0.12],
       ['el_power', 'Heizstab', 'W', 0, p.el * 1000], ['el_allowed', 'Heizstab erlaubt', 'W', 0, +M.cfg.el_max * 1000],
       ['burner_fan', 'Brennergebläse', 'rpm', 0, p.gas ? Math.round(w(2900, 80, 15)) : 0],
-      ['gas', 'Gas', '', 0, p.gas], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
+      ['gas', 'Gas', '', 0, p.gas], ['error_code', 'Störungscode', '', 0, 0], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
       ['ac_target', 'Klimaanlage Sollwert', '°C', 1, 22], ['ac_mode', 'Klimaanlage Betrieb', '', 0, 5], ['ac_fan', 'Klimaanlage Lüfter', '', 0, 2],
       ['ac_light', 'Klimaanlage Licht', '%', 0, 0], ['bus_ok', 'LIN-Bus', '', 0, 1],
       ['target', 'Sollwert', '°C', 1, p.target], ['panel_room', 'Raum (Bedienteil)', '°C', 1, +room.toFixed(1)],

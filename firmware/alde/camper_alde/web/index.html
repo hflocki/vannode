@@ -671,6 +671,7 @@ function updateLiveData(d) {
         if (BIN_KEYS.includes(v.key)) el.textContent = (v.v === null || v.v === undefined) ? '--' : (v.v ? 'An' : 'Aus');
         else if (v.key === 'hotwater_target' && v.v === 0) el.textContent = 'Aus';
         else if (v.key === 'water_mode' && v.v !== null && v.v !== undefined) el.textContent = WATER_TXT[v.v] ?? v.v;
+        else if (v.key === 'error_code' && v.v) el.textContent = v.v + ' (0x' + v.v.toString(16).toUpperCase().padStart(2, '0') + ')';
         else if (AC_TXT[v.key] && v.v !== null && v.v !== undefined) el.textContent = AC_TXT[v.key][v.v] ?? v.v;
         else el.textContent = fmt(v.v, v.dec);
     }
@@ -1261,7 +1262,7 @@ vnI18nAdd('en', {
   'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Betrieb': 'Air conditioning mode', 'Klimaanlage Lüfter': 'Air conditioning fan', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Betrieb': 'Mode', 'Lüfter': 'Fan', 'Lüften': 'Ventilation', 'Kühlen': 'Cooling', 'Heizen': 'Heating', 'Auto': 'Auto', 'Niedrig': 'Low', 'Mittel': 'Medium', 'Hoch': 'High', 'Nacht': 'Night', 'Licht': 'Light',
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
-  'Heizung an': 'Heating on', 'Störung': 'Fault',
+  'Heizung an': 'Heating on', 'Störung': 'Fault', 'Störungscode': 'Fault code',
   // Common heater topics
   'Gemeinsame Heizungs-Topics': 'Common heater topics', 'Basis-Topic': 'Base topic', 'leer = aus': 'empty = off', 'Topic ohne # und +': 'Topic without # and +',
   'Dieselben Werte gehen zusätzlich im einheitlichen Format aller VanNode-Heizungen raus (ab Werk camper/heater). Regeln und Automationen passen dann zu jeder Heizung. Die bisherigen Topics bleiben. Leer lassen, wenn schon ein anderer Node die Heizung meldet.':

@@ -223,11 +223,12 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/el_allowed` | erlaubte Heizstab-Leistung W – ein Zustand, sinkt bei Lastabwurf von selbst | `0x06` @0–1 |
 | `…/burner_fan` | Brennergebläse U/min (0 = Brenner aus) | `0x5B` @6 |
 | `…/gas` | `1` = Gas an, `0` = aus | `0x85` @0 |
-| `…/ac_active` | `1` = Klimaanlage an (`0x97` meldet eine Betriebsart, oder `0x08` hat in den letzten 20 s geantwortet), `0` = aus; fehlt, solange keine Klimaanlage am Heizbus antwortet | `0x97` @5, `0x08` |
+| `…/error_code` | Störungscode der Heizung als Zahl, `0` = keine Störung. An einer Compact 3020 mit `20` (`0x14`) aufgezeichnet; welcher Code welche Störung ist, ist noch offen | `0x5B` @7 |
+| `…/ac_active` | `1` = Klimaanlage an (`0x97` meldet eine Betriebsart, oder das Bedienteil sendet laufend `0x08`; bei der Compact 3020 mit Bedienteil-Bus stattdessen dessen Bit „Klimaanlage ein“), `0` = aus; fehlt, solange keine Klimaanlage am Heizbus antwortet | `0x97` @5, `0x08`, `0x1B` @5 Bit 6 |
 | `…/ac_target` | Sollwert der Klimaanlage °C, nur aktualisiert, solange sie an ist | `0x97` @2–3 |
 | `…/ac_mode` | Betriebsart der Klimaanlage: `0` aus, `4` Lüften, `5` Kühlen, `6` Heizen, `7` Auto | `0x97` @5 |
 | `…/ac_fan` | Lüfterstufe: `1` niedrig, `2` mittel, `3` hoch, `4` Nacht, `7` Auto; `0`, solange die Klimaanlage aus ist | `0x97` @4 |
-| `…/ac_light` | Licht der Klimaanlage % | `0x97` @6 |
+| `…/ac_light` | Licht der Klimaanlage %; kann nach einem Neustart fehlen, bis das Licht einmal geschaltet wird | `0x08` @6, bei manchen Geräten `0x97` @6 |
 | `…/bus_ok` | `1` = gültige LIN-Frames in den letzten 5 s | – |
 | `…/status` | `online` / `offline` (Last Will) | |
 | `…/info` | Diagnose (retained): JSON mit `version`, `ip`, `mac`, `rssi`, `uptime`, `reset`, `heap`, `hw` | |
@@ -246,7 +247,7 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/pump` | `1` = Umwälzpumpe läuft |
 | `…/panel_on` | `1` = Heizung an |
 | `…/error` | `1` = Störung |
-| `…/ac_input` | `1` = 230 V liegen an. Bei der Compact 3020 kommt der Wert vom Heizbus (`0xD6` Byte 1, Bit 1), weil ihr Bedienteil ihn nicht meldet; ohne Heizbus bleibt er dort `0` |
+| `…/ac_input` | `1` = 230 V liegen an. Bei der Compact 3020 kommt der Wert vom Heizbus (`0xD6` Byte 1, Bit 1), weil ihr Bedienteil je nach Anlage immer `0` oder immer `1` meldet; ohne Heizbus ist der Wert dort nicht brauchbar |
 | `…/ci_ok` | `1` = Bedienteil antwortet (letzte 5 s) |
 
 **Befehle** (nur mit Modus „Lesen und steuern“, nicht retained):

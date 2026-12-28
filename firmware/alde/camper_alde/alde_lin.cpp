@@ -91,6 +91,7 @@ bool AldeLin::diagIsNew(uint8_t pid, const uint8_t* d, int n) {
 static uint8_t measuredBytes(uint8_t pid) {
     switch (pid) {
     case 0x47:                    // room
+    case 0x97:                    // sensor of the AC unit
     case 0xD3: return 0x03;       // PCB
     case 0x5B: return 0x43;       // glycol, burner fan
     case 0xD6: return 0xF0;       // water, battery
@@ -130,14 +131,18 @@ bool AldeLin::busOk(uint32_t now_ms) const {
     return s_.last_frame_ms != 0 && now_ms - s_.last_frame_ms < BUS_TIMEOUT_MS;
 }
 
+bool AldeLin::acOn(uint32_t now_ms) const {
+    return (s_.last_ac_on_ms && now_ms - s_.last_ac_on_ms < AC_TIMEOUT_MS)
+        || (s_.last_ac_ms && now_ms - s_.last_ac_ms < AC_TIMEOUT_MS);
+}
+
 void AldeLin::tick(uint32_t now_ms) {
-    // The AC unit answers 0x08 only while it is enabled (~7.7 % of the slots,
-    // about every 5 s). While dormant the slot stays silent indefinitely.
+    // Two signs of a running AC unit: a mode in 0x97 @5, or an answer in 0x08 (on some units
+    // about every 5 s while enabled; a Compact 3020 with an Aventa in auto mode never answers it).
     // Only meaningful while the bus runs at all.
     // Without any AC unit on the bus the value stays unknown instead of claiming "off".
     if (!busOk(now_ms) || s_.last_ac_bus_ms == 0) return;
-    bool awake = s_.last_ac_ms != 0 && now_ms - s_.last_ac_ms < AC_TIMEOUT_MS;
-    set(r_.ac_active, awake ? 1.0f : 0.0f);
+    set(r_.ac_active, acOn(now_ms) ? 1.0f : 0.0f);
 }
 
 AldeAcState AldeLin::acState(uint32_t now_ms) const {
@@ -291,16 +296,25 @@ void AldeLin::handleFrame(uint8_t pid, const uint8_t* d, int n, uint32_t now_ms)
         // newer heaters: 0x04 on / 0x02 off, older ones (3010/3020): 0x01 on / 0x00 off
         if (n >= 1 && d[0] <= 0x04 && d[0] != 0x03) set(r_.gas, (d[0] == 0x04 || d[0] == 0x01) ? 1.0f : 0.0f);
         break;
-    case 0x97: { // AC unit: @2-3 target, @5 compressor, @6 light level in percent
+    case 0x97: { // AC unit: @2-3 target, @4 fan, @5 mode, @6 light level in percent
         s_.last_ac_bus_ms = stamp;
         if (d[6] <= 100) set(r_.ac_light, (float)d[6]);
-        if (d[5] == 0x05 || d[5] == 0x00) set(r_.ac_compressor, d[5] ? 1.0f : 0.0f);
-        // While dormant the unit reports its default of 22.0, not a target
-        bool awake = s_.last_ac_ms != 0 && now_ms - s_.last_ac_ms < AC_TIMEOUT_MS;
-        if (awake && dk(d, n, 2, &t) && t > 4.0f && t < 40.0f) set(r_.ac_target, t);
+        // Mode and fan use the codes the Truma CP Plus uses for the Aventa; unknown ones are ignored
+        if (d[5] == 0x00) {
+            s_.last_ac_on_ms = 0;
+            set(r_.ac_mode, 0.0f);
+            set(r_.ac_fan, 0.0f);       // the byte keeps a stale level while off
+        } else if (d[5] >= 0x04 && d[5] <= 0x07) {
+            s_.last_ac_on_ms = stamp;
+            set(r_.ac_mode, (float)d[5]);
+            uint8_t fan = d[4] & 0x0F;
+            if ((d[4] & 0xF0) == 0x70 && ((fan >= 1 && fan <= 4) || fan == 7)) set(r_.ac_fan, (float)fan);
+        }
+        // While off the unit reports its default of 22.0, not a target
+        if (acOn(now_ms) && dk(d, n, 2, &t) && t > 4.0f && t < 40.0f) set(r_.ac_target, t);
         break;
     }
-    case 0x08:   // AC unit heartbeat: its presence says "awake", the content is not used
+    case 0x08:   // AC unit heartbeat: its presence says "enabled", the content is not used
         s_.last_ac_ms = s_.last_ac_bus_ms = stamp;
         break;
     default:

@@ -304,7 +304,6 @@ static const char* const BINARY_KEYS[][2] = {
     // key          device_class
     {"gas",         nullptr},
     {"ac_active",   "running"},
-    {"ac_compressor", "running"},
     {"bus_ok",      "connectivity"},
     {"gas_enabled", nullptr},
     {"pump",        "running"},
@@ -440,6 +439,9 @@ void mqttPublishDiscovery() {
         if (isBinary) publishBinary(v.name, v.key, binClass, v.icon);
         else publishSensor(v.name, v.key, topic(v.key), v.unit, v.devClass, v.icon, v.decimals, true);
     }
+    // Up to 0.19.0: replaced by ac_mode
+    removeEntity("binary_sensor", "ac_compressor");
+    mqtt.publish(topic("ac_compressor").c_str(), "", true);
     publishControls(sensorCiMode() == 2 && sensorCiPossible());
     publishSensor("WLAN Signal", "rssi", topic("rssi"), "dBm", "signal_strength", "mdi:wifi", 0, true);
     publishSensor("Status", "status", topic("status"), "", nullptr, "mdi:check-circle", -1, false);

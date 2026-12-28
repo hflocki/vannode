@@ -43,7 +43,8 @@ const ValueDef VALUES[] = {
     {"gas",             "Gas",                  "",    nullptr,       "mdi:fire",                   0, false},
     {"ac_active",       "Klimaanlage aktiv",    "",    nullptr,       "mdi:snowflake",              0, false},
     {"ac_target",       "Klimaanlage Sollwert", "°C",  "temperature", "mdi:thermostat",             1, false},
-    {"ac_compressor",   "Klimaanlage Kompressor", "",  nullptr,       "mdi:engine",                 0, false},
+    {"ac_mode",         "Klimaanlage Betrieb",  "",    nullptr,       "mdi:air-conditioner",        0, false},
+    {"ac_fan",          "Klimaanlage Lüfter",   "",    nullptr,       "mdi:fan",                    0, false},
     {"ac_light",        "Klimaanlage Licht",    "%",   nullptr,       "mdi:lightbulb",              0, false},
     {"bus_ok",          "LIN-Bus",              "",    nullptr,       "mdi:lan-connect",            0, false},
     // ---- external panel bus (ci_mode > 0) ----
@@ -749,7 +750,7 @@ static void copyReadings(unsigned long now) {
         bool v = inetxSnapshot(ix) && inetxReady();   // like the LIN panel bus: no values while disconnected
         int wm = inetxWaterMode(ix);
         const float isrc[] = {
-            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
+            N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N, N,
             v ? ix.target : N, v ? ix.room : N, v ? ix.outdoor : N,
             v ? ix.gas : N, v ? ix.el_level : N, (v && wm >= 0) ? (float)wm : N,
             N,                                                      // circulation pump: not reported
@@ -766,7 +767,7 @@ static void copyReadings(unsigned long now) {
         h ? r.room : N, h ? r.setpoint : N, h ? r.glycol : N, h ? r.water : N,
         h ? r.hotwater_target : N, h ? r.pcb : N, h ? r.battery : N, h ? r.mains_current : N,
         h ? r.el_power : N, h ? r.el_allowed : N, h ? r.burner_fan : N, h ? r.gas : N,
-        h ? r.ac_active : N, h ? r.ac_target : N, h ? r.ac_compressor : N, h ? r.ac_light : N,
+        h ? r.ac_active : N, h ? r.ac_target : N, h ? r.ac_mode : N, h ? r.ac_fan : N, h ? r.ac_light : N,
         h ? (lin.busOk(now) ? 1.0f : 0.0f) : N,
         ci ? c.setpoint : N, ci ? c.room : N, ci ? c.outdoor : N,
         ci ? (float)c.gas : N, ci ? (float)c.el_level : N,

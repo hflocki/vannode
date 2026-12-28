@@ -626,11 +626,13 @@ function formatAge(s) {
     return 'vor ' + Math.floor(s / 3600) + ' h';
 }
 
-const AC_KEYS = ['ac_active', 'ac_target', 'ac_compressor', 'ac_light'];
-const AC_NAMES = {ac_active: 'Aktiv', ac_target: 'Sollwert', ac_compressor: 'Kompressor', ac_light: 'Licht'};   // short, the group says the rest
-const BIN_KEYS = ['gas', 'ac_active', 'ac_compressor', 'bus_ok', 'gas_enabled', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
+const AC_KEYS = ['ac_active', 'ac_mode', 'ac_fan', 'ac_target', 'ac_light'];
+const AC_NAMES = {ac_active: 'Aktiv', ac_target: 'Sollwert', ac_mode: 'Betrieb', ac_fan: 'Lüfter', ac_light: 'Licht'};   // short, the group says the rest
+const BIN_KEYS = ['gas', 'ac_active', 'bus_ok', 'gas_enabled', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
 const CI_KEYS = ['target', 'panel_room', 'outdoor', 'gas_enabled', 'el_level', 'water_mode', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
 const WATER_TXT = ['Aus', 'An', 'Boost'];
+// codes of the air conditioning unit (0x97)
+const AC_TXT = {ac_mode: {0: 'Aus', 4: 'Lüften', 5: 'Kühlen', 6: 'Heizen', 7: 'Auto'}, ac_fan: {0: 'Aus', 1: 'Niedrig', 2: 'Mittel', 3: 'Hoch', 4: 'Nacht', 7: 'Auto'}};
 let ciMode = 0;
 let linActive = true;
 let linkActive = 0;          // 1 = Truma iNet X over BLE (since the last boot)
@@ -669,6 +671,7 @@ function updateLiveData(d) {
         if (BIN_KEYS.includes(v.key)) el.textContent = (v.v === null || v.v === undefined) ? '--' : (v.v ? 'An' : 'Aus');
         else if (v.key === 'hotwater_target' && v.v === 0) el.textContent = 'Aus';
         else if (v.key === 'water_mode' && v.v !== null && v.v !== undefined) el.textContent = WATER_TXT[v.v] ?? v.v;
+        else if (AC_TXT[v.key] && v.v !== null && v.v !== undefined) el.textContent = AC_TXT[v.key][v.v] ?? v.v;
         else el.textContent = fmt(v.v, v.dec);
     }
     // Control card follows the panel state, but never overwrites a field being edited
@@ -1255,7 +1258,7 @@ vnI18nAdd('en', {
   // value names the node sends
   'Raumtemperatur': 'Room temperature', 'Sollwert (Heizbus)': 'Setpoint (heater bus)', 'Glykol': 'Glycol', 'Warmwasser Ziel': 'Hot water target', 'Platine': 'PCB',
   'Batterie': 'Battery', 'Landstrom': 'Mains current', 'Heizstab erlaubt': 'Heating element allowed', 'Brennergebläse': 'Burner fan', 'Gas': 'Gas',
-  'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Kompressor': 'Air conditioning compressor', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Kompressor': 'Compressor', 'Licht': 'Light',
+  'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Betrieb': 'Air conditioning mode', 'Klimaanlage Lüfter': 'Air conditioning fan', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Betrieb': 'Mode', 'Lüfter': 'Fan', 'Lüften': 'Ventilation', 'Kühlen': 'Cooling', 'Heizen': 'Heating', 'Auto': 'Auto', 'Niedrig': 'Low', 'Mittel': 'Medium', 'Hoch': 'High', 'Nacht': 'Night', 'Licht': 'Light',
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
   'Heizung an': 'Heating on', 'Störung': 'Fault',

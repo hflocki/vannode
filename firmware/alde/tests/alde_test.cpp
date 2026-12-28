@@ -167,8 +167,33 @@ int main() {
         lin.tick(2000);
         CHECK(near(lin.readings().ac_active, 1.0f), "awake %.0f", lin.readings().ac_active);
         CHECK(near(lin.readings().ac_target, 25.0f), "target %.1f", lin.readings().ac_target);
-        CHECK(near(lin.readings().ac_compressor, 1.0f), "compressor %.0f", lin.readings().ac_compressor);
+        CHECK(near(lin.readings().ac_mode, 5.0f), "mode %.0f", lin.readings().ac_mode);
         CHECK(near(lin.readings().ac_light, 100.0f), "light %.0f", lin.readings().ac_light);
+    }
+    // 2b2. Compact 3020 with an Aventa (recorded): 0x08 stays silent, the mode in 0x97 says "on"
+    {
+        AldeLin lin;
+        auto step = [&](std::vector<uint8_t> d, uint32_t ms) {
+            std::vector<uint8_t> b;
+            frame(b, 0x97, d);
+            header(b, 0x08);
+            header(b, 0x03);
+            lin.feed(b.data(), b.size(), ms);
+            lin.tick(ms);
+        };
+        step({0x48, 0x0B, 0x90, 0x0B, 0x73, 0x00, 0x00, 0x00}, 1000);
+        CHECK(near(lin.readings().ac_active, 0.0f) && near(lin.readings().ac_mode, 0.0f), "off before");
+        CHECK(near(lin.readings().ac_fan, 0.0f), "fan while off %.0f", lin.readings().ac_fan);
+        step({0x79, 0x0B, 0x90, 0x0B, 0x72, 0x07, 0x00, 0x00}, 2000);
+        CHECK(near(lin.readings().ac_active, 1.0f), "on %.0f", lin.readings().ac_active);
+        CHECK(near(lin.readings().ac_mode, 7.0f), "auto %.0f", lin.readings().ac_mode);
+        CHECK(near(lin.readings().ac_fan, 2.0f), "medium %.0f", lin.readings().ac_fan);
+        CHECK(near(lin.readings().ac_target, 23.0f), "target %.1f", lin.readings().ac_target);
+        step({0x95, 0x0B, 0x90, 0x0B, 0x71, 0x07, 0x00, 0x00}, 3000);
+        CHECK(near(lin.readings().ac_fan, 1.0f), "low %.0f", lin.readings().ac_fan);
+        step({0x8F, 0x0B, 0x90, 0x0B, 0x73, 0x00, 0x00, 0x00}, 4000);
+        CHECK(near(lin.readings().ac_active, 0.0f), "off again %.0f", lin.readings().ac_active);
+        CHECK(near(lin.readings().ac_fan, 0.0f), "fan off %.0f", lin.readings().ac_fan);
     }
     // 2c. The panel looks for an AC unit and nobody answers (recorded on a Compact 3020)
     {

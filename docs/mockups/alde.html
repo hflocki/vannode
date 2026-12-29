@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <script>
-const VERS = {"template": "1.9.0", "alde": "0.20.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.52.0", "heater": "1.18.0", "inetx": "0.1.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
+const VERS = {"template": "1.9.0", "alde": "0.21.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.53.0", "heater": "1.18.1", "inetx": "0.1.1", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
 // alde-node: heater bus (passive) and external panel bus of an Alde Compact 3020 / 3030
 const M = {
   id: 'alde',
@@ -100,7 +100,8 @@ const M = {
       ['outdoor', 'Außentemperatur', '°C', 1, w(4.5, 1, 200)], ['gas_enabled', 'Gasbetrieb', '', 0, p.gas],
       ['el_level', 'Heizstab Stufe', 'kW', 0, p.el], ['water_mode', 'Warmwasser Modus', '', 0, p.water],
       ['pump', 'Umwälzpumpe', '', 0, 1], ['panel_on', 'Heizung an', '', 0, 1], ['error', 'Störung', '', 0, 0],
-      ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1]];
+      ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1],
+      ['no_heat_source', 'Keine Wärmequelle an', '', 0, +M.cfg.ci_mode === 3 ? null : p.water && !p.gas && !p.el ? 1 : 0]];
     const lin = M.cfg.lin_active !== false && M.cfg.lin_active !== 'false';
     return {ac: 2, values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
             ok: lin || !!+M.cfg.link_active || +M.cfg.ci_mode === 1 || +M.cfg.ci_mode === 2, age: 0, reads: M.reads, errors: 2,
@@ -873,8 +874,8 @@ function formatAge(s) {
 
 const AC_KEYS = ['ac_active', 'ac_mode', 'ac_fan', 'ac_target', 'ac_light'];
 const AC_NAMES = {ac_active: 'Aktiv', ac_target: 'Sollwert', ac_mode: 'Betrieb', ac_fan: 'Lüfter', ac_light: 'Licht'};   // short, the group says the rest
-const BIN_KEYS = ['gas', 'ac_active', 'bus_ok', 'gas_enabled', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
-const CI_KEYS = ['target', 'panel_room', 'outdoor', 'gas_enabled', 'el_level', 'water_mode', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok'];
+const BIN_KEYS = ['gas', 'ac_active', 'bus_ok', 'gas_enabled', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok', 'no_heat_source'];
+const CI_KEYS = ['target', 'panel_room', 'outdoor', 'gas_enabled', 'el_level', 'water_mode', 'pump', 'panel_on', 'error', 'ac_input', 'ci_ok', 'no_heat_source'];
 const WATER_TXT = ['Aus', 'An', 'Boost'];
 // codes of the air conditioning unit (0x97)
 const AC_TXT = {ac_mode: {0: 'Aus', 4: 'Lüften', 5: 'Kühlen', 6: 'Heizen', 7: 'Auto'}, ac_fan: {0: 'Aus', 1: 'Niedrig', 2: 'Mittel', 3: 'Hoch', 4: 'Nacht', 7: 'Auto'}};
@@ -1507,7 +1508,7 @@ vnI18nAdd('en', {
   'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Betrieb': 'Air conditioning mode', 'Klimaanlage Lüfter': 'Air conditioning fan', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Betrieb': 'Mode', 'Lüfter': 'Fan', 'Lüften': 'Ventilation', 'Kühlen': 'Cooling', 'Heizen': 'Heating', 'Auto': 'Auto', 'Niedrig': 'Low', 'Mittel': 'Medium', 'Hoch': 'High', 'Nacht': 'Night', 'Licht': 'Light',
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
-  'Heizung an': 'Heating on', 'Störung': 'Fault', 'Störungscode': 'Fault code',
+  'Heizung an': 'Heating on', 'Keine Wärmequelle an': 'No heat source on', 'Störung': 'Fault', 'Störungscode': 'Fault code',
   // Common heater topics
   'Gemeinsame Heizungs-Topics': 'Common heater topics', 'Basis-Topic': 'Base topic', 'leer = aus': 'empty = off', 'Topic ohne # und +': 'Topic without # and +',
   'Dieselben Werte gehen zusätzlich im einheitlichen Format aller VanNode-Heizungen raus (ab Werk camper/heater). Regeln und Automationen passen dann zu jeder Heizung. Die bisherigen Topics bleiben. Leer lassen, wenn schon ein anderer Node die Heizung meldet.':
@@ -1540,7 +1541,8 @@ vnI18nAdd('en', {
   'Verschlüsselung abgelehnt – neu koppeln?': 'Encryption refused – pair again?', 'Panel-Dienst nicht gefunden': 'Panel service not found',
   'Benachrichtigungen abgelehnt': 'Notifications refused', 'Nicht gekoppelt – Panel in den Kopplungsmodus, dann „Koppeln“': 'Not paired – put the panel in pairing mode, then "Pair"',
   'Verbunden': 'Connected', 'Getrennt – verbinde neu': 'Disconnected – reconnecting',
-  'iNet X: gekoppelt': 'iNet X: paired', 'iNet X: Kopplung gelöscht': 'iNet X: pairing deleted', 'iNet X verbunden': 'iNet X connected', 'iNet X getrennt': 'iNet X disconnected',
+  'iNet X: gekoppelt': 'iNet X: paired', 'iNet X: Kopplung gelöscht': 'iNet X: pairing deleted', 'iNet X verbunden': 'iNet X connected', 'iNet X getrennt': 'iNet X disconnected', 'iNet X: Sitzung neu gestartet': 'iNet X: session restarted',
+  'Sitzung neu starten': 'Restarting the session', 'iNet X: alte Kopplung gelöscht, bitte neu koppeln': 'iNet X: old pairing deleted, please pair again',
   'iNet X: Koppeln für 3 Minuten erlaubt': 'iNet X: pairing allowed for 3 minutes', 'iNet X: * an * *': 'iNet X: * to * *', 'Befehl: Wert schon eingestellt': 'Command: value already set',
   'Anschluss: *': 'Connection: *',
   // event log texts of the node

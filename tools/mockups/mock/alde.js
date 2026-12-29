@@ -94,7 +94,8 @@ const M = {
       ['outdoor', 'Außentemperatur', '°C', 1, w(4.5, 1, 200)], ['gas_enabled', 'Gasbetrieb', '', 0, p.gas],
       ['el_level', 'Heizstab Stufe', 'kW', 0, p.el], ['water_mode', 'Warmwasser Modus', '', 0, p.water],
       ['pump', 'Umwälzpumpe', '', 0, 1], ['panel_on', 'Heizung an', '', 0, 1], ['error', 'Störung', '', 0, 0],
-      ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1]];
+      ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1],
+      ['no_heat_source', 'Keine Wärmequelle an', '', 0, +M.cfg.ci_mode === 3 ? null : p.water && !p.gas && !p.el ? 1 : 0]];
     const lin = M.cfg.lin_active !== false && M.cfg.lin_active !== 'false';
     return {ac: 2, values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
             ok: lin || !!+M.cfg.link_active || +M.cfg.ci_mode === 1 || +M.cfg.ci_mode === 2, age: 0, reads: M.reads, errors: 2,

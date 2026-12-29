@@ -131,6 +131,25 @@ int main() {
     o = topics();
     CHECK(inetxIsAlde(m) && o["el_power_level"] == "2000" && o["water_mode"] == "boost" && !o.count("target_temp_water"), "Alde");
 
+    // 6. Heat asked for with every source off
+    inetxModelClear(m);
+    num(0x0404, "AirHeating", "TgtTemp", 205);
+    num(P, "RoomClimate", "Mode", 3);
+    CHECK(!topics().count("no_heat_source"), "sources not reported yet");
+    num(0x0404, "EnergySrc", "GasLevel", 0);
+    num(0x0404, "EnergySrc", "ElectricLevel", 0);
+    CHECK(topics()["no_heat_source"] == "ON", "heating without a source");
+    num(0x0404, "EnergySrc", "ElectricLevel", 7);
+    CHECK(topics()["no_heat_source"] == "OFF", "an unknown electric step is not off");
+    num(0x0404, "EnergySrc", "ElectricLevel", 0);
+    num(P, "RoomClimate", "Mode", 2);
+    CHECK(topics()["no_heat_source"] == "OFF", "cooling needs no heat source");
+    num(P, "RoomClimate", "Mode", 0);
+    num(0x0404, "WaterHeating", "Active", 1);
+    CHECK(topics()["no_heat_source"] == "ON", "water only");
+    num(0x0404, "EnergySrc", "DieselLevel", 1);
+    CHECK(topics()["no_heat_source"] == "OFF" && topics()["gas_enabled"] == "ON", "diesel next to a gas level of 0");
+
     if (fails) { printf("%d COMBI TEST(S) FAILED\n", fails); return 1; }
     printf("ALL COMBI TESTS PASSED\n");
     return 0;

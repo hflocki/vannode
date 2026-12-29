@@ -188,6 +188,7 @@ Diese Keys unter `…/control_status/` haben überall dieselbe Bedeutung. Gesend
 | `error_code` | Zahl, 0 = keiner; beim inetx-node andere Nummern als am CP Plus | ja | – | ja |
 | `gas_enabled` | ON / OFF | – | ja | ja |
 | `mains` | ON / OFF: 230 V liegen an | – | ja | wenn gemeldet |
+| `no_heat_source` | ON = Heizung oder Warmwasser an, aber Gas, Diesel und Heizstab aus | – | mit Bedienteil-Bus oder iNet X | ja |
 | `outdoor_temp` | °C | – | ja | mit Fühler |
 | `glycol_temp` | °C | – | mit Heizbus | – |
 
@@ -247,6 +248,7 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/pump` | `1` = Umwälzpumpe läuft |
 | `…/panel_on` | `1` = Heizung an |
 | `…/error` | `1` = Störung |
+| `…/no_heat_source` | `1` = Heizung oder Warmwasser an, aber Gas und Heizstab aus (nicht, solange nur die Klimaanlage läuft) |
 | `…/ac_input` | `1` = 230 V liegen an. Bei der Compact 3020 kommt der Wert vom Heizbus (`0xD6` Byte 1, Bit 1), weil ihr Bedienteil je nach Anlage immer `0` oder immer `1` meldet; ohne Heizbus ist der Wert dort nicht brauchbar |
 | `…/ci_ok` | `1` = Bedienteil antwortet (letzte 5 s) |
 

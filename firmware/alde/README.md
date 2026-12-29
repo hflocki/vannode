@@ -251,7 +251,7 @@ Für Fahrzeuge, in denen die Alde von einem **Truma-iNet-X-Panel** bedient wird:
 
 Es gehen dieselben MQTT-Topics und Home-Assistant-Entitäten raus wie beim Bedienteil-Bus im Modus „Lesen und steuern“; nur Umwälzpumpe und 230 V gibt es hier nicht. Gesendet wird nur, was sich vom gemeldeten Stand unterscheidet, und immer an das Gerät, das den Wert meldet.
 
-Das Panel wechselt seine Bluetooth-Adresse regelmäßig. Der ESP benutzt deshalb selbst eine private Adresse, damit er das gekoppelte Panel unter der neuen Adresse wiedererkennt. Klappt das Wiederverbinden nach dem Koppeln nicht, testweise `#define INETX_PRIVACY 0` in `config_local.h` setzen und neu koppeln.
+Das Panel wechselt seine Bluetooth-Adresse regelmäßig, der ESP erkennt es am Schlüssel aus der Kopplung wieder. Er selbst benutzt eine feste Adresse (ab 0.21.0, danach einmal neu koppeln). Klappt das Wiederverbinden nach einem Abbruch nicht, das Panel aus- und einschalten; zum Testen `#define INETX_PRIVACY 1` in `config_local.h` setzen (private Adresse) und neu koppeln.
 
 Den Stand der Verbindung zeigen der Reiter **Alde** und der Reiter **Debug** (Zustand, Kopplung, Nachrichten, Bus-Adressen). Mit **Debug** an steht jede Nachricht als Hex im Log – bei Problemen bitte das Log herunterladen und schicken.
 

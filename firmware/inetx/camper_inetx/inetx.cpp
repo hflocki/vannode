@@ -25,9 +25,16 @@
 
 // Library NimBLE-Arduino 2.x (h2zero) is needed for every build of this node
 #include <NimBLEDevice.h>
+#include <Preferences.h>
 
+// Our own address and the keys we hand out while bonding have to fit together:
+//   0  fixed public address, our identity key is not handed out (reported to reconnect on a real panel)
+//   1  rotating private address, the panel gets our identity key to resolve it
+// A public address together with a shared identity key is the combination a panel may ignore after
+// the first disconnect, until it is power-cycled. The rotating address of the panel is resolved
+// either way, with the key the panel gives us. Changing this needs a new bond (see checkKeySet).
 #ifndef INETX_PRIVACY
-#define INETX_PRIVACY 1        // own resolvable address: lets the controller resolve the panel's rotating address
+#define INETX_PRIVACY 0
 #endif
 
 static const char* SVC_UUID    = "fc310002-f3b2-11e8-8eb2-f2801f1b9fd1";
@@ -44,6 +51,9 @@ static const unsigned long PAIR_WINDOW_MS   = 180000;   // bonding allowed after
 static const unsigned long KEEPALIVE_MS     = 45000;    // the panel only sends changes; ask something small
 static const unsigned long STALL_MS         = 150000;   // nothing at all received: link is dead
 static const unsigned long REGISTER_MS      = 20000;
+static const uint8_t       SESSION_RETRIES  = 2;        // new sessions on the same link before it is closed
+static const unsigned long SESSION_SETTLE_MS = 3000;    // late answers of the old session run out
+static const unsigned long SESSION_GOOD_MS  = 600000;   // ran this long: the next failure is a new one
 static const unsigned long TRANSPORT_MS     = 2500;
 
 // ---- shared with the other tasks ----
@@ -242,6 +252,19 @@ static bool sendFrame(const uint8_t* f, size_t n, bool probe = false) {
     return true;
 }
 
+static bool linkUp() {
+    return client && client->isConnected();
+}
+
+// Forget the half-finished transport state, the Bluetooth link stays open
+static void resetTransport() {
+    pump(SESSION_SETTLE_MS);
+    xQueueReset(evq);
+    rxAnnounced = rxOverflow = false;
+    rxLen = rxWant = 0;
+    gotReady = gotAck = false;
+}
+
 static void dropLink() {
     ready = false;
     if (client) {
@@ -433,6 +456,57 @@ static void sendCommands() {
     }
 }
 
+// Holds a running session. Returns why it ended, "" = the link is gone or the bond gets deleted.
+static const char* holdSession() {
+    unsigned long lastAlive = millis();
+    uint8_t aliveMiss = 0;
+    lastRx = millis();
+    while (linkUp() && !forgetReq) {
+        pump(200);
+        sendCommands();
+        if (millis() - lastAlive >= KEEPALIVE_MS) {
+            lastAlive = millis();
+            bool ok = sendFrame(frameBuf, inetxDiscoverFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_BLE_MGMT), true);
+            aliveMiss = ok ? 0 : aliveMiss + 1;
+            if (!linkUp()) break;
+            rssi = client->getRssi();
+            if (aliveMiss >= 3) return "keep-alive unanswered 3 times";
+        }
+        if (millis() - lastRx > STALL_MS) return "nothing received";
+    }
+    return "";
+}
+
+// Runs sessions on the open link. A session that fails or goes quiet is started again on the same
+// link first: after a disconnect the panel may refuse a new connection until it is power-cycled.
+// Returns true if at least one session worked.
+static bool runSessions() {
+    bool worked = false;
+    uint8_t retries = 0;
+    for (;;) {
+        const char* why = "start failed";
+        if (startSession()) {
+            worked = true;
+            ready = true;
+            changed = true;
+            setState("Verbunden");
+            evlog::add("iNet X verbunden");
+            const unsigned long since = millis();
+            why = holdSession();
+            ready = false;
+            changed = true;
+            if (millis() - since >= SESSION_GOOD_MS) retries = 0;
+        }
+        if (!linkUp() || forgetReq || retries >= SESSION_RETRIES) return worked;
+        retries++;
+        dbglogf("[INETX] Session: %s, starting again on the same link (%u of %u)", why, retries, SESSION_RETRIES);
+        evlog::add("iNet X: Sitzung neu gestartet");
+        setState("Sitzung neu starten");
+        resetTransport();
+        if (!linkUp()) return worked;
+    }
+}
+
 static void task(void*) {
     unsigned long backoff = 2000;
     for (;;) {
@@ -462,38 +536,34 @@ static void task(void*) {
             backoff = backoff < 60000 ? (backoff ? backoff * 2 : 2000) : 60000;
             continue;
         }
-        if (!startSession()) {
-            dropLink();
+        const bool worked = runSessions();
+        dropLink();
+        if (!worked) {
             vTaskDelay(pdMS_TO_TICKS(backoff));
-            backoff = backoff < 60000 ? backoff * 2 : 60000;
+            backoff = backoff < 60000 ? (backoff ? backoff * 2 : 2000) : 60000;
             continue;
         }
         backoff = 2000;
-        ready = true;
-        changed = true;
-        setState("Verbunden");
-        evlog::add("iNet X verbunden");
-        unsigned long lastAlive = millis();
-        uint8_t aliveMiss = 0;
-        while (client && client->isConnected() && !forgetReq) {
-            pump(200);
-            sendCommands();
-            if (millis() - lastAlive >= KEEPALIVE_MS) {
-                lastAlive = millis();
-                bool ok = sendFrame(frameBuf, inetxDiscoverFrame(frameBuf, sizeof(frameBuf), ourAddr, INETX_BLE_MGMT), true);
-                aliveMiss = ok ? 0 : aliveMiss + 1;
-                rssi = client->getRssi();
-                if (aliveMiss >= 3) { dbglogf("[INETX] Keep-alive unanswered 3 times"); break; }
-            }
-            if (millis() - lastRx > STALL_MS) { dbglogf("[INETX] Nothing received for %lu s", STALL_MS / 1000); break; }
-        }
-        ready = false;
-        changed = true;
-        dropLink();
         evlog::add("iNet X getrennt");
         setState("Getrennt – verbinde neu");
         vTaskDelay(pdMS_TO_TICKS(3000));
     }
+}
+
+// A bond made with the other key set (or by a firmware before 0.1.1 / 0.21.0) would not
+// reconnect: delete it once, so that the web page asks for a new pairing.
+static void checkKeySet() {
+    const uint8_t want = INETX_PRIVACY ? 2 : 1;
+    Preferences p;
+    if (!p.begin("inetxkeys", false)) return;
+    if (p.getUChar("set", 0) != want) {
+        if (NimBLEDevice::getNumBonds() > 0) {
+            NimBLEDevice::deleteAllBonds();
+            evlog::add("iNet X: alte Kopplung gelöscht, bitte neu koppeln");
+        }
+        p.putUChar("set", want);
+    }
+    p.end();
 }
 
 void inetxBegin() {
@@ -510,8 +580,10 @@ void inetxBegin() {
     NimBLEDevice::setMTU(247);
     NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);   // "just works", as the panel bonds
     NimBLEDevice::setSecurityAuth(true, false, true);
-    NimBLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
+    // Init keys = ours (we start the connection), resp keys = those of the panel
+    NimBLEDevice::setSecurityInitKey(BLE_SM_PAIR_KEY_DIST_ENC | (INETX_PRIVACY ? BLE_SM_PAIR_KEY_DIST_ID : 0));
     NimBLEDevice::setSecurityRespKey(BLE_SM_PAIR_KEY_DIST_ENC | BLE_SM_PAIR_KEY_DIST_ID);
+    checkKeySet();
     bonds = (uint8_t)NimBLEDevice::getNumBonds();
     dbglogf("[INETX] BLE started, %u bond(s) stored", bonds);
     xTaskCreatePinnedToCore(task, "inetx", 8192, nullptr, 1, nullptr, 1);

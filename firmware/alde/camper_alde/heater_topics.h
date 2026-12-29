@@ -43,12 +43,13 @@ struct HeaterState {
     float outdoor;          // outdoor sensor of the heater
     float glycol;           // glycol circuit (Alde)
     int8_t mains;           // 230 V present
+    int8_t noSource;        // 1 = heat is asked for, but gas / diesel and electric are all off
 };
 
 inline void heaterStateClear(HeaterState& s) {
     s.source = nullptr;
     s.fan = nullptr;
-    s.alive = s.on = s.heating = s.venting = s.gas = s.error = s.mains = -1;
+    s.alive = s.on = s.heating = s.venting = s.gas = s.error = s.mains = s.noSource = -1;
     s.waterStep = HW_UNKNOWN;
     s.elWatt = s.errorCode = -1;
     s.room = s.target = s.water = s.waterTarget = s.outdoor = s.glycol = NAN;
@@ -56,6 +57,14 @@ inline void heaterStateClear(HeaterState& s) {
 
 inline const char* heaterWaterText(int8_t step) {
     return step == HW_OFF ? "off" : step == HW_ECO ? "eco" : step == HW_HIGH ? "high" : step == HW_BOOST ? "boost" : nullptr;
+}
+
+// Heat is asked for, but nothing is allowed to make it: 1 / 0, -1 unknown. gas, el = source switched
+// on, demand = room heating or hot water switched on (1 / 0, -1 unknown).
+inline int8_t heaterNoSource(int8_t gas, int8_t el, int8_t demand) {
+    if (gas == 1 || el == 1) return 0;
+    if (gas < 0 && el < 0) return -1;      // nothing known about the sources
+    return demand;
 }
 
 // Calls emit(key, value) for every key with a known value. Without a connection to the heater
@@ -102,6 +111,7 @@ void heaterTopicsEach(const HeaterState& s, F emit) {
     num("outdoor_temp", s.outdoor, "%.1f");
     num("glycol_temp", s.glycol, "%.1f");
     flag("mains", s.mains);
+    flag("no_heat_source", s.noSource);
 }
 
 // One command from <heater prefix>/set/<key>. Fields left at -1 / hasTarget = false are not touched.

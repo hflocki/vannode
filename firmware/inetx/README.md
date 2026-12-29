@@ -19,7 +19,7 @@ Der Node verbindet sich per Bluetooth mit einem **Truma-iNet-X-Panel** und zeigt
 
 ## Funktionen
 
-- Raumtemperatur, Sollwert, Heizung an/aus, Heizstufe, Wassertemperatur, Warmwasser-Stufe, Gas/Diesel, Heizstab, 230 V, Außentemperatur und Störungscode (nur, was Panel und Heizung melden)
+- Raumtemperatur, Sollwert, Heizung an/aus, Heizstufe, Wassertemperatur, Warmwasser-Stufe, Gas/Diesel, Heizstab, 230 V, Außentemperatur, Störungscode und der Hinweis *Keine Wärmequelle an* (nur, was Panel und Heizung melden)
 - Werte unter den **gemeinsamen Heizungs-Topics** `camper/heater/…`, wie beim [heater-node](../heater/README.md). Das Display zeigt sie auf der Heizungsseite, Home Assistant legt die Entitäten automatisch an
 - Koppeln und Kopplung löschen in der Web-Oberfläche
 - Log mit den gemeldeten Werten zum Herunterladen, falls etwas nicht stimmt
@@ -77,7 +77,8 @@ Befehle unter `camper/heater/set/…` lehnt der Node ab und meldet das unter `ca
 |---|---|
 | Panel wird nicht gefunden | „Gerät hinzufügen“ am Panel offen lassen, ESP näher ans Panel legen, noch einmal *Koppeln* |
 | Koppeln klappt nicht | Am Panel ein altes Gerät löschen, dann *Kopplung löschen* und neu koppeln |
-| Nach einiger Zeit keine Verbindung mehr | Das Panel wechselt seine Bluetooth-Adresse. Testweise `#define INETX_PRIVACY 0` in `config_local.h` setzen und neu koppeln |
+| Nach einem Abbruch keine Verbindung mehr | Panel aus- und einschalten. Kommt das wieder vor, bitte das Log schicken. Zum Testen: `#define INETX_PRIVACY 1` in `config_local.h` (private statt fester Bluetooth-Adresse) und neu koppeln |
+| Nach dem Update auf 0.1.1 „Nicht gekoppelt“ | So gewollt, einmal neu koppeln. Den alten Eintrag am Panel vorher löschen |
 | Werte fehlen oder sind falsch | *Debug* einschalten, am Panel genau eine Sache ändern, Log herunterladen und mit der Beschreibung schicken |
 
 Das Log enthält keine Zugangsdaten, kann aber Seriennummern der Geräte enthalten. Bitte vor dem Weitergeben durchsehen.

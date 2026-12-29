@@ -141,6 +141,15 @@ String heaterFault() {
   return s;
 }
 
+bool heaterNoSource() {
+  // Changing from gas to electric can pass through "both off": wait a minute
+  static uint32_t since = 0;
+  if (!store::devOnline(DEV_HEATER) || store::get(DP_HEAT_NOSRC) != "ON") { since = 0; return false; }
+  const uint32_t now = millis() | 1;
+  if (!since) since = now;
+  return now - since >= 60000;
+}
+
 bool awningIsSwitch() { return settings.awnSrc.isEmpty(); }
 
 int8_t awning() {

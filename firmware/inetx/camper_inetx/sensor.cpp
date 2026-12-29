@@ -30,6 +30,7 @@ const KeyDef KEYS[] = {
     {"outdoor_temp",       "Außentemperatur",         "°C", "temperature", "mdi:thermometer",             'n'},
     {"heater_error",       "Störung",                 "",   "problem",     "mdi:alert-circle",            'b'},
     {"error_code",         "Störungscode",            "",   nullptr,       "mdi:alert-circle-outline",    'n'},
+    {"no_heat_source",     "Keine Wärmequelle an",    "",   "problem",     "mdi:fire-off",                'b'},
     {"target_temp_room",   "Raum-Ziel (0 = aus)",     "°C", "temperature", "mdi:thermostat",              'n'},
     {"source",             "Quelle",                  "",   nullptr,       "mdi:information-outline",     't'},
 };

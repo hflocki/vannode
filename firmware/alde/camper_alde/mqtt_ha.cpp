@@ -309,6 +309,7 @@ static const char* const BINARY_KEYS[][2] = {
     {"pump",        "running"},
     {"panel_on",    "power"},
     {"error",       "problem"},
+    {"no_heat_source", "problem"},
     {"ac_input",    "plug"},
     {"ci_ok",       "connectivity"},
 };

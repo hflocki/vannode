@@ -37,7 +37,7 @@ const M = {
       ['target_temp_water', 'Warmwasser Ziel', '°C', '40'], ['water_fast', 'Warmwasser schnell', '', 'OFF'],
       ['energy_mix', 'Energieart', '', 'gas'], ['gas_enabled', 'Gas / Diesel erlaubt', '', 'ON'],
       ['el_power_level', 'Heizstab', 'W', '0'], ['mains', '230 V', '', 'OFF'], ['outdoor_temp', 'Außentemperatur', '°C', ''],
-      ['heater_error', 'Störung', '', 'OFF'], ['error_code', 'Störungscode', '', '0'],
+      ['heater_error', 'Störung', '', 'OFF'], ['error_code', 'Störungscode', '', '0'], ['no_heat_source', 'Keine Wärmequelle an', '', 'OFF'],
       ['target_temp_room', 'Raum-Ziel (0 = aus)', '°C', '21'], ['source', 'Quelle', '', 'inetx']];
     return {values: vals.map(([key, name, unit, v]) => ({key, name, unit, v})), ok: true, age: 0, inetx: M.panel(),
             wifi: 'Verbunden', rssi: -61, mqtt: true, uptime: M.up(), heap: 168000, wifi_drops: 0, wifi_reason: '--'};

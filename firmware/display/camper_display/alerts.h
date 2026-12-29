@@ -30,6 +30,7 @@ String warnings(std::vector<uint8_t>* cats = nullptr);
 // offline. Codes without a known kind: "Fehler 212: ..." ("Warnung" while the heater reports
 // operating status "warning").
 String heaterFault();
+bool heaterNoSource();   // heat asked for with gas and electric off, for at least a minute
 
 // Awning: a switch on the display / web page / MQTT, or an own contact sensor (settings.awnSrc)
 bool   awningIsSwitch();      // true = switch, false = contact sensor

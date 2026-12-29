@@ -55,6 +55,7 @@ const DpDef DEFS[DP_COUNT] = {
   {"heat_op",     DEV_HEATER, "control_status/operating_status_text"},
   {"heat_err",    DEV_HEATER, "control_status/error_code"},
   {"heat_errflag",DEV_HEATER, "control_status/heater_error"},
+  {"heat_nosrc",  DEV_HEATER, "control_status/no_heat_source"},  // ON = heat asked for, gas and electric off
   {"heat_decoke", DEV_HEATER, "control_status/decoke"},
   {"heat_drem",   DEV_HEATER, "control_status/decoke_remaining"},
   {"heat_model",  DEV_HEATER, "control_status/heater_model"},   // fault code meaning per family
@@ -152,6 +153,7 @@ const char* aldeSub(int i) {
     case DP_HEAT_WATERMODE: return "water_mode";
     case DP_HEAT_WATER:     return "water";
     case DP_HEAT_ERROR:     return "error";
+    case DP_HEAT_NOSRC:     return "no_heat_source";
     case DP_AL_GAS:         return "gas_enabled";
     case DP_AL_EL:          return "el_level";
     case DP_AL_MAINS:       return "ac_input";
@@ -163,7 +165,7 @@ const char* aldeSub(int i) {
 // Same values as the heater-node, so tile, page, rules and warnings need no second version
 String aldeValue(int i, const String& v, const char* payload, unsigned int len) {
   switch (i) {
-    case DP_HEAT_ALIVE: case DP_HEAT_ERROR: case DP_AL_GAS: case DP_AL_MAINS:
+    case DP_HEAT_ALIVE: case DP_HEAT_ERROR: case DP_HEAT_NOSRC: case DP_AL_GAS: case DP_AL_MAINS:
       return v == "1" ? "ON" : v == "0" ? "OFF" : "";
     case DP_HEAT_HVAC:      return v == "1" ? "heat" : v == "0" ? "off" : "";
     case DP_HEAT_WATERMODE: return v == "0" ? "off" : v == "1" ? "eco" : v == "2" ? "boost" : "";

@@ -60,6 +60,7 @@ const ValueDef VALUES[] = {
     {"error",           "Störung",              "",    nullptr,       "mdi:alert-circle",           0, true},
     {"ac_input",        "230 V",                "",    nullptr,       "mdi:power-plug-outline",     0, true},
     {"ci_ok",           "Bedienteil-Bus",       "",    nullptr,       "mdi:lan-connect",            0, true},
+    {"no_heat_source",  "Keine Wärmequelle an", "",    nullptr,       "mdi:fire-off",               0, true},
 };
 const uint8_t VALUE_COUNT = sizeof(VALUES) / sizeof(VALUES[0]);
 static_assert(sizeof(VALUES) / sizeof(VALUES[0]) <= MAX_VALUES, "Too many values, raise MAX_VALUES");
@@ -678,6 +679,7 @@ void sensorHeaterState(HeaterState& s) {
     s.outdoor = valueOf("outdoor");
     s.glycol = valueOf("glycol");
     s.mains = flagOf("ac_input");
+    s.noSource = flagOf("no_heat_source");
 }
 
 const char* sensorHeaterCommand(const char* key, const char* value) {
@@ -739,6 +741,11 @@ void sensorInit() {
     }
 }
 
+// 1 / 0 / -1 (unknown) as a value
+static float tri(int v) {
+    return v < 0 ? NAN : (float)v;
+}
+
 static void copyReadings(unsigned long now) {
     const AldeReadings& r = lin.readings();
     bool ci = sensorCiOk() && ciState.valid;
@@ -758,6 +765,7 @@ static void copyReadings(unsigned long now) {
             v ? ix.error : N,
             N,                                                      // 230 V: not reliable on this bus
             inetxReady() ? 1.0f : 0.0f,
+            v ? tri(inetxNoSource(ix)) : N,
         };
         static_assert(sizeof(isrc) / sizeof(isrc[0]) == sizeof(VALUES) / sizeof(VALUES[0]), "VALUES[] and isrc[] differ");
         for (uint8_t i = 0; i < VALUE_COUNT; i++) sensorData.values[i] = isrc[i];
@@ -780,6 +788,8 @@ static void copyReadings(unsigned long now) {
         ci ? (float)c.pump : N, ci ? (float)c.panel_on : N, ci ? (float)c.error : N,
         ci ? aldeMains(c3020, h, lin.busOk(now) ? r.mains : N, c.ac_input) : N,
         (ciActiveMode > 0 && ciActiveMode != 3) ? (sensorCiOk() ? 1.0f : 0.0f) : N,
+        // Water mode 3 is unknown, but not off. While the AC unit runs, "panel on" can mean cooling only.
+        ci ? tri(heaterNoSource(c.gas ? 1 : 0, c.el_level ? 1 : 0, c.water || (c.panel_on && acActive != 1) ? 1 : 0)) : N,
     };
     static_assert(sizeof(src) / sizeof(src[0]) == sizeof(VALUES) / sizeof(VALUES[0]), "VALUES[] and src[] differ");
     for (uint8_t i = 0; i < VALUE_COUNT; i++) sensorData.values[i] = src[i];

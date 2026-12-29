@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <script>
-const VERS = {"template": "1.9.0", "alde": "0.20.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.52.1", "heater": "1.18.1", "inetx": "0.1.0", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
+const VERS = {"template": "1.9.0", "alde": "0.21.0", "battery": "2.14.0", "ble": "2.17.0", "display": "2.53.0", "heater": "1.18.1", "inetx": "0.1.1", "io": "1.6.0", "level": "2.13.0", "maxxfan": "1.16.0", "pocket": "1.10.0", "powerstation": "0.8.0", "tanklevel": "1.22.0", "temp": "1.12.0"};   // versions of all nodes, from config.h
 // display-node: wall panel; the web page mirrors it over a WebSocket (t: cfg / v / f / err)
 const M = {
   sig: Array.from({length: 40}, (_, i) => Math.round(-108 + i / 4)), aim: 0,
@@ -2883,6 +2883,7 @@ vnI18nAdd('en', {
   "Heizung offline": "Heater offline",
   "Heizung": "Heater",
   "Heizung: *": "Heater: *",
+  "Keine Wärmequelle an (Gas und Strom aus)": "No heat source on (gas and electric off)",
   "CP Plus nicht verbunden": "CP Plus not connected",
   "Keine Warnungen": "No warnings",
   "Keine Batterien gemeldet": "No batteries reported",

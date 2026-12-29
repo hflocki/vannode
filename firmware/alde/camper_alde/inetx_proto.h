@@ -188,6 +188,9 @@ bool inetxIsAlde(const InetxModel& m);
 // Room heating switched on (room mode heat or automatic): 1 / 0, -1 unknown
 int inetxRoomOn(const InetxModel& m);
 
+// Room heating or hot water is on, but gas, diesel and electric are all off: 1 / 0, -1 unknown
+int inetxNoSource(const InetxModel& m);
+
 // The model in the common heater format (heater_topics.h). ready = session with the panel is up.
 struct HeaterState;
 void inetxToHeater(const InetxModel& m, bool ready, HeaterState& s);

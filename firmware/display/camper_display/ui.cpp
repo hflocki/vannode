@@ -863,6 +863,7 @@ String warnings(std::vector<uint8_t>* cats = nullptr) {
     add(a, WC_TEMP);
   }
   if (alerts::heaterFault().length()) add("Heizung: " + alerts::heaterFault(), WC_HEATER);
+  if (alerts::heaterNoSource()) add("Heizung: Keine W\xC3\xA4" "rmequelle an (Gas und Strom aus)", WC_HEATER);
   // devices of the BLE / battery node that do not report (their alarm_text)
   if (store::devOnline(DEV_BLE)) {
     String a = store::get(DP_TB_ALARM);

@@ -509,6 +509,18 @@ static int8_t flagOf(float v) {
     return isnan(v) ? -1 : v != 0 ? 1 : 0;
 }
 
+// Gas or diesel allowed. A Combi can report both levels, the one it does not have stays at 0.
+static int8_t fuelOn(const InetxModel& m) {
+    const int8_t g = flagOf(m.gas), d = flagOf(m.diesel);
+    return g > d ? g : d;
+}
+
+int inetxNoSource(const InetxModel& m) {
+    const int room = inetxRoomOn(m), water = inetxWaterMode(m);
+    const int8_t demand = room == 1 || water > 0 ? 1 : room < 0 && water < 0 ? -1 : 0;
+    return heaterNoSource(fuelOn(m), flagOf(m.el_level), demand);
+}
+
 void inetxToHeater(const InetxModel& m, bool ready, HeaterState& s) {
     heaterStateClear(s);
     const bool alde = inetxIsAlde(m);
@@ -523,7 +535,8 @@ void inetxToHeater(const InetxModel& m, bool ready, HeaterState& s) {
     s.errorCode = isnan(m.error_code) ? -1 : (int32_t)m.error_code;
     s.outdoor = m.outdoor;
     s.mains = flagOf(m.mains);
-    s.gas = !isnan(m.gas) ? flagOf(m.gas) : flagOf(m.diesel);     // diesel counts as "gas", like the heater-node
+    s.gas = fuelOn(m);               // diesel counts as "gas", like the heater-node
+    s.noSource = (int8_t)inetxNoSource(m);
     if (!isnan(m.el_level) && m.el_level >= 0 && m.el_level <= 3)
         s.elWatt = (int32_t)m.el_level * (alde ? 1000 : 900);
     s.water = m.water;

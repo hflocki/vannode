@@ -14,7 +14,6 @@ const M = {
     hostname: 'display-node', displayName: 'Camper', apPass: '********', webUser: 'admin', webPass: '********', webAuthMode: 1,
     wifiSsid: 'Camper-WLAN', wifiPass: '********', staticIp: false, ip: '', gateway: '', subnet: '', dns: '',
     mqttHost: '192.168.1.1', mqttPort: 1883, mqttUser: '', mqttPass: '',
-    tsOn: true, tsName: '', tsKey: '', ts: {built: true, on: true, code: 4, ip: '100.101.102.103', peers: 3, name: 'display-node', heap: 112},
     prefixSelf: 'camper/display', prefixTank: 'camper/tanklevel', prefixLevel: 'camper/level', prefixHeater: 'camper/heater',
     prefixFan: 'camper/maxxfan', prefixTemp: 'camper/temp', prefixBattery: 'camper/battery', prefixBle: 'camper/tool', prefixBle2: '', prefixBle3: '', prefixAlde: 'camper/alde', prefixIo: 'camper/io', fanPort: 1,
     ntpServer: 'pool.ntp.org', tz: 'CET-1CEST,M3.5.0,M10.5.0/3',
@@ -216,8 +215,6 @@ const M = {
       return M.rules.rules.map((r, i) => i === 0 ? {known: true, active: door, owned: door, allowed: true, last: door ? 'an 19:42' : 'aus 19:40'} : {known: false, active: false, owned: false, allowed: true, last: ''});
     }
     if (path === '/api/pages') { M.pages = body; return {ok: true, msg: 'Seiten gespeichert'}; }
-    if (path === '/api/tailscale/logout') return {ok: true, msg: 'Abgemeldet, Neustart ...', reboot: true};
-    if (path === '/api/tailscale') return M.cfg.ts || {built: true, on: false, code: -1};
     if (path === '/api/scan') return {running: false, nets: [{ssid: 'Camper-WLAN', rssi: -48}, {ssid: 'Campingplatz-Gast', rssi: -77}]};
     if (path === '/api/pushover/test') { M.save({poStatus: 'OK ' + new Date().toTimeString().slice(0, 5)}); return {ok: true, msg: 'Testnachricht wird gesendet'}; }
     if (path === '/api/history') {
@@ -1914,13 +1911,6 @@ function pgSettings(){
    <p class="mu" id="brkFbHint" style="margin-top:-4px" hidden>Das Display verbindet sich normal mit dem Broker oben. Ist er 2 Minuten nicht erreichbar, wechselt es auf den eigenen Broker und zurück, sobald er wieder da ist. Bei den anderen Nodes unter <i>Ersatz-Broker</i> die <b>IP-Adresse des Displays</b> eintragen, dann wechseln sie mit.</p>
    <p class="mu" style="margin-top:-4px">Für Camper ohne Router mit Broker oder zum Testen: Das Display ist dann selbst der MQTT-Broker (Port wie oben, Benutzer und Passwort wie oben gelten für alle Geräte, leer = ohne Anmeldung). Das Feld <i>Broker</i> wird dann nicht gebraucht. Bei den anderen Nodes als Broker die <b>IP-Adresse des Displays</b> eintragen, am besten mit fester IP (Einstellungen → WLAN). Gespeicherte Nachrichten (retained) hält das Display nur im Speicher: Nach einem Neustart senden die Geräte ihre Werte von selbst neu, das dauert ein paar Sekunden. Ab Werk aus, Änderung startet das Display neu.</p>
    <p class="mu" id="brkst" hidden></p></details>
-  <details data-g="net" id="tssec"><summary>Tailscale</summary>
-   <p class="mu">Bringt das Display in dein Tailnet: Webseite und eigener Broker sind dann von unterwegs unter seiner 100.x-Adresse erreichbar, ohne Portfreigabe am Router. Gilt nur für das Display selbst, nicht für die anderen Geräte. Ab Werk aus, jede Änderung startet das Display neu.</p>
-   <label class="chk"><input type="checkbox" id="tsOn"> Tailscale einschalten</label>
-   <div class="f2">${inp('tsName','Gerätename im Tailnet (leer = Hostname)','text','display-node')}${inp('tsKey','Auth-Key (optional)','password','tskey-auth-…')}</div>
-   <p class="mu" style="margin-top:-4px">Ohne Auth-Key meldest du das Display per Link an: Nach dem Neustart erscheint hier der Link, öffnen und mit deinem Tailscale-Konto bestätigen. In der Tailscale-Verwaltung beim Display danach <i>Disable key expiry</i> wählen, sonst muss es sich nach Ablauf des Schlüssels neu anmelden.</p>
-   <p class="mu" id="tsst"></p>
-   <div class="row"><button class="btn sm" type="button" id="tsout" hidden>Abmelden</button></div></details>
   <details data-g="svc"><summary>Wetter</summary>
    <p class="mu">Wetter von <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (kostenlos, ohne Anmeldung). Das Display braucht dafür Internet über den Router. Warnungen (Böen, Gewitter) erscheinen oben im Display und gehen auch per Pushover raus.</p>
    <label class="chk"><input type="checkbox" id="wxOn"> Wetter abrufen</label>
@@ -1991,11 +1981,10 @@ function pgSettings(){
   <section data-g="rules">${pgRules()}</section>
   <details data-g="sys" class="fixed" open><summary>System</summary>
    ${inp('hostname','Gerätename (Hostname)')}${inp('apPass','Passwort Setup-WLAN (min. 8 Zeichen)','password')}
-   <div><label>Login für die Weboberfläche</label><select id="webAuthMode" onchange="authHint()"><option value="0">Immer</option><option value="1">Nur im WLAN (über Tailscale ohne)</option><option value="2">Aus</option></select></div>
+   <div><label>Login für die Weboberfläche</label><select id="webAuthMode" onchange="authHint()"><option value="0">Immer</option><option value="2">Aus</option></select></div>
    <div class="f2" id="authRow">${inp('webUser','Web-Benutzer (leer = bleibt)')}${inp('webPass','Web-Passwort (leer = bleibt)','password')}</div>
-   <p class="mu" id="authTs" hidden>Über Tailscale öffnet sich die Seite ohne Login: Wer im Tailnet ist, ist schon angemeldet. Im WLAN fragt sie wie gewohnt. Ist Tailscale nicht verbunden, gilt der Login überall.</p>
    <p class="mu" id="authOn">Ab Werk an (admin / admin). Login vergessen: über USB den Befehl <code>noauth</code> im seriellen Monitor senden, dann gilt wieder der Werks-Login und der Login ist wieder an.</p>
-   <p class="mu" id="authOff" hidden>Ohne Login kann jeder im WLAN (und mit Tailscale im Tailnet) die Seite öffnen und alles ändern, auch Firmware hochladen. Nur ausschalten, wenn das Netz abgesichert ist.</p>
+   <p class="mu" id="authOff" hidden>Ohne Login kann jeder im WLAN die Seite öffnen und alles ändern, auch Firmware hochladen. Nur ausschalten, wenn das Netz abgesichert ist.</p>
    <div class="f2">${inp('ntpServer','Zeitserver')}${inp('tz','Zeitzone (POSIX)')}</div>
    <p class="mu" id="sysinfo"></p>
    </details>
@@ -2093,7 +2082,7 @@ function showGroup(g,fromSec,el){setGroup=g;try{localStorage.setItem('setGroup',
   if(!fromSec){const e=document.querySelector(`#sets>[data-g="${g}"]`);if(e){showSec(e.dataset.sec);return}}
   if(el&&el.tagName==='SECTION'&&g==='rules'){if(!rulesLoaded){rulesLoaded=true;loadRules()}else ruleState()}
   const sd=$('#snd');if(g==='dev'&&sd&&!sd.open){sd.open=true}}
-const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixInetx','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtLink','rtSmsNo','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','tsName','tsKey','nightFrom','nightTo','nightBri'];
+const FIELDS=['cerboId','wifiSsid','wifiPass','ip','gateway','subnet','dns','mqttHost','mqttPort','mqttUser','mqttPass','prefixTank','prefixLevel','prefixHeater','prefixFan','prefixTemp','prefixBattery','prefixBle','prefixBle2','prefixBle3','prefixAlde','prefixInetx','prefixIo','prefixEcoflow','prefixSelf','dimBrightness','screenTimeout','displayName','hostname','apPass','webUser','webPass','ntpServer','tz','poToken','poUser','wxLat','wxLon','wxName','wxTopic','rtTopic','rtHost','rtUser','rtPass','rtPoll','rtMcc','rtLink','rtSmsNo','rtWarnPct','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpTopic','dpDoor','dpSpeed','dpSecs','nightFrom','nightTo','nightBri'];
 async function loadSettings(){
   rulesLoaded=false;
   try{
@@ -2109,7 +2098,6 @@ async function loadSettings(){
     {const l=(ST.webTiles||WEB_DEFAULT).split(',');for(let i=0;i<16;i++){const e=$('#wt'+i);if(e)e.value=l[i]||'none'}}
     LINKS=(ST.links||[]).map(x=>({n:x.n,u:x.u}));renderLinks();
     $('#brkOn').checked=!!ST.brkOn;$('#brkFb').checked=!!ST.brkFb;brkHint();
-    $('#tsOn').checked=!!ST.tsOn;tsShow(ST.ts);
     $('#webAuthMode').value=String(ST.webAuthMode??(ST.webAuth===false?2:0));authHint();
     $('#warnWake').checked=!!ST.warnWake;$('#dimLogo').checked=ST.dimLogo!==false;$('#nightOn').checked=!!ST.nightOn;$('#wxOn').checked=!!ST.wxOn;$('#wxEvery').value=String(ST.wxEvery||60);
     $('#slt').innerHTML=$('#slb').innerHTML='';renderSlots();
@@ -2126,7 +2114,7 @@ async function loadSettings(){
   if(!SET_GROUPS.some(x=>x[0]===setGroup))setGroup='view';
   showSec(setSec);
   // every change marks its section; the bar below saves all of them together
-  const NOMARK=['setq','ffilter','wxq','mqtest','potest','scan','tsout','wxsearch','fstart','fdisc'];
+  const NOMARK=['setq','ffilter','wxq','mqtest','potest','scan','wxsearch','fstart','fdisc'];
   const mark=e=>{const t=e.target,sec=t.closest('#sets>[data-g]');if(!sec||NOMARK.includes(t.id)||t.closest('#vn-system,#vn-sso,.about,#devsec'))return;
     if(e.type==='click'){const b=t.closest('button');if(!b||NOMARK.includes(b.id)||b.closest('summary'))return}
     else if(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&t.type!=='checkbox'&&t.type!=='range')t.classList.add('chg');
@@ -2137,8 +2125,6 @@ async function loadSettings(){
   $('#lnksug').onclick=()=>{readLinks();SUGGEST.forEach(([n,h])=>{if(!LINKS.some(x=>x.u.includes(h)||x.n.toLowerCase()===n.toLowerCase()))LINKS.push({n,u:'http://'+h+'.local/'})});renderLinks()};
   $('#brightness').oninput=e=>send({c:'bri',v:e.target.value});
   $('#scan').onclick=scan;
-  $('#tsout').onclick=()=>{if(confirm('Display bei Tailscale abmelden? Die Schlüssel werden gelöscht, danach startet es neu und muss neu angemeldet werden.'))post('/api/tailscale/logout')};
-  clearInterval(tsTimer);tsTimer=setInterval(tsPoll,4000);
   $('#wxsearch').onclick=wxSearch;$('#wxq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();wxSearch()}};
   $('#potest').onclick=async()=>{await post('/api/pushover/test');setTimeout(async()=>{try{const r=await fetch('/api/settings');const s=await r.json();$('#postat').textContent=s.poStatus?'Zuletzt: '+s.poStatus:''}catch(e){}},6000)};
   $('#fstart').onclick=()=>send({c:'finder',on:!finder.on,f:$('#ffilter').value});
@@ -2151,29 +2137,6 @@ function brkHint(){
   $('#brkFbRow').hidden=!on;$('#brkFbHint').hidden=!fb;
   const b=ST.brk||{};
   if(st){st.hidden=!b.on;if(b.on)st.textContent=`Läuft auf Port ${b.port}: ${b.clients} Geräte verbunden, ${b.retained} gespeicherte Nachrichten (${b.kb} kB), ${b.msgs} Nachrichten seit dem Start.`}
-}
-// Tailscale card: status line (codes = microlink_state_t), refreshed while the card is open
-const TS_ST=['bereit','wartet auf WLAN','verbindet …','meldet sich an …','verbunden','verbindet neu …','Fehler','Anmeldung abgelehnt – Auth-Key abgelaufen oder Gerät in der Tailscale-Verwaltung nicht freigegeben','Anmeldung nötig'];
-let tsTimer=0;
-function tsShow(t){
-  const st=$('#tsst');if(!st||!t)return;
-  const out=$('#tsout');out.hidden=!t.built;
-  if(!t.built){st.textContent='Nicht in dieser Firmware (beim Bauen mit WITH_TAILSCALE 0 abgeschaltet).';$('#tsOn').disabled=true;return}
-  if(!t.on){st.textContent='Aus.';return}
-  let h;
-  if(t.code<0)h=t.wait==='ram'?`Nicht gestartet: zu wenig freier Arbeitsspeicher (${t.heap} kB). Zum Beispiel den eigenen Broker abschalten und neu starten.`:t.wait==='wifi'?'Wartet auf WLAN …':'Startet …';
-  else if(t.code===4)h=`<b>Verbunden</b> als ${esc(t.name)}: <a href="http://${esc(t.ip)}/" target="_blank" rel="noopener">http://${esc(t.ip)}/</a> · <span>${t.peers} Geräte im Tailnet</span>`;
-  else if(t.code===8)h=t.url?`<b>Anmeldung nötig:</b> <a href="${esc(t.url)}" target="_blank" rel="noopener">Anmelde-Link öffnen</a> und mit deinem Tailscale-Konto bestätigen.`:'Anmeldung nötig, warte auf den Link …';
-  else h=esc(TS_ST[t.code]||'?');
-  if(t.code>=0&&t.heap!==undefined)h+=`<br><small>Freier interner RAM: ${t.heap} kB</small> <small>(größter Block ${t.block} kB)</small>`;
-  if(t.stk){const k=Object.keys(t.stk);if(k.length)h+=`<br><small>Stack-Reserve: </small><small translate="no">${k.map(n=>`${n} ${(t.stk[n].free/1024).toFixed(1)}/${t.stk[n].size/1024} kB`).join(' · ')}</small>`}
-  if(t.nodekey&&t.code!==4)h+=`<br><small>Tailnet Lock: auf einem Signier-Knoten ausführen</small><br><code translate="no" style="user-select:all;word-break:break-all">tailscale lock sign ${esc(t.nodekey)}</code>`;
-  st.innerHTML=h;
-}
-async function tsPoll(){
-  const d=$('#tssec');if(!d){clearInterval(tsTimer);return}
-  if(!d.open||!$('#tsOn').checked||document.visibilityState!=='visible')return;
-  try{const r=await fetch('/api/tailscale');if(r.ok)tsShow(await r.json())}catch(e){}
 }
 async function post(url,body,quiet){
   let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):'{}'})}catch(e){toast('Keine Verbindung');return false}
@@ -2414,14 +2377,14 @@ function fillOutAwn(){
   $('#awnSrc').innerHTML=opt('','Schalter von Hand',ac)+con.map(n=>opt(n,'Kontakt: '+n,ac)).join('');
 }
 // Web login switch: user / password only with the login on
-function authHint(){const m=+$('#webAuthMode').value,on=m!==2;$('#authRow').hidden=!on;$('#authOn').hidden=!on;$('#authTs').hidden=m!==1;$('#authOff').hidden=on}
+function authHint(){const m=+$('#webAuthMode').value,on=m!==2;$('#authRow').hidden=!on;$('#authOn').hidden=!on;$('#authOff').hidden=on}
 function saveSettings(quiet){return post('/api/settings',settingsBody(),quiet)}
 function settingsBody(){
   const o={};FIELDS.forEach(f=>{const e=document.getElementById(f);if(e)o[f]=e.value});
   ['mqttPort','dimBrightness','screenTimeout','wxGust','wxGustHyst','wnWater','wnGas','wnBat','wnHystPct','wnFrost','fgLimit','poQuiet','awnGust','dpSpeed','dpSecs','nightFrom','nightTo','nightBri','rtPoll','rtWarnPct'].forEach(f=>o[f]=parseInt(o[f])||0);
   o.rtOn=$('#rtOn').checked;o.rtGps=$('#rtGps').checked;o.rtAuto=$('#rtAuto').checked;o.rtSave=$('#rtSave').checked;o.rtStop=$('#rtStop').checked;o.rtLog=$('#rtLog').checked;o.rtSms=$('#rtSms').checked;o.rtAllow1=+$('#rtAllow1').value;o.rtAllow2=+$('#rtAllow2').value;o.rtWan=$('#rtWan').value;
   o.wnFrostOn=$('#wnFrostOn').checked;o.dpOn=$('#dpOn').checked;o.dpDoorInv=$('#dpDoorInv').checked;o.dpCont=$('#dpCont').checked;o.outName=$('#outName').value;o.fgName=$('#fgName').value;o.awnSrc=$('#awnSrc').value;o.wnHystT=parseFloat(String($('#wnHystT').value).replace(',','.'))||0;
-  o.brkOn=$('#brkOn').checked;o.brkFb=$('#brkFb').checked;o.tsOn=$('#tsOn').checked;o.webAuthMode=+$('#webAuthMode').value;
+  o.brkOn=$('#brkOn').checked;o.brkFb=$('#brkFb').checked;o.webAuthMode=+$('#webAuthMode').value;
   o.warnWake=$('#warnWake').checked;o.dimLogo=$('#dimLogo').checked;o.nightOn=$('#nightOn').checked;o.wxOn=$('#wxOn').checked;o.wxEvery=+$('#wxEvery').value;
   o.ovTempSel=readSlots('slt',SLOTS_T);o.ovBatSel=readSlots('slb',SLOTS_B);o.ovBatName=$('#ovBatName').checked;
   o.heaterSrc=+$('#heaterSrc').value;
@@ -3268,14 +3231,12 @@ vnI18nAdd('en', {
   "Web-Benutzer (leer = bleibt)": "Web user (empty = kept)",
   "Login für die Weboberfläche": "Login for the web interface",
   "Immer": "Always",
-  "Nur im WLAN (über Tailscale ohne)": "Only on WiFi (none over Tailscale)",
-  "Über Tailscale öffnet sich die Seite ohne Login: Wer im Tailnet ist, ist schon angemeldet. Im WLAN fragt sie wie gewohnt. Ist Tailscale nicht verbunden, gilt der Login überall.": "Over Tailscale the page opens without login: whoever is in the tailnet is already signed in. On WiFi it asks as usual. If Tailscale is not connected, the login applies everywhere.",
   "Web-Passwort (leer = bleibt)": "Web password (empty = kept)",
   "Die Anmeldung ist immer an (ab Werk admin / admin). Login vergessen: über USB den Befehl": "The login is always on (factory admin / admin). Forgot the login: send the command",
   "im seriellen Monitor senden, dann gilt wieder der Werks-Login.": "over USB in the serial monitor, then the factory login applies again.",
   "Ab Werk an (admin / admin). Login vergessen: über USB den Befehl": "On by default (admin / admin). Forgot the login: send the command",
   "im seriellen Monitor senden, dann gilt wieder der Werks-Login und der Login ist wieder an.": "over USB in the serial monitor, then the factory login applies and the login is on again.",
-  "Ohne Login kann jeder im WLAN (und mit Tailscale im Tailnet) die Seite öffnen und alles ändern, auch Firmware hochladen. Nur ausschalten, wenn das Netz abgesichert ist.": "Without login, anyone on the WiFi (and with Tailscale in the tailnet) can open the page and change everything, including uploading firmware. Only switch off if the network is secured.",
+  "Ohne Login kann jeder im WLAN die Seite öffnen und alles ändern, auch Firmware hochladen. Nur ausschalten, wenn das Netz abgesichert ist.": "Without login, anyone on the WiFi can open the page and change everything, including uploading firmware. Only switch off if the network is secured.",
   "· ESP32-S3 · Platz * kB": "· ESP32-S3 · space * kB",
   "Also WiFi, IP and device name übernehmen": "Also restore WiFi, IP and device name",
   "Auch WLAN, IP und Gerätename übernehmen": "Also restore WiFi, IP and device name",
@@ -3299,25 +3260,10 @@ vnI18nAdd('en', {
   'Nur als Ersatz-Broker (bereit, wenn der Broker oben nicht erreichbar ist)': 'Fallback broker only (ready when the broker above cannot be reached)',
   'Das Display verbindet sich normal mit dem Broker oben. Ist er 2 Minuten nicht erreichbar, wechselt es auf den eigenen Broker und zurück, sobald er wieder da ist. Bei den anderen Nodes unter': 'The display normally connects to the broker above. If it cannot be reached for 2 minutes, the display switches to its own broker and back as soon as the broker returns. On the other devices enter under',
   'die': 'the', 'IP-Adresse des Displays': 'IP address of the display', 'eintragen, dann wechseln sie mit.': ', then they switch along.',
-  'Bringt das Display in dein Tailnet: Webseite und eigener Broker sind dann von unterwegs unter seiner 100.x-Adresse erreichbar, ohne Portfreigabe am Router. Gilt nur für das Display selbst, nicht für die anderen Geräte. Ab Werk aus, jede Änderung startet das Display neu.': 'Puts the display into your tailnet: the web page and the own broker are then reachable from anywhere under its 100.x address, without port forwarding on the router. Only the display itself, not the other devices. Off by default, every change restarts the display.',
-  'Tailscale einschalten': 'Switch on Tailscale',
-  'Gerätename im Tailnet (leer = Hostname)': 'Device name in the tailnet (empty = hostname)',
-  'Auth-Key (optional)': 'Auth key (optional)',
-  'Ohne Auth-Key meldest du das Display per Link an: Nach dem Neustart erscheint hier der Link, öffnen und mit deinem Tailscale-Konto bestätigen. In der Tailscale-Verwaltung beim Display danach': 'Without an auth key you sign the display in with a link: after the restart the link shows up here, open it and confirm with your Tailscale account. Then choose',
-  'wählen, sonst muss es sich nach Ablauf des Schlüssels neu anmelden.': 'for the display in the Tailscale admin console, otherwise it has to sign in again when its key expires.',
-  'Abmelden': 'Sign out',
   'Aus.': 'Off.',
-  'Nicht in dieser Firmware (beim Bauen mit WITH_TAILSCALE 0 abgeschaltet).': 'Not in this firmware (switched off with WITH_TAILSCALE 0 when building).',
-  'Nicht gestartet: zu wenig freier Arbeitsspeicher (* kB). Zum Beispiel den eigenen Broker abschalten und neu starten.': 'Not started: too little free memory (* kB). For example switch off the own broker and restart.',
-  'Wartet auf WLAN …': 'Waiting for WiFi …', 'Startet …': 'Starting …',
-  'CP Plus getrennt': 'CP Plus disconnected', 'Nodes': 'Nodes',
-  'Verbunden': 'Connected', 'als *:': 'as *:', '* Geräte im Tailnet': '* devices in the tailnet', 'Freier interner RAM: * kB': 'Free internal RAM: * kB', '(größter Block * kB)': '(largest block * kB)', 'Stack-Reserve:': 'Stack reserve:', 'Tailnet Lock: auf einem Signier-Knoten ausführen': 'Tailnet Lock: run on a signing node',
-  'Anmeldung nötig:': 'Sign-in needed:', 'Anmelde-Link öffnen': 'Open sign-in link',
-  'und mit deinem Tailscale-Konto bestätigen.': 'and confirm with your Tailscale account.',
-  'Anmeldung nötig, warte auf den Link …': 'Sign-in needed, waiting for the link …',
-  'wartet auf WLAN': 'waiting for WiFi', 'verbindet …': 'connecting …', 'meldet sich an …': 'registering …',
-  'verbindet neu …': 'reconnecting …', 'Anmeldung nötig': 'Sign-in needed',
-  'Anmeldung abgelehnt – Auth-Key abgelaufen oder Gerät in der Tailscale-Verwaltung nicht freigegeben': 'Sign-in refused – auth key expired or device not approved in the Tailscale admin console',
+  'CP Plus getrennt': 'CP Plus disconnected',
+  'Nodes': 'Nodes',
+  'Verbunden': 'Connected',
 });
 // i18n-en:end
 // vannode-system:begin

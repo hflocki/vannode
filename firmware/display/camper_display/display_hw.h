@@ -8,6 +8,7 @@
 
 // Panel, backlight, GT911 touch and the LVGL driver glue.
 namespace disp {
+  void setUpdating(bool on);    // update running: lower brightness, no screen timeout
   bool begin();
   void loop();                    // runs LVGL timers + screen timeout
   void setBrightness(uint8_t pct);

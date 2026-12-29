@@ -43,7 +43,7 @@ Ohne eingetragenes WLAN öffnet jeder Node ein eigenes Setup-WLAN. `XXXXXX` sind
 Die Webseiten aller Nodes verlangen eine Anmeldung (HTTP Basic Auth), ab Werk Benutzer **`admin`**, Passwort **`admin`** (beim Pocket-Node für die Update-Seite). Nodes, die vorher ohne Login liefen oder noch den ersten Werks-Login `vannode2026` haben, bekommen admin / admin mit dem Update; ein selbst gesetztes Passwort bleibt unverändert.
 
 - **Ändern:** in der Web-Oberfläche (Pocket-Node: auf seiner Einstellungsseite); leere Felder behalten den gespeicherten Wert.
-- **Ausschalten** geht nur am Display: *Immer*, *Nur im WLAN* (über Tailscale ohne Login) oder *Aus*.
+- **Ausschalten** geht nur am Display: *Immer* oder *Aus*.
 
 ## Einmal anmelden
 
@@ -54,8 +54,8 @@ Mit einem gemeinsamen Schlüssel öffnet das Display die Webseiten der Nodes ohn
 3. Nach spätestens einer Minute öffnet *Webseite ↗* unter *Einstellungen → Nodes* den Node direkt.
 
 - Die eigenen Logins der Nodes bleiben. Direkt aufgerufen, ohne Schlüssel oder mit älterer Firmware fragt ein Node wie bisher.
-- Ist der Login am Display auf *Aus*, wird nichts durchgereicht. Bei *Nur im WLAN* fragt das Display über Tailscale beim ersten Öffnen eines Nodes einmal nach seinem Login.
-- Über Tailscale muss der Node selbst erreichbar sein (Subnet-Router), sonst öffnet sich seine Seite nicht.
+- Ist der Login am Display auf *Aus*, wird nichts durchgereicht.
+- Von unterwegs muss der Node selbst erreichbar sein (Subnet-Router, siehe [Fernzugriff](../firmware/display/doku/fernzugriff.md)), sonst öffnet sich seine Seite nicht.
 - Die Anmeldung am Node gilt 12 Stunden nach dem letzten Aufruf, höchstens bis zu seinem Neustart. Ein neuer Schlüssel oder Login beendet sie sofort.
 - Der Schlüssel steht nicht in der Sicherung und nicht auf MQTT. Übertragen wird im Netz unverschlüsselt (HTTP), wie beim Login auch.
 

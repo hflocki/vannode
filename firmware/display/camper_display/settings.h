@@ -31,7 +31,6 @@ enum TileType : uint8_t { TILE_VALUE = 0, TILE_SWITCH = 1, TILE_BUTTON = 2, TILE
 // Web UI login (settings.webAuthMode)
 enum WebAuthMode : uint8_t {
   WA_ALWAYS = 0,   // always ask for user / password
-  WA_LAN    = 1,   // only on the local network; requests over Tailscale (100.64.0.0/10) need none
   WA_OFF    = 2,   // never: the page is open to everyone in the network
 };
 
@@ -75,7 +74,7 @@ struct Settings {
   String links;         // web page "Geräte": JSON [{"n":"Tanklevel","u":"http://..."}], max. MAX_LINKS   // shown centered in the header, e.g. what this panel is ("" = none)
   String apPass;
   String webUser, webPass;
-  uint8_t webAuthMode = 0;  // web UI login: WA_ALWAYS, WA_LAN (not over Tailscale), WA_OFF
+  uint8_t webAuthMode = 0;  // web UI login: WA_ALWAYS or WA_OFF
   // wifi
   String wifiSsid, wifiPass;
   bool   staticIp = false;
@@ -85,10 +84,6 @@ struct Settings {
   uint16_t mqttPort = 1883;
   bool     brkOn = false;   // emergency broker in the display (broker.h): own client via 127.0.0.1
   bool     brkFb = false;   // with brkOn: standby only, own client uses mqttHost and falls back to 127.0.0.1 (mqttfb.h)
-  // tailscale (tailscale.h), applied after a restart
-  bool     tsOn = false;
-  String   tsName;          // device name in the tailnet, "" = hostname
-  String   tsKey;           // auth key (tskey-auth-...), "" = sign in with the link on the web page
   String prefixSelf, prefixTank, prefixLevel, prefixHeater, prefixFan, prefixTemp, prefixBattery, prefixBle;
   String prefixBle2, prefixBle3;   // further BLE nodes (ble2, ble3), "" = none; the roof hatch may be on any of them
   String prefixAlde, prefixIo;     // Alde heater node and IO node, "" = none (kept out of the topic finder discovery)

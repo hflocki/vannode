@@ -10,6 +10,16 @@
 #include <algorithm>
 #include <string>
 
+// Read every flash sector back while an upload is written and program wrong bits again
+// (opt-in in config.h, costs about 4 kB of heap during the update). ESP32 only.
+#ifndef FW_VERIFY_FLASH
+#define FW_VERIFY_FLASH 0
+#endif
+#if !defined(ESP32)
+#undef FW_VERIFY_FLASH
+#define FW_VERIFY_FLASH 0
+#endif
+
 #ifndef FW_DEVICE
 #error "fwcheck needs FW_DEVICE in config.h (short device id, e.g. \"maxxfan\")"
 #endif
@@ -80,12 +90,106 @@ bool updateBegin() {
 void updateAbort() { Update.end(false); }   // not finished: resets the updater
 #endif
 
+#if FW_VERIFY_FLASH
+// The Update library does not read back what it wrote, wrong bits only show up in the final
+// image check. Here each sector is compared with the data and repaired right away.
+const size_t SECTOR = 4096;
+const size_t HEAD = 16;            // the Update library writes the first 16 bytes only at the end
+const int REPAIR_TRIES = 5;
+const esp_partition_t* vPart = nullptr;
+uint8_t* vBuf = nullptr;           // data of the sector that is written last
+unsigned vFixed = 0;               // repaired sectors
+size_t vBad = 0;                   // first address that could not be repaired
+
+void verifyFree() { free(vBuf); vBuf = nullptr; }
+
+void verifyBegin() {
+    verifyFree();
+    vFixed = 0;
+    vBad = 0;
+    vPart = esp_ota_get_next_update_partition(nullptr);
+    if (vPart && !vPart->encrypted) vBuf = (uint8_t*)malloc(SECTOR);   // no memory: update without this check
+}
+
+// 0 = equal, 1 = only bits that are still 1 (programming again is enough), 2 = needs an erase, -1 = read error
+int compare(size_t at, const uint8_t* want, size_t len, size_t& bad) {
+    uint8_t b[256];
+    int res = 0;
+    for (size_t i = 0; i < len; i += sizeof(b)) {
+        size_t n = std::min(sizeof(b), len - i);
+        if (esp_partition_read(vPart, at + i, b, n) != ESP_OK) { bad = at + i; return -1; }
+        for (size_t k = 0; k < n; k++) {
+            if (b[k] == want[i + k]) continue;
+            if (!res) { bad = at + i + k; res = 1; }
+            if (want[i + k] & ~b[k]) res = 2;
+        }
+    }
+    return res;
+}
+
+// Sector starting at <start>, <len> bytes in vBuf. False = still wrong after all tries.
+bool verifySector(size_t start, size_t len) {
+    size_t skip = start == 0 ? HEAD : 0;
+    if (!vBuf || len <= skip) return true;
+    size_t bad = 0;
+    for (int t = 0; t <= REPAIR_TRIES; t++) {
+        int c = compare(start + skip, vBuf + skip, len - skip, bad);
+        if (c == 0) {
+            if (t) vFixed++;
+            return true;
+        }
+        if (t == REPAIR_TRIES) break;
+        delay(5);
+        if (c == 2) esp_partition_erase_range(vPart, start, SECTOR);
+        if (c > 0) esp_partition_write(vPart, start + skip, vBuf + skip, len - skip);
+    }
+    vBad = vPart->address + bad;
+    return false;
+}
+
+String verifyError() { return "Flash-Speicher nimmt die Daten nicht an (Adresse 0x" + String((unsigned)vBad, HEX) + ")"; }
+
+// Writes in pieces that end at a sector border. The Update library writes a full sector when the
+// next data arrives, so the sector before this piece is in the flash after the call.
+// 1 = ok, 0 = the Update library failed, -1 = flash contents wrong
+int writeData(const uint8_t* data, size_t len, size_t at) {
+    if (!vBuf) return Update.write((uint8_t*)data, len) == len ? 1 : 0;
+    while (len) {
+        size_t off = at % SECTOR, n = std::min(SECTOR - off, len);
+        if (Update.write((uint8_t*)data, n) != n) return 0;
+        if (off == 0 && at >= SECTOR && !verifySector(at - SECTOR, SECTOR)) return -1;
+        memcpy(vBuf + off, data, n);
+        data += n;
+        at += n;
+        len -= n;
+    }
+    return 1;
+}
+
+// Update.end() writes the last sector and checks the image in one go. If the check fails:
+// repair the last sector and the first 16 bytes, then activate once more.
+bool finishRepair() {
+    uint8_t e = Update.getError();
+    if (!vBuf || (e != UPDATE_ERROR_ACTIVATE && e != UPDATE_ERROR_READ)) return false;
+    size_t start = (seen - 1) / SECTOR * SECTOR, bad = 0;
+    if (!verifySector(start, seen - start)) return false;
+    for (int t = 0; t < REPAIR_TRIES && compare(0, hdr, HEAD, bad) == 1; t++) {
+        esp_partition_write(vPart, 0, hdr, HEAD);
+        vFixed++;
+    }
+    return esp_ota_set_boot_partition(vPart) == ESP_OK;
+}
+#endif
+
 void fail(const String& why) {
     if (failed) return;
     failed = true;
     err = why;
     if (active) updateAbort();
     active = false;
+#if FW_VERIFY_FLASH
+    verifyFree();
+#endif
     evlog::add("Update abgelehnt: %s", err.c_str());
 }
 
@@ -159,6 +263,9 @@ void begin(size_t total, bool forceIt) {
     }
     if (!updateBegin()) { fail(String("Update-Start: ") + FW_UPDATE_ERROR()); return; }
     active = true;
+#if FW_VERIFY_FLASH
+    verifyBegin();
+#endif
 }
 
 void chunk(const uint8_t* data, size_t len, bool final) {
@@ -197,7 +304,13 @@ void chunk(const uint8_t* data, size_t len, bool final) {
         fail(String("Firmware für ") + fileChip + ", dieses Gerät ist ein " FW_TARGET HW_HINT);
         return;
     }
+#if FW_VERIFY_FLASH
+    int wr = len ? writeData(data, len, before) : 1;
+    if (wr < 0) { fail(verifyError()); return; }
+    if (!wr) { fail(String("Schreiben: ") + FW_UPDATE_ERROR()); return; }
+#else
     if (len && Update.write((uint8_t*)data, len) != len) { fail(String("Schreiben: ") + FW_UPDATE_ERROR()); return; }
+#endif
     if (!final) return;
 
     if (seen < sizeof(hdr)) { fail("Datei zu klein"); return; }
@@ -205,7 +318,16 @@ void chunk(const uint8_t* data, size_t len, bool final) {
         fail("keine Gerätekennung in der Datei (fremde oder ältere Firmware) – zum Erzwingen „Ohne Kennung hochladen“ wählen");
         return;
     }
+#if FW_VERIFY_FLASH
+    if (!Update.end(true) && !finishRepair()) {
+        fail(vBad ? verifyError() : String("Abschluss: ") + FW_UPDATE_ERROR());
+        return;
+    }
+    if (vFixed) evlog::add("Update: %u Flash-Sektoren nachgeschrieben", vFixed);
+    verifyFree();
+#else
     if (!Update.end(true)) { fail(String("Abschluss: ") + FW_UPDATE_ERROR()); return; }
+#endif
     active = false;
     done = true;
     if (found) evlog::add("Update auf v%s ok (%u kB), Neustart", fileVer.c_str(), (unsigned)(seen / 1024));

@@ -11,6 +11,7 @@
 #include "wifi_manager.h"
 #include "evlog.h"
 #include "fwcheck.h"
+#include "otaprog.h"
 #include "safeguard.h"
 #include "web.h"
 #include "config.h"
@@ -504,6 +505,8 @@ void doSelf(const String& id) {
   if (!f) { setJob(id, "error", "Datei fehlt im Display"); return; }
   size_t total = f.size();
   { Lock l; jobs[id].tkb = (uint32_t)total / 1024; }
+  otaprog::set(0);   // update screen, the main loop pauses the rest
+  delay(1500);       // time to draw it and to finish running requests
   fwcheck::begin(total, false);
   uint8_t* buf = (uint8_t*)malloc(4096);
   size_t got = 0;
@@ -513,15 +516,18 @@ void doSelf(const String& id) {
     got += n;
     fwcheck::chunk(buf, n, got >= total);
     { Lock l; jobs[id].kb = got / 1024; }
+    otaprog::set(min(99, (int)((uint64_t)got * 100 / total)));
   }
   free(buf);
   f.close();
   if (got < total || !fwcheck::ok()) {
     String e = got < total ? String("Lesefehler") : fwcheck::error();
+    otaprog::set(-1);
     setJob(id, "error", "Update abgelehnt: " + e);
     evlog::add("Eigenes Update abgelehnt: %s", e.c_str());
     return;
   }
+  otaprog::set(100);
   guard::otaDone();
   evlog::add("Eigenes Update %s ok, Neustart", bin.c_str());
   setJob(id, "ok");

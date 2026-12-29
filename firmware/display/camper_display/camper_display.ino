@@ -11,7 +11,6 @@
 //  - Same pages in the browser (built-in web server + WebSocket)
 //  - Values and commands via MQTT (e.g. broker on the LTE router)
 //  - Setup access point like the other camper projects
-//  - Optional: Tailscale (microlink) for access from anywhere, see tailscale.h
 //  - Everything lives in the internal flash / NVS: no SD card, safe on hard power cuts
 //
 //  Board settings (Arduino IDE): see README.md
@@ -35,11 +34,12 @@
 #include "depart.h"
 #include "rutos.h"
 #include "broker.h"
-#include "tailscale.h"
 #include "fwhub.h"
+#include "otaprog.h"
 #include <ArduinoOTA.h>
 #include "safeguard.h"
 #include "evlog.h"
+#include "flashmon.h"
 
 // A changed WiFi (saved in the web UI while connected) that does not connect within
 // WIFI_TRIAL_MS: put the previous, working values back and restart (safeguard.h)
@@ -73,6 +73,7 @@ static void wifiTrialCheck() {
 void setup() {
   Serial.begin(115200);
   evlog::begin();
+  flashmon::begin();
   evlog::add("Start v%s, Grund: %s", FW_VERSION, evlog::resetReason());
   guard::begin();   // may boot the previous firmware (failed update)
   if (guard::status().length()) evlog::add("%s", guard::status().c_str());
@@ -90,7 +91,6 @@ void setup() {
   wifimgr::begin();
   // emergency broker (off by default): listens on the MQTT port, the own client connects via 127.0.0.1
   if (settings.brkOn) broker::begin(settings.mqttPort, settings.mqttUser, settings.mqttPass);
-  ts::begin();      // tailscale (off by default): pending sign-out; microlink itself starts in loop() with WiFi
   wx::begin();      // before the UI: it shows weather data and warnings
   if (dispOk) ui::splash("Oberfl\xC3\xA4" "che ...");
   ui::begin();
@@ -130,7 +130,28 @@ static void serialCommands() {
   }
 }
 
+// Update of the display itself: only WiFi, web server and the update screen keep running, the
+// rest pauses until the restart (or goes on if the update fails).
+static bool updatePause() {
+  static bool paused = false;
+  bool run = otaprog::get() >= 0;
+  if (run != paused) {
+    paused = run;
+    rutos::hold(run);
+    disp::setUpdating(run);
+  }
+  if (!run) return false;
+  wifimgr::loop();
+  web::loop();
+  ui::loop();
+  disp::loop();
+  delay(5);
+  return true;
+}
+
 void loop() {
+  if (updatePause()) return;
+  flashmon::loop();
   wifimgr::loop();
   wifiTrialCheck();
   guard::loop(wifimgr::staConnected() || settings.wifiSsid.isEmpty());
@@ -145,7 +166,6 @@ void loop() {
   depart::loop();
   rutos::loop();
   fwhub::loop();
-  ts::loop();
   disp::loop();
   if (!otaStarted && wifimgr::staConnected()) {   // network upload from the Arduino IDE
     ArduinoOTA.setHostname(settings.hostname.c_str());

@@ -9,7 +9,7 @@
 
 // Memory: everything here lives in PSRAM (PsStr / PsVec, JSON with jsonAlloc()). With a few
 // BLE nodes and plugins this is some 10-60 kB that would otherwise come out of the internal
-// heap, which Tailscale (microlink) and the TLS connections need.
+// heap, which the TLS connections need.
 
 namespace {
 

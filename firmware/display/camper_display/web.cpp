@@ -36,7 +36,6 @@
 #include "ssoweb.h"
 #include "broker.h"
 #include "mqttfb.h"
-#include "tailscale.h"
 #include "app_icons.h"
 #include <WiFi.h>
 #include <ESPAsyncWebServer.h>
@@ -87,23 +86,10 @@ bool     cfgDirty = false;
 
 const char* MASK = "********";
 
-// Request over the Tailscale tunnel: Tailscale connected and the sender in 100.64.0.0/10.
-// A device on the local network cannot fake this: the answer to a 100.x sender goes into the
-// tunnel (microlink routes the whole /10 there), so a spoofed TCP connection never completes,
-// and microlink drops tunnel packets whose sender does not belong to that peer.
-bool fromTailnet(AsyncWebServerRequest* r) {
-  if (!settings.tsOn || !r->client()) return false;
-  IPAddress a = r->client()->remoteIP();
-  if (a.type() != IPv4) return false;
-  if (a[0] != 100 || (a[1] & 0xC0) != 64) return false;
-  return ts::ip().length() > 0;
-}
-
 // Web UI login (HTTP basic auth); factory login admin / admin (config.h).
-// settings.webAuthMode: always, only on the local network (not over Tailscale) or off.
+// settings.webAuthMode: always or off.
 bool loginOk(AsyncWebServerRequest* r) {
   if (settings.webAuthMode == WA_OFF) return true;
-  if (settings.webAuthMode == WA_LAN && fromTailnet(r)) return true;
   return r->authenticate(settings.webUser.c_str(), settings.webPass.c_str());
 }
 
@@ -209,7 +195,6 @@ void buildSys(JsonObject s) {
   s["rssi"] = wifimgr::rssi();
   s["mqtt"] = mqttc::connected();
   if (broker::running()) s["brk"] = broker::summary();
-  if (settings.tsOn) s["ts"] = ts::ip();          // tailnet address, "" = not (yet) connected
   s["ip"] = wifimgr::ipString();
   s["bri"] = settings.brightness;
   s["finder"] = mqttc::finderActive();
@@ -379,10 +364,6 @@ void getSettings(AsyncWebServerRequest* r) {
   d["brkOn"] = settings.brkOn;
   d["brkFb"] = settings.brkFb;
   broker::json(d["brk"].to<JsonObject>());
-  d["tsOn"] = settings.tsOn;
-  d["tsName"] = settings.tsName;
-  d["tsKey"] = settings.tsKey.isEmpty() ? "" : MASK;
-  ts::json(d["ts"].to<JsonObject>());
   d["prefixSelf"] = settings.prefixSelf;
   d["prefixTank"] = settings.prefixTank;
   d["prefixLevel"] = settings.prefixLevel;
@@ -540,7 +521,7 @@ bool applySettings(JsonObject o, bool apply) {
   if (apply) {
     if (o["webAuthMode"].is<int>()) {
       int m = o["webAuthMode"];
-      if (m >= WA_ALWAYS && m <= WA_OFF) settings.webAuthMode = m;
+      if (m >= WA_ALWAYS && m <= WA_OFF) settings.webAuthMode = m == WA_OFF ? WA_OFF : WA_ALWAYS;   // 1: older backup
     } else if (o["webAuth"].is<bool>()) {   // backup from 2.28.0
       settings.webAuthMode = o["webAuth"].as<bool>() ? WA_ALWAYS : WA_OFF;
     }
@@ -575,14 +556,6 @@ bool applySettings(JsonObject o, bool apply) {
   }
   str("mqttUser", settings.mqttUser, true);
   str("mqttPass", settings.mqttPass, true, true);
-  // tailscale: microlink starts once per boot, so every change restarts the display
-  if (o["tsOn"].is<bool>() && o["tsOn"].as<bool>() != settings.tsOn) {
-    if (apply) settings.tsOn = o["tsOn"];
-    reboot = true;
-  }
-  str("tsName", settings.tsName, true);
-  if (settings.tsName.length() > 63) settings.tsName = settings.tsName.substring(0, 63);
-  str("tsKey", settings.tsKey, true, true);
   str("ntpServer", settings.ntpServer, true);
   str("tz", settings.tz, true);
   str("prefixSelf", settings.prefixSelf, true);
@@ -1041,7 +1014,7 @@ void begin() {
 
   // "Einmal anmelden" (sso.h), step 3: sign the one-time number of a node and send the browser back.
   // Only to the address the node itself reported. Always with the real login, also where the page
-  // opens without one (over Tailscale); login switched off = no signature, the node asks itself.
+  // opens without one; login switched off = no signature, the node asks itself.
   ssoweb::keyRoutes(server, auth);
   server.on("/sso", HTTP_GET, [](AsyncWebServerRequest* r) {
     String id = ssoweb::arg(r, "id"), ip;
@@ -1216,20 +1189,6 @@ void begin() {
     AsyncResponseStream* res = r->beginResponseStream("application/json");
     history::write(*res);
     r->send(res);
-  });
-  // Tailscale: status for the settings card, sign out (erases the device keys, restarts)
-  server.on("/api/tailscale/logout", HTTP_POST, [](AsyncWebServerRequest* r) {
-    if (!auth(r)) return;
-    ts::forget();
-    evlog::add("Tailscale: Abmelden über die Web-Oberfläche");
-    sendResult(r, true, "Abgemeldet, Neustart ...", true);
-    rebootAt = millis() + 1000;
-  });
-  server.on("/api/tailscale", HTTP_GET, [](AsyncWebServerRequest* r) {
-    if (!auth(r)) return;
-    JsonDocument d;
-    ts::json(d.to<JsonObject>());
-    sendJson(r, d);
   });
   server.on("/api/mqtttest/state", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!auth(r)) return;

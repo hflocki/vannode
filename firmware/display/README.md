@@ -78,7 +78,7 @@ Passt zu den anderen Projekten:
 - **Warnungen für eigene Kacheln**, z. B. Landstrom über eine Zigbee-Messzange: Wert unter/über einer Grenze oder keine Daten mehr
 - Eigene MQTT-Topics für Helligkeit, Bildschirm an/aus und Seitenwechsel (z. B. aus Home Assistant)
 - **📶 Router (Teltonika, RutOS ab 7.20):** Mobilfunk, Verbindungen, Datenvolumen und GPS direkt über die Web-API des Routers; auf Wunsch schaltet eine Automatik die SIMs nur ein, wenn der WLAN-Uplink kein Internet hat, und nur in freigegebenen Ländern. Merkt sich den Parkplatz mit Ortsnamen, hilft beim Ausrichten der Antenne, zeigt den Datenverbrauch und schreibt auf Wunsch die Stellplätze auf die SD-Karte. Siehe [Router](doku/router.md)
-- **Tailscale:** Das Display kann selbst ins Tailnet, Webseite und eigener Broker sind dann von unterwegs erreichbar, siehe [Fernzugriff mit Tailscale](doku/fernzugriff.md#fernzugriff-mit-tailscale)
+- **Fernzugriff:** Mit einem Subnet-Router im Camper-Netz sind Display und alle Nodes von unterwegs erreichbar, siehe [Fernzugriff](doku/fernzugriff.md)
 
 ## Hardware
 
@@ -131,7 +131,7 @@ Die Bedienung ist auf eigene Seiten aufgeteilt:
 | [Warnungen und Automationen](doku/warnungen.md) | Wann das Display warnt, wie die Warnung aufs Handy kommt (Pushover) und eigene Regeln. |
 | [Wetter](doku/wetter.md) | Wetter für den aktuellen Standort, ohne Konto. |
 | [Weitere Quellen](doku/quellen.md) | Werte, die nicht von VanNode-Geräten kommen: Zigbee- und Bluetooth-Sensoren, die CampMatic-Heizungsbox und die Daten des Routers. |
-| [Fernzugriff mit Tailscale](doku/fernzugriff.md) | Das Display von unterwegs erreichen, ohne Portfreigabe. |
+| [Fernzugriff](doku/fernzugriff.md) | Display und Nodes von unterwegs erreichen, ohne Portfreigabe. |
 | [Sichern und Verlauf](doku/sichern.md) | Was das Display beim Sichern zusätzlich mitnimmt, Besonderheiten beim Update und der Verlauf für die Kurven. |
 
 ## MQTT
@@ -237,6 +237,7 @@ docs/                      Screenshots
 | `wifi_manager.*` | WLAN, feste IP, Setup-AP, mDNS, NTP |
 | `settings.*` | Einstellungen, Seiten und Kacheln im NVS |
 | `notify.*` | Push-Nachrichten per Pushover (eigener Task, HTTPS mit Zertifikatsprüfung) |
+| `flashmon.*` | zählt Löschvorgänge im Flash, meldet auffällig viele unter *Ereignisse* |
 | `fwhub.*` | Updates der anderen Geräte: GitHub-Tags prüfen, Firmware in die FAT-Partition laden (`/fw/`), `cmd/update` senden, Fortschritt aus `…/update` |
 | `otaprog.*` | Fortschritt des Firmware-Uploads für den Update-Bildschirm |
 | `history.*` | 24-h-Verlauf der Temperaturen und Batterien im RAM |
@@ -245,15 +246,13 @@ docs/                      Screenshots
 | `icons.*` | Symbole und Auswahl für die Temperatur- und Batterie-Kachel |
 | `weather.*` | Wetter von Open-Meteo (eigener Task), GPS-Position per MQTT, Wetter-Warnungen |
 | `depart.*` | Abfahrtscheck: Fahrt aus dem GPS des Routers, Tür, Markise, Kontakte |
-| `tailscale.*` | Tailscale: startet microlink, Status und Anmelde-Link für die Webseite |
-| `src/microlink/` | [microlink](https://github.com/CamM2325/microlink) 2.3.0 (MIT) mit wireguard-lwip (BSD-3-Clause), Tailscale-kompatibler Client; Herkunft und Anpassungen in `src/microlink/README.md` |
 | `font_de_*.c` | Montserrat mit Umlauten + Font-Awesome-Icons, erzeugt mit `tools/make_fonts.py` |
 | `logo_img.c` | VanNode-Symbol für Kopfzeile und QR-Code, erzeugt mit `tools/logo/make_logo.py` im Repo |
 
 ### Hinweise
 
 - **Speicher:** LVGL legt alle Bildschirm-Objekte im PSRAM an (`lv_mem_psram.cpp`, in `lv_conf.h` `LV_USE_STDLIB_MALLOC = LV_STDLIB_CUSTOM`). Auch der Speicher für verschlüsselte Verbindungen (Updates, Wetter, Pushover, Router) liegt ab 2.45.2 im PSRAM (`tls_psram.cpp`). Der interne RAM bleibt so für WLAN, Web-Server und Tasks frei. Die Zeile *Speicher* auf der Systemseite zeigt den freien internen RAM zuerst.
-- **Stack-Größen:** Wetter (`WX_TASK_STACK`) und Pushover (`PUSH_TASK_STACK`) stehen in `config.h`. Den Webserver-Stack (AsyncTCP) setzt die Release-.bin beim Bauen auf 8 kB (`-DCONFIG_ASYNC_TCP_STACK_SIZE=8192` in `build.yml`); in der Arduino IDE bleibt es ohne diesen Schalter bei 16 kB. Die Tailscale-Karte zeigt für alle diese Tasks die Stack-Reserve.
+- **Stack-Größen:** Wetter (`WX_TASK_STACK`) und Pushover (`PUSH_TASK_STACK`) stehen in `config.h`. Den Webserver-Stack (AsyncTCP) setzt die Release-.bin beim Bauen auf 8 kB (`-DCONFIG_ASYNC_TCP_STACK_SIZE=8192` in `build.yml`); in der Arduino IDE bleibt es ohne diesen Schalter bei 16 kB.
 
 - Der MaxxFan meldet keine Drehzahl zurück. Die Lüfterseite zeigt deshalb nur Online-Status und Auto-Hold; die Stufe wird gesetzt, nicht gelesen.
 - PubSubClient verwirft Nachrichten über 4 KB (`MQTT_BUFFER_SIZE`). Große Zigbee-Geräte-JSONs bitte in Zigbee2MQTT nicht unnötig aufblähen.
@@ -261,6 +260,6 @@ docs/                      Screenshots
 
 ## Lizenz
 
-GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Schriften: Montserrat (OFL) und Font Awesome 5 Free (OFL), wie in LVGL enthalten; Tailscale über microlink (MIT) mit wireguard-lwip (BSD-3-Clause).
+GNU GPL Version 3 mit zusätzlichen Bedingungen (Urhebervermerk bleibt erhalten, veränderte Fassungen sind zu kennzeichnen), siehe [LICENSE](LICENSE) und [NOTICE.md](../../NOTICE.md). Name und Logo „VanNode“ sind nicht Teil der Lizenz: [NAME-UND-LOGO.md](../../NAME-UND-LOGO.md). Schriften: Montserrat (OFL) und Font Awesome 5 Free (OFL), wie in LVGL enthalten.
 
 Ohne Gewähr, Nutzung auf eigene Gefahr; die Haftung ist ausgeschlossen, soweit gesetzlich zulässig (siehe [NOTICE.md](../../NOTICE.md)). Produkt- und Firmennamen sind Marken ihrer Inhaber, VanNode hat keine Verbindung zu ihnen.

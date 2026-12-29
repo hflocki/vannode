@@ -26,7 +26,6 @@ static uint8_t certStub[1];
 #include "rules.h"
 #include "safeguard.h"
 #include "sensors.h"
-#include "tailscale.h"
 #include "ui.h"
 #include <fstream>
 #include <map>

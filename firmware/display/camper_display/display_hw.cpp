@@ -241,8 +241,20 @@ bool schedNight() {
   return f < e ? (h >= f && h < e) : (h >= f || h < e);
 }
 
+bool updating = false;
+const uint8_t UPDATE_BRIGHTNESS = 30;   // %, less load on the supply while the flash is written
+
 uint8_t awakeDuty() {
-  return nightActive() ? min(settings.brightness, settings.nightBri) : settings.brightness;
+  uint8_t b = nightActive() ? min(settings.brightness, settings.nightBri) : settings.brightness;
+  return updating ? min(b, UPDATE_BRIGHTNESS) : b;
+}
+
+void setUpdating(bool on) {
+  if (on == updating) return;
+  updating = on;
+  if (on) wake();
+  lastActivity = millis();
+  if (awake) applyBacklight(awakeDuty());
 }
 
 void loop() {
@@ -253,7 +265,7 @@ void loop() {
     if (s != nightSched) { nightSched = s; nightMode = 0; }   // a manual choice ends at the next switch time
     if (awake) applyBacklight(awakeDuty());
   }
-  if (awake && settings.screenTimeout > 0 &&
+  if (awake && !updating && settings.screenTimeout > 0 &&
       millis() - lastActivity > (uint32_t)settings.screenTimeout * 1000UL) {
     sleep();
   }

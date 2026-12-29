@@ -4,11 +4,11 @@
 // See LICENSE and NOTICE.md. NO WARRANTY - use at your own risk (disclaimer in NOTICE.md).
 
 #include "settings.h"
-#include "tailscale.h"
 #include "rules.h"
 #include "sensors.h"
 #include "config.h"
 #include <Preferences.h>
+#include <nvs.h>
 #include <ArduinoJson.h>
 
 const char* const DEFAULT_PAGE_NAMES[BP_COUNT + 1] = {"Home", "Truma", "MaxxFan", "Level", "Temperatur", "Batterie", "Wetter",
@@ -44,7 +44,27 @@ static void renameToolPrefix(String& p) {
   p = "camper/ble" + rest;
 }
 
+// Up to 2.51.1 the display could join a tailnet itself (removed in 2.52.0). Its keys and its peer
+// list filled up to a third of the NVS: erase them, the settings need the room.
+static void dropTailscaleData() {
+  prefs.begin(NS, false);
+  for (const char* ns : {"microlink", "ml_peers", "ml_wg", "ml_config", "vn_ts"}) {
+    nvs_handle_t h;
+    size_t used = 0;
+    if (nvs_open(ns, NVS_READONLY, &h) != ESP_OK) continue;   // never used
+    nvs_get_used_entry_count(h, &used);
+    nvs_close(h);
+    if (!used || nvs_open(ns, NVS_READWRITE, &h) != ESP_OK) continue;
+    if (nvs_erase_all(h) == ESP_OK) nvs_commit(h);
+    nvs_close(h);
+  }
+  for (const char* key : {"tson", "tsname", "tskey"})
+    if (prefs.isKey(key)) prefs.remove(key);
+  prefs.end();
+}
+
 void load() {
+  dropTailscaleData();
   prefs.begin(NS, true);
   settings.hostname     = prefs.getString("host",   DEFAULT_HOSTNAME);
   settings.displayName  = prefs.getString("dname",  DEFAULT_DISPLAY_NAME);
@@ -55,7 +75,7 @@ void load() {
   // "wamode" since 2.28.1; before only "wauth" (on / off)
   settings.webAuthMode  = prefs.isKey("wamode") ? prefs.getUChar("wamode", WA_ALWAYS)
                                                 : (prefs.getBool("wauth", true) ? WA_ALWAYS : WA_OFF);
-  if (settings.webAuthMode > WA_OFF) settings.webAuthMode = WA_ALWAYS;
+  if (settings.webAuthMode != WA_OFF) settings.webAuthMode = WA_ALWAYS;   // 1 = "not over Tailscale" up to 2.51.1
   // Factory login if none is stored (up to 2026-11 empty = open) or if it is still the factory
   // login of the first 2026-11 releases (password vannode2026). A login set by the user stays.
   if (settings.webUser.isEmpty() || settings.webPass.isEmpty() || settings.webPass == "vannode2026") {
@@ -75,9 +95,6 @@ void load() {
   settings.mqttPass     = prefs.getString("mpass",  DEFAULT_MQTT_PASSWORD);
   settings.brkOn        = prefs.getBool  ("brkon",  false);
   settings.brkFb        = prefs.getBool  ("brkfb",  false);
-  settings.tsOn         = prefs.getBool  ("tson",   false);
-  settings.tsName       = prefs.getString("tsname", "");
-  settings.tsKey        = prefs.getString("tskey",  "");
   settings.prefixSelf   = prefs.getString("pself",  DEFAULT_PREFIX_SELF);
   settings.prefixTank   = prefs.getString("ptank",  DEFAULT_PREFIX_TANK);
   settings.prefixLevel  = prefs.getString("plvl",   DEFAULT_PREFIX_LEVEL);
@@ -276,9 +293,6 @@ void save() {
   prefs.putString("mpass",  settings.mqttPass);
   prefs.putBool  ("brkon",  settings.brkOn);
   prefs.putBool  ("brkfb",  settings.brkFb);
-  prefs.putBool  ("tson",   settings.tsOn);
-  prefs.putString("tsname", settings.tsName);
-  prefs.putString("tskey",  settings.tsKey);
   prefs.putString("pself",  settings.prefixSelf);
   prefs.putString("ptank",  settings.prefixTank);
   prefs.putString("plvl",   settings.prefixLevel);
@@ -401,7 +415,6 @@ void factoryReset() {
   prefs.begin(NS, false);
   prefs.clear();
   prefs.end();
-  ts::forget();   // tailnet keys of the display (erased on the next start)
   rules::clear();
   sensors::clear();
 }

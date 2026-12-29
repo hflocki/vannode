@@ -9,7 +9,6 @@
 #include "datastore.h"
 #include "mqtt_client.h"
 #include "wifi_manager.h"
-#include "tailscale.h"
 #include "display_hw.h"
 #include "weather.h"
 #include "icons.h"
@@ -3745,12 +3744,6 @@ void refreshHeader() {
     }
     lv_label_set_text(sQrLbl, sta ? "Webseite \xC3\xB6" "ffnen" : "Setup-WLAN");
     if (wifimgr::dhcpFallback()) info += "\nFeste IP ging nicht \xE2\x80\x93 DHCP bis zum Neustart";
-    if (settings.tsOn) {   // tailscale: address in the tailnet, or what it waits for
-      String t = ts::ip();
-      if (t.length()) info += "\nTailscale http://" + t + "/";
-      else if (ts::needsLogin()) info += "\nTailscale: Anmelde-Link auf der Webseite";
-      else info += "\nTailscale verbindet ...";
-    }
     lv_label_set_text(sNet, dispText(info).c_str());
     String vals[SYS_N];
     vals[0] = sta ? settings.wifiSsid : (wifimgr::apActive() ? "Setup-WLAN " + wifimgr::apSsid() : String("nicht verbunden"));
@@ -4167,6 +4160,7 @@ int updShown = -2;
 
 void refreshUpdateScreen() {
   int p = otaprog::get();
+  if (p >= 0 && p < 100) p = p / 10 * 10;   // steps of 10 %: few redraws while the flash is written
   if (p == updShown) return;
   updShown = p;
   if (p < 0) {
@@ -4186,7 +4180,7 @@ void refreshUpdateScreen() {
     lv_obj_align(ic, LV_ALIGN_CENTER, 0, -110);
     lv_obj_t* t = label(updScr, &font_de_28, C_TEXT, "Firmware-Update");
     lv_obj_align(t, LV_ALIGN_CENTER, 0, -64);
-    updSrc = label(updScr, &font_de_18, C_MUTED, "Upload \xC3\xBC" "ber die Webseite");
+    updSrc = label(updScr, &font_de_18, C_MUTED, "Alles andere pausiert so lange");
     lv_obj_align(updSrc, LV_ALIGN_CENTER, 0, -28);
     updBar = lv_bar_create(updScr);
     lv_obj_set_size(updBar, LCD_WIDTH - 100, 22);
@@ -4207,6 +4201,7 @@ void refreshUpdateScreen() {
 
 void loop() {
   refreshUpdateScreen();
+  if (updShown >= 0) return;   // update running: nothing below the update screen is refreshed
   if (splashScr && millis() - splashAt >= SPLASH_MIN_MS) {
     lv_obj_fade_out(splashScr, 300, 0);
     lv_obj_delete_delayed(splashScr, 320);

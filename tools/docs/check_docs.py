@@ -59,7 +59,7 @@ def build_targets():
             out.setdefault(m.group(1), set()).add(t.group(1))
     return out
 
-SKIP_DIRS = {".git", "_local", "node_modules", "mockups", "microlink", "OpenMQTTGateway", ".venv", "_vorlagen", "geraete", "build"}
+SKIP_DIRS = {".git", "_local", "node_modules", "mockups", "OpenMQTTGateway", ".venv", "_vorlagen", "geraete", "build"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^(```|~~~)")
 

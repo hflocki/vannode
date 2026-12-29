@@ -10,7 +10,7 @@
 #include <esp_heap_caps.h>
 
 // Containers and strings in PSRAM: data that grows with the installation (BLE plugin devices
-// and their entities) must not eat the internal heap - Tailscale needs about 60 kB of it.
+// and their entities) must not eat the internal heap: the TLS connections need it.
 template <class T>
 struct PsramAlloc {
   using value_type = T;

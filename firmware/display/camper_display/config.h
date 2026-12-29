@@ -55,6 +55,7 @@
 #define UI_LANG                 "de"
 #endif
 #define FW_VERSION              "2.52.0"
+#define FW_VERIFY_FLASH         1        // updates: read every sector back and repair it (fwcheck.cpp)
 #define FW_DEVICE               "display"   // device id in the firmware marker (fwcheck.h)
 #ifndef WIFI_TRIAL_MS
 #define WIFI_TRIAL_MS           50000   // a changed WiFi must connect this fast, else the old one returns
@@ -122,21 +123,12 @@
 #ifndef DEFAULT_MQTT_PORT
 #define DEFAULT_MQTT_PORT       1883
 #endif
-// Stacks of the own tasks in bytes (internal RAM), measured use plus about 3 kB reserve
-// (the Tailscale card shows the reserve). Weather: HTTPS + JSON, was 12 kB; Pushover: HTTPS, was 8 kB.
+// Stacks of the own tasks in bytes (internal RAM), measured use plus about 3 kB reserve. Weather: HTTPS + JSON, was 12 kB; Pushover: HTTPS, was 8 kB.
 #ifndef WX_TASK_STACK
 #define WX_TASK_STACK           (9 * 1024)
 #endif
-#ifndef TS_IP_TASK_STACK
-#define TS_IP_TASK_STACK        (5 * 1024)   // tailscale.cpp: public IP check (plain HTTP)
-#endif
 #ifndef PUSH_TASK_STACK
 #define PUSH_TASK_STACK         (6 * 1024 + 512)
-#endif
-// Tailscale (tailscale.h): switched on in the web UI, off by default.
-// 0 leaves microlink out of the firmware (saves flash; the settings card then says so).
-#ifndef WITH_TAILSCALE
-#define WITH_TAILSCALE          1
 #endif
 #ifndef DEFAULT_PREFIX_SELF
 #define DEFAULT_PREFIX_SELF     "camper/display"

@@ -560,7 +560,7 @@ function render(){
   setTxt('acc-text','Klimaautomatik des CP Plus ist an: Raum und Warmwasser regelt dann das CP Plus.');
   $('acc-text').classList.toggle('hide',!s.acc);
   $('mism').classList.toggle('hide',!m.mismatch);setTxt('mism-text',m.mismatch||'');
-  setTxt('s-det',m.detected||'noch nicht');setTxt('s-mism',m.mismatch||'');
+  setTxt('s-det',m.detected||(l.heater_version?`Typ unbekannt (${l.heater_version})`:'noch nicht'));setTxt('s-mism',m.mismatch||'');
   const d=s.decoke;if(!$('decoke').dataset.arm)$('decoke').textContent=d.active?'Beenden':'Starten';
   setTxt('decoke-text',d.active?('Läuft noch '+Math.ceil(d.remaining/60)+' min.'):'Maximale Temperatur mit Lüfter High, danach werden die vorherigen Einstellungen wiederhergestellt.');
   if(document.activeElement!==$('decoke-min'))$('decoke-min').value=d.minutes;
@@ -675,7 +675,7 @@ vnI18nAdd('en', {
   'Log per MQTT (Topic <Basis-Topic>/log)': 'Log over MQTT (topic <base topic>/log)', 'Nur Fehler': 'Errors only', 'Warnungen + Fehler': 'Warnings + errors', 'Debug (viel Verkehr)': 'Debug (lots of traffic)',
   'Hostname': 'Hostname', '(Access Point)': '(access point)',
   'Bestimmt, was Weboberfläche und Home Assistant anzeigen (Boost, Warmwasser, Energie, Freibrennen). Wirkt sofort, ohne Neustart.': 'Decides what the web interface and Home Assistant show (boost, hot water, energy, decoking). Applies immediately, no restart.',
-  'Vom CP Plus erkannt': 'Detected by the CP Plus', 'noch nicht': 'not yet', 'Modell übernommen': 'Model applied',
+  'Vom CP Plus erkannt': 'Detected by the CP Plus', 'Typ unbekannt (*)': 'Unknown type (*)', 'noch nicht': 'not yet', 'Modell übernommen': 'Model applied',
   'Debug-Reiter anzeigen': 'Show debug tab', 'Blendet den Reiter': 'Shows the',
   'ein: LIN-Bus-Status, Sniffer, Rohdaten und das Log-Fenster mit Download. Bleibt nach einem Neustart eingeschaltet.': 'tab: LIN bus status, sniffer, raw data and the log window with download. Stays on after a restart.',
   'LIN-Bus': 'LIN bus', 'LIN-Verkehr': 'LIN traffic', 'CP Plus angemeldet': 'CP Plus registered', 'Frames ok / CRC-Fehler': 'Frames ok / CRC errors', 'Abgelehnte Befehle': 'Refused commands',

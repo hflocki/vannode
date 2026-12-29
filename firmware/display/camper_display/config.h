@@ -54,7 +54,7 @@
 #ifndef UI_LANG
 #define UI_LANG                 "de"
 #endif
-#define FW_VERSION              "2.52.0"
+#define FW_VERSION              "2.52.1"
 #define FW_VERIFY_FLASH         1        // updates: read every sector back and repair it (fwcheck.cpp)
 #define FW_DEVICE               "display"   // device id in the firmware marker (fwcheck.h)
 #ifndef WIFI_TRIAL_MS

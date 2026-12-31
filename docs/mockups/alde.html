@@ -934,10 +934,11 @@ function updateLiveData(d) {
         else if (v.key === 'error_code' && v.v) el.textContent = v.v + ' (0x' + v.v.toString(16).toUpperCase().padStart(2, '0') + ')';
         else if (AC_TXT[v.key] && v.v !== null && v.v !== undefined) el.textContent = AC_TXT[v.key][v.v] ?? v.v;
         else if (v.key === 'ac_light' && !d.light_pct) {
-            // The panel only sends on / off, a level dimmed with the remote stays unknown
-            const known = v.v !== null && v.v !== undefined;
-            el.textContent = known ? (v.v > 0 ? 'An' : 'Aus') : '--';
-            el.nextElementSibling.textContent = '';
+            // Only the last command of the panel. 100 is its plain "on": the unit then uses its own
+            // level, which may have been dimmed with the remote. Below that the panel dimmed itself.
+            const known = v.v !== null && v.v !== undefined, dimmed = known && v.v > 0 && v.v < 100;
+            el.textContent = dimmed ? fmt(v.v, v.dec) : known ? (v.v > 0 ? 'An' : 'Aus') : '--';
+            el.nextElementSibling.textContent = dimmed ? v.unit : '';
         } else {
             el.textContent = fmt(v.v, v.dec);
             if (v.key === 'ac_light') el.nextElementSibling.textContent = v.unit;

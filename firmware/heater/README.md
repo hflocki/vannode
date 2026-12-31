@@ -117,7 +117,7 @@ Nicht jede Truma kann alles. Das gewählte Modell bestimmt, was Weboberfläche u
 
 - **Einstellen:** Weboberfläche → **Einstellungen** → **Heizung**, in Home Assistant die Auswahl „Heater model“ (Konfiguration) oder per MQTT `set/heater_model`. Die Änderung wirkt sofort, ohne Neustart: Knöpfe, Timer-Auswahl und die Home-Assistant-Entitäten passen sich an, nicht mehr passende Entitäten werden in HA entfernt.
 - **Vorgabe ab Werk:** `DEFAULT_HEATER_MODEL` in `config.h` oder besser in `config_local.h`, z. B. `#define DEFAULT_HEATER_MODEL "combi_e"`. Gilt, solange im Gerät noch kein Modell gespeichert ist (erster Start, „Erase All Flash“).
-- **Plausibilität:** Das CP Plus meldet beim Anmelden die Heizungsfamilie (Combi 4, Combi 6 / D 6, VarioHeat). Passt die Auswahl offensichtlich nicht (VarioHeat ↔ Combi), erscheint ein Hinweis auf der Startseite. Gas oder Diesel und die E-Variante meldet das CP Plus nicht, die muss man selbst wählen.
+- **Plausibilität:** Das CP Plus meldet beim Anmelden die Heizungsfamilie (Combi, Combi 4, Combi 6 / D 6, VarioHeat). Passt die Auswahl offensichtlich nicht (VarioHeat ↔ Combi), erscheint ein Hinweis auf der Startseite. Gas oder Diesel und die E-Variante meldet das CP Plus nicht, die muss man selbst wählen.
 - Die früheren Schalter `HEATER_SUPPORTS_BOOST`, `WATER_SUPPORTS_BOOST` und `HEATER_HAS_ELECTRIC` gibt es nicht mehr. Stehen sie noch in einer alten `config_local.h`, wird daraus das passende Standardmodell.
 
 ### Geräteoptionen

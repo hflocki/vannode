@@ -141,9 +141,10 @@ static void render_state() {
     o["k"] = heater::MODELS[i].key;
     o["n"] = heater::MODELS[i].name;
   }
-  const char *det = heater::detected_name(s.heater_device);
+  const bool known = s.heater_version[0] != 0;   // empty = no heater in the device list
+  const char *det = known ? heater::detected_name(s.heater_device) : nullptr;
   if (det) m["detected"] = det;
-  const char *mm = heater::model_mismatch(s.heater_device);
+  const char *mm = known ? heater::model_mismatch(s.heater_device) : nullptr;
   if (mm) m["mismatch"] = mm;
 
   JsonObject dc = doc["decoke"].to<JsonObject>();

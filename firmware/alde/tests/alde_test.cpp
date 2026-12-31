@@ -224,10 +224,22 @@ int main() {
         step({0x86, 0x0B, 0x73, 0x00, 0x00, 0x00, 0x7B, 0xFF}, on, 10000);
         CHECK(near(r.ac_active, 1.0f) && near(r.ac_mode, 0.0f), "enabled %.0f", r.ac_active);
         step({0x86, 0x0B, 0x73, 0x00, 0x00, 0x00, 0x00, 0xFF}, on, 12000);
+        CHECK(near(r.ac_light, 0.0f), "a target over the external bus switches the light off %.0f", r.ac_light);
         step({0x4A, 0x0B, 0x73, 0x05, 0x00, 0x00, 0x7B, 0xFF}, {0x66, 0x0B, 0x4A, 0x0B, 0x73, 0x05, 0x00, 0x00}, 13500);
         step({}, {0x66, 0x0B, 0x4A, 0x0B, 0x73, 0x05, 0x00, 0x00}, 20000);
-        CHECK(near(r.ac_light, 100.0f), "light after a new target %.0f", r.ac_light);
+        CHECK(near(r.ac_light, 0.0f), "light after a new target %.0f", r.ac_light);
         CHECK(near(r.ac_target, 16.0f) && near(r.ac_mode, 5.0f), "target %.1f", r.ac_target);
+        // The remote may switch the light on unseen: "off" becomes unknown, "on" stays
+        step({}, off, 73000);
+        CHECK(std::isnan(r.ac_light), "light off still claimed %.0f", r.ac_light);
+        step({0x86, 0x0B, 0x71, 0x00, 0x00, 0x00, 0x64, 0xFF}, off, 74000);
+        step({}, off, 200000);
+        CHECK(near(r.ac_light, 100.0f), "light on again %.0f", r.ac_light);
+        // Target changed on the panel itself (recorded): no light command, the light stays on
+        step({0x63, 0x0B, 0x73, 0x05, 0x00, 0x00, 0x7B, 0xFF}, {0x88, 0x0B, 0x63, 0x0B, 0x73, 0x05, 0x00, 0x00}, 201000);
+        step({0x4F, 0x0B, 0x73, 0x05, 0x00, 0x00, 0x7B, 0xFF}, {0x80, 0x0B, 0x4F, 0x0B, 0x73, 0x05, 0x00, 0x00}, 202000);
+        step({}, {0x80, 0x0B, 0x4F, 0x0B, 0x73, 0x05, 0x00, 0x00}, 270000);
+        CHECK(near(r.ac_light, 100.0f) && near(r.ac_target, 16.5f), "panel target: light %.0f target %.1f", r.ac_light, r.ac_target);
     }
     // 2b4. Fault code in 0x5B @7 (recorded during a fault and after it)
     {

@@ -56,6 +56,7 @@ struct AldeCiCommand {
     int8_t el_level;   // 0..3
     int8_t water;      // 0..2
     int8_t power;      // 0/1: heater off / on (bit 0 of byte 5)
+    int8_t ac;         // 0/1: air conditioning off / on (bit 6 of byte 5, described as writable on the 3020 only)
 };
 
 void aldeCiCommandClear(AldeCiCommand& c);

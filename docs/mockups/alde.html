@@ -16,7 +16,7 @@ const M = {
     ci_ok: true, ci_possible: true, one_uart: false, link: 0, link_active: 0, ci_eff: 2
   },
   // panel state, changed by /api/control
-  panel: {target: 21.0, gas: 1, el: 1, water: 1},
+  panel: {target: 21.0, gas: 1, el: 1, water: 1, ac: 1},
   reads: 0,
   stamp() { const ms = Date.now() - M.t0 + 5000; const p = (n, w) => String(n).padStart(w, '0');
             return Math.floor(ms / 3600000) + ':' + p(Math.floor(ms / 60000) % 60, 2) + ':' + p(Math.floor(ms / 1000) % 60, 2) + '.' + p(ms % 1000, 3); },
@@ -40,6 +40,8 @@ const M = {
       if (q.has('target')) M.panel.target = Math.min(30, Math.max(5, Math.round(+q.get('target') * 2) / 2));
       if (q.has('gas')) M.panel.gas = +q.get('gas') ? 1 : 0;
       if (q.has('el_level')) M.panel.el = Math.min(+q.get('el_level'), +M.cfg.el_max);
+      if (q.has('ac')) M.panel.ac = +q.get('ac') ? 1 : 0;
+      if (q.has('light')) { M.light = 1; setTimeout(() => { M.light = 2; }, 2500); }
       if (q.has('water')) M.panel.water = Math.min(2, +q.get('water'));
       return {status: 'ok'};
     }
@@ -93,9 +95,9 @@ const M = {
       ['mains_current', 'Landstrom', 'A', 2, p.el ? w(4.3 * p.el, 0.1, 20) : 0.12],
       ['el_power', 'Heizstab', 'W', 0, p.el * 1000], ['el_allowed', 'Heizstab erlaubt', 'W', 0, +M.cfg.el_max * 1000],
       ['burner_fan', 'Brennergebläse', 'rpm', 0, p.gas ? Math.round(w(2900, 80, 15)) : 0],
-      ['gas', 'Gas', '', 0, p.gas], ['error_code', 'Störungscode', '', 0, 0], ['ac_active', 'Klimaanlage aktiv', '', 0, 1],
-      ['ac_target', 'Klimaanlage Sollwert', '°C', 1, 22], ['ac_mode', 'Klimaanlage Betrieb', '', 0, 5], ['ac_fan', 'Klimaanlage Lüfter', '', 0, 2],
-      ['ac_light', 'Klimaanlage Licht', '%', 0, 0], ['bus_ok', 'LIN-Bus', '', 0, 1],
+      ['gas', 'Gas', '', 0, p.gas], ['error_code', 'Störungscode', '', 0, 0], ['ac_active', 'Klimaanlage aktiv', '', 0, p.ac],
+      ['ac_target', 'Klimaanlage Sollwert', '°C', 1, 22], ['ac_mode', 'Klimaanlage Betrieb', '', 0, p.ac ? 5 : 0], ['ac_fan', 'Klimaanlage Lüfter', '', 0, p.ac ? 2 : 0],
+      ['ac_light', 'Klimaanlage Licht', '%', 0, M.light === 2 ? 0 : 100], ['bus_ok', 'LIN-Bus', '', 0, 1],
       ['target', 'Sollwert', '°C', 1, p.target], ['panel_room', 'Raum (Bedienteil)', '°C', 1, +room.toFixed(1)],
       ['outdoor', 'Außentemperatur', '°C', 1, w(4.5, 1, 200)], ['gas_enabled', 'Gasbetrieb', '', 0, p.gas],
       ['el_level', 'Heizstab Stufe', 'kW', 0, p.el], ['water_mode', 'Warmwasser Modus', '', 0, p.water],
@@ -103,7 +105,7 @@ const M = {
       ['ac_input', '230 V', '', 0, 1], ['ci_ok', 'Bedienteil-Bus', '', 0, +M.cfg.ci_mode === 3 ? null : 1],
       ['no_heat_source', 'Keine Wärmequelle an', '', 0, +M.cfg.ci_mode === 3 ? null : p.water && !p.gas && !p.el ? 1 : 0]];
     const lin = M.cfg.lin_active !== false && M.cfg.lin_active !== 'false';
-    return {ac: 2, values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
+    return {ac: 2, light: M.light || 0, light_pct: false, ac_sw: +M.cfg.ci_mode === 2 && !+M.cfg.link_active ? p.ac : -1, values: vals.map(([key, name, unit, dec, v]) => ({key, name, unit, dec, v})),
             ok: lin || !!+M.cfg.link_active || +M.cfg.ci_mode === 1 || +M.cfg.ci_mode === 2, age: 0, reads: M.reads, errors: 2,
             wifi: 'Verbunden', rssi: -61, mqtt: true, uptime: M.up(), heap: 182000, wifi_drops: 0, wifi_reason: '--'};
   }
@@ -633,6 +635,15 @@ body{display:block!important}
                 <div class="form-group"><label>Warmwasser</label>
                     <select id="ctl-water" onchange="ctlSend(this, 'water')"><option value="0">Aus</option><option value="1">An</option><option value="2">Boost</option></select></div>
             </div>
+            <div id="ctl-acbox" style="display:none">
+                <div class="form-row"><div class="form-group"><label>Klimaanlage</label>
+                    <select id="ctl-ac" onchange="ctlSend(this, 'ac')"><option value="0">Aus</option><option value="1">An</option></select></div></div>
+                <div class="form-hint">Experimentell, nur Compact 3020: schaltet die Klimaanlage wie am Bedienteil. Kühlen, Heizen und Lüfter lassen sich so nicht wählen, und das Licht geht dabei vermutlich aus.</div>
+            </div>
+            <div id="ctl-light" style="display:none">
+                <div class="btn-row"><button class="btn btn-secondary" id="ctl-light-btn" onclick="lightOff()">Licht der Klimaanlage aus</button></div>
+                <div class="form-hint"><span>Experimentell: Der Node sendet dem Bedienteil die eingestellten Werte noch einmal, dabei schaltet es voraussichtlich das Licht aus. Einschalten geht nicht.</span> <span>Wie jeder Befehl stellt auch dieser die Umwälzpumpe von „Dauer“ auf „Auto“.</span></div>
+            </div>
             <div class="form-hint" id="ctl-state">Jeder Befehl liest zuerst den aktuellen Stand des Bedienteils und ändert nur den gewählten Wert.</div>
         </div>
         <!-- Weekly timer (timerplan.h): runs in this node, also without display -->
@@ -884,6 +895,7 @@ let linActive = true;
 let linkActive = 0;          // 1 = Truma iNet X over BLE (since the last boot)
 const INETX_NONE = ['pump', 'ac_input'];   // not reported over the iNet X panel
 let elMax = 3;
+let lightSeen = 0;           // last d.light
 
 function updateLiveData(d) {
     // Values of the external panel bus only when it is switched on
@@ -901,11 +913,12 @@ function updateLiveData(d) {
                 <div class="temp-name">${esc(linkActive && v.key === 'ci_ok' ? 'iNet X' : AC_NAMES[v.key] || v.name)}</div>
                 <div class="temp-value"><span id="val-${v.key}">--</span><small>${esc(v.unit)}</small></div>
             </div>`;
-        const group = (title, vals) => vals.length ? `
+        const group = (title, vals, hint) => vals.length ? `
             <div class="bus-group"><div class="bus-group-title">${esc(title)}</div>
-                <div class="temps">${vals.map(tile).join('')}</div></div>` : '';
+                <div class="temps">${vals.map(tile).join('')}</div>${hint ? `<div class="form-hint">${esc(hint)}</div>` : ''}</div>` : '';
         box.innerHTML = group('Heizbus', list.filter(v => !CI_KEYS.includes(v.key) && !AC_KEYS.includes(v.key)))
-                      + (acOn ? group('Klimaanlage', list.filter(v => AC_KEYS.includes(v.key))) : linActive && d.ac === 1 ? `
+                      + (acOn ? group('Klimaanlage', list.filter(v => AC_KEYS.includes(v.key)),
+                            'Das Licht kennt der Node nur vom Alde-Bedienteil. Schalten mit der Fernbedienung meldet die Klimaanlage nicht.') : linActive && d.ac === 1 ? `
             <div class="bus-group"><div class="bus-group-title">Klimaanlage</div>
                 <div class="form-hint">Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.</div></div>` : '')
                       + group(linkActive ? 'Truma iNet X' : 'Bedienteil-Bus', list.filter(v => CI_KEYS.includes(v.key)));
@@ -919,8 +932,22 @@ function updateLiveData(d) {
         else if (v.key === 'water_mode' && v.v !== null && v.v !== undefined) el.textContent = WATER_TXT[v.v] ?? v.v;
         else if (v.key === 'error_code' && v.v) el.textContent = v.v + ' (0x' + v.v.toString(16).toUpperCase().padStart(2, '0') + ')';
         else if (AC_TXT[v.key] && v.v !== null && v.v !== undefined) el.textContent = AC_TXT[v.key][v.v] ?? v.v;
-        else el.textContent = fmt(v.v, v.dec);
+        else if (v.key === 'ac_light' && !d.light_pct) {
+            // The panel only sends on / off, a level dimmed with the remote stays unknown
+            const known = v.v !== null && v.v !== undefined;
+            el.textContent = known ? (v.v > 0 ? 'An' : 'Aus') : '--';
+            el.nextElementSibling.textContent = '';
+        } else {
+            el.textContent = fmt(v.v, v.dec);
+            if (v.key === 'ac_light') el.nextElementSibling.textContent = v.unit;
+        }
     }
+    // Light off (experimental): the node watches the heater bus and reports the outcome
+    $('ctl-light').style.display = ciMode === 2 && !linkActive && linActive && d.ac === 2 ? '' : 'none';
+    $('ctl-light-btn').disabled = d.light === 1;
+    if (lightSeen === 1 && d.light === 2) showToast('Licht der Klimaanlage ist aus');
+    if (lightSeen === 1 && d.light === 3) showToast('Licht aus hat nicht geklappt – siehe Ereignisse', true);
+    lightSeen = d.light;
     // Control card follows the panel state, but never overwrites a field being edited
     if (ciMode === 2) {
         const byKey = Object.fromEntries(list.map(v => [v.key, v.v]));
@@ -942,6 +969,8 @@ function updateLiveData(d) {
         setIf('ctl-gas', byKey.gas_enabled);
         setIf('ctl-el', byKey.el_level);
         setIf('ctl-water', byKey.water_mode);
+        $('ctl-acbox').style.display = d.ac_sw >= 0 ? '' : 'none';
+        if (d.ac_sw >= 0) setIf('ctl-ac', d.ac_sw);
         $('ctl-state').textContent = linkActive ? (byKey.ci_ok ? 'Verbunden mit dem iNet-X-Panel. Gesendet wird nur, was sich vom gemeldeten Stand unterscheidet.'
                                                                : 'Keine Verbindung zum iNet-X-Panel – Befehle werden abgelehnt.')
             : byKey.ci_ok ? 'Verbunden mit dem Bedienteil. Jeder Befehl liest zuerst den aktuellen Stand und ändert nur den gewählten Wert.'
@@ -1325,6 +1354,12 @@ async function ctlSend(el, key) {
     if (!await sendControl({[key]: el.value})) { delete CTL_PEND[el.id]; el.classList.remove('ctl-pend'); }
 }
 
+async function lightOff() {
+    $('ctl-light-btn').disabled = true;
+    if (await sendControl({light: 0})) lightSeen = 1;
+    else $('ctl-light-btn').disabled = false;
+}
+
 async function sendControl(params) {
     const q = new URLSearchParams(params).toString();
     try {
@@ -1506,6 +1541,11 @@ vnI18nAdd('en', {
   'Raumtemperatur': 'Room temperature', 'Sollwert (Heizbus)': 'Setpoint (heater bus)', 'Glykol': 'Glycol', 'Warmwasser Ziel': 'Hot water target', 'Platine': 'PCB',
   'Batterie': 'Battery', 'Landstrom': 'Mains current', 'Heizstab erlaubt': 'Heating element allowed', 'Brennergebläse': 'Burner fan', 'Gas': 'Gas',
   'Klimaanlage aktiv': 'Air conditioning active', 'Klimaanlage Licht': 'Air conditioning light', 'Klimaanlage Sollwert': 'Air conditioning target', 'Klimaanlage Betrieb': 'Air conditioning mode', 'Klimaanlage Lüfter': 'Air conditioning fan', 'Klimaanlage': 'Air conditioning', 'Aktiv': 'Active', 'Betrieb': 'Mode', 'Lüfter': 'Fan', 'Lüften': 'Ventilation', 'Kühlen': 'Cooling', 'Heizen': 'Heating', 'Auto': 'Auto', 'Niedrig': 'Low', 'Mittel': 'Medium', 'Hoch': 'High', 'Nacht': 'Night', 'Licht': 'Light',
+  'Das Licht kennt der Node nur vom Alde-Bedienteil. Schalten mit der Fernbedienung meldet die Klimaanlage nicht.': 'The node knows the light only from the Alde control panel. The air conditioning does not report switching by remote control.',
+  'Licht der Klimaanlage aus': 'Air conditioning light off', 'Licht der Klimaanlage ist aus': 'Air conditioning light is off', 'Licht aus hat nicht geklappt – siehe Ereignisse': 'Light off did not work – see events',
+  'Experimentell: Der Node sendet dem Bedienteil die eingestellten Werte noch einmal, dabei schaltet es voraussichtlich das Licht aus. Einschalten geht nicht.': 'Experimental: the node sends the current settings to the control panel once more, which should make it switch the light off. Switching on is not possible.',
+  'Wie jeder Befehl stellt auch dieser die Umwälzpumpe von „Dauer“ auf „Auto“.': 'Like every command, this one also sets the circulation pump from “Continuous” to “Auto”.',
+  'Experimentell, nur Compact 3020: schaltet die Klimaanlage wie am Bedienteil. Kühlen, Heizen und Lüfter lassen sich so nicht wählen, und das Licht geht dabei vermutlich aus.': 'Experimental, Compact 3020 only: switches the air conditioning like the control panel does. Cooling, heating and fan cannot be chosen this way, and the light probably goes out.',
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
   'Heizung an': 'Heating on', 'Keine Wärmequelle an': 'No heat source on', 'Störung': 'Fault', 'Störungscode': 'Fault code',

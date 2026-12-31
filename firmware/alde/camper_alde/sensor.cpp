@@ -120,15 +120,19 @@ static char resMsg[48] = "";
 static volatile uint32_t resSeq = 0;
 static uint32_t resTaken = 0;
 
-static void cmdResult(const char* result, const AldeCiCommand& c, const char* msg) {
-    char txt[48];
-    aldeCiCommandText(c, txt, sizeof(txt));
+static void cmdResultText(const char* result, const char* txt, const char* msg) {
     portENTER_CRITICAL(&resMux);
     strlcpy(resResult, result, sizeof(resResult));
     strlcpy(resCmd, txt, sizeof(resCmd));
     strlcpy(resMsg, msg ? msg : "", sizeof(resMsg));
     resSeq++;
     portEXIT_CRITICAL(&resMux);
+}
+
+static void cmdResult(const char* result, const AldeCiCommand& c, const char* msg) {
+    char txt[48];
+    aldeCiCommandText(c, txt, sizeof(txt));
+    cmdResultText(result, txt, msg);
 }
 
 bool sensorTakeCmdResult(char* result, size_t rsize, char* cmd, size_t csize, char* msg, size_t msize) {
@@ -420,7 +424,64 @@ static void ciSniffLoop(unsigned long now) {
     aldeSnifferTick(sniffer, now);
 }
 
+// ---- Light of the air conditioning off (experimental) ----
+// The panel has no light command on this bus. But after a control frame it sends "light 0" to the
+// AC unit (recorded on a Compact 3020). So a control frame with the values the panel reports itself
+// should switch the light off and change nothing else. Whether the panel also reacts to unchanged
+// values is not proven: the heater bus tells, see last_light_off_ms.
+static const uint32_t LIGHT_ANSWER_MS = 3000;    // "light 0" must follow within this time
+static const uint32_t LIGHT_GIVE_UP_MS = 25000;  // the panel stays busy or silent
+static volatile bool lightReq = false;           // set by the web / MQTT task
+static volatile uint8_t lightState = 0;          // for the web page: 0 idle, 1 working, 2 done, 3 failed
+static uint8_t lightSends = 0;
+static uint32_t lightStart = 0, lightSent = 0;   // 0 = not started / nothing sent yet
+
+static void lightDone(bool ok, const char* result, const char* msg) {
+    cmdResultText(result, "light=0", msg);
+    evlog::add(ok ? "Klimaanlage: Licht aus" : "Klimaanlage: Licht aus nicht möglich (%s)", msg);
+    dbglogf("[CI] Light off: %s after %u frames %s\n", result, (unsigned)lightSends, msg);
+    lightState = ok ? 2 : 3;
+    lightSends = 0;
+    lightStart = lightSent = 0;
+    lightReq = false;
+}
+
+// true = this turn of the bus was used
+static bool ciLightLoop(unsigned long now) {
+    if (!lightReq) return false;
+    if (!lightStart) lightStart = now ? now : 1;
+    if (lightSent) {
+        const uint32_t off = lin.stats().last_light_off_ms;
+        if (off && (int32_t)(off - lightSent) >= 0) { lightDone(true, "applied", ""); return false; }
+        if ((uint32_t)now - lightSent < LIGHT_ANSWER_MS) return false;    // normal polling goes on
+        if (lightSends >= CI_CMD_SENDS) { lightDone(false, "not_applied", "Bedienteil reagiert nicht"); return false; }
+        lightSent = 0;
+    }
+    if (config.ci_mode != 2) { lightDone(false, "dropped", "Steuerung aus"); return false; }
+    if ((uint32_t)now - lightStart > LIGHT_GIVE_UP_MS) { lightDone(false, "dropped", "Bedienteil beschäftigt"); return false; }
+    if ((long)(now - ciNextPoll) < 0) return true;
+    ciRegister();
+    delay(50);
+    const bool ok = ciPoll();
+    if (ok) { ciLastOk = millis(); ciFails = 0; }
+    ciNextPoll = millis() + 300;
+    // Without a valid setpoint the frame would carry a default: do not send it
+    if (!ok || aldeCiBlocked(ciState) || isnan(ciState.setpoint)) return true;
+    AldeCiCommand same;
+    aldeCiCommandClear(same);
+    uint8_t d[8];
+    aldeCiBuildControl(ciState, same, d);
+    lightSent = millis() | 1;
+    ciSendFrame(ALDE_CI_ID_CONTROL, d, ciState.classic);
+    ciCmdsSent++;
+    lightSends++;
+    dbglogf("[CI] Light off, unchanged values sent (%u/%u): 00 00 00 %02X %02X %02X FF FF\n",
+            (unsigned)lightSends, (unsigned)CI_CMD_SENDS, d[3], d[4], d[5]);
+    return true;
+}
+
 static void ciStop() {
+    if (lightReq) lightDone(false, "dropped", "Bedienteil-Bus aus");
     ciSerial.end();
     ciActiveMode = 0;
     ciGuarding = false;
@@ -553,6 +614,8 @@ static void ciLoop(unsigned long now) {
         return;
     }
 
+    if (aldeCiCommandEmpty(verifyCmd) && ciLightLoop(now)) return;
+
     if ((long)(now - ciNextPoll) < 0) return;
     bool ok = ciPoll();
     now = millis();
@@ -606,12 +669,36 @@ static void ciLoop(unsigned long now) {
         ciNextPoll = now + CI_POLL_MS;
     }
 }
-const char* sensorControl(const AldeCiCommand& cmd) {
-    static char msg[48];
+// nullptr = the panel can be controlled right now
+static const char* controlBlocked() {
     if (!sensorCiPossible()) return "ESP32-C3: Steuerung nur mit ausgeschaltetem Heizbus";
     if (sensorCiMode() != 2) return "Steuerung ist aus (Einstellungen → Bedienteil-Bus)";
     if (sensorCiForeign()) return "Fremder LIN-Master am Bedienteil-Bus – sende nichts";
     if (!sensorCiOk()) return inetxMode ? "Keine Verbindung zum iNet-X-Panel" : "Keine Verbindung zum Bedienteil";
+    return nullptr;
+}
+
+const char* sensorLightOff() {
+    if (inetxMode || !linActive) return "Licht aus: nur mit Heizbus und Bedienteil-Bus";
+    if (const char* err = controlBlocked()) return err;
+    if (sensorAcState() != ALDE_AC_PRESENT) return "Keine Klimaanlage am Heizbus";
+    lightState = 1;
+    lightReq = true;
+    return nullptr;
+}
+
+uint8_t sensorLightState() { return lightState; }
+bool sensorLightMeasured() { return lin.lightMeasured(); }
+
+int sensorAcSwitch() {
+    if (inetxMode || !linActive || config.ci_function != 1 || sensorCiMode() != 2) return -1;
+    if (!sensorCiOk() || !ciState.valid || sensorAcState() != ALDE_AC_PRESENT) return -1;
+    return ciState.ac_on ? 1 : 0;
+}
+
+const char* sensorControl(const AldeCiCommand& cmd) {
+    static char msg[48];
+    if (const char* err = controlBlocked()) return err;
     if (aldeCiCommandEmpty(cmd)) return "Kein Befehl";
     if (cmd.hasTarget && !(cmd.target >= 5.0f && cmd.target <= 30.0f)) return "Sollwert 5-30 °C";
     if (cmd.gas > 1) return "Gas: 0 oder 1";
@@ -622,6 +709,13 @@ const char* sensorControl(const AldeCiCommand& cmd) {
     }
     if (cmd.water > 2) return "Warmwasser: 0 = aus, 1 = an, 2 = Boost";
     if (cmd.power > 1) return "Heizung: 0 = aus, 1 = an";
+    if (cmd.ac > 1) return "Klimaanlage: 0 = aus, 1 = an";
+    if (cmd.ac >= 0) {
+        const int sw = sensorAcSwitch();
+        if (sw < 0) return "Klimaanlage: nur Compact 3020 mit Heizbus";
+        // Started with the IR remote the panel does not know about it and has nothing to switch off
+        if (cmd.ac == 0 && sw == 0 && lin.readings().ac_mode > 0) return "Klima läuft per Fernbedienung, dort aus";
+    }
     if (inetxMode) {
         InetxCommand c;
         inetxCommandClear(c);

@@ -25,6 +25,8 @@
 //   <prefix>/cmd/el_level    0-el_max (kW, setting, max 3)       | sent to the Alde panel
 //   <prefix>/cmd/water       0 = off, 1 = on, 2 = boost          |  over the external bus
 //   <prefix>/cmd/power       1 / 0 (also ON / OFF): heater on / off /
+//   <prefix>/cmd/ac          1 / 0 (also ON / OFF): air conditioning on / off, Compact 3020 only, experimental
+//   <prefix>/cmd/light       0 (also OFF): light of the air conditioning off, experimental
 //   <prefix>/cmd/timer       1 / 0 (also ON / OFF): weekly timer on / off (timerplan.h)
 //   <prefix>/cmd/timer_plan  JSON plan, replaces the stored one; state on <prefix>/timer, plan on <prefix>/timer_plan
 //   <prefix>/cmd_result      JSON {"cmd","result","msg"}, not retained: "accepted" / "rejected"
@@ -122,6 +124,12 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
     msg.trim();
     String up = msg;
     up.toUpperCase();
+    if (cmd == "light") {   // experimental, off only
+        const char* e = (up == "OFF" || up == "AUS" || up == "0") ? sensorLightOff() : "Licht: nur 0 = aus";
+        cmdFromHeater = false;
+        publishResult(("light=" + msg).c_str(), e ? "rejected" : "accepted", e);
+        return;
+    }
     if (cmd == "target") {
         c.hasTarget = true;
         c.target = (msg.length() > 0 && (isDigit(msg[0]))) ? msg.toFloat() : -1;   // -1 is rejected
@@ -135,6 +143,8 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
                 : (up == "BOOST" || up == "2") ? 2 : 9;
     } else if (cmd == "power") {
         c.power = (up == "ON" || up == "AN" || up == "1") ? 1 : (up == "OFF" || up == "AUS" || up == "0") ? 0 : 9;
+    } else if (cmd == "ac") {
+        c.ac = (up == "ON" || up == "AN" || up == "1") ? 1 : (up == "OFF" || up == "AUS" || up == "0") ? 0 : 9;
     } else {
         return;
     }
@@ -242,7 +252,11 @@ void mqttRequestDiscovery() { discoveryPublished = false; }
 static void publishStates() {
     for (uint8_t i = 0; i < VALUE_COUNT; i++) {
         float v = sensorData.values[i];
-        if (isnan(v)) continue;   // HA keeps the last value
+        if (isnan(v)) {
+            // HA keeps the last value. Only the light can become unknown again: remove its topic
+            if (!strcmp(VALUES[i].key, "ac_light")) mqtt.publish(topic(VALUES[i].key).c_str(), "", true);
+            continue;
+        }
         char buf[24];
         dtostrf(v, 1, VALUES[i].decimals, buf);
         mqtt.publish(topic(VALUES[i].key).c_str(), buf, true);

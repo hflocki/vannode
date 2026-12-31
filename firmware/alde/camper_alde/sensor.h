@@ -46,6 +46,11 @@ void sensorDebugJson(JsonObject o);
 // Queue a command for the external panel bus. Safe to call from the web / MQTT task.
 // Returns nullptr if accepted, otherwise a German error text for the user.
 const char* sensorControl(const AldeCiCommand& cmd);
+// Experimental: light of the air conditioning off (nullptr = accepted). There is no "on" on this bus.
+const char* sensorLightOff();
+int sensorAcSwitch();          // air conditioning switched on at the panel: 1 / 0, -1 = cannot be controlled
+bool sensorLightMeasured();    // the unit reports its light level itself
+uint8_t sensorLightState();   // 0 idle, 1 working, 2 done, 3 failed
 
 // The published values in the common heater format (heater_topics.h), and a command in that format
 void sensorHeaterState(HeaterState& s);

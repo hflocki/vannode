@@ -44,7 +44,7 @@ struct AldeReadings {
     float gas;             // 0x85 @0    1 = on (0x04, older heaters 0x01), 0 = off (0x02 / 0x00), others ignored
     float mains;           // 0xD6 @1 bit 1  1 = 230 V present (seen on a Compact 3020)
     float fault;           // 0x5B @7    fault code of the heater, 0 = none (0x14 recorded during a fault, meaning of the bits open)
-    float ac_light;        // 0x08 @6    light level of the AC unit (%); 0x97 @6 only on units that report it there
+    float ac_light;        // 0x08 @6    light level of the AC unit (%), NAN = unknown (IR remote not seen); 0x97 @6 only on units that report it there
     float ac_active;       // 1 = AC unit on (0x97 reports a mode, or the panel keeps sending 0x08), 0 = off, NAN = no AC unit seen on the bus
     float ac_target;       // 0x97 @2-3  target of the AC unit, only taken while it is on
     float ac_mode;         // 0x97 @5    0 off, 4 ventilation, 5 cool, 6 heat, 7 auto (same codes as the Truma Aventa)
@@ -61,6 +61,7 @@ struct AldeBusStats {
     uint8_t bad_len[64];   // its real length in bytes (may exceed the 11 stored)
     uint32_t last_frame_ms;// time of the last valid frame (0 = never)
     uint32_t last_ac_ms;   // time of the last 0x08 frame (0 = never)
+    uint32_t last_light_off_ms;// time of the last 0x08 with light level 0 (0 = never)
     uint32_t last_ac_enabled_ms;// time of the last 0x08 that says the AC unit is enabled, not just a light command (0 = never)
     uint32_t last_ac_on_ms;    // time of the last 0x97 with a mode other than off (0 = never)
     uint32_t last_ac_bus_ms;   // last sign of an AC unit on this bus: 0x08, 0x97 or its identification (0 = never)
@@ -98,6 +99,7 @@ public:
 
     const AldeReadings& readings() const { return r_; }
     const AldeBusStats& stats() const { return s_; }
+    bool lightMeasured() const { return lightIn97_; }   // false: ac_light is only the on / off command of the panel
     AldeAcState acState(uint32_t now_ms) const;
     const AldeLinFrame& frame(uint8_t fid) const { return f_[fid & 0x3F]; }
     void resetFrames();
@@ -121,7 +123,7 @@ public:
     static const uint32_t BUS_TIMEOUT_MS = 5000;   // schedule repeats every 388 ms
     static const uint32_t AC_BUS_TIMEOUT_MS = 60000;   // the panel repeats its search every few seconds
     static const uint32_t AC_TIMEOUT_MS  = 20000;  // 0x08 is sent every 3-5 s while the AC unit is enabled (not on every unit)
-    static const uint32_t AC_LIGHT_OFF_MS = 3000;  // a light level of 0 counts after this time, see handleAcCommand()
+    static const uint32_t AC_LIGHT_KNOWN_MS = 60000;   // "light off" of the panel counts this long, then unknown, see handleAcCommand()
 
 private:
     bool acOn(uint32_t now_ms) const;
@@ -141,7 +143,7 @@ private:
     struct DiagSeen { uint8_t pid, len, data[8]; } diag_[DIAG_MAX];
     int diagCount_, diagNext_;
 
-    uint32_t lightOffMs_;  // 0x08 reported light level 0 at this time, not taken over yet (0 = nothing waiting)
+    uint32_t lightOffMs_;  // last light level 0 in 0x08 (0 = light on or level already unknown)
     bool lightIn97_;       // this unit reports its light level in 0x97
     uint8_t acIdleCount_;  // 0x08 frames in a row without a mode and with the same light level
     uint8_t acIdleLight_;

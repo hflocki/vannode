@@ -100,7 +100,7 @@ enum class Company : uint8_t { UNKNOWN = 0x00, TRUMA = 0x1E, ALDE = 0x1A };
 
 enum class Device : uint8_t {
   UNKNOWN = 0x00,
-  AIRCON = 0x01,
+  HEATER_COMBI = 0x01,  // Combi 6 gas (H1.02.00)
   HEATER_COMBI4 = 0x02,
   HEATER_VARIO = 0x03,
   CPPLUS_COMBI = 0x04,

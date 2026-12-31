@@ -314,7 +314,10 @@ void webserverInit() {
         if (request->hasParam("el_level")) cmd.el_level = digit("el_level");
         if (request->hasParam("water")) cmd.water = digit("water");
         if (request->hasParam("power")) cmd.power = digit("power");
-        const char* err = sensorControl(cmd);
+        if (request->hasParam("ac")) cmd.ac = digit("ac");
+        const char* err;
+        if (request->hasParam("light")) err = digit("light") == 0 ? sensorLightOff() : "Licht: nur 0 = aus";
+        else err = sensorControl(cmd);
         if (err) { sendError(request, err); return; }
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     });
@@ -539,6 +542,9 @@ void wsSendLiveData() {
     }
     doc["ok"] = sensorData.ok;
     doc["ac"] = sensorAcState();
+    doc["light"] = sensorLightState();
+    doc["light_pct"] = sensorLightMeasured();
+    doc["ac_sw"] = sensorAcSwitch();
     doc["age"] = sensorData.last_ok ? (long)((now - sensorData.last_ok) / 1000) : -1;
     doc["errors"] = sensorData.errors;
     doc["reads"] = sensorData.readCount;

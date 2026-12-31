@@ -138,9 +138,9 @@ bool AldeLin::acOn(uint32_t now_ms) const {
 }
 
 void AldeLin::tick(uint32_t now_ms) {
-    if (lightOffMs_ && now_ms - lightOffMs_ >= AC_LIGHT_OFF_MS) {
+    if (lightOffMs_ && now_ms - lightOffMs_ >= AC_LIGHT_KNOWN_MS) {
         lightOffMs_ = 0;
-        set(r_.ac_light, 0.0f);
+        if (!isnan(r_.ac_light)) { r_.ac_light = NAN; changed_ = true; }
     }
     // Two signs of a running AC unit: a mode in 0x97 @5, or repeated commands in 0x08 (on some units
     // every 3-5 s while enabled; one Compact 3020 with an Aventa in auto mode never sends it).
@@ -248,14 +248,19 @@ void AldeLin::handleAcCommand(const uint8_t* d, uint32_t now_ms) {
         if (acIdleCount_ >= 3) s_.last_ac_enabled_ms = stamp;
     }
     s_.last_ac_ms = stamp;
+    if (d[6] == 0x00) s_.last_light_off_ms = stamp;
 
     if (lightIn97_) return;
     if (d[6] == 0x00) {
-        // Every new target sends 0x00 for about 1.5 s before 0x7B returns: that is not "light off"
-        if (!lightOffMs_) lightOffMs_ = stamp;
-    } else {
+        // Also sent for about 1.5 s after every command over the external panel bus, and the light
+        // really goes out then. A target set on the panel itself keeps 0x7B and the light stays on.
+        // The IR remote can switch it on again and nothing on the bus tells: after a while the
+        // level is unknown, see tick()
+        lightOffMs_ = stamp;
+        set(r_.ac_light, 0.0f);
+    } else if (d[6] <= 100) {
         lightOffMs_ = 0;
-        if (d[6] <= 100) set(r_.ac_light, (float)d[6]);
+        set(r_.ac_light, (float)d[6]);
     }
 }
 

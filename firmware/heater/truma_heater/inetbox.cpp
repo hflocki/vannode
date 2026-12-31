@@ -738,8 +738,10 @@ const uint8_t *InetBox::on_multiframe_(const uint8_t *msg, uint8_t len, uint8_t 
                dev.software_revision[1], dev.software_revision[2]);
     } else if (dev.device_id == 1) {
       heater_device_ = (Device) dev.software_revision[0];
-      snprintf(heater_version_, sizeof(heater_version_), "H%u.%02u.%02u", dev.software_revision[0],
-               dev.software_revision[1], dev.software_revision[2]);
+      // An aircon without a heater can be first in the list: not a heater version
+      if ((dev.hardware_revision_major >> 8) == 0x0C) heater_version_[0] = 0;
+      else snprintf(heater_version_, sizeof(heater_version_), "H%u.%02u.%02u", dev.software_revision[0],
+                    dev.software_revision[1], dev.software_revision[2]);
     }
     // The last device of the list completes the init sequence.
     if (dev.device_id + 1 == dev.device_count && heater_device_ != Device::UNKNOWN) {

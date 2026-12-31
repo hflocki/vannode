@@ -229,7 +229,7 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/ac_target` | Sollwert der Klimaanlage °C, nur aktualisiert, solange sie an ist | `0x97` @2–3 |
 | `…/ac_mode` | Betriebsart der Klimaanlage: `0` aus, `4` Lüften, `5` Kühlen, `6` Heizen, `7` Auto | `0x97` @5 |
 | `…/ac_fan` | Lüfterstufe: `1` niedrig, `2` mittel, `3` hoch, `4` Nacht, `7` Auto; `0`, solange die Klimaanlage aus ist | `0x97` @4 |
-| `…/ac_light` | Licht der Klimaanlage %; kann nach einem Neustart fehlen, bis das Licht einmal geschaltet wird | `0x08` @6, bei manchen Geräten `0x97` @6 |
+| `…/ac_light` | Licht der Klimaanlage %, wie zuletzt vom Bedienteil geschaltet: `100` heißt dann nur „an“, eine mit der Fernbedienung gedimmte Stufe meldet die Klimaanlage nicht. Die Fernbedienung ist am Bus nicht zu sehen, deshalb verschwindet der Wert eine Minute nach „aus“ (unbekannt); auch nach einem Neustart fehlt er, bis das Licht am Bedienteil geschaltet wird | `0x08` @6, bei manchen Geräten `0x97` @6 |
 | `…/bus_ok` | `1` = gültige LIN-Frames in den letzten 5 s | – |
 | `…/status` | `online` / `offline` (Last Will) | |
 | `…/info` | Diagnose (retained): JSON mit `version`, `ip`, `mac`, `rssi`, `uptime`, `reset`, `heap`, `hw` | |
@@ -261,6 +261,8 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/cmd/el_level` | `0` bis Heizstab-Höchststufe (Einstellung, ab Werk `1`, höchstens `3`); höhere Stufen werden abgelehnt |
 | `…/cmd/water` | `0`/`1`/`2` bzw. `aus`/`an`/`boost` |
 | `…/cmd/power` | Heizung `1`/`0` bzw. `ON`/`OFF` (`an`/`aus`) |
+| `…/cmd/ac` | Klimaanlage `1`/`0` bzw. `ON`/`OFF` (experimentell, nur Compact 3020 mit Heizbus und Bedienteil-Bus). Betriebsart und Lüfter lassen sich nicht wählen. Läuft sie über die Fernbedienung, wird „aus“ abgelehnt |
+| `…/cmd/light` | `0` bzw. `OFF`: Licht der Klimaanlage aus (experimentell, Einschalten geht nicht). Braucht Heizbus und Bedienteil-Bus; auf `cmd_result` folgt `applied`, sobald das Bedienteil „Licht aus“ gesendet hat |
 | `…/cmd/timer` | Zeitplan `1`/`0` bzw. `ON`/`OFF` (an/aus) |
 | `…/cmd/timer_plan` | Zeitplan ersetzen, JSON wie `…/timer_plan` (mit oder ohne `on`) |
 

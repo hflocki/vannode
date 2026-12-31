@@ -68,6 +68,7 @@ bool set_model(const String &key) {
 
 const char *detected_name(Device d) {
   switch (d) {
+    case Device::HEATER_COMBI: return "Combi";
     case Device::HEATER_COMBI4: return "Combi 4";
     case Device::HEATER_COMBI6D: return "Combi 6 / D 6";
     case Device::HEATER_VARIO: return "VarioHeat";
@@ -78,7 +79,7 @@ const char *detected_name(Device d) {
 const char *model_mismatch(Device d) {
   // Only the VarioHeat family is told apart reliably; gas/diesel and E variants are not reported.
   if (d == Device::HEATER_VARIO && !model().vario) return "Die CP Plus meldet eine VarioHeat, eingestellt ist eine Combi.";
-  if ((d == Device::HEATER_COMBI4 || d == Device::HEATER_COMBI6D) && model().vario)
+  if ((d == Device::HEATER_COMBI || d == Device::HEATER_COMBI4 || d == Device::HEATER_COMBI6D) && model().vario)
     return "Die CP Plus meldet eine Combi, eingestellt ist eine VarioHeat.";
   return nullptr;
 }

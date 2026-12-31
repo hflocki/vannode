@@ -139,6 +139,8 @@ int main() {
   check(heater::set_model("vario") && g_settings.fan_mode == "boost" && g_discovery == d0 + 1, "model -> vario keeps boost");
   check(heater::set_model("combi_d") && g_settings.fan_mode == "eco", "model -> combi_d: boost replaced by eco");
   check(!heater::set_model("foo") && g_settings.heater_model == "combi_d", "unknown model refused");
+  check(!strcmp(heater::detected_name(Device::HEATER_COMBI), "Combi") && !heater::model_mismatch(Device::HEATER_COMBI),
+        "version 1.x is a Combi");
   check(heater::model_mismatch(Device::HEATER_VARIO) != nullptr && heater::model_mismatch(Device::HEATER_COMBI6D) == nullptr,
         "model mismatch hint");
 

@@ -83,6 +83,24 @@ int main() {
         AldeCiCommand e; aldeCiCommandClear(e);
         e.power = 1;
         CHECK(!aldeCiCommandReduce(s, e), "power on kept although reported on");
+        // Air conditioning: only bit 6 of byte 5 changes (recorded states 0x61 = on, 0x21 = off)
+        AldeCiState t = s;
+        t.raw[5] = 0x21; t.ac_on = 0;
+        AldeCiCommand k;
+        aldeCiCommandClear(k);
+        k.ac = 1;
+        uint8_t q[8], q0[8];
+        AldeCiCommand none;
+        aldeCiCommandClear(none);
+        aldeCiBuildControl(t, none, q0);
+        aldeCiBuildControl(t, k, q);
+        CHECK(q[5] == 0x61 && !memcmp(q, q0, 5) && q[6] == 0xFF && q[7] == 0xFF, "ac on b5=%02X", q[5]);
+        CHECK(aldeCiCommandReduce(t, k) && k.ac == 1, "ac on dropped");
+        t.raw[5] = 0x61; t.ac_on = 1;
+        CHECK(!aldeCiCommandReduce(t, k), "ac on kept although reported on");
+        k.ac = 0;
+        aldeCiBuildControl(t, k, q);
+        CHECK(q[5] == 0x21, "ac off b5=%02X", q[5]);
     }
     // 6. Setpoint is clamped to 5..30
     {

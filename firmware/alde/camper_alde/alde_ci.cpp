@@ -17,6 +17,7 @@ void aldeCiCommandClear(AldeCiCommand& c) {
     c.el_level = -1;
     c.water = -1;
     c.power = -1;
+    c.ac = -1;
 }
 
 void aldeCiCommandMerge(AldeCiCommand& dst, const AldeCiCommand& src) {
@@ -25,6 +26,7 @@ void aldeCiCommandMerge(AldeCiCommand& dst, const AldeCiCommand& src) {
     if (src.el_level >= 0) dst.el_level = src.el_level;
     if (src.water >= 0) dst.water = src.water;
     if (src.power >= 0) dst.power = src.power;
+    if (src.ac >= 0) dst.ac = src.ac;
 }
 
 void aldeCiCommandText(const AldeCiCommand& c, char* out, size_t size) {
@@ -35,12 +37,13 @@ void aldeCiCommandText(const AldeCiCommand& c, char* out, size_t size) {
     if (c.el_level >= 0 && p < (int)size) p += snprintf(out + p, size - p, "el_level=%d ", c.el_level);
     if (c.water >= 0 && p < (int)size) p += snprintf(out + p, size - p, "water=%d ", c.water);
     if (c.power >= 0 && p < (int)size) p += snprintf(out + p, size - p, "power=%d ", c.power);
+    if (c.ac >= 0 && p < (int)size) p += snprintf(out + p, size - p, "ac=%d ", c.ac);
     if (p > (int)size - 1) p = (int)size - 1;
     if (p > 0 && out[p - 1] == ' ') out[p - 1] = 0;
 }
 
 bool aldeCiCommandEmpty(const AldeCiCommand& c) {
-    return !c.hasTarget && c.gas < 0 && c.el_level < 0 && c.water < 0 && c.power < 0;
+    return !c.hasTarget && c.gas < 0 && c.el_level < 0 && c.water < 0 && c.power < 0 && c.ac < 0;
 }
 
 uint8_t aldeCiChecksum(uint8_t id, const uint8_t* d, int n) {
@@ -140,6 +143,7 @@ bool aldeCiCommandReduce(const AldeCiState& s, AldeCiCommand& c) {
     if (c.el_level >= 0 && (uint8_t)c.el_level == s.el_level) c.el_level = -1;
     if (c.water >= 0 && (uint8_t)c.water == s.water) c.water = -1;
     if (c.power >= 0 && (uint8_t)(c.power ? 1 : 0) == s.panel_on) c.power = -1;
+    if (c.ac >= 0 && (uint8_t)(c.ac ? 1 : 0) == s.ac_on) c.ac = -1;
     return !aldeCiCommandEmpty(c);
 }
 
@@ -156,6 +160,7 @@ void aldeCiBuildControl(const AldeCiState& s, const AldeCiCommand& c, uint8_t ou
     uint8_t b5 = s.raw[5];
     if (c.water >= 0 && c.water <= 2) b5 = (uint8_t)((b5 & 0xE7) | (c.water << 3));
     if (c.power >= 0) b5 = (uint8_t)((b5 & 0xFE) | (c.power ? 1 : 0));   // heater on / off
+    if (c.ac >= 0) b5 = (uint8_t)((b5 & 0xBF) | (c.ac ? 0x40 : 0));      // air conditioning on / off
     out[5] = b5;
     out[6] = 0xFF;
     out[7] = 0xFF;

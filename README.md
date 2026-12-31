@@ -65,6 +65,7 @@ Das ist keine Kritik an ESPHome oder Home Assistant – beide sind großartig. F
 | [Heater-Node](firmware/heater/README.md) | Truma-Heizung und -Klimaanlage am LIN-Bus | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | im Test | `camper/heater` |
 | [Alde-Node](firmware/alde/README.md) | Alde-Heizung auslesen und steuern | ESP32 (DevKit, S3 oder C3) + LIN-Transceiver | experimentell | `camper/alde` |
 | [iNetX-Node](firmware/inetx/README.md) | Heizung am Truma-iNet-X-Panel per Bluetooth anzeigen | ESP32 (DevKit oder S3), keine Verkabelung | experimentell | `camper/inetx` |
+| [CAN-Node](firmware/can/README.md) | Fahrzeugdaten vom Karosserie-CAN-Bus mitlesen | ESP32-C3 Super Mini, ESP32-S3 oder ESP32 DevKit + CAN-Modul SN65HVD230 (3,3 V) | experimentell | `camper/can` |
 | [OMG-Node](firmware/omg/README.md) | Bluetooth-Thermometer über OpenMQTTGateway | ESP32 DevKit oder ESP32-C3 | experimentell | `camper/OMG` |
 
 <!-- devices:end -->
@@ -116,6 +117,8 @@ Diese Erweiterungen sind vorgesehen, aber noch nicht umgesetzt. Ob und wann sie 
 | neuer tpms-node | Reifendrucksensoren **Tiremoni** auf 433 MHz; das Funkprotokoll ist noch nicht entschlüsselt |
 
 **Tester gesucht:** Der neue [inetx-node](firmware/inetx/README.md) verbindet sich per Bluetooth mit einem **Truma-iNet-X-Panel** und zeigt die Werte der Truma Combi oder Alde an, ohne zu schalten. An einem echten Panel getestet ist das noch nicht. Nötig ist nur ein ESP32, keine Verkabelung.
+
+**Tester gesucht:** Der neue [can-node](firmware/can/README.md) liest Kilometerstand, Tank, Zündung und Türen vom CAN-Bus eines **Ducato, Jumper oder Boxer ab 2014**. Er hört nur zu. An einem Fahrzeug getestet ist er noch nicht. Nötig sind ein ESP32 und ein CAN-Modul SN65HVD230.
 
 ## Danke
 
@@ -215,6 +218,7 @@ Fremde Teile behalten ihre Lizenz. Die vollständige Liste, nach Node sortiert, 
 | `firmware/heater` | Protokoll-Logik aus [esphome-truma_inetbox](https://github.com/skrebber/esphome-truma_inetbox) und Timer aus [esphome-truma](https://github.com/havanti/esphome-truma) (GPL-3.0), Test-Mitschnitte aus [WomoLIN](https://github.com/muccc/WomoLIN) (GPL-3.0) |
 | `firmware/alde` | LIN-Dekodierung aus [alde-3020he-lin](https://github.com/Mellowgroup-dk/alde-3020he-lin) (Code MIT, Dokumentation CC BY 4.0), Protokoll des Bedienteil-Busses aus [alde_3030_plus](https://github.com/daviddootson/alde_3030_plus) (MIT), Prüfsummen-Erkennung nach [esphome-alde-3020](https://github.com/holdestmade/esphome-alde-3020) (MIT) |
 | `firmware/inetx` | Protokollbeschreibung des iNet-X-Panels nach [Truma-INET-X-HA](https://github.com/darenshaw/Truma-INET-X-HA) und [node-red-contrib-truma-inetx](https://www.npmjs.com/package/node-red-contrib-truma-inetx) (eigene Umsetzung, kein Code übernommen) |
+| `firmware/can` | Bedeutung der CAN-Daten nach [x290-body-can](https://github.com/rene-o/x290-body-can) von rene-o (Signalliste CC BY 4.0, eigene Umsetzung) |
 | `firmware/battery` | Batterie-Protokolle (Daly, Ective, BM2, JBD, JK-BMS, LiTime) und Test-Mitschnitte aus [aiobmsble](https://github.com/patman15/aiobmsble) (Apache-2.0), Victron Instant Readout nach [victron-ble](https://github.com/keshavdv/victron-ble) (Unlicense) |
 | `firmware/powerstation` | Protokoll, Wertestrukturen, Befehle und Schlüsseltabelle nach [ha-ef-ble](https://github.com/rabits/ha-ef-ble) (Apache-2.0), Schlüsseltausch nach [ESP32-Ecoflow-BLE](https://github.com/lollokara/ESP32-Ecoflow-BLE) (GPL-3.0), lokales Binden nach [ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) (MIT) |
 | `firmware/ble` | Dachhauben-Protokoll aus [rvtech-hacs](https://github.com/C64Axel/rvtech-hacs) (MIT), Pumpen-Protokoll nach [toms2k84/Blackforest-Vanlife-SmartCamper](https://github.com/toms2k84/Blackforest-Vanlife-SmartCamper) (MIT) und [geierwally1978/carawater-isp15-ble](https://github.com/geierwally1978/carawater-isp15-ble) (eigene Umsetzung, kein Code übernommen), SuperSense-Tanksensor nach [adahmen/supersense-homeassistant](https://github.com/adahmen/supersense-homeassistant) (MIT, eigene Umsetzung), Truma LevelControl nach [HAOS-Truma-Levelcontrol-Integration](https://github.com/cyclemat/HAOS-Truma-Levelcontrol-Integration) (GPL-3.0), Senso4s nach [senso4s_ble](https://github.com/ksanislo/senso4s_ble) (Apache-2.0) |

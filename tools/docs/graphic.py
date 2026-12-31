@@ -27,7 +27,8 @@ def icon(kind, x, y, c):
      "radiator": '<path d="M5 6v12M9 6v12M13 6v12M17 6v12M3 18h18M3 6h18"/>',
      "fan": '<circle cx="12" cy="12" r="1.5"/><path d="M12 10c-1-4 1-7 3-6 2 1 0 4-3 6zM14 13c4 0 6 2 5 4-1 2-4 0-5-4zM10 13c-3 3-6 3-6 1 0-2 3-2 6-1z"/>',
      "level": '<rect x="2" y="9" width="20" height="6" rx="3"/><circle cx="12" cy="12" r="1.5"/><path d="M9 9v6M15 9v6"/>',
-     "antenna": '<path d="M12 12v9M8 21h8"/><circle cx="12" cy="10" r="2"/><path d="M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10"/>',
+     "van": '<path d="M2 16V7h11l5 4h2l2 2v3h-2M7 16h8"/><circle cx="5" cy="16.5" r="2"/><circle cx="17.5" cy="16.5" r="2"/>',
+    "antenna": '<path d="M12 12v9M8 21h8"/><circle cx="12" cy="10" r="2"/><path d="M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10"/>',
     }[kind]
     return f'<g {t} {s}>{p}</g>'
 
@@ -37,7 +38,7 @@ NODES = [  # name, x, y, icon, colour
  ("temp", 300, 205, "thermo", OK), ("omg", 300, 320, "antenna", ACC),
  ("io", 610, 205, "switch", OK), ("powerstation", 610, 320, "bolt", ACC),
  ("tanklevel", 380, 390, "drop", OK), ("battery", 520, 390, "battery", ACC),
- ("level", 780, 330, "level", OK),
+ ("level", 780, 350, "level", OK), ("can", 775, 260, "van", OK),
 ]
 
 o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" aria-label="VanNode im Camper: das Display in der Mitte, die Nodes drumherum, alle über MQTT verbunden" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif">',

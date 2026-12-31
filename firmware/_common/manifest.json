@@ -11,7 +11,8 @@
       "firmware/level/camper_level",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "wifi_manager.cpp": [
       "firmware/_template/camper_example",
@@ -19,7 +20,8 @@
       "firmware/level/camper_level",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "devinfo.h": [
       "firmware/_template/camper_example",
@@ -35,7 +37,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "devinfo.cpp": [
       "firmware/_template/camper_example",
@@ -51,7 +54,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "safeguard.h": [
       "firmware/_template/camper_example",
@@ -67,7 +71,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "safeguard.cpp": [
       "firmware/_template/camper_example",
@@ -83,7 +88,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "evlog.h": [
       "firmware/_template/camper_example",
@@ -99,7 +105,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "evlog.cpp": [
       "firmware/_template/camper_example",
@@ -115,7 +122,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "fwcheck.h": [
       "firmware/_template/camper_example",
@@ -131,7 +139,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "fwcheck.cpp": [
       "firmware/_template/camper_example",
@@ -147,7 +156,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "fw_config.h": [
       "firmware/_template/camper_example",
@@ -163,7 +173,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/alde/camper_alde",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "supersense_decode.h": [
       "firmware/tanklevel/camper_tanklevel",
@@ -199,7 +210,8 @@
       "firmware/battery/battery_node",
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "sso.h": [
       "firmware/_template/camper_example",
@@ -215,7 +227,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "sso.cpp": [
       "firmware/_template/camper_example",
@@ -231,7 +244,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "ssoweb.h": [
       "firmware/_template/camper_example",
@@ -246,7 +260,8 @@
       "firmware/io/camper_io",
       "firmware/maxxfan/camper_maxxfan",
       "firmware/heater/truma_heater",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "langfile.h": [
       "firmware/_template/camper_example",
@@ -259,7 +274,8 @@
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
       "firmware/powerstation/powerstation_node",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "mqttfb.h": [
       "firmware/_template/camper_example",
@@ -275,7 +291,8 @@
       "firmware/battery/battery_node",
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "mqttfb.cpp": [
       "firmware/_template/camper_example",
@@ -291,7 +308,8 @@
       "firmware/battery/battery_node",
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "libcheck.cpp": [
       "firmware/_template/camper_example",
@@ -307,7 +325,8 @@
       "firmware/powerstation/powerstation_node",
       "firmware/io/camper_io",
       "firmware/alde/camper_alde",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "fwpull.h": [
       "firmware/_template/camper_example",
@@ -322,7 +341,8 @@
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
       "firmware/powerstation/powerstation_node",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "fwpull.cpp": [
       "firmware/_template/camper_example",
@@ -337,7 +357,8 @@
       "firmware/ble/ble_node",
       "firmware/battery/battery_node",
       "firmware/powerstation/powerstation_node",
-      "firmware/inetx/camper_inetx"
+      "firmware/inetx/camper_inetx",
+      "firmware/can/camper_can"
     ],
     "inetx.h": [
       "firmware/alde/camper_alde",
@@ -383,7 +404,8 @@
         "firmware/heater/truma_heater/web/index.html",
         "firmware/pocket/pocket/webota.cpp",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-system.js": {
@@ -401,7 +423,8 @@
         "firmware/alde/camper_alde/web/index.html",
         "firmware/display/camper_display/web/index.html",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-about.js": {
@@ -418,7 +441,8 @@
         "firmware/heater/truma_heater/web/index.html",
         "firmware/alde/camper_alde/web/index.html",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-about-card.js": {
@@ -444,7 +468,8 @@
         "firmware/alde/camper_alde/web/index.html",
         "firmware/display/camper_display/web/index.html",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-net.js": {
@@ -458,7 +483,8 @@
         "firmware/level/camper_level/web/index.html",
         "firmware/tanklevel/camper_tanklevel/web/index.html",
         "firmware/temp/camper_temp/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-net.html": {
@@ -472,7 +498,8 @@
         "firmware/level/camper_level/web/index.html",
         "firmware/tanklevel/camper_tanklevel/web/index.html",
         "firmware/temp/camper_temp/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/camper-theme.css": {
@@ -490,7 +517,8 @@
         "firmware/heater/truma_heater/web/index.html",
         "firmware/io/camper_io/web/index.html",
         "firmware/alde/camper_alde/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode.css": {
@@ -509,7 +537,8 @@
         "firmware/pocket/pocket/webota.cpp",
         "tools/emulator/web/index.html",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-icon.html": {
@@ -528,7 +557,8 @@
         "firmware/pocket/pocket/webota.cpp",
         "tools/emulator/web/index.html",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     },
     "web/vannode-i18n.js": {
@@ -546,7 +576,8 @@
         "firmware/heater/truma_heater/web/index.html",
         "firmware/tanklevel/camper_tanklevel/web/index.html",
         "firmware/io/camper_io/web/index.html",
-        "firmware/inetx/camper_inetx/web/index.html"
+        "firmware/inetx/camper_inetx/web/index.html",
+        "firmware/can/camper_can/web/index.html"
       ]
     }
   },

@@ -51,6 +51,7 @@ DEVICES = {
     "temp": "Temperatur",
     "tanklevel": "Tankfüllstand",
     "level": "Wasserwaage",
+    "can": "Fahrzeugdaten (CAN-Bus)",
     "io": "Ein-/Ausgänge",
     "maxxfan": "MaxxFan",
     "ble": "BLE-Node",

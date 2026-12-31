@@ -59,7 +59,7 @@ installation can damage devices, the vehicle or other property and can put peopl
 
 ## Trademarks
 
-Product and company names used in this project – for example Truma, Combi, CP Plus, CaraWater,
+Product and company names used in this project – for example Fiat, Ducato, Citroën, Jumper, Peugeot, Boxer, Truma, Combi, CP Plus, CaraWater,
 Shelly, Daly, Ective, JBD, JK-BMS, LiTime, Redodo, PowerQueen, Victron, Senso4s, Govee, Ruuvi, Mopeka, SuperSense, Simarine, MaxxFan, Heki, Votronic, Xiaomi, M5Stack, Espressif, Guition, SMLIGHT,
 Teltonika, EcoFlow, Tailscale, WireGuard and Home Assistant – are trademarks or registered trademarks of their respective owners.
 They are used only to name compatible devices. VanNode is not affiliated with, endorsed, supported
@@ -101,6 +101,13 @@ Bluetooth part shared with the alde-node, see the row `firmware/_common/inetx*` 
 | Part | Used for | Source | License |
 | --- | --- | --- | --- |
 | `firmware/inetx` – Truma Combi values: device address, parameter names, meaning of the numbers; example values in `tests/combi_test.cpp` | reference (own implementation, no code taken over) | [darenshaw/Truma-INET-X-HA](https://github.com/darenshaw/Truma-INET-X-HA), [node-red-contrib-truma-inetx](https://www.npmjs.com/package/node-red-contrib-truma-inetx) | GPL-3.0 (except its protocol files, see above); MIT |
+
+### CAN-Node (`firmware/can`)
+
+| Part | Used for | Source | License |
+| --- | --- | --- | --- |
+| `firmware/can/camper_can/can_x290.*`, TOPICS and README of the can-node – identifiers, bit positions and scaling of the body CAN bus (X290) | reference (signal map; own implementation, no code taken over; changes: selection, names, plausibility checks) | [rene-o/x290-body-can](https://github.com/rene-o/x290-body-can), signal map by rene-o | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (documentation), MIT (code, not used) |
+| `firmware/can/camper_can/can_x290.*` – distance to oil change and service, wiring note for the Ducato | reference (facts, own implementation) | [schleeh.de](https://schleeh.de/2026/12/31/kilometerstand-fiat-ducato-home-assistant-wican/) | no license stated |
 
 ### Powerstation-Node (`firmware/powerstation`)
 

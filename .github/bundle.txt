@@ -7,6 +7,9 @@
 # skip: alde esp32s3      not tested on a real heater yet
 # skip: inetx esp32       new, not tested on a real panel yet
 # skip: inetx esp32s3     new, not tested on a real panel yet
+# skip: can esp32c3       new, not tested in a vehicle yet
+# skip: can esp32s3       new, not tested in a vehicle yet
+# skip: can esp32         new, not tested in a vehicle yet
 # skip: io esp32c3        new, not tested on hardware yet
 display   esp32s3-7
 display   esp32s3

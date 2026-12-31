@@ -33,6 +33,8 @@ DEVICES = [
      "firmware/alde/camper_alde/web/index.html"),
     ("inetx", "iNet X", "Heizung am Truma-iNet-X-Panel per Bluetooth: Werte, Koppeln, Log",
      "firmware/inetx/camper_inetx/web/index.html"),
+    ("can", "Fahrzeug (CAN)", "Kilometerstand, Tank, Zündung, Türen und mehr vom Karosserie-CAN-Bus, nur mitlesen",
+     "firmware/can/camper_can/web/index.html"),
     ("tanklevel", "Tanks", "Frischwasser, Grauwasser und Gasflasche (BLE) mit Kalibrierung",
      "firmware/tanklevel/camper_tanklevel/web/index.html"),
     ("temp", "Temperatur", "DS18B20-Sensoren mit Min/Max und Alarmgrenzen",

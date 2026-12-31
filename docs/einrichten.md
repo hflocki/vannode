@@ -34,6 +34,7 @@ Ohne eingetragenes WLAN öffnet jeder Node ein eigenes Setup-WLAN. `XXXXXX` sind
 | heater | `heater-node-XXXX` | `truma1234` | `http://heater-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | alde | `Alde-Node-XXXXXX` | `alde1234` | `http://alde-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | inetx | `iNetX-Node-XXXXXX` | `inetx1234` | `http://inetx-node.local` | ohne WLAN oder 60 s ohne Verbindung |
+| can | `CAN-Node-XXXXXX` | `cannode1234` | `http://can-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | io | `IO-Node-XXXXXX` | `ionode1234` | `http://io-node.local` | ohne WLAN oder 60 s ohne Verbindung |
 | display | `Display-Node-XXXXXX` | `display1234` | `http://display-node.local` | ohne WLAN oder 1 min ohne Verbindung |
 | pocket | `Pocket-Node-XXXXXX` | `pocket1234` | `http://pocket-node.local` (nur wach) | ohne WLAN, oder System-Seite: mittlere Taste 3 s |

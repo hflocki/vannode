@@ -34,6 +34,7 @@ Das Display liest `camper/+/status` und `camper/+/info` für die Liste der Nodes
 | Display (Wandpanel) | `camper/display` | display | [firmware/display](../firmware/display/README.md) |
 | Pocket-Node (M5Stack Core2, bis 1.5.8 Road Buddy) | `camper/pocket` | pocket | [firmware/pocket](../firmware/pocket/README.md) |
 | Emulator (Werkzeug am PC) | `camper/emulator` (+ die Topics der nachgebildeten Geräte) | – | [tools/emulator](../tools/emulator/README.md) |
+| Fahrzeugdaten (Ducato, Jumper, Boxer) | `camper/can` | can | [firmware/can](../firmware/can/README.md) |
 | IO-Node (Relais, Eingänge, DS18B20, Analog) | `camper/io` | io | [firmware/io](../firmware/io/README.md) |
 | Muster-Gerät | `camper/example` | template | [firmware/_template](../firmware/_template/README.md) |
 | Router RUT956 | `camper/rut`, `camper/door` | Teltonika „Data to Server“ | – |
@@ -520,6 +521,28 @@ Eigene Topics (sendet die Pocket-Node selbst, Präfix änderbar mit `#define SEL
 | `camper/pocket/info` | Diagnose (retained, beim Verbinden und jede Minute): JSON mit `version`, `ip`, `mac`, `rssi`, `uptime` (s), `reset`, `heap` |
 
 Weitere Topics unter diesen Präfixen (z. B. `rssi`, `voltage`, `raw_level`, `tare_*`, Grauwasser) werden ignoriert.
+
+## Fahrzeugdaten `camper/can`
+
+Der [can-node](../firmware/can/README.md) hört am Karosserie-CAN-Bus mit (Ducato, Jumper, Boxer ab 2014). Alle Werte retained. Ein Topic kommt erst, wenn das Fahrzeug den Wert gemeldet hat. Verstummt der Bus bei eingeschalteter Zündung, wird es geleert.
+
+| Topic | Inhalt |
+|---|---|
+| `…/status`, `…/info`, `…/rssi` | wie bei den anderen Nodes |
+| `…/bus` | `1` = Bus wach, `0` = Bus schläft oder keine Verbindung; die anderen Werte sind dann die letzten |
+| `…/ignition`, `…/engine` | Zündung an, Motor läuft: `1` / `0` |
+| `…/speed`, `…/rpm` | Geschwindigkeit in km/h, Drehzahl in 1/min |
+| `…/odometer`, `…/range` | Kilometerstand, Reichweite in km |
+| `…/fuel`, `…/consumption` | Tank in %, Momentanverbrauch in l/100 km |
+| `…/coolant`, `…/outside` | Kühlwasser, Außentemperatur in °C |
+| `…/voltage` | Bordspannung in V, nur ungefähr |
+| `…/oil_km`, `…/service_km` | km bis Ölwechsel, km bis Service |
+| `…/handbrake`, `…/reverse`, `…/belt_open` | `1` = angezogen, Rückwärtsgang eingelegt, Fahrergurt offen |
+| `…/door_driver`, `…/door_passenger`, `…/door_sliding`, `…/door_rear` | `1` = offen, `0` = zu |
+| `…/low_beam`, `…/high_beam`, `…/rear_fog` | Abblendlicht, Fernlicht, Nebelschlussleuchte: `1` / `0` |
+| `…/indicator` | Blinker: `0` aus, `1` links, `2` rechts, `3` Warnblinker |
+
+Befehle für das Fahrzeug gibt es nicht.
 
 ## IO-Node `camper/io`
 

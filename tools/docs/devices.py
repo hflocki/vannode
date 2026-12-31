@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ORDER = ["tanklevel", "temp", "io", "ble", "battery", "powerstation", "heater", "alde", "inetx",
+ORDER = ["tanklevel", "temp", "io", "ble", "battery", "powerstation", "heater", "alde", "inetx", "can",
          "maxxfan", "level", "omg", "display", "pocket"]
 RANK = {"stabil": 0, "im Test": 1, "experimentell": 2}
 SCREENS = ("display", "pocket")   # listed first, in a group of their own

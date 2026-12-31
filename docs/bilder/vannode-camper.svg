@@ -18,7 +18,8 @@
 <path d="M610 320Q567 289 524 282" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M380 390Q398 335 416 304" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M520 390Q496 335 473 304" stroke="#4DA3F0" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
-<path d="M780 330Q652 286 524 266" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M780 350Q652 298 524 271" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
+<path d="M775 260Q650 242 524 249" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <path d="M905 295Q860 205 524 231" stroke="#46B97C" stroke-opacity=".45" stroke-width="2" fill="none" stroke-dasharray="4 6"/>
 <circle cx="440" cy="245" r="120" fill="url(#glow)"/>
 <rect x="360" y="190" width="160" height="110" rx="12" fill="#151B21" stroke="#4DA3F0" stroke-width="3"/>
@@ -53,8 +54,10 @@
 <text x="380" y="434" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">tanklevel</text>
 <circle cx="520" cy="390" r="26" fill="#151B21" stroke="#4DA3F0" stroke-width="2.5"/><g transform="translate(508,378)" stroke="#4DA3F0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M7 10v4M11 10v4"/></g>
 <text x="520" y="434" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">battery</text>
-<circle cx="780" cy="330" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(768,318)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="20" height="6" rx="3"/><circle cx="12" cy="12" r="1.5"/><path d="M9 9v6M15 9v6"/></g>
-<text x="780" y="374" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">level</text>
+<circle cx="780" cy="350" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(768,338)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="9" width="20" height="6" rx="3"/><circle cx="12" cy="12" r="1.5"/><path d="M9 9v6M15 9v6"/></g>
+<text x="780" y="394" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">level</text>
+<circle cx="775" cy="260" r="26" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><g transform="translate(763,248)" stroke="#46B97C" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7h11l5 4h2l2 2v3h-2M7 16h8"/><circle cx="5" cy="16.5" r="2"/><circle cx="17.5" cy="16.5" r="2"/></g>
+<text x="775" y="304" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">can</text>
 <rect x="905" y="270" width="52" height="64" rx="9" fill="#151B21" stroke="#46B97C" stroke-width="2.5"/><rect x="913" y="279" width="36" height="34" rx="4" fill="#1C242C"/><circle cx="931" cy="296" r="6" fill="none" stroke="#46B97C" stroke-width="2"/><circle cx="931" cy="323" r="3" fill="#46B97C"/>
 <text x="931" y="356" text-anchor="middle" font-size="14" font-weight="600" fill="#B4BEC8">pocket</text>
 <rect x="406" y="153" width="68" height="22" rx="11" fill="#1C242C" stroke="#2F3A45"/><text x="440" y="168" text-anchor="middle" font-size="12" font-weight="600" fill="#4DA3F0">MQTT</text>

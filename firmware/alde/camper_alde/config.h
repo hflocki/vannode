@@ -139,6 +139,9 @@
 #ifndef LIN_SLP_PIN
 #define LIN_SLP_PIN           -1     // SLP/NSLP of the transceiver if wired to the ESP (driven HIGH), -1 = not wired
 #endif
+#ifndef LIN_TX_PIN
+#define LIN_TX_PIN            -1     // TXD of this transceiver, only for the iNet box experiment (alde_box.h), -1 = not wired
+#endif
 #ifndef DEFAULT_LIN_ENABLED
 #define DEFAULT_LIN_ENABLED   true   // false = only the panel bus transceiver is fitted
 #endif
@@ -262,6 +265,8 @@ struct AppConfig {
     uint8_t link;          // LINK_LIN or LINK_INETX (change needs a restart)
     // Bus pins (web UI, defaults LIN_RX_PIN ... CI_SLP_PIN; change needs a restart), -1 = not wired
     int8_t lin_rx, lin_slp, ci_rx, ci_tx, ci_slp;
+    int8_t lin_tx;         // TX on the heater bus, only used by the iNet box experiment, -1 = not wired
+    bool lin_box;          // experiment: answer as an iNet box on the heater bus (only together with debug, change needs a restart)
     char heater_prefix[32]; // base topic of the common heater values (heater_topics.h), empty = off
 };
 

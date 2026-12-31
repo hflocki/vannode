@@ -6,7 +6,8 @@
 // Sensor part of the Alde node, two independent buses (each one optional):
 //
 // 1. Heater bus (panel <-> heater, nominal 9600 baud, config.lin_enabled): listened to passively. That UART is opened
-//    WITHOUT a TX pin, so the firmware cannot write there even by mistake. The Alde panel
+//    WITHOUT a TX pin, so the firmware cannot write there even by mistake. Only exception: the
+//    iNet box experiment (alde_box.*, setting on the debug page, off by default). The Alde panel
 //    is the master of that bus. Decoding: alde_lin.cpp (based on alde-3020he-lin, MIT).
 // 2. External panel bus ("CI-bus", 19200 8N1, optional, ci_mode > 0): the ESP is the LIN
 //    master and polls the panel's info frame. With ci_mode 2 it also sends control frames,
@@ -18,6 +19,8 @@
 // The ESP32-C3 has only one free UART: it runs either the heater bus or the panel bus.
 #include "sensor.h"
 #include "alde_lin.h"
+#include "alde_box.h"
+#include <freertos/stream_buffer.h>
 #include "evlog.h"
 #include "alde_ci_sniff.h"
 #include "dbglog.h"
@@ -82,6 +85,16 @@ static bool inetxMode = false;            // connection is BLE to a Truma iNet X
 static InetxModel ix;                     // last copy of the iNet X values
 
 static AldeLin lin;
+
+// ---- iNet box experiment (alde_box.h) ----
+// Answers must start within a few ms after a header, the loop task is too slow for that. While the
+// experiment runs, a task of its own reads the heater bus and hands the bytes on to the decoder.
+static AldeBox box;
+static portMUX_TYPE boxMux = portMUX_INITIALIZER_UNLOCKED;
+static StreamBufferHandle_t boxBytes = nullptr;
+static bool boxActive = false;
+static const uint32_t BOX_LATE_MS = 5;            // longer without a look at the UART: the answer would be late
+static bool boxDimSeen = false;                   // the state message follows a brightness set at the panel
 static unsigned long lastPublish = 0;
 static volatile bool publishRequested = true;
 static bool sigLog = false;
@@ -486,6 +499,147 @@ static bool ciLightLoop(unsigned long now) {
     return true;
 }
 
+// ---- iNet box experiment: light ----
+static const uint32_t BOX_STATE_WAIT_MS = 20000;  // wait for a state of the panel that fits the panel bus
+static const uint32_t BOX_LIGHT_WAIT_MS = 5000;   // after the panel accepted: "light" must show up on the bus
+static volatile int boxLightReq = -1;             // set by the web / MQTT task: 0 off, 1 on, 2-100 percent
+static int boxLight = -1;                         // being worked on
+static uint32_t boxLightStart = 0, boxLightAccepted = 0;
+
+static void boxTask(void*) {
+    uint32_t last = millis();
+    for (;;) {
+        uint32_t now = millis();
+        const bool inTime = now - last <= BOX_LATE_MS;
+        last = now;
+        while (linSerial.available() > 0) {
+            const uint8_t b = (uint8_t)linSerial.read();
+            const bool canAnswer = inTime && linSerial.available() == 0;
+            uint8_t tx[ALDE_BOX_TX];
+            portENTER_CRITICAL(&boxMux);
+            const int n = box.onByte(b, now, canAnswer, tx);
+            portEXIT_CRITICAL(&boxMux);
+            if (n) linSerial.write(tx, n);
+            xStreamBufferSend(boxBytes, &b, 1, 0);
+        }
+        portENTER_CRITICAL(&boxMux);
+        box.tick(now);
+        portEXIT_CRITICAL(&boxMux);
+        vTaskDelay(1);
+    }
+}
+
+static void boxInfo(AldeBoxInfo& i) {
+    portENTER_CRITICAL(&boxMux);
+    box.info(&i, millis());
+    portEXIT_CRITICAL(&boxMux);
+}
+
+bool sensorBoxActive() { return boxActive; }
+
+static const char* boxStateText(const AldeBoxInfo& i) {
+    switch (i.state) {
+    case BOX_LISTEN:    return "hört zu, ob der Platz frei ist";
+    case BOX_OCCUPIED:  return "echte iNet Box am Bus, sende nichts";
+    case BOX_NO_ECHO:   return "TX-Leitung kommt nicht an, sende nicht";
+    case BOX_DISTURBED: return "Störung beim Senden, Pause";
+    default: break;
+    }
+    return !i.registered ? "bereit, Bedienteil fragt noch nicht ab"
+         : !i.statusMs ? "angemeldet, warte auf den Stand" : "angemeldet";
+}
+
+static void boxLightDone(bool ok, const char* result, const char* msg) {
+    char cmd[16];
+    snprintf(cmd, sizeof(cmd), "light=%d", boxLight);
+    cmdResultText(result, cmd, msg);
+    if (ok) evlog::add("Klimaanlage: Licht %s", boxLight ? "an" : "aus");
+    else evlog::add("Klimaanlage: Licht nicht geschaltet (%s)", msg);
+    dbglogf("[INET] Light %d: %s %s\n", boxLight, result, msg);
+    lightState = ok ? 2 : 3;
+    boxLight = -1;
+    boxLightAccepted = 0;
+}
+
+// A command always carries the whole state. If the panel bus already reports something else (just
+// changed there), the copy is old and would undo that change.
+static bool boxStateFits(const AldeBoxInfo& i) {
+    if (!sensorCiOk() || !ciState.valid) return true;
+    const float target = ((i.status[2] | (i.status[3] << 8)) - 2730) / 10.0f;
+    const int water = i.status[6] == 0 ? 0 : i.status[6] == 200 ? 2 : 1;
+    return (isnan(ciState.setpoint) || fabsf(target - ciState.setpoint) < 0.3f)
+        && ciState.gas == (i.status[8] != 0) && ciState.el_level * 10 == i.status[7]
+        && (ciState.water > 2 || ciState.water == water);
+}
+
+static void boxLoop(unsigned long now) {
+    static AldeBoxState lastState = BOX_LISTEN;
+    static bool lastRegistered = false;
+    static uint32_t lastSeq = 0;
+    static uint8_t lastStatus[ALDE_BOX_STATUS_LEN];
+    AldeBoxInfo i;
+    boxInfo(i);
+    if (i.state != lastState || i.registered != lastRegistered) {
+        lastState = i.state;
+        lastRegistered = i.registered;
+        evlog::add("iNet-Versuch: %s", boxStateText(i));
+        dbglogf("[INET] %s\n", boxStateText(i));
+    }
+    if (i.statusSeq != lastSeq) {
+        const bool first = lastSeq == 0;
+        lastSeq = i.statusSeq;
+        // Byte 15 only counts
+        if (first || memcmp(lastStatus, i.status, 15) || memcmp(lastStatus + 16, i.status + 16, ALDE_BOX_STATUS_LEN - 16)) {
+            memcpy(lastStatus, i.status, sizeof(lastStatus));
+            if (logDetail()) {
+                char hex[3 * ALDE_BOX_STATUS_LEN + 1];
+                hexLine(hex, sizeof(hex), i.status, ALDE_BOX_STATUS_LEN);
+                dbglogf("[INET] State 0x51: %s\n", hex);
+            }
+        }
+        // Byte 11 is 100 in all recordings. Only if it follows a brightness set at the panel it may be used for one
+        const float l = lin.readings().ac_light;
+        if (!boxDimSeen && i.status[11] >= 1 && i.status[11] < 100 && !isnan(l) && (int)l == i.status[11]) {
+            boxDimSeen = true;
+            evlog::add("iNet-Versuch: Helligkeit im Stand erkannt, Dimmen möglich");
+        }
+    }
+
+    if (boxLight < 0) {
+        if (boxLightReq < 0) return;
+        boxLight = boxLightReq;
+        boxLightReq = -1;
+        boxLightStart = now;
+        boxLightAccepted = 0;
+        portENTER_CRITICAL(&boxMux);
+        box.clearResult();
+        portEXIT_CRITICAL(&boxMux);
+        boxInfo(i);
+    }
+    if (boxLightAccepted) {
+        const uint32_t seen = boxLight ? lin.stats().last_light_on_ms : lin.stats().last_light_off_ms;
+        if (seen && (int32_t)(seen - boxLightStart) >= 0) boxLightDone(true, "applied", "");
+        else if (now - boxLightAccepted > BOX_LIGHT_WAIT_MS) boxLightDone(false, "not_applied", "angenommen, aber kein Licht am Bus");
+        return;
+    }
+    switch (i.result) {
+    case BOX_CMD_WAITING:
+    case BOX_CMD_SENT:     return;
+    case BOX_CMD_ACCEPTED: boxLightAccepted = now ? now : 1; return;
+    case BOX_CMD_REFUSED:  boxLightDone(false, "not_applied", "Bedienteil lehnt ab"); return;
+    case BOX_CMD_TIMEOUT:  boxLightDone(false, "not_applied", "Bedienteil reagiert nicht"); return;
+    default: break;
+    }
+    bool sent = false;
+    if (boxStateFits(i)) {
+        portENTER_CRITICAL(&boxMux);
+        sent = box.requestLight(boxLight > 0, boxLight > 1 ? boxLight : 0, millis());
+        portEXIT_CRITICAL(&boxMux);
+    }
+    if (sent) { boxLightStart = millis(); dbglogf("[INET] Light %d offered to the panel\n", boxLight); }
+    else if (now - boxLightStart > BOX_STATE_WAIT_MS) boxLightDone(false, "dropped", "kein aktueller Stand vom Bedienteil");
+}
+
 static void ciStop() {
     if (lightReq) lightDone(false, "dropped", "Bedienteil-Bus aus");
     ciSerial.end();
@@ -684,13 +838,31 @@ static const char* controlBlocked() {
     return nullptr;
 }
 
-const char* sensorLightOff() {
+static const char* lightOff() {
     if (inetxMode || !linActive) return "Licht aus: nur mit Heizbus und Bedienteil-Bus";
     if (const char* err = controlBlocked()) return err;
     if (sensorAcState() != ALDE_AC_PRESENT) return "Keine Klimaanlage am Heizbus";
     lightState = 1;
     lightReq = true;
     return nullptr;
+}
+
+const char* sensorLight(int value) {
+    if (value < 0 || value > 100) return "Licht: 0 = aus, 1 = an, 2-100 = Prozent";
+    if (boxActive) {
+        AldeBoxInfo i;
+        boxInfo(i);
+        if (i.state == BOX_READY && i.registered && i.statusMs) {
+            if (sensorAcState() != ALDE_AC_PRESENT) return "Keine Klimaanlage am Heizbus";
+            if (value > 1 && !boxDimSeen) return "Dimmen noch nicht erkannt: am Bedienteil dimmen";
+            if (boxLight >= 0 || boxLightReq >= 0) return "Lichtbefehl läuft noch";
+            lightState = 1;
+            boxLightReq = value;
+            return nullptr;
+        }
+        if (value) return "iNet-Versuch noch nicht bereit (Debug)";
+    }
+    return value ? "Licht an: nur mit dem iNet-Versuch (Debug)" : lightOff();
 }
 
 uint8_t sensorLightState() { return lightState; }
@@ -828,11 +1000,29 @@ void sensorInit() {
             digitalWrite(config.lin_slp, HIGH);
         }
         linSerial.setRxBufferSize(1024);
-        // 8N1, RX only (TX pin -1): receive-only by construction
-        linSerial.begin(LIN_BAUD, SERIAL_8N1, config.lin_rx, -1);
+        boxActive = config.debug && config.lin_box && config.lin_tx >= 0;
+        // A wired TX must stay high (= recessive) whenever it is not used
+        if (config.lin_tx >= 0) {
+            pinMode(config.lin_tx, OUTPUT);
+            digitalWrite(config.lin_tx, HIGH);
+        }
+        // 8N1, RX only (TX pin -1): receive-only by construction, except for the iNet box experiment
+        linSerial.begin(LIN_BAUD, SERIAL_8N1, config.lin_rx, boxActive ? config.lin_tx : -1);
+        if (boxActive) {
+            linSerial.setRxFIFOFull(1);           // every byte at once, the answer cannot wait
+            boxBytes = xStreamBufferCreate(1024, 1);
+            if (!boxBytes || xTaskCreatePinnedToCore(boxTask, "inetbox", 3072, nullptr, 12, nullptr, ARDUINO_RUNNING_CORE) != pdPASS) {
+                boxActive = false;
+                linSerial.end();
+                linSerial.begin(LIN_BAUD, SERIAL_8N1, config.lin_rx, -1);
+                digitalWrite(config.lin_tx, HIGH);
+            } else {
+                evlog::add("iNet-Versuch an (TX GPIO%d)", config.lin_tx);
+            }
+        }
         lin.onSignalChange = logSignal;
         lin.onDiagNew = logDiag;
-        dbglogf("[LIN] Alde reader on GPIO%d (RX only, %d baud 8N1)\n", config.lin_rx, LIN_BAUD);
+        dbglogf("[LIN] Alde reader on GPIO%d (%s, %d baud 8N1)\n", config.lin_rx, boxActive ? "iNet box experiment" : "RX only", LIN_BAUD);
     }
     if (sensorCiPossible()) {
         dbglogf("[CI] External panel bus on RX GPIO%d / TX GPIO%d, mode %u\n", config.ci_rx, config.ci_tx, config.ci_mode);
@@ -901,12 +1091,15 @@ void sensorLoop() {
     if (linActive) {
         uint8_t chunk[128];
         int avail;
-        while ((avail = linSerial.available()) > 0) {
+        size_t got;
+        while (boxActive && (got = xStreamBufferReceive(boxBytes, chunk, sizeof(chunk), 0)) > 0) lin.feed(chunk, got, now);
+        while (!boxActive && (avail = linSerial.available()) > 0) {
             int n = linSerial.readBytes(chunk, avail < (int)sizeof(chunk) ? avail : (int)sizeof(chunk));
             if (n <= 0) break;
             lin.feed(chunk, n, now);
         }
         lin.tick(now);
+        if (boxActive) boxLoop(now);
     }
 
     if (dumpReq) {
@@ -955,6 +1148,12 @@ void sensorPrint() {
     dbglogf("[LIN] ok=%u bad=%u empty=%u bus=%s ac_seen=%lus ago\n", (unsigned)s.frames_ok,
                   (unsigned)s.frames_bad, (unsigned)s.headers_empty, lin.busOk(millis()) ? "OK" : "---",
                   s.last_ac_ms ? (unsigned long)((millis() - s.last_ac_ms) / 1000) : 0UL);
+    if (boxActive) {
+        AldeBoxInfo i;
+        boxInfo(i);
+        dbglogf("[INET] %s, answers=%u late=%u changed=%u no_echo=%u states=%u\n", boxStateText(i), (unsigned)i.answers,
+                (unsigned)i.late, (unsigned)i.badEcho, (unsigned)i.noEcho, (unsigned)i.statusSeq);
+    }
     if (s.frames_classic) dbglogf("[LIN] %u frames with the classic checksum (older heater)\n", (unsigned)s.frames_classic);
     {
         char b[160];
@@ -1031,6 +1230,27 @@ void sensorDebugJson(JsonObject o) {
     h["empty"] = s.headers_empty;
     h["classic"] = s.frames_classic;
     h["age"] = (linActive && s.last_frame_ms) ? (long)((now - s.last_frame_ms) / 1000) : -1;
+    if (boxActive) {
+        AldeBoxInfo i;
+        boxInfo(i);
+        JsonObject b = o["box"].to<JsonObject>();
+        b["state"] = (uint8_t)i.state;
+        b["text"] = boxStateText(i);
+        b["ready"] = i.state == BOX_READY && i.registered && i.statusMs != 0;
+        b["answers"] = i.answers;
+        b["late"] = i.late;
+        b["bad"] = i.badEcho;
+        b["noecho"] = i.noEcho;
+        b["states"] = i.statusSeq;
+        b["dim"] = boxDimSeen;
+        b["light"] = lightState;
+        if (i.statusMs) {
+            char hex[3 * ALDE_BOX_STATUS_LEN + 1];
+            hexLine(hex, sizeof(hex), i.status, ALDE_BOX_STATUS_LEN);
+            b["raw"] = hex;
+            b["age"] = (long)((now - i.statusMs) / 1000);
+        }
+    }
     JsonObject c = o["ci"].to<JsonObject>();
     c["mode"] = config.ci_mode;
     c["possible"] = sensorCiPossible();

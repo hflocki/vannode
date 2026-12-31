@@ -262,7 +262,7 @@ Werte vom Heizbus (passiv mitgelesen, nur wenn der Heizbus in den Einstellungen 
 | `…/cmd/water` | `0`/`1`/`2` bzw. `aus`/`an`/`boost` |
 | `…/cmd/power` | Heizung `1`/`0` bzw. `ON`/`OFF` (`an`/`aus`) |
 | `…/cmd/ac` | Klimaanlage `1`/`0` bzw. `ON`/`OFF` (experimentell, nur Compact 3020 mit Heizbus und Bedienteil-Bus). Betriebsart und Lüfter lassen sich nicht wählen. Läuft sie über die Fernbedienung, wird „aus“ abgelehnt |
-| `…/cmd/light` | `0` bzw. `OFF`: Licht der Klimaanlage aus (experimentell, Einschalten geht nicht). Braucht Heizbus und Bedienteil-Bus; auf `cmd_result` folgt `applied`, sobald das Bedienteil „Licht aus“ gesendet hat |
+| `…/cmd/light` | Licht der Klimaanlage (experimentell). `0` bzw. `OFF`: aus, braucht Heizbus und Bedienteil-Bus. `1` bzw. `ON`: an, nur mit dem [Versuch über den iNet-Bus](../firmware/alde/README.md#versuch-licht-der-klimaanlage-schalten); `2`–`100` = Prozent, erst nachdem der Node eine am Bedienteil gedimmte Helligkeit erkannt hat. Auf `cmd_result` folgt `applied`, sobald das Bedienteil das Licht am Bus geschaltet hat |
 | `…/cmd/timer` | Zeitplan `1`/`0` bzw. `ON`/`OFF` (an/aus) |
 | `…/cmd/timer_plan` | Zeitplan ersetzen, JSON wie `…/timer_plan` (mit oder ohne `on`) |
 

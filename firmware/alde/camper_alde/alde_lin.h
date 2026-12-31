@@ -11,7 +11,8 @@
 //
 // RECEIVE-ONLY BY CONSTRUCTION: this module never writes to the bus. It only
 // consumes bytes that the UART received. Keep it that way - the Alde panel is the
-// LIN master and control of the heater is NOT decoded (see README).
+// LIN master. The only thing that may answer on this bus is the experiment in alde_box.*,
+// off by default.
 //
 // Plain C++ without Arduino dependencies, so it can be tested on the host
 // (tests/run.sh).
@@ -62,6 +63,7 @@ struct AldeBusStats {
     uint32_t last_frame_ms;// time of the last valid frame (0 = never)
     uint32_t last_ac_ms;   // time of the last 0x08 frame (0 = never)
     uint32_t last_light_off_ms;// time of the last 0x08 with light level 0 (0 = never)
+    uint32_t last_light_on_ms; // time of the last frame with light level 1-100 (0 = never)
     uint32_t last_ac_enabled_ms;// time of the last 0x08 that says the AC unit is enabled, not just a light command (0 = never)
     uint32_t last_ac_on_ms;    // time of the last 0x97 with a mode other than off (0 = never)
     uint32_t last_ac_bus_ms;   // last sign of an AC unit on this bus: 0x08, 0x97 or its identification (0 = never)

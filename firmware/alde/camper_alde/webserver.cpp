@@ -113,6 +113,7 @@ static void setDefaults() {
     config.lin_enabled = DEFAULT_LIN_ENABLED;
     config.el_max = DEFAULT_EL_MAX;
     config.debug = false;
+    config.lin_box = false;
     config.link = DEFAULT_LINK;
     strlcpy(config.heater_prefix, DEFAULT_HEATER_PREFIX, sizeof(config.heater_prefix));
     pinsDefault();
@@ -131,6 +132,7 @@ static const PinDef PINS[] = {
     {"ci_rx",   &AppConfig::ci_rx,   CI_RX_PIN,   false, false},
     {"ci_tx",   &AppConfig::ci_tx,   CI_TX_PIN,   true,  false},
     {"ci_slp",  &AppConfig::ci_slp,  CI_SLP_PIN,  true,  true},
+    {"lin_tx",  &AppConfig::lin_tx,  LIN_TX_PIN,  true,  true},
 };
 static const size_t PIN_COUNT = sizeof(PINS) / sizeof(PINS[0]);
 
@@ -316,7 +318,7 @@ void webserverInit() {
         if (request->hasParam("power")) cmd.power = digit("power");
         if (request->hasParam("ac")) cmd.ac = digit("ac");
         const char* err;
-        if (request->hasParam("light")) err = digit("light") == 0 ? sensorLightOff() : "Licht: nur 0 = aus";
+        if (request->hasParam("light")) err = digit("light") <= 1 ? sensorLight(digit("light")) : "Licht: 0 = aus, 1 = an";
         else err = sensorControl(cmd);
         if (err) { sendError(request, err); return; }
         request->send(200, "application/json", "{\"status\":\"ok\"}");
@@ -604,6 +606,8 @@ static void handleApiGetConfig(AsyncWebServerRequest* request) {
     doc["lin_active"] = sensorLinActive();      // differs from lin_enabled until the restart
     doc["el_max"] = config.el_max;
     doc["debug"] = config.debug;
+    doc["lin_box"] = config.lin_box;
+    doc["box_active"] = sensorBoxActive();      // differs from lin_box until the restart, or without TX pin
     doc["ci_possible"] = sensorCiPossible();
     doc["link"] = config.link;
     doc["link_active"] = sensorInetx() ? LINK_INETX : LINK_LIN;   // differs from link until the restart
@@ -686,6 +690,13 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
         if (pErr) { sendError(request, pErr); return; }
     }
 
+    // iNet box experiment (alde_box.h): only with the debug setting and a TX pin on the heater bus
+    bool hasBox = doc["lin_box"].is<bool>();
+    if (hasBox && doc["lin_box"].as<bool>()) {
+        if (!(hasDebug ? doc["debug"].as<bool>() : config.debug)) { sendError(request, "Debug ist aus"); return; }
+        if ((hasPins ? newPins[PIN_COUNT - 1] : config.lin_tx) < 0) { sendError(request, "Heizbus TX fehlt (Pins)"); return; }
+    }
+
     // ---- Apply ----
     // Empty values clear SSID/server/user; empty passwords are ignored (= keep the stored one)
     // WiFi change while connected: keep the working values as fallback (safeguard.h)
@@ -736,7 +747,12 @@ static void handleApiSaveConfig(AsyncWebServerRequest* request, uint8_t* data, s
         evlog::add("Debug %s", config.debug ? "an" : "aus");
         dbglogf("[DBG] Detailed log %s", config.debug ? "on" : "off");
     }
-    bool linRestart = false;
+    bool linRestart = hasDebug && sensorBoxActive() && !config.debug;   // the experiment ends together with debug
+    if (hasBox && doc["lin_box"].as<bool>() != config.lin_box) {
+        config.lin_box = doc["lin_box"].as<bool>();
+        evlog::add("iNet-Versuch %s", config.lin_box ? "an" : "aus");
+        linRestart = true;
+    }
     if (hasLin && doc["lin_enabled"].as<bool>() != config.lin_enabled) {
         config.lin_enabled = doc["lin_enabled"].as<bool>();
         evlog::add("Heizbus %s", config.lin_enabled ? "an" : "aus");
@@ -825,6 +841,7 @@ void loadConfig() {
     int em = doc["el_max"] | DEFAULT_EL_MAX;
     config.el_max = (em >= 0 && em <= 3) ? (uint8_t)em : DEFAULT_EL_MAX;
     config.debug = doc["debug"] | false;
+    config.lin_box = doc["lin_box"] | false;
     int lk = doc["link"] | DEFAULT_LINK;
     config.link = (lk == LINK_INETX) ? LINK_INETX : LINK_LIN;
     int8_t def[PIN_COUNT], got[PIN_COUNT];
@@ -861,6 +878,7 @@ void saveConfig() {
     doc["lin_enabled"] = config.lin_enabled;
     doc["el_max"] = config.el_max;
     doc["debug"] = config.debug;
+    doc["lin_box"] = config.lin_box;
     pinsToJson(doc["bus_pins"].to<JsonObject>(), false);
     doc["link"] = config.link;
 

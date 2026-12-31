@@ -21,7 +21,7 @@ Der Node arbeitet an **zwei getrennten Bussen**, beide sind einzeln abschaltbar.
 
 | Bus | Anschluss | Rolle des ESP | Wozu |
 |---|---|---|---|
-| **Heizbus** (9600 Baud) | Buchse „Control panel“ an der Heizung, per Splitter | hört nur zu, UART **ohne TX-Pin** | Glykol, Warmwasser, Heizstab-Leistung, Gebläse, Batterie, Landstrom … |
+| **Heizbus** (9600 Baud) | Buchse „Control panel“ an der Heizung, per Splitter | hört nur zu, UART **ohne TX-Pin** (Ausnahme: der [Versuch mit dem Licht](#versuch-licht-der-klimaanlage-schalten)) | Glykol, Warmwasser, Heizstab-Leistung, Gebläse, Batterie, Landstrom … |
 | **Bedienteil-Bus** (CI-Bus, 19200 Baud, optional) | Anschluss für ein externes Bedienteil am Alde-Bedienteil | **LIN-Master**: fragt ab, sendet nur bei „Lesen und steuern“ Befehle | Sollwert, Außentemperatur, Gas, Heizstab-Stufe, Warmwasser, Pumpe, Störung – **und Steuerung** |
 
 | Ausbau | Werte | Steuern |
@@ -32,7 +32,7 @@ Der Node arbeitet an **zwei getrennten Bussen**, beide sind einzeln abschaltbar.
 
 Der Heizbus ist bisher nur an der Compact 3020 HE dekodiert; an der 3030 kann er andere oder keine Werte liefern.
 
-Auf dem Heizbus ist das Bedienteil Master, dort lässt sich nichts steuern (ausführlich: [CONTROL-NOT-SOLVED.md](https://github.com/Mellowgroup-dk/alde-3020he-lin/blob/main/docs/CONTROL-NOT-SOLVED.md)). Am externen Anschluss ist das Bedienteil dagegen Slave und nimmt Befehle an – so wie von einem Fremd-Bedienteil. Der Bedienteil-Bus ist ab Werk **aus**.
+Auf dem Heizbus ist das Bedienteil Master, dort steuert der Node nichts (Hintergrund: [CONTROL-NOT-SOLVED.md](https://github.com/Mellowgroup-dk/alde-3020he-lin/blob/main/docs/CONTROL-NOT-SOLVED.md)). Am externen Anschluss ist das Bedienteil dagegen Slave und nimmt Befehle an – so wie von einem Fremd-Bedienteil. Der Bedienteil-Bus ist ab Werk **aus**.
 
 **Ohne Verkabelung:** Hängt die Alde an einem **Truma-iNet-X-Panel**, kann sich der Node stattdessen per **Bluetooth** mit dem Panel verbinden (Anschluss „BLE (Truma iNet X)“, siehe [unten](#anschluss-ble-truma-inet-x-experimentell)) – experimentell, noch nicht im Fahrzeug getestet.
 
@@ -134,6 +134,7 @@ TX und SLP (ESP → Modul) brauchen eigentlich keinen Wandler, der TJA1020 schal
 | Bedienteil-Bus TX | 25 | 5 | 5 |
 | Bedienteil-Bus SLP | – (SLP fest an HV) | 6 | 6 |
 | Heizbus RX | 16 | 16 | 3 (nur ohne Bedienteil-Bus) |
+| Heizbus TX (nur für den [Versuch](#versuch-licht-der-klimaanlage-schalten), ab Werk nicht belegt) | z. B. 17 | z. B. 17 | z. B. 10 |
 | Heizbus SLP | – (SLP fest an HV) | – (SLP fest an HV) | – (SLP fest an HV) |
 
 **Pegelwandler** (4 Kanäle; LV-Seite = ESP mit 3,3 V, HV-Seite = LIN-Modul mit 5 V):
@@ -176,13 +177,13 @@ Beispiel, nur Bedienteil-Bus:
 #define DEFAULT_LIN_ENABLED  false   // only the panel bus transceiver is fitted
 ```
 
-Andere Pins stellst du auf der Webseite unter *Alde → Pins* ein (Heizbus RX/SLP, Bedienteil-Bus RX/TX/SLP; das Gerät startet danach neu), etwa die Belegung RX 16 / TX 17 / SLP 25 an einem ESP32 DevKit – dann aber den Heizbus-RX von 16 weg legen. `LIN_RX_PIN`, `CI_RX_PIN`, `CI_TX_PIN`, `LIN_SLP_PIN`, `CI_SLP_PIN` in `config_local.h` ändern nur den Standard.
+Andere Pins stellst du auf der Webseite unter *Alde → Pins* ein (Heizbus RX/TX/SLP, Bedienteil-Bus RX/TX/SLP; das Gerät startet danach neu), etwa die Belegung RX 16 / TX 17 / SLP 25 an einem ESP32 DevKit – dann aber den Heizbus-RX von 16 weg legen. `LIN_RX_PIN`, `LIN_TX_PIN`, `CI_RX_PIN`, `CI_TX_PIN`, `LIN_SLP_PIN`, `CI_SLP_PIN` in `config_local.h` ändern nur den Standard.
 
 Allgemein:
 
 - **12 V** an das LIN-Modul, **Masse** gemeinsam mit Heizung/Bedienteil und ESP – beides aus dem Bordnetz oder von der roten Buchse, nie von der gelben.
 - **SLP/NSLP** auf High legen oder an einen GPIO (`*_SLP_PIN`), sonst ist der Transceiver aus.
-- **Heizbus:** nur RX anschließen, TX bleibt frei. **Kein Master-Widerstand** – Master ist das Alde-Bedienteil. Das Bedienteil muss angeschlossen bleiben, ohne es ist auf dem Bus Ruhe. LIN, Masse und 12 V kommen über das RJ12-Kabel der roten Buchse.
+- **Heizbus:** nur RX anschließen, TX bleibt frei (außer für den [Versuch mit dem Licht](#versuch-licht-der-klimaanlage-schalten)). **Kein Master-Widerstand** – Master ist das Alde-Bedienteil. Das Bedienteil muss angeschlossen bleiben, ohne es ist auf dem Bus Ruhe. LIN, Masse und 12 V kommen über das RJ12-Kabel der roten Buchse.
 - **Bedienteil-Bus:** RX und TX anschließen. Hier ist der ESP Master, also **Master-Widerstand 1 kΩ mit Diode von 12 V auf LIN** (bei vielen TJA1020-Modulen eine Lötbrücke oder ein Jumper).
 
 Bedienteil-Bus: An der 3030 Plus ist das die **gelbe RJ12-Buchse** (nur Pin 4 LIN, in Ruhe etwa 10,5 V; die übrigen Pins sind unbelegt), der Heizbus liegt dort an der roten Buchse (Pin 4 LIN, Pin 5 12 V, Pin 2 Masse). Im Service-Menü muss nichts freigeschaltet werden: Die Option „Remote Control“ unter *System Configuration* kann aus bleiben. Ist sie an, meldet das Bedienteil eventuell „Remote control missing“ – das ist nur kosmetisch.
@@ -257,6 +258,35 @@ Den Stand der Verbindung zeigen der Reiter **Alde** und der Reiter **Debug** (Zu
 
 Grundlage ist die Beschreibung des Protokolls im Home-Assistant-Projekt [Truma-INET-X-HA](https://github.com/darenshaw/Truma-INET-X-HA) (GPL-3.0); die Umsetzung hier ist eigener Code (`inetx_proto.*`, `inetx.*`, Host-Test `tests/inetx_test.cpp`), gemeinsam mit dem [inetx-node](../inetx/README.md).
 
+### Versuch: Licht der Klimaanlage schalten
+
+> ⚠️ **Nur zum Testen, ab Werk aus.** Der Node sendet dabei auf dem Heizbus, über den das Bedienteil auch die Heizung steuert. Behalte die Heizung beim ersten Versuch im Blick. In einem VanNode-Aufbau ist das noch nicht erprobt.
+
+Über den Bedienteil-Bus lässt sich das Licht einer Truma Aventa nur ausschalten. Auf dem Heizbus fragt das Alde-Bedienteil aber regelmäßig nach einer **Truma iNet Box**. Antwortet der Node an ihrer Stelle, nimmt das Bedienteil Befehle an, auch für das Licht. Beschrieben und an einer Compact 3020 HE mit Aventa getestet ist das im Projekt [womo-esp-public](https://github.com/Fiver235/womo-esp-public).
+
+**Voraussetzungen:** Compact 3020 mit Klimaanlage am Heizbus und **keine echte iNet Box** am Bus.
+
+1. **Leitung legen:** TX des LIN-Moduls am Heizbus (rote Buchse) mit einem freien GPIO verbinden, z. B. 17. Kein Master-Widerstand.
+2. *Alde → Pins → Heizbus TX* eintragen und speichern.
+3. *Einstellungen → Debug* einschalten.
+4. Im Reiter *Debug* den Schalter **Als iNet Box antworten** einschalten. Das Gerät startet neu.
+5. Warten, bis dort *angemeldet* steht. Das kann ein paar Minuten dauern, dann werden die Knöpfe *Licht an* und *Licht aus* frei.
+
+| Zustand | Bedeutung |
+|---|---|
+| hört zu, ob der Platz frei ist | normal nach dem Start; der Node sendet erst, wenn das Bedienteil mehrmals gefragt und niemand geantwortet hat |
+| bereit, Bedienteil fragt noch nicht ab | der Node antwortet, das Bedienteil hat ihn noch nicht übernommen |
+| angemeldet, warte auf den Stand | das Bedienteil hat noch nicht gemeldet, was eingestellt ist |
+| echte iNet Box am Bus, sende nichts | eine iNet Box antwortet selbst |
+| TX-Leitung kommt nicht an, sende nicht | der Node hört sich selbst nicht: Leitung, Pin oder SLP des Moduls prüfen |
+| Störung beim Senden, Pause | ein anderes Gerät hat gleichzeitig gesendet; nach einer Minute hört der Node neu zu |
+
+Ein Lichtbefehl enthält immer den ganzen Stand, den das Bedienteil zuletzt gemeldet hat, geändert wird nur das Licht. Passt dieser Stand nicht zum Bedienteil-Bus, wartet der Node und verwirft den Befehl nach 20 s.
+
+**Per MQTT:** `camper/alde/cmd/light` mit `1` oder `0` ([Topics](../../docs/TOPICS.md#alde-heizung-camperalde)). Werte von `2` bis `100` (Prozent) nimmt der Node erst an, wenn er die Helligkeit im Stand des Bedienteils erkannt hat. Dafür einmal am Bedienteil dimmen, z. B. auf 60 %. Ob das Bedienteil die Helligkeit dort überhaupt meldet, ist offen.
+
+**Beenden:** Schalter oder Debug ausschalten, der Node hört dann wieder nur zu. Verhält sich das Bedienteil danach ungewöhnlich, die Heizung kurz stromlos machen.
+
 #### Wer ist Master auf dem Bedienteil-Bus? (Mithören)
 
 Auf der gelben Buchse ist der ESP der Master, das Bedienteil antwortet nur – so beschreibt es alde_3030_plus, und an einer 3030 ist es in der Praxis bestätigt (Bedienteil bleibt bedienbar). Bei einer Heizung, an der das nicht klappt, klärt der Modus **„Nur mithören (Diagnose)“**:
@@ -304,10 +334,11 @@ Board-Paket, gemeinsame Bibliotheken, Board-Einstellungen, erstes Flashen, Littl
 
 ### Tests ohne Heizung
 
-`tests/run.sh` übersetzt beide Protokoll-Teile für den PC:
+`tests/run.sh` übersetzt die Protokoll-Teile für den PC:
 
 - `alde_test`: künstlicher Heizbus-Zyklus mit den Rohwerten aus der Doku von alde-3020he-lin (Byte für Byte, Platzhalter, falsche Prüfsumme, Warmwasser aus, Klimaanlage wach, Bus-Timeout)
 - `ci_test`: Bedienteil-Bus – Anmeldung, Info-Frame mit Echo, das Beispiel-Frame aus der Doku von alde_3030_plus, Befehle ändern nur ihr Feld, Grenzen, Sonderwerte, unveränderte Werte werden nicht gesendet, Sperre bei „beschäftigt“/Störung, Warmwasser-Modus 3
+- `box_test`: Versuch mit dem iNet-Bus – sendet erst auf freiem Platz und nie neben einer echten iNet Box, Anmeldung, Lichtbefehl Byte für Byte wie in einer Aufzeichnung, Abbruch ohne Echo und bei Kollision, zu späte Antworten
 - `sniff_test`: Mithören – Paritätsbits, gemischter Verkehr (LIN 1 und 2, Kopfzeile ohne Antwort, falsche Prüfsumme), über zwei Lesevorgänge verteilte Frames, Störbytes
 
 Läuft auch in der GitHub Action.

@@ -46,8 +46,10 @@ void sensorDebugJson(JsonObject o);
 // Queue a command for the external panel bus. Safe to call from the web / MQTT task.
 // Returns nullptr if accepted, otherwise a German error text for the user.
 const char* sensorControl(const AldeCiCommand& cmd);
-// Experimental: light of the air conditioning off (nullptr = accepted). There is no "on" on this bus.
-const char* sensorLightOff();
+// Experimental: light of the air conditioning, 0 = off, 1 = on, 2-100 = percent (nullptr = accepted).
+// "Off" also works over the panel bus, everything else needs the iNet box experiment (alde_box.h).
+const char* sensorLight(int value);
+bool sensorBoxActive();        // the iNet box experiment was started at boot
 int sensorAcSwitch();          // air conditioning switched on at the panel: 1 / 0, -1 = cannot be controlled
 bool sensorLightMeasured();    // the unit reports its light level itself
 uint8_t sensorLightState();   // 0 idle, 1 working, 2 done, 3 failed

@@ -249,6 +249,7 @@ void AldeLin::handleAcCommand(const uint8_t* d, uint32_t now_ms) {
     }
     s_.last_ac_ms = stamp;
     if (d[6] == 0x00) s_.last_light_off_ms = stamp;
+    else if (d[6] <= 100) s_.last_light_on_ms = stamp;
 
     if (lightIn97_) return;
     if (d[6] == 0x00) {

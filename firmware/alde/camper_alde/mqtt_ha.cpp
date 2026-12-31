@@ -26,7 +26,8 @@
 //   <prefix>/cmd/water       0 = off, 1 = on, 2 = boost          |  over the external bus
 //   <prefix>/cmd/power       1 / 0 (also ON / OFF): heater on / off /
 //   <prefix>/cmd/ac          1 / 0 (also ON / OFF): air conditioning on / off, Compact 3020 only, experimental
-//   <prefix>/cmd/light       0 (also OFF): light of the air conditioning off, experimental
+//   <prefix>/cmd/light       light of the air conditioning, experimental: 0 (also OFF) = off; 1 (also ON) and
+//                            2-100 (percent) only with the iNet box experiment (alde_box.h)
 //   <prefix>/cmd/timer       1 / 0 (also ON / OFF): weekly timer on / off (timerplan.h)
 //   <prefix>/cmd/timer_plan  JSON plan, replaces the stored one; state on <prefix>/timer, plan on <prefix>/timer_plan
 //   <prefix>/cmd_result      JSON {"cmd","result","msg"}, not retained: "accepted" / "rejected"
@@ -124,8 +125,13 @@ static void onMessage(char* t, byte* payload, unsigned int len) {
     msg.trim();
     String up = msg;
     up.toUpperCase();
-    if (cmd == "light") {   // experimental, off only
-        const char* e = (up == "OFF" || up == "AUS" || up == "0") ? sensorLightOff() : "Licht: nur 0 = aus";
+    if (cmd == "light") {   // experimental
+        int v = (up == "OFF" || up == "AUS") ? 0 : (up == "ON" || up == "AN") ? 1 : -1;
+        if (v < 0 && msg.length() >= 1 && msg.length() <= 3) {
+            v = 0;
+            for (unsigned int k = 0; k < msg.length(); k++) v = (v >= 0 && isDigit(msg[k])) ? v * 10 + (msg[k] - '0') : -1;
+        }
+        const char* e = sensorLight(v);
         cmdFromHeater = false;
         publishResult(("light=" + msg).c_str(), e ? "rejected" : "accepted", e);
         return;

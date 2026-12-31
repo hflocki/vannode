@@ -697,7 +697,7 @@ body{display:block!important}
                 <label>Sendeabstand (Sekunden)</label>
                 <input type="number" id="cfg-interval" min="1" max="600" step="1">
             </div>
-            <div class="form-hint">Der Heizbus liefert alle 388 ms neue Werte. Geänderte Werte gehen höchstens in diesem Abstand per MQTT raus, unverändert spätestens jede Minute. Auf dem Heizbus liest das Gerät nur mit und sendet nichts.</div>
+            <div class="form-hint">Der Heizbus liefert alle 388 ms neue Werte. Geänderte Werte gehen höchstens in diesem Abstand per MQTT raus, unverändert spätestens jede Minute. Auf dem Heizbus liest das Gerät nur mit und sendet nichts (Ausnahme: der Versuch im Reiter Debug).</div>
             <div class="form-hint" id="uart-hint" style="display:none">ESP32-C3: Der Chip hat nur einen freien UART – entweder Heizbus oder Bedienteil-Bus. Für die Steuerung den Heizbus ausschalten.</div>
             <div class="btn-row"><button class="btn btn-primary" onclick="saveSettings()">Speichern</button></div>
         </div>
@@ -713,6 +713,7 @@ body{display:block!important}
             </div>
             <div class="form-row">
                 <div class="form-group"><label>Bedienteil-Bus SLP (GPIO, -1 = nicht verdrahtet)</label><input type="number" id="pin-ci_slp" min="-1" max="48" step="1"></div>
+                <div class="form-group"><label>Heizbus TX (GPIO, -1 = nicht verdrahtet)</label><input type="number" id="pin-lin_tx" min="-1" max="48" step="1"></div>
             </div>
             <div class="form-hint" id="pins-hint">Nur ändern, wenn die Transceiver anders verdrahtet sind. Änderung startet das Gerät neu.</div>
             <div class="btn-row"><button class="btn btn-secondary" onclick="pinsDefault()">↺ Standard</button><button class="btn btn-primary" onclick="savePins()">Pins speichern</button></div>
@@ -829,6 +830,25 @@ body{display:block!important}
             <div class="form-hint" id="lf-exp">--</div>
             <div class="form-hint">Nur Vermutungen aus Mitschnitten an einer 3030, nicht geprüft und nicht per MQTT gesendet. Passt ein Wert zum Bedienteil (z. B. Glykol- oder Warmwassertemperatur), bitte melden.</div>
             <div class="btn-row"><button class="btn btn-secondary" onclick="lfReset()">↺ Zurücksetzen</button></div>
+        </div>
+        <!-- Experiment: answer as an iNet box on the heater bus (alde_box.h), off by default -->
+        <div class="card" id="box-card" style="display:none">
+            <div class="card-title accent">Versuch: Licht der Klimaanlage über den iNet-Bus</div>
+            <div class="enable-row">
+                <div>
+                    <div style="font-size:0.85rem">Als iNet Box antworten</div>
+                    <div class="form-hint" style="margin-top:2px">Ab Werk aus. Das Bedienteil hält den Node dann für eine Truma iNet Box und nimmt Befehle für das Licht an. Der Node sendet dabei auf dem Heizbus. Schaltest du Debug aus, endet auch der Versuch.</div>
+                </div>
+                <label class="toggle"><input type="checkbox" id="cfg-lin-box" onchange="saveBox()"><span></span></label>
+            </div>
+            <div class="form-hint" id="box-need" style="color:var(--warning)"></div>
+            <div id="box-info"></div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="box-on" onclick="boxLight(1)" disabled>Licht an</button>
+                <button class="btn btn-secondary" id="box-off" onclick="boxLight(0)" disabled>Licht aus</button>
+            </div>
+            <div class="form-hint"><span>Braucht eine zusätzliche Leitung vom ESP zum TX des LIN-Moduls am Heizbus und den Pin unter Alde → Pins → Heizbus TX.</span> <span>Eine echte iNet Box darf nicht am Bus hängen: Der Node hört zuerst zu und sendet dann nichts.</span></div>
+            <div class="form-hint">Behalte die Heizung beim ersten Versuch im Blick. Verhält sich das Bedienteil danach ungewöhnlich, den Versuch ausschalten und die Heizung kurz stromlos machen.</div>
         </div>
         <!-- Listen-only diagnosis on the external panel bus, only with ci_mode 3 -->
         <div class="card" id="sniff-card" style="display:none">
@@ -1034,6 +1054,8 @@ async function loadSetup() {
         debugOn = !!cfg.debug;
         $('cfg-debug').checked = debugOn;
         dbgTabShow(debugOn || ciMode === 3);
+        boxCfg = {on: !!cfg.lin_box, active: !!cfg.box_active, tx: cfg.bus_pins ? cfg.bus_pins.lin_tx ?? -1 : -1};
+        boxShow(null);
         $('ctl-card').style.display = (ciMode === 2 && ciPossible) ? '' : 'none';
         lastSig = '';   // rebuild the tiles (CI values shown / hidden)
     } catch (e) {
@@ -1100,7 +1122,7 @@ async function inetxForget() {
 }
 
 // Bus pins (checked here and again on the device)
-const PIN_KEYS = ['lin_rx', 'lin_slp', 'ci_rx', 'ci_tx', 'ci_slp'];
+const PIN_KEYS = ['lin_rx', 'lin_slp', 'ci_rx', 'ci_tx', 'ci_slp', 'lin_tx'];
 let pinsDef = null;
 function pinsDefault() {
     if (!pinsDef) return;
@@ -1110,7 +1132,7 @@ async function savePins() {
     const pins = {};
     for (const k of PIN_KEYS) {
         const v = parseInt($('pin-' + k).value);
-        const min = k.endsWith('slp') ? -1 : 0;
+        const min = k.endsWith('slp') || k === 'lin_tx' ? -1 : 0;
         if (!(v >= min && v <= 48)) { showToast('GPIO ' + min + '-48', true); return; }
         pins[k] = v;
     }
@@ -1173,11 +1195,51 @@ const dbgActive = () => $('tab-debug').classList.contains('active') && !document
 async function saveDebug() {
     const debug = $('cfg-debug').checked;
     try {
-        await postConfig({debug});
+        const r = await postConfig({debug});
+        if (r.restart) {                     // the iNet box experiment ends with debug
+            showToast('Gespeichert – Neustart …');
+            setTimeout(() => location.reload(), 10000);
+            return;
+        }
         showToast(debug ? 'Debug an' : 'Debug aus');
         debugOn = debug;
         dbgTabShow(debugOn || ciMode === 3);
+        boxShow(null);
     } catch (e) { showToast(e.message, true); $('cfg-debug').checked = !debug; }
+}
+// ---- Experiment: iNet box on the heater bus ----
+let boxCfg = {on: false, active: false, tx: -1};
+function boxShow(b) {
+    $('box-card').style.display = debugOn && linActive && !linkActive ? '' : 'none';
+    $('cfg-lin-box').checked = boxCfg.on;
+    $('cfg-lin-box').disabled = !boxCfg.on && boxCfg.tx < 0;
+    $('box-need').textContent = boxCfg.tx < 0 ? 'Zuerst unter Alde → Pins den Pin für Heizbus TX eintragen.' : '';
+    const busy = !!b && b.light === 1;
+    $('box-on').disabled = $('box-off').disabled = !b || !b.ready || busy;
+    const row = (l, v) => `<div class="info-row"><span class="info-label">${esc(l)}</span><span>${esc(v)}</span></div>`;
+    $('box-info').innerHTML = !b ? '' :
+        row('Zustand', b.text) +
+        row('Antworten', b.answers + ' gesendet · ' + b.late + ' zu spät · ' + b.bad + ' gestört · ' + b.noecho + ' ohne Echo') +
+        row('Stand vom Bedienteil', b.raw ? ageTxt(b.age) : 'noch keiner') +
+        row('Letzter Lichtbefehl', ['–', 'läuft …', 'hat geklappt', 'nicht geklappt, siehe Ereignisse'][b.light] || '–') +
+        row('Helligkeit (nur per MQTT)', b.dim ? 'möglich, cmd/light 2–100' : 'noch nicht erkannt, dafür am Bedienteil dimmen');
+}
+async function saveBox() {
+    const lin_box = $('cfg-lin-box').checked;
+    if (lin_box && !confirm('Versuch einschalten? Der Node sendet dann auf dem Heizbus und meldet sich dem Bedienteil als iNet Box. Nur ohne echte iNet Box am Bus. Das Gerät startet neu.')) {
+        $('cfg-lin-box').checked = false;
+        return;
+    }
+    try {
+        await postConfig({lin_box});
+        showToast('Gespeichert – Neustart …');
+        setTimeout(() => location.reload(), 10000);
+    } catch (e) { showToast('Fehler: ' + e.message, true); $('cfg-lin-box').checked = !lin_box; }
+}
+async function boxLight(v) {
+    $('box-on').disabled = $('box-off').disabled = true;
+    await sendControl({light: v});
+    setTimeout(dbgBus, 500);
 }
 const ageTxt = (s) => s < 0 ? 'nie' : formatAge(s);
 async function dbgBus() {
@@ -1187,6 +1249,7 @@ async function dbgBus() {
         const MODES = ['aus', 'nur lesen', 'lesen und steuern', 'nur mithören'];
         const row = (l, v) => `<div class="info-row"><span class="info-label">${esc(l)}</span><span>${esc(v)}</span></div>`;
         const x = d.inetx;
+        if (!x) boxShow(d.box || null);
         if (x) {
             $('dbg-bus').innerHTML =
                 row('iNet X', (x.state || '--') + (x.peer ? ' · ' + x.peer : '') + (x.rssi ? ' · ' + x.rssi + ' dBm' : '')) +
@@ -1476,6 +1539,35 @@ setInterval(() => loadTimer(false), 30000);
 // English words of this page and of the texts this node sends (vannode-i18n.js).
 // UI_LANG "en" in config_local.h switches the page to English; German stays the original.
 vnI18nAdd('en', {
+  'Heizbus TX (GPIO, -1 = nicht verdrahtet)': 'Heater bus TX (GPIO, -1 = not wired)',
+  'Versuch: Licht der Klimaanlage über den iNet-Bus': 'Experiment: air conditioning light over the iNet bus',
+  'Als iNet Box antworten': 'Answer as an iNet box',
+  'Ab Werk aus. Das Bedienteil hält den Node dann für eine Truma iNet Box und nimmt Befehle für das Licht an. Der Node sendet dabei auf dem Heizbus. Schaltest du Debug aus, endet auch der Versuch.': 'Off by default. The panel then takes the node for a Truma iNet box and accepts light commands. The node sends on the heater bus while this is on. Switching debug off also ends the experiment.',
+  'Braucht eine zusätzliche Leitung vom ESP zum TX des LIN-Moduls am Heizbus und den Pin unter Alde → Pins → Heizbus TX.': 'Needs an additional wire from the ESP to TX of the LIN module on the heater bus and the pin under Alde → Pins → Heater bus TX.',
+  'Eine echte iNet Box darf nicht am Bus hängen: Der Node hört zuerst zu und sendet dann nichts.': 'No real iNet box may be on the bus: the node listens first and then sends nothing.',
+  'Behalte die Heizung beim ersten Versuch im Blick. Verhält sich das Bedienteil danach ungewöhnlich, den Versuch ausschalten und die Heizung kurz stromlos machen.': 'Keep an eye on the heater the first time. If the panel behaves oddly afterwards, switch the experiment off and disconnect the heater from power for a moment.',
+  'Zuerst unter Alde → Pins den Pin für Heizbus TX eintragen.': 'First enter the pin for heater bus TX under Alde → Pins.',
+  'Licht an': 'Light on',
+  'Licht aus': 'Light off',
+  'Zustand': 'State',
+  '* gesendet · * zu spät · * gestört · * ohne Echo': '* sent · * too late · * disturbed · * without echo',
+  'Stand vom Bedienteil': 'State of the panel',
+  'noch keiner': 'none yet',
+  'Letzter Lichtbefehl': 'Last light command',
+  'läuft …': 'running …',
+  'hat geklappt': 'worked',
+  'nicht geklappt, siehe Ereignisse': 'did not work, see events',
+  'Helligkeit (nur per MQTT)': 'Brightness (MQTT only)',
+  'möglich, cmd/light 2–100': 'possible, cmd/light 2–100',
+  'noch nicht erkannt, dafür am Bedienteil dimmen': 'not recognised yet, dim at the panel for that',
+  'hört zu, ob der Platz frei ist': 'listening whether the place is free',
+  'echte iNet Box am Bus, sende nichts': 'real iNet box on the bus, sending nothing',
+  'TX-Leitung kommt nicht an, sende nicht': 'TX wire does not arrive, not sending',
+  'Störung beim Senden, Pause': 'disturbed while sending, pause',
+  'bereit, Bedienteil fragt noch nicht ab': 'ready, the panel does not poll yet',
+  'angemeldet, warte auf den Stand': 'registered, waiting for the state',
+  'angemeldet': 'registered',
+  'Versuch einschalten? Der Node sendet dann auf dem Heizbus und meldet sich dem Bedienteil als iNet Box. Nur ohne echte iNet Box am Bus. Das Gerät startet neu.': 'Switch the experiment on? The node then sends on the heater bus and reports to the panel as an iNet box. Only without a real iNet box on the bus. The device restarts.',
   'Heizbus – Frames': 'Heater bus – frames', 'Änderungen': 'Changes', 'Versuchswerte Compact 3030 (unbestätigt)': 'Trial values Compact 3030 (unconfirmed)',
   'Gelb = Byte hat sich seit dem Zurücksetzen geändert. Zum Entschlüsseln: zurücksetzen, dann am Bedienteil genau eine Sache ändern (Pumpe, Warmwasser, Gas, Sollwert …) und schauen, welche Bytes gelb werden. Jede Änderung steht mit Uhrzeit auch im Log unten. Bitte Bildschirmfoto oder Log-Download an die Entwicklung schicken.':
     'Yellow = byte has changed since the reset. To decode: reset, then change exactly one thing on the panel (pump, hot water, gas, setpoint …) and watch which bytes turn yellow. Every change is also in the log below with its time. Please send a screenshot or the log download to the developers.',
@@ -1502,7 +1594,7 @@ vnI18nAdd('en', {
   'Aus = nur der Bedienteil-Bus ist verdrahtet (ein Transceiver). Glykol, Warmwasser-Temperatur, Batterie, Landstrom usw. fehlen dann. Änderung startet das Gerät neu.':
     'Off = only the control panel bus is wired (one transceiver). Glycol, hot water temperature, battery, mains etc. are then missing. Changing this restarts the device.',
   'Sendeabstand (Sekunden)': 'Send interval (seconds)',
-  'Der Heizbus liefert alle 388 ms neue Werte. Geänderte Werte gehen höchstens in diesem Abstand per MQTT raus, unverändert spätestens jede Minute. Auf dem Heizbus liest das Gerät nur mit und sendet nichts.':
+  'Der Heizbus liefert alle 388 ms neue Werte. Geänderte Werte gehen höchstens in diesem Abstand per MQTT raus, unverändert spätestens jede Minute. Auf dem Heizbus liest das Gerät nur mit und sendet nichts (Ausnahme: der Versuch im Reiter Debug).':
     'The heater bus delivers new values every 388 ms. Changed values go out over MQTT at most at this interval, unchanged ones at least once a minute. On the heater bus the device only listens and sends nothing.',
   'ESP32-C3: Der Chip hat nur einen freien UART – entweder Heizbus oder Bedienteil-Bus. Für die Steuerung den Heizbus ausschalten.':
     'ESP32-C3: the chip has only one free UART – either heater bus or control panel bus. Switch off the heater bus for control.',

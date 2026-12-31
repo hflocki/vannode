@@ -141,6 +141,7 @@
  "Mo → Di–Fr": "Lun → mar–ven",
  "Mo → alle Tage": "Lun → tous les jours",
  "Montag": "Lundi",
+ "Nach jeder Änderung nimmt das Bedienteil rund 30 Sekunden lang keine Befehle an. Der Node wartet so lange, die Bestätigung kommt dann später.": "Après chaque modification, le panneau n'accepte aucune commande pendant environ 30 secondes. Le nœud attend ce délai, la confirmation arrive donc plus tard.",
  "Nacht": "Nuit",
  "Nicht bestätigt – Bedienteil meldet weiter den alten Stand": "Non confirmé – le panneau de commande signale toujours l'ancien état",
  "Nicht gekoppelt – Panel in den Kopplungsmodus, dann „Koppeln“": "Non appairé – mettez le panneau en mode appairage, puis « Appairer »",

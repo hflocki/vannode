@@ -430,10 +430,11 @@ static void ciSniffLoop(unsigned long now) {
 // should switch the light off and change nothing else. Whether the panel also reacts to unchanged
 // values is not proven: the heater bus tells, see last_light_off_ms.
 static const uint32_t LIGHT_ANSWER_MS = 3000;    // "light 0" must follow within this time
-static const uint32_t LIGHT_GIVE_UP_MS = 25000;  // the panel stays busy or silent
+static const uint32_t LIGHT_GIVE_UP_MS = 75000;  // the panel stays busy (about 30 s after every change) or silent
 static volatile bool lightReq = false;           // set by the web / MQTT task
 static volatile uint8_t lightState = 0;          // for the web page: 0 idle, 1 working, 2 done, 3 failed
 static uint8_t lightSends = 0;
+static bool lightRegistered = false;             // once per frame, not with every poll while waiting
 static uint32_t lightStart = 0, lightSent = 0;   // 0 = not started / nothing sent yet
 
 static void lightDone(bool ok, const char* result, const char* msg) {
@@ -443,6 +444,7 @@ static void lightDone(bool ok, const char* result, const char* msg) {
     lightState = ok ? 2 : 3;
     lightSends = 0;
     lightStart = lightSent = 0;
+    lightRegistered = false;
     lightReq = false;
 }
 
@@ -460,8 +462,11 @@ static bool ciLightLoop(unsigned long now) {
     if (config.ci_mode != 2) { lightDone(false, "dropped", "Steuerung aus"); return false; }
     if ((uint32_t)now - lightStart > LIGHT_GIVE_UP_MS) { lightDone(false, "dropped", "Bedienteil beschäftigt"); return false; }
     if ((long)(now - ciNextPoll) < 0) return true;
-    ciRegister();
-    delay(50);
+    if (!lightRegistered) {
+        ciRegister();
+        delay(50);
+        lightRegistered = true;
+    }
     const bool ok = ciPoll();
     if (ok) { ciLastOk = millis(); ciFails = 0; }
     ciNextPoll = millis() + 300;
@@ -475,6 +480,7 @@ static bool ciLightLoop(unsigned long now) {
     ciSendFrame(ALDE_CI_ID_CONTROL, d, ciState.classic);
     ciCmdsSent++;
     lightSends++;
+    lightRegistered = false;
     dbglogf("[CI] Light off, unchanged values sent (%u/%u): 00 00 00 %02X %02X %02X FF FF\n",
             (unsigned)lightSends, (unsigned)CI_CMD_SENDS, d[3], d[4], d[5]);
     return true;

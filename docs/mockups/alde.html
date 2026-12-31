@@ -644,6 +644,7 @@ body{display:block!important}
                 <div class="btn-row"><button class="btn btn-secondary" id="ctl-light-btn" onclick="lightOff()">Licht der Klimaanlage aus</button></div>
                 <div class="form-hint"><span>Experimentell: Der Node sendet dem Bedienteil die eingestellten Werte noch einmal, dabei schaltet es voraussichtlich das Licht aus. Einschalten geht nicht.</span> <span>Wie jeder Befehl stellt auch dieser die Umwälzpumpe von „Dauer“ auf „Auto“.</span></div>
             </div>
+            <div class="form-hint lin-only">Nach jeder Änderung nimmt das Bedienteil rund 30 Sekunden lang keine Befehle an. Der Node wartet so lange, die Bestätigung kommt dann später.</div>
             <div class="form-hint" id="ctl-state">Jeder Befehl liest zuerst den aktuellen Stand des Bedienteils und ändert nur den gewählten Wert.</div>
         </div>
         <!-- Weekly timer (timerplan.h): runs in this node, also without display -->
@@ -951,7 +952,7 @@ function updateLiveData(d) {
     // Control card follows the panel state, but never overwrites a field being edited
     if (ciMode === 2) {
         const byKey = Object.fromEntries(list.map(v => [v.key, v.v]));
-        // A switched value shows "wird geschaltet …" until the panel reports it (or 20 s passed),
+        // A switched value shows "wird geschaltet …" until the panel reports it (or 60 s passed),
         // so the page never shows the command as if it were the state of the heater
         const setIf = (id, val) => {
             const e = $(id);
@@ -959,7 +960,7 @@ function updateLiveData(d) {
             const p = CTL_PEND[id];
             if (p) {
                 if (String(val) === p.v) { delete CTL_PEND[id]; e.classList.remove('ctl-pend'); showToast('Bestätigt vom Bedienteil'); }
-                else if (Date.now() - p.t > 20000) { delete CTL_PEND[id]; e.classList.remove('ctl-pend'); showToast('Nicht bestätigt – Bedienteil meldet weiter den alten Stand', true); }
+                else if (Date.now() - p.t > 60000) { delete CTL_PEND[id]; e.classList.remove('ctl-pend'); showToast('Nicht bestätigt – Bedienteil meldet weiter den alten Stand', true); }
                 else return;
             }
             if (document.activeElement !== e) e.value = String(val);
@@ -1546,6 +1547,7 @@ vnI18nAdd('en', {
   'Experimentell: Der Node sendet dem Bedienteil die eingestellten Werte noch einmal, dabei schaltet es voraussichtlich das Licht aus. Einschalten geht nicht.': 'Experimental: the node sends the current settings to the control panel once more, which should make it switch the light off. Switching on is not possible.',
   'Wie jeder Befehl stellt auch dieser die Umwälzpumpe von „Dauer“ auf „Auto“.': 'Like every command, this one also sets the circulation pump from “Continuous” to “Auto”.',
   'Experimentell, nur Compact 3020: schaltet die Klimaanlage wie am Bedienteil. Kühlen, Heizen und Lüfter lassen sich so nicht wählen, und das Licht geht dabei vermutlich aus.': 'Experimental, Compact 3020 only: switches the air conditioning like the control panel does. Cooling, heating and fan cannot be chosen this way, and the light probably goes out.',
+  'Nach jeder Änderung nimmt das Bedienteil rund 30 Sekunden lang keine Befehle an. Der Node wartet so lange, die Bestätigung kommt dann später.': 'After every change the control panel accepts no commands for about 30 seconds. The node waits that long, the confirmation then arrives later.',
   'Keine Klimaanlage am Heizbus: Das Bedienteil sucht danach, es antwortet aber keine.': 'No air conditioning on the heater bus: the control panel looks for one, but none answers.', 'ohne Antwort': 'no answer', 'LIN-Bus': 'LIN bus', 'Sollwert': 'Setpoint', 'Raum (Bedienteil)': 'Room (control panel)',
   'Außentemperatur': 'Outdoor temperature', 'Heizstab Stufe': 'Heating element level', 'Warmwasser Modus': 'Hot water mode', 'Umwälzpumpe': 'Circulation pump',
   'Heizung an': 'Heating on', 'Keine Wärmequelle an': 'No heat source on', 'Störung': 'Fault', 'Störungscode': 'Fault code',

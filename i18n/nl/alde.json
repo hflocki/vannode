@@ -141,6 +141,7 @@
  "Mo → Di–Fr": "Ma → di–vr",
  "Mo → alle Tage": "Ma → alle dagen",
  "Montag": "Maandag",
+ "Nach jeder Änderung nimmt das Bedienteil rund 30 Sekunden lang keine Befehle an. Der Node wartet so lange, die Bestätigung kommt dann später.": "Na elke wijziging accepteert het bedieningspaneel ongeveer 30 seconden geen opdrachten. De node wacht zo lang, de bevestiging komt dan later.",
  "Nacht": "Nacht",
  "Nicht bestätigt – Bedienteil meldet weiter den alten Stand": "Niet bevestigd – bedieningspaneel meldt nog de oude stand",
  "Nicht gekoppelt – Panel in den Kopplungsmodus, dann „Koppeln“": "Niet gekoppeld – paneel in de koppelmodus zetten, dan “Koppelen”",

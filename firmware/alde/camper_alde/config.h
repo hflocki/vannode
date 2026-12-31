@@ -224,7 +224,8 @@
 #define CI_CMD_SENDS          3      // Control frames per command before it counts as "not applied"
 #endif
 #ifndef CI_BUSY_WAIT_MS
-#define CI_BUSY_WAIT_MS       10000  // How long a command waits while the panel reports busy before it is dropped
+// After every change the panel stays busy for about 30 s (recorded: 28 s) and ignores commands
+#define CI_BUSY_WAIT_MS       40000  // How long a command waits while the panel reports busy before it is dropped
 #endif
 #ifndef CI_CMD_TRIES
 #define CI_CMD_TRIES          5      // Polls a command waits for a free panel (not busy, no error) before it is dropped
